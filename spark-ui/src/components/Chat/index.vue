@@ -99,6 +99,11 @@
                 <el-icon><CopyDocument /></el-icon>
               </span>
             </el-tooltip>
+            <el-tooltip v-if="aiChat && chatMsg.traceId" content="查看链路" placement="top">
+              <span v-hasPermi="['llm:trace:query']" class="toolbar-btn" @click="openTraceDetail(chatMsg)">
+                <el-icon><Connection /></el-icon>
+              </span>
+            </el-tooltip>
           </div>
           <div
               class="chat-bubble chat-bubble-agent"
@@ -182,6 +187,9 @@
         :space-id="activeSpaceId"
         :target-type="targetType"
     />
+
+    <!-- 调用链路明细 -->
+    <trace-detail-drawer v-model="traceDrawerVisible" :trace-id="activeTraceId"/>
   </div>
 </template>
 
@@ -190,7 +198,7 @@ import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useStore } from 'vuex'
 import router from '@/router/index.js'
 import { ElMessage } from 'element-plus'
-import { MagicStick, Cpu, ChatDotRound, CopyDocument, Loading, ArrowRight, Clock, MoreFilled } from '@element-plus/icons-vue'
+import { MagicStick, Cpu, ChatDotRound, CopyDocument, Loading, ArrowRight, Clock, MoreFilled, Connection } from '@element-plus/icons-vue'
 import { createChatSpaceAPI } from '@/api/chat/space.js'
 import { getCurrentDate } from '@/utils/dateUtil.js'
 import { useChatHistory } from '@/components/Chat/chatMessage.js'
@@ -200,6 +208,7 @@ import ChatMsgRecord from '@/components/Chat/chatMsgRecord.vue'
 import LlmReferences from '@/components/Chat/llmReferences.vue'
 import EmojiPicker from '@/components/Chat/emojiPicker.vue'
 import EmojiIcon from '@/assets/icons/emoji.vue'
+import TraceDetailDrawer from '@/components/Trace/TraceDetailDrawer.vue'
 
 const props = defineProps({
   // 聊天对象 { id, name, chatSpaceId, sessionKey }
@@ -237,6 +246,8 @@ const emojiVisible = ref(false)
 const scrollbarRef = ref(null)
 const recordDrawer = ref(false)
 const recordTitle = ref('')
+const traceDrawerVisible = ref(false)
+const activeTraceId = ref('')
 const activeSpaceId = ref((props.target && props.target.chatSpaceId) || null)
 const sending = ref(false)
 
@@ -497,6 +508,15 @@ function openChatMessage() {
 }
 
 /**
+ * 打开AI回复的调用链路明细
+ * @param chatMsg 消息
+ */
+function openTraceDetail(chatMsg) {
+  activeTraceId.value = chatMsg.traceId
+  traceDrawerVisible.value = true
+}
+
+/**
  * 复制消息内容到剪贴板
  */
 function copyMessage(text) {
@@ -640,7 +660,8 @@ function createReply(chatMsg, pending) {
     thinkingDone: !pending,
     thinkingCollapsed: false,
     message: '',
-    references: null
+    references: null,
+    traceId: chatMsg.traceId || null
   }
   chatMessageList.value.push(reply)
   return reply
@@ -684,6 +705,7 @@ function handleReply(chatMsg, references) {
   if (isComplete) {
     reply.thinkingCollapsed = true
     reply.id = chatMsg.id
+    reply.traceId = chatMsg.traceId || reply.traceId
     // 完整消息携带全量答案，覆盖已累加的分片
     if (chatMsg.message) {
       reply.message = chatMsg.message

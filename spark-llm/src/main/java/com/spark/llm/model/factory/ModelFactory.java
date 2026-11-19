@@ -34,6 +34,7 @@ import com.spark.common.enums.ModelTypeEnum;
 import com.spark.common.enums.StatusEnum;
 import com.spark.common.bean.llm.dto.ModelInfo;
 import com.spark.common.utils.CollectionUtil;
+import com.spark.llm.trace.ModelTraceRecorder;
 import com.spark.llm.usage.EmbeddingUsageWrapper;
 import com.spark.llm.usage.ModelUsageChatListener;
 import com.spark.llm.usage.ModelUsageRecorder;
@@ -82,6 +83,8 @@ public class ModelFactory {
     private ProviderDao providerDao;
     @Autowired
     private ModelUsageRecorder modelUsageRecorder;
+    @Autowired
+    private ModelTraceRecorder modelTraceRecorder;
     @Autowired
     private ModelInvoker modelInvoker;
     @Autowired
@@ -338,7 +341,7 @@ public class ModelFactory {
         if (Objects.requireNonNull(typeEnum) == ModelTypeEnum.LANGUAGE) {
             List<FallbackModelTarget<ChatModel>> targets = this.createFallbackTargets(model, this::createChatTarget);
             ModelInfo modelInfo = this.buildModelInfo(model);
-            ChatModelListener usageListener = new ModelUsageChatListener(modelUsageRecorder, modelInfo);
+            ChatModelListener usageListener = new ModelUsageChatListener(modelUsageRecorder, modelInfo, modelTraceRecorder);
             List<ChatModelListener> listeners = List.of(usageListener);
             return new FallbackChatModel(targets, listeners, providerCircuitBreaker, tenantRateLimiter, modelUsageRecorder);
         }
@@ -354,7 +357,7 @@ public class ModelFactory {
             List<FallbackModelTarget<StreamingChatModel>> targets = this.createFallbackTargets(
                     model, this::createStreamingTarget);
             ModelInfo modelInfo = this.buildModelInfo(model);
-            ChatModelListener usageListener = new ModelUsageChatListener(modelUsageRecorder, modelInfo);
+            ChatModelListener usageListener = new ModelUsageChatListener(modelUsageRecorder, modelInfo, modelTraceRecorder);
             List<ChatModelListener> listeners = List.of(usageListener);
             return new FallbackStreamingChatModel(targets, listeners, providerCircuitBreaker, tenantRateLimiter, modelUsageRecorder);
         }

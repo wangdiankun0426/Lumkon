@@ -387,6 +387,41 @@ CREATE TABLE `llm_model_usage` (
     KEY `idx_created_dt` (`created_dt`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='模型token用量明细';
 
+DROP TABLE IF EXISTS `llm_trace`;
+CREATE TABLE `llm_trace` (
+    `id` bigint(12) NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `tenant_id` bigint(12) NOT NULL COMMENT '租户id',
+    `user_id` bigint(12) NOT NULL COMMENT '使用人id',
+    `trace_id` varchar(64) NOT NULL COMMENT '链路追踪id',
+    `span_id` varchar(64) NOT NULL COMMENT 'span唯一id',
+    `parent_span_id` varchar(64) DEFAULT NULL COMMENT '父span id',
+    `scene` varchar(30) NOT NULL COMMENT '调用场景编码',
+    `span_type` tinyint(3) NOT NULL COMMENT 'span类型：1模型，2工具，3检索',
+    `model_id` bigint(12) DEFAULT NULL COMMENT '模型id',
+    `model_name` varchar(100) DEFAULT NULL COMMENT '模型名称',
+    `tool_name` varchar(100) DEFAULT NULL COMMENT '工具名称',
+    `status` tinyint(3) NOT NULL COMMENT '状态：1成功，-1失败',
+    `error_type` varchar(30) DEFAULT NULL COMMENT '错误分类编码',
+    `retry_count` int NOT NULL DEFAULT 0 COMMENT '重试次数',
+    `fallback_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '是否经降级',
+    `input_tokens` bigint(20) DEFAULT NULL COMMENT '输入token数',
+    `output_tokens` bigint(20) DEFAULT NULL COMMENT '输出token数',
+    `latency_ms` bigint(20) NOT NULL DEFAULT 0 COMMENT '耗时毫秒',
+    `start_dt` timestamp(3) NOT NULL COMMENT 'span开始时间',
+
+    `dept_id` bigint(12) NOT NULL COMMENT '所属部门',
+    `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识：1:有效，-1：无效',
+    `created_by` bigint(12) NOT NULL COMMENT '创建人id',
+    `created_dt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_by` bigint(12) DEFAULT NULL COMMENT '修改人id',
+    `updated_dt` timestamp NULL DEFAULT CURRENT_TIMESTAMP COMMENT '修改时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_trace` (`trace_id`, `start_dt`),
+    KEY `idx_tenant_dt` (`tenant_id`, `start_dt`),
+    KEY `idx_scene_dt` (`scene`, `start_dt`),
+    KEY `idx_start_dt` (`start_dt`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='LLM调用链路span明细';
+
 DROP TABLE IF EXISTS `llm_mcp`;
 CREATE TABLE `llm_mcp` (
       `id` bigint(12) NOT NULL AUTO_INCREMENT COMMENT '主键',
@@ -524,6 +559,7 @@ CREATE TABLE `chat_msg` (
     `message` text NOT NULL COMMENT '消息',
     `sign_status` int(1) NOT NULL DEFAULT -1 COMMENT '签收状态',
     `read_status` int(1) NOT NULL DEFAULT -1 COMMENT '阅读状态',
+    `trace_id` varchar(64) DEFAULT NULL COMMENT '链路追踪id',
 
     `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识：1:有效，-1：无效',
     `created_by` bigint(12) NOT NULL COMMENT '创建人id',

@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.spark.dao.chat.ChatMsgDao" >
     <sql id="Base_Column_List" >
-    id,space_id, sender_id,receiver_id,message,sign_status, read_status, delete_flag,created_by, created_dt, updated_by, updated_dt
+    id,space_id, sender_id,receiver_id,message,sign_status, read_status, trace_id, delete_flag,created_by, created_dt, updated_by, updated_dt
     </sql>
 
     <sql id="condition">
@@ -48,8 +48,8 @@
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        insert into chat_msg (space_id, sender_id,receiver_id,message,sign_status,read_status, delete_flag,created_by, created_dt, updated_by, updated_dt)
-        values (#{spaceId}, #{senderId}, #{receiverId}, #{message}, #{signStatus}, #{readStatus}, 1 , #{createdBy} , now(), #{updatedBy}, now())
+        insert into chat_msg (space_id, sender_id,receiver_id,message,sign_status,read_status, trace_id, delete_flag,created_by, created_dt, updated_by, updated_dt)
+        values (#{spaceId}, #{senderId}, #{receiverId}, #{message}, #{signStatus}, #{readStatus}, #{traceId}, 1 , #{createdBy} , now(), #{updatedBy}, now())
     </insert>
 
     <select id="queryChatMsgList" resultType="com.spark.common.bean.chat.result.ChatMsgResult">
@@ -71,6 +71,9 @@
         </if>
         <if test="readStatus != null">
             , read_status = #{readStatus}
+        </if>
+        <if test="traceId != null">
+            , trace_id = #{traceId}
         </if>
         where id = #{id}
     </update>

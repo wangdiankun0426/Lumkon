@@ -49,4 +49,9 @@ public class ChatMsg extends BaseEntity {
      * 模型id
      */
     private Long modelId;
+
+    /**
+     * 链路追踪id
+     */
+    private String traceId;
 }

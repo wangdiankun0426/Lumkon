@@ -1,8 +1,10 @@
 package com.spark.test.llm;
 
+import com.spark.common.enums.ModelErrorTypeEnum;
 import com.spark.llm.agent.guard.AgentToolGuard;
 import com.spark.llm.agent.guard.AgentToolLimitException;
 import com.spark.llm.agent.guard.GuardedToolExecutor;
+import com.spark.llm.trace.ModelTraceRecorder;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.service.tool.ToolExecutor;
@@ -15,6 +17,9 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -99,6 +104,59 @@ public class GuardedToolExecutorTest {
         assertEquals(1, fixture.getInvokeCount());
         assertThrows(AgentToolLimitException.class, () -> executor.execute(request, 99L));
         assertEquals(1, fixture.getInvokeCount());
+    }
+
+    /**
+     * 验证挂载采集器后工具执行成功记录一条成功span，错误分类为空
+     */
+    @Test
+    void shouldRecordSuccessSpan() {
+        AgentToolGuard guard = new AgentToolGuard();
+        ToolExecutor delegate = mock(ToolExecutor.class);
+        ModelTraceRecorder traceRecorder = mock(ModelTraceRecorder.class);
+        ToolExecutionRequest request = ToolExecutionRequest.builder()
+                .name("tool").arguments("{}").build();
+        when(delegate.execute(request, 1L)).thenReturn("ok");
+        GuardedToolExecutor executor = new GuardedToolExecutor(delegate, guard, 20, traceRecorder);
+        String result = executor.execute(request, 1L);
+        assertEquals("ok", result);
+        verify(traceRecorder).recordToolSpan(eq("tool"), anyLong(), isNull());
+    }
+
+    /**
+     * 验证委托执行器抛出异常时记录失败span并原样向外传播，普通异常归类为UNKNOWN
+     */
+    @Test
+    void shouldRecordErrorSpanOnDelegateFailure() {
+        AgentToolGuard guard = new AgentToolGuard();
+        ToolExecutor delegate = mock(ToolExecutor.class);
+        ModelTraceRecorder traceRecorder = mock(ModelTraceRecorder.class);
+        ToolExecutionRequest request = ToolExecutionRequest.builder()
+                .name("tool").arguments("{}").build();
+        RuntimeException error = new RuntimeException("boom");
+        when(delegate.execute(request, 1L)).thenThrow(error);
+        GuardedToolExecutor executor = new GuardedToolExecutor(delegate, guard, 20, traceRecorder);
+        RuntimeException thrown = assertThrows(RuntimeException.class, () -> executor.execute(request, 1L));
+        assertEquals(error, thrown);
+        verify(traceRecorder).recordToolSpan(eq("tool"), anyLong(), eq(ModelErrorTypeEnum.UNKNOWN.name()));
+    }
+
+    /**
+     * 验证守卫超限拦截也记录一条失败span，超限异常自带INVALID分类，首次成功与第二次超限各记录一次
+     */
+    @Test
+    void shouldRecordErrorSpanOnGuardReject() {
+        AgentToolGuard guard = new AgentToolGuard();
+        ToolExecutor delegate = mock(ToolExecutor.class);
+        ModelTraceRecorder traceRecorder = mock(ModelTraceRecorder.class);
+        ToolExecutionRequest request = ToolExecutionRequest.builder()
+                .name("tool").arguments("{}").build();
+        when(delegate.execute(request, 1L)).thenReturn("ok");
+        GuardedToolExecutor executor = new GuardedToolExecutor(delegate, guard, 1, traceRecorder);
+        executor.execute(request, 1L);
+        assertThrows(AgentToolLimitException.class, () -> executor.execute(request, 1L));
+        verify(traceRecorder).recordToolSpan(eq("tool"), anyLong(), isNull());
+        verify(traceRecorder).recordToolSpan(eq("tool"), anyLong(), eq(ModelErrorTypeEnum.INVALID.name()));
     }
 
     /**

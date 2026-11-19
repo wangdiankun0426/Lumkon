@@ -42,7 +42,7 @@ INSERT INTO `task_template_param` (`id`,`template_id`, `name`, `code`, `type`, `
 INSERT INTO `task_template_param` (`id`,`template_id`, `name`, `code`, `type`, `delete_flag`, `created_by`, `created_dt`, `updated_by`, `updated_dt`) VALUES (2,1, '所属知识库ID', 'kbId', 2, 1, 101, now(), 101, now());
 
 -- 菜单全量种子
--- 5 模块 + 12 分组 + 42 菜单 + 201 按钮
+-- 5 模块 + 12 分组 + 43 菜单 + 202 按钮
 
 INSERT INTO `sys_menu` (`name`, `parent_code`, `code`, `type`, `perms`, `path`, `component`, `icon`, `order_num`, `visible`, `status`, `platform`, `delete_flag`, `created_by`, `created_dt`)
 VALUES
@@ -74,6 +74,7 @@ VALUES
 ('模型市场', 'group.llm.basic', 'menu.llm.modelMarket', 3, NULL, '/llm/modelMarket', 'pages/llmMange/modelMarket/index', 'modelMarket', 2, 1, 1, 0, 1, 101, now()),
 ('技能库', 'group.llm.basic', 'menu.llm.skill', 3, NULL, '/llm/skill', 'pages/llmMange/skill/index', 'skill', 3, 1, 1, 0, 1, 101, now()),
 ('MCP服务', 'group.llm.basic', 'menu.llm.mcp', 3, NULL, '/llm/mcp', 'pages/llmMange/mcp/index', 'mcp', 4, 1, 1, 0, 1, 101, now()),
+('调用链路', 'group.llm.basic', 'menu.llm.trace', 3, NULL, '/llm/trace', 'pages/llmMange/trace/index', 'Connection', 5, 1, 1, 0, 1, 101, now()),
 ('智能体', 'group.llm.app', 'menu.llm.agent', 3, NULL, '/llm/agent', 'pages/llmMange/agent/index', 'agent', 1, 1, 1, 0, 1, 101, now()),
 ('工作流', 'group.llm.app', 'menu.llm.workflow', 3, NULL, '/llm/workflow', 'pages/llmMange/workflow/index', 'workflow', 2, 1, 1, 0, 1, 101, now()),
 ('知识库', 'group.llm.enhance', 'menu.llm.knowledge', 3, NULL, '/llm/knowledge', 'pages/llmMange/knowledge/index', 'knowledge', 1, 1, 1, 0, 1, 101, now()),
@@ -192,6 +193,7 @@ VALUES
 ('MCP令牌删除', 'menu.llm.mcp', 'menu.llm.mcp.f.mcpKey.delete', 4, 'llm:mcpKey:delete', NULL, NULL, NULL, 9, 1, 1, 0, 1, 101, now()),
 ('MCP令牌查询', 'menu.llm.mcp', 'menu.llm.mcp.f.mcpKey.query', 4, 'llm:mcpKey:query', NULL, NULL, NULL, 10, 1, 1, 0, 1, 101, now()),
 ('模型用量查询', 'menu.llm.modelUsage', 'menu.llm.modelUsage.f.modelUsage.query', 4, 'llm:modelUsage:query', NULL, NULL, NULL, 1, 1, 1, 0, 1, 101, now()),
+('链路查询', 'menu.llm.trace', 'menu.llm.trace.f.trace.query', 4, 'llm:trace:query', NULL, NULL, NULL, 1, 1, 1, 0, 1, 101, now()),
 -- 知识库按钮
 ('知识库查询', 'menu.llm.knowledge', 'menu.llm.knowledge.f.knowledge.query', 4, 'kb:knowledge:query', NULL, NULL, NULL, 1, 1, 1, 0, 1, 101, now()),
 ('知识库详情', 'menu.llm.knowledge', 'menu.llm.knowledge.f.knowledge.detail', 4, 'kb:knowledge:detail', NULL, NULL, NULL, 2, 1, 1, 0, 1, 101, now()),

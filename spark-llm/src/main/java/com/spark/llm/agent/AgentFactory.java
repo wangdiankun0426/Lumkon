@@ -23,6 +23,7 @@ import com.spark.llm.model.factory.ModelFactory;
 import com.spark.llm.tools.SearchKnowledge;
 import com.spark.llm.tools.SearchKnowledgeGraph;
 import com.spark.llm.tools.SkillTool;
+import com.spark.llm.trace.ModelTraceRecorder;
 import com.spark.common.utils.CollectionUtil;
 import com.spark.common.utils.StringUtil;
 import dev.langchain4j.agent.tool.ToolSpecification;
@@ -77,6 +78,8 @@ public class AgentFactory {
     private McpDao mcpDao;
     @Autowired
     private AgentToolGuard agentToolGuard;
+    @Autowired
+    private ModelTraceRecorder modelTraceRecorder;
     // Agent缓存，key为agentId，value为构建好的IAgent实例
     private final Map<Long, IAgent> agentCache = new ConcurrentHashMap<>();
 
@@ -270,7 +273,7 @@ public class AgentFactory {
         if (CollectionUtil.isNotEmpty(toolObjects)) {
             Map<ToolSpecification, ToolExecutor> toolMap = new HashMap<>();
             for (Object toolObject : toolObjects) {
-                Map<ToolSpecification, ToolExecutor> singleToolMap = GuardedToolExecutor.fromToolObject(toolObject, agentToolGuard, maxToolCalls);
+                Map<ToolSpecification, ToolExecutor> singleToolMap = GuardedToolExecutor.fromToolObject(toolObject, agentToolGuard, maxToolCalls, modelTraceRecorder);
                 toolMap.putAll(singleToolMap);
             }
             builder.tools(toolMap);
@@ -282,7 +285,7 @@ public class AgentFactory {
                     .mcpClients(mcpClients)
                     .failIfOneServerFails(false)
                     .build();
-            GuardedToolProvider guardedToolProvider = new GuardedToolProvider(mcpToolProvider, agentToolGuard, maxToolCalls);
+            GuardedToolProvider guardedToolProvider = new GuardedToolProvider(mcpToolProvider, agentToolGuard, maxToolCalls, modelTraceRecorder);
             builder.toolProvider(guardedToolProvider);
         }
         return builder.build();

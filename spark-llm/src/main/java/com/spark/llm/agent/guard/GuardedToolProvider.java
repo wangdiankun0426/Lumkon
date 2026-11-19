@@ -1,5 +1,6 @@
 package com.spark.llm.agent.guard;
 
+import com.spark.llm.trace.ModelTraceRecorder;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.service.tool.ToolExecutor;
 import dev.langchain4j.service.tool.ToolProvider;
@@ -23,14 +24,20 @@ public class GuardedToolProvider implements ToolProvider {
     private final ToolProvider delegate;
     private final AgentToolGuard guard;
     private final int maxToolCalls;
+    private final ModelTraceRecorder traceRecorder;
 
     public GuardedToolProvider(ToolProvider delegate, AgentToolGuard guard, int maxToolCalls) {
+        this(delegate, guard, maxToolCalls, null);
+    }
+
+    public GuardedToolProvider(ToolProvider delegate, AgentToolGuard guard, int maxToolCalls, ModelTraceRecorder traceRecorder) {
         if (delegate == null || guard == null || maxToolCalls < 1) {
             throw new IllegalArgumentException("guarded tool provider params are invalid");
         }
         this.delegate = delegate;
         this.guard = guard;
         this.maxToolCalls = maxToolCalls;
+        this.traceRecorder = traceRecorder;
     }
 
     /**
@@ -49,7 +56,7 @@ public class GuardedToolProvider implements ToolProvider {
         for (Map.Entry<ToolSpecification, ToolExecutor> entry : delegateTools.entrySet()) {
             ToolSpecification specification = entry.getKey();
             ToolExecutor executor = entry.getValue();
-            GuardedToolExecutor guardedExecutor = new GuardedToolExecutor(executor, guard, maxToolCalls);
+            GuardedToolExecutor guardedExecutor = new GuardedToolExecutor(executor, guard, maxToolCalls, traceRecorder);
             guardedTools.put(specification, guardedExecutor);
         }
         return new ToolProviderResult(guardedTools);

@@ -67,6 +67,11 @@ public class ChatMsgResult extends BaseResult {
     private String readStatusName;
 
     /**
+     * 链路追踪id
+     */
+    private String traceId;
+
+    /**
      * RAG参考文档列表
      */
     private List<ChatMsgAttResult> references;

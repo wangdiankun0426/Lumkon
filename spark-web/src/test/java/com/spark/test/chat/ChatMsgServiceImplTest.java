@@ -8,6 +8,7 @@ import com.spark.common.bean.chat.vo.ChatMsgVO;
 import com.spark.common.bean.llm.result.AgentResult;
 import com.spark.common.bean.llm.result.ModelResult;
 import com.spark.common.enums.ModelErrorTypeEnum;
+import com.spark.common.utils.TraceLogUtil;
 import com.spark.dao.chat.ChatMsgDao;
 import com.spark.dao.llm.AgentDao;
 import com.spark.dao.llm.ModelDao;
@@ -19,7 +20,10 @@ import com.spark.llm.model.error.ModelInvocationException;
 import com.spark.llm.model.error.ModelTimeoutException;
 import com.spark.llm.model.factory.ModelFactory;
 import com.spark.llm.tools.SearchKnowledge;
+import dev.langchain4j.model.chat.StreamingChatModel;
+import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.chat.response.StreamingChatResponseHandler;
 import dev.langchain4j.service.TokenStream;
 import jakarta.websocket.RemoteEndpoint;
 import jakarta.websocket.Session;
@@ -27,15 +31,19 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -50,7 +58,7 @@ import static org.mockito.Mockito.when;
  *
  * @author wangdiankun
  * @since 2026-11-17 11:00:00
- * 聊天模型错误提示测试
+ * 聊天模型错误提示与链路追踪测试
  */
 public class ChatMsgServiceImplTest {
     private static final String DEFAULT_MESSAGE = "抱歉，当前Agent对话异常！";
@@ -290,6 +298,111 @@ public class ChatMsgServiceImplTest {
         assertEquals("工具调用已达上限，本次回答已终止", messageCaptor.getValue().getMessage());
         verify(agentToolGuard, times(2)).reset(10L);
         verify(basicRemote).sendText(anyString());
+    }
+
+    /**
+     * 验证Agent对话回复消息携带链路追踪id且与发起流式调用时的追踪id一致，方法结束后MDC追踪id已清理
+     */
+    @Test
+    void shouldSetTraceIdAndClearMdcForAgentChat() throws Exception {
+        ChatMsgServiceImpl service = new ChatMsgServiceImpl();
+        ChatMsgDao chatMsgDao = mock(ChatMsgDao.class);
+        AgentFactory agentFactory = mock(AgentFactory.class);
+        AgentDao agentDao = mock(AgentDao.class);
+        SearchKnowledge searchKnowledge = mock(SearchKnowledge.class);
+        IChatSpaceService chatSpaceService = mock(IChatSpaceService.class);
+        ReflectionTestUtils.setField(service, "chatMsgDao", chatMsgDao);
+        ReflectionTestUtils.setField(service, "agentFactory", agentFactory);
+        ReflectionTestUtils.setField(service, "agentDao", agentDao);
+        ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
+        ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
+        ReflectionTestUtils.setField(service, "agentToolGuard", new AgentToolGuard());
+        ChatMsgVO chatMsgVO = this.createChatMsgVO();
+        ChatSpaceResult participant = new ChatSpaceResult();
+        participant.setReceiverId(30L);
+        when(chatSpaceService.queryParticipantSpace(10L, 20L)).thenReturn(participant);
+        AgentResult agentResult = new AgentResult();
+        agentResult.setChatModelId(40L);
+        when(agentDao.queryAgent(any())).thenReturn(agentResult);
+        IAgent agent = mock(IAgent.class);
+        when(agentFactory.buildForRequest(any(), any())).thenReturn(agent);
+        TokenStream tokenStream = mock(TokenStream.class);
+        AtomicReference<String> streamTrackId = new AtomicReference<>();
+        when(agent.streamChat(any(), anyString())).thenAnswer(invocation -> {
+            streamTrackId.set(TraceLogUtil.getTrackId());
+            return tokenStream;
+        });
+        when(tokenStream.beforeToolExecution(any())).thenReturn(tokenStream);
+        when(tokenStream.onToolExecuted(any())).thenReturn(tokenStream);
+        when(tokenStream.onPartialResponse(any())).thenReturn(tokenStream);
+        when(tokenStream.onError(any())).thenReturn(tokenStream);
+        AtomicReference<Consumer<ChatResponse>> completeRef = new AtomicReference<>();
+        when(tokenStream.onCompleteResponse(any())).thenAnswer(invocation -> {
+            Consumer<ChatResponse> consumer = invocation.getArgument(0);
+            completeRef.set(consumer);
+            return tokenStream;
+        });
+        when(chatMsgDao.insertDB(any(ChatMsg.class))).thenReturn(1);
+        Session webSocketSession = mock(Session.class);
+        RemoteEndpoint.Basic basicRemote = mock(RemoteEndpoint.Basic.class);
+        when(webSocketSession.isOpen()).thenReturn(true);
+        when(webSocketSession.getBasicRemote()).thenReturn(basicRemote);
+        service.createAgentChatMsg(chatMsgVO, List.of(webSocketSession));
+        assertNull(TraceLogUtil.getTrackId());
+        Consumer<ChatResponse> completeConsumer = completeRef.get();
+        completeConsumer.accept(null);
+        ArgumentCaptor<ChatMsg> messageCaptor = ArgumentCaptor.forClass(ChatMsg.class);
+        verify(chatMsgDao).insertDB(messageCaptor.capture());
+        ChatMsg savedMsg = messageCaptor.getValue();
+        assertNotNull(savedMsg.getTraceId());
+        assertEquals(streamTrackId.get(), savedMsg.getTraceId());
+    }
+
+    /**
+     * 验证普通模型对话回复消息携带链路追踪id且与发起流式调用时的追踪id一致，方法结束后MDC追踪id已清理
+     */
+    @Test
+    void shouldSetTraceIdAndClearMdcForModelChat() throws Exception {
+        ChatMsgServiceImpl service = new ChatMsgServiceImpl();
+        ChatMsgDao chatMsgDao = mock(ChatMsgDao.class);
+        ModelFactory modelFactory = mock(ModelFactory.class);
+        ModelDao modelDao = mock(ModelDao.class);
+        SearchKnowledge searchKnowledge = mock(SearchKnowledge.class);
+        IChatSpaceService chatSpaceService = mock(IChatSpaceService.class);
+        ReflectionTestUtils.setField(service, "chatMsgDao", chatMsgDao);
+        ReflectionTestUtils.setField(service, "modelFactory", modelFactory);
+        ReflectionTestUtils.setField(service, "modelDao", modelDao);
+        ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
+        ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
+        ChatMsgVO chatMsgVO = this.createChatMsgVO();
+        ChatSpaceResult participant = new ChatSpaceResult();
+        participant.setReceiverId(30L);
+        when(chatSpaceService.queryParticipantSpace(10L, 20L)).thenReturn(participant);
+        ModelResult modelResult = new ModelResult();
+        modelResult.setId(30L);
+        when(modelDao.queryModel(any())).thenReturn(modelResult);
+        StreamingChatModel delegate = mock(StreamingChatModel.class);
+        when(modelFactory.getStreamingChatModel(30L)).thenReturn(delegate);
+        AtomicReference<String> streamTrackId = new AtomicReference<>();
+        doAnswer(invocation -> {
+            streamTrackId.set(TraceLogUtil.getTrackId());
+            StreamingChatResponseHandler handler = invocation.getArgument(1);
+            handler.onCompleteResponse(null);
+            return null;
+        }).when(delegate).chat(any(ChatRequest.class), any(StreamingChatResponseHandler.class));
+        when(chatMsgDao.queryChatMsgList(any())).thenReturn(new ArrayList<>());
+        when(chatMsgDao.insertDB(any(ChatMsg.class))).thenReturn(1);
+        Session webSocketSession = mock(Session.class);
+        RemoteEndpoint.Basic basicRemote = mock(RemoteEndpoint.Basic.class);
+        when(webSocketSession.isOpen()).thenReturn(true);
+        when(webSocketSession.getBasicRemote()).thenReturn(basicRemote);
+        service.createModelChatMsg(chatMsgVO, List.of(webSocketSession));
+        assertNull(TraceLogUtil.getTrackId());
+        ArgumentCaptor<ChatMsg> messageCaptor = ArgumentCaptor.forClass(ChatMsg.class);
+        verify(chatMsgDao).insertDB(messageCaptor.capture());
+        ChatMsg savedMsg = messageCaptor.getValue();
+        assertNotNull(savedMsg.getTraceId());
+        assertEquals(streamTrackId.get(), savedMsg.getTraceId());
     }
 
     /**

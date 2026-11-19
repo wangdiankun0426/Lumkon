@@ -3,8 +3,14 @@ package com.spark.llm.usage;
 import com.spark.common.bean.base.SessionHolder;
 import com.spark.common.bean.llm.dto.ModelInfo;
 import com.spark.common.bean.llm.dto.UsageSnapshot;
+import com.spark.common.enums.ModelErrorTypeEnum;
 import com.spark.common.enums.ModelUsageSceneEnum;
 import com.spark.common.llm.ModelUsageSceneHolder;
+import com.spark.common.utils.StringUtil;
+import com.spark.common.utils.TraceLogUtil;
+import com.spark.llm.model.error.ModelErrorClassifier;
+import com.spark.llm.trace.ModelTraceRecorder;
+import com.spark.llm.trace.TraceSpanState;
 import dev.langchain4j.model.chat.listener.ChatModelErrorContext;
 import dev.langchain4j.model.chat.listener.ChatModelListener;
 import dev.langchain4j.model.chat.listener.ChatModelRequestContext;
@@ -12,6 +18,8 @@ import dev.langchain4j.model.chat.listener.ChatModelResponseContext;
 import dev.langchain4j.model.output.TokenUsage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.UUID;
 
 /**
  * +++/\_/\
@@ -21,7 +29,7 @@ import org.slf4j.LoggerFactory;
  *
  * @author wangdiankun
  * @since 2026/10/27 10:00:00
- * 语言模型用量监听器
+ * 语言模型用量与链路监听器
  * 随模型实例创建；onRequest在业务线程快照会话与场景，onResponse在回调线程凭attributes上报
  */
 public class ModelUsageChatListener implements ChatModelListener {
@@ -38,12 +46,23 @@ public class ModelUsageChatListener implements ChatModelListener {
      */
     private static final Object RETRY_CONTEXT_KEY = new Object();
 
+    /**
+     * attributes中链路span起始状态的key
+     */
+    private static final Object TRACE_STATE_KEY = new Object();
+
     private final ModelUsageRecorder recorder;
     private final ModelInfo modelInfo;
+    private final ModelTraceRecorder traceRecorder;
 
     public ModelUsageChatListener(ModelUsageRecorder recorder, ModelInfo modelInfo) {
+        this(recorder, modelInfo, null);
+    }
+
+    public ModelUsageChatListener(ModelUsageRecorder recorder, ModelInfo modelInfo, ModelTraceRecorder traceRecorder) {
         this.recorder = recorder;
         this.modelInfo = modelInfo;
+        this.traceRecorder = traceRecorder;
     }
 
     @Override
@@ -58,6 +77,15 @@ public class ModelUsageChatListener implements ChatModelListener {
             ModelRetryContext retryContext = new ModelRetryContext();
             context.attributes().put(RETRY_CONTEXT_KEY, retryContext);
             ModelRetryContext.bind(retryContext);
+            if (traceRecorder != null) {
+                String traceId = TraceLogUtil.getTrackId();
+                if (StringUtil.isNotBlank(traceId)) {
+                    String spanId = UUID.randomUUID().toString().replaceAll("-", "");
+                    long startMillis = System.currentTimeMillis();
+                    TraceSpanState traceState = new TraceSpanState(traceId, spanId, startMillis, tenantId, userId, deptId, scene);
+                    context.attributes().put(TRACE_STATE_KEY, traceState);
+                }
+            }
         } catch (Exception e) {
             logger.warn("model usage onRequest error, modelId={}", modelInfo.getModelId(), e);
         }
@@ -77,6 +105,14 @@ public class ModelUsageChatListener implements ChatModelListener {
             int retryCount = retryContext.getRetryCount();
             boolean fallbackFlag = retryContext.isFallback();
             recorder.record(usageModelInfo, snapshot, inputTokens, outputTokens, totalTokens, retryCount, fallbackFlag);
+            if (traceRecorder != null) {
+                TraceSpanState traceState = this.resolveTraceState(context.attributes().get(TRACE_STATE_KEY));
+                if (traceState != null) {
+                    long latencyMs = System.currentTimeMillis() - traceState.getStartMillis();
+                    traceRecorder.recordModelSpan(traceState, usageModelInfo, latencyMs, inputTokens, outputTokens,
+                            retryCount, fallbackFlag, null);
+                }
+            }
         } catch (Exception e) {
             logger.warn("model usage onResponse error, modelId={}", modelInfo.getModelId(), e);
         }
@@ -84,7 +120,24 @@ public class ModelUsageChatListener implements ChatModelListener {
 
     @Override
     public void onError(ChatModelErrorContext context) {
-        // 调用失败不产生token消耗，不记录
+        if (traceRecorder == null) {
+            return;
+        }
+        try {
+            TraceSpanState traceState = this.resolveTraceState(context.attributes().get(TRACE_STATE_KEY));
+            if (traceState == null) {
+                return;
+            }
+            ModelRetryContext retryContext = this.resolveRetryContext(context.attributes().get(RETRY_CONTEXT_KEY));
+            ModelInfo actualModelInfo = retryContext.getActualModelInfo();
+            ModelInfo errorModelInfo = actualModelInfo == null ? modelInfo : actualModelInfo;
+            ModelErrorTypeEnum errorType = ModelErrorClassifier.classify(context.error());
+            long latencyMs = System.currentTimeMillis() - traceState.getStartMillis();
+            traceRecorder.recordModelSpan(traceState, errorModelInfo, latencyMs, null, null,
+                    retryContext.getRetryCount(), retryContext.isFallback(), errorType.name());
+        } catch (Exception e) {
+            logger.warn("model trace onError error, modelId={}", modelInfo.getModelId(), e);
+        }
     }
 
     /**
@@ -109,5 +162,17 @@ public class ModelUsageChatListener implements ChatModelListener {
             return retryContext;
         }
         return new ModelRetryContext();
+    }
+
+    /**
+     * 解析span起始状态，缺失时返回null
+     * @param value attributes中的状态
+     * @return span起始状态
+     */
+    private TraceSpanState resolveTraceState(Object value) {
+        if (value instanceof TraceSpanState) {
+            return (TraceSpanState) value;
+        }
+        return null;
     }
 }

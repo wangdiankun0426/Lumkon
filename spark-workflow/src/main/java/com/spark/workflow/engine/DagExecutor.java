@@ -19,6 +19,7 @@ import com.spark.common.enums.WorkflowNodeStatusEnum;
 import com.spark.common.utils.JsonUtil;
 import com.spark.common.utils.MapUtil;
 import com.spark.common.utils.StringUtil;
+import com.spark.common.utils.TraceLogUtil;
 import com.spark.manage.sys.IMessageService;
 import com.spark.workflow.engine.executor.IWfNodeExecutor;
 import org.slf4j.Logger;
@@ -240,6 +241,8 @@ public class DagExecutor {
         for (IWfNodeExecutor executor : executors) {
             executorMap.put(executor.getNodeType(), executor);
         }
+        // 工作流实例使用确定性链路追踪id，挂起重放复用同一条trace
+        TraceLogUtil.generateTrackId("wf" + instanceId);
         try {
             while (!queue.isEmpty()) {
                 String nodeId = queue.poll();
@@ -364,6 +367,8 @@ public class DagExecutor {
             logger.error("dag execution failed, instanceId={}", instanceId, e);
             long totalDuration = System.currentTimeMillis() - startTime;
             this.updateInstance(instanceId, WorkflowInstanceStatusEnum.FAILED.getValue(), e.getMessage(), totalDuration);
+        } finally {
+            TraceLogUtil.removeTrackId();
         }
     }
 

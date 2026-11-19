@@ -41,6 +41,7 @@ import com.spark.common.utils.CollectionUtil;
 import com.spark.common.llm.ModelUsageSceneHolder;
 import com.spark.common.utils.SessionContextUtil;
 import com.spark.common.utils.StringUtil;
+import com.spark.common.utils.TraceLogUtil;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.UserMessage;
@@ -167,103 +168,110 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
             logger.error("chatHandler create fail, agentResult not exist");
             return;
         }
-        ChatMsg chatMsg = new ChatMsg();
-        chatMsg.setSpaceId(chatMsgVO.getSpaceId());
-        chatMsg.setSenderId(chatMsgVO.getReceiverId());
-        chatMsg.setReceiverId(chatMsgVO.getSenderId());
-        chatMsg.setModelId(agentResult.getChatModelId());
-        chatMsg.setSignStatus(ChatMsgStatusEnum.OK.getValue());
-        chatMsg.setReadStatus(ChatMsgStatusEnum.OK.getValue());
-        chatMsg.setCreatedBy(chatMsgVO.getReceiverId());
-        chatMsg.setUpdatedBy(chatMsgVO.getReceiverId());
-        chatMsg.setCreatedDt(new Timestamp(System.currentTimeMillis()));
-        chatMsg.setUpdatedDt(new Timestamp(System.currentTimeMillis()));
-        StringBuilder fullAnswer = new StringBuilder();
-        AtomicBoolean terminated = new AtomicBoolean(false);
-        SessionSnapshot snapshot = SessionContextUtil.capture(ModelUsageSceneEnum.AGENT_CHAT);
-        IAgent agent;
+        // 每轮提问生成一个链路追踪id，随会话快照传播到流式回调与工具执行线程
+        String traceId = TraceLogUtil.generateTrackId(null);
         try {
-            agent = agentFactory.buildForRequest(chatMsgVO.getReceiverId(), snapshot);
-        } catch (RuntimeException e) {
-            this.handleAgentChatError(e, chatMsg, sessions, terminated);
-            return;
-        }
-        String question = chatMsgVO.getMessage();
-        chatSpaceService.fillTitleIfBlank(chatMsgVO.getSpaceId(), question, chatMsgVO.getSenderId());
-        // 第一轮onRequest在当前WS线程同步触发，场景须在此入栈；回调线程的第二轮与工具调用由快照承载
-        ModelUsageSceneHolder.push(ModelUsageSceneEnum.AGENT_CHAT);
-        agentToolGuard.reset(chatMsgVO.getSpaceId());
-        try {
-            agent.streamChat(chatMsgVO.getSpaceId(), question)
-                .beforeToolExecution(beforeTool -> {
-                    if (terminated.get()) {
-                        return;
-                    }
-                    // 工具调用前：通知前端正在调用哪个工具
-                    String toolName = beforeTool.request().name();
-                    String response = "正在调用 " + AgentToolEnum.descOf(toolName) + " 工具...\n";
-                    chatMsg.setMessage(response);
-                    DataContentVO dataContent = new DataContentVO();
-                    dataContent.setAction(MsgActionEnum.THINKING.getValue());
-                    dataContent.setChatMsg(chatMsg);
-                    UserChannelRel.sendMessage(sessions, dataContent, null);
-                })
-                .onToolExecuted(toolExecution -> {
-                    if (terminated.get()) {
-                        return;
-                    }
-                    // 工具调用完成：通知前端工具返回结果
-                    String toolName = toolExecution.request().name();
-                    String toolResult = toolExecution.result();
-                    String briefResult = (toolResult != null && toolResult.length() > 200) ? toolResult.substring(0, 200) + "..." : toolResult;
-                    String response = "工具 " + AgentToolEnum.descOf(toolName) + " 返回结果：" + briefResult+"\n";
-                    chatMsg.setMessage(response);
-                    DataContentVO dataContent = new DataContentVO();
-                    dataContent.setAction(MsgActionEnum.THINKING.getValue());
-                    dataContent.setChatMsg(chatMsg);
-                    UserChannelRel.sendMessage(sessions, dataContent, null);
-                })
-                .onPartialResponse(response -> {
-                    if (terminated.get()) {
-                        return;
-                    }
-                    // 响应中 - 逐块发送并累积
-                    fullAnswer.append(response);
-                    chatMsg.setMessage(response);
-                    DataContentVO dataContent = new DataContentVO();
-                    dataContent.setChatMsg(chatMsg);
-                    UserChannelRel.sendMessage(sessions, dataContent, null);
-                })
-                .onCompleteResponse(completeResponse -> {
-                    if (!terminated.compareAndSet(false, true)) {
-                        return;
-                    }
-                    agentToolGuard.reset(chatMsgVO.getSpaceId());
-                    // 响应完成 - 保存完整消息到数据库
-                    String answer = fullAnswer.toString();
-                    chatMsg.setMessage(answer);
-                    int count = chatMsgDao.insertDB(chatMsg);
-                    if (count > 0) {
-                        // 保存RAG参考文档
-                        List<ChatMsgAttResult> attList = searchKnowledge.getReferences(chatMsgVO.getSpaceId());
-                        if (CollectionUtil.isNotEmpty(attList)) {
-                            this.saveChatMsgAttList(chatMsg.getId(), attList, chatMsgVO.getSenderId());
+            ChatMsg chatMsg = new ChatMsg();
+            chatMsg.setSpaceId(chatMsgVO.getSpaceId());
+            chatMsg.setSenderId(chatMsgVO.getReceiverId());
+            chatMsg.setReceiverId(chatMsgVO.getSenderId());
+            chatMsg.setModelId(agentResult.getChatModelId());
+            chatMsg.setTraceId(traceId);
+            chatMsg.setSignStatus(ChatMsgStatusEnum.OK.getValue());
+            chatMsg.setReadStatus(ChatMsgStatusEnum.OK.getValue());
+            chatMsg.setCreatedBy(chatMsgVO.getReceiverId());
+            chatMsg.setUpdatedBy(chatMsgVO.getReceiverId());
+            chatMsg.setCreatedDt(new Timestamp(System.currentTimeMillis()));
+            chatMsg.setUpdatedDt(new Timestamp(System.currentTimeMillis()));
+            StringBuilder fullAnswer = new StringBuilder();
+            AtomicBoolean terminated = new AtomicBoolean(false);
+            SessionSnapshot snapshot = SessionContextUtil.capture(ModelUsageSceneEnum.AGENT_CHAT);
+            IAgent agent;
+            try {
+                agent = agentFactory.buildForRequest(chatMsgVO.getReceiverId(), snapshot);
+            } catch (RuntimeException e) {
+                this.handleAgentChatError(e, chatMsg, sessions, terminated);
+                return;
+            }
+            String question = chatMsgVO.getMessage();
+            chatSpaceService.fillTitleIfBlank(chatMsgVO.getSpaceId(), question, chatMsgVO.getSenderId());
+            // 第一轮onRequest在当前WS线程同步触发，场景须在此入栈；回调线程的第二轮与工具调用由快照承载
+            ModelUsageSceneHolder.push(ModelUsageSceneEnum.AGENT_CHAT);
+            agentToolGuard.reset(chatMsgVO.getSpaceId());
+            try {
+                agent.streamChat(chatMsgVO.getSpaceId(), question)
+                    .beforeToolExecution(beforeTool -> {
+                        if (terminated.get()) {
+                            return;
                         }
-                        chatMsg.setMessage(answer);
+                        // 工具调用前：通知前端正在调用哪个工具
+                        String toolName = beforeTool.request().name();
+                        String response = "正在调用 " + AgentToolEnum.descOf(toolName) + " 工具...\n";
+                        chatMsg.setMessage(response);
+                        DataContentVO dataContent = new DataContentVO();
+                        dataContent.setAction(MsgActionEnum.THINKING.getValue());
+                        dataContent.setChatMsg(chatMsg);
+                        UserChannelRel.sendMessage(sessions, dataContent, null);
+                    })
+                    .onToolExecuted(toolExecution -> {
+                        if (terminated.get()) {
+                            return;
+                        }
+                        // 工具调用完成：通知前端工具返回结果
+                        String toolName = toolExecution.request().name();
+                        String toolResult = toolExecution.result();
+                        String briefResult = (toolResult != null && toolResult.length() > 200) ? toolResult.substring(0, 200) + "..." : toolResult;
+                        String response = "工具 " + AgentToolEnum.descOf(toolName) + " 返回结果：" + briefResult+"\n";
+                        chatMsg.setMessage(response);
+                        DataContentVO dataContent = new DataContentVO();
+                        dataContent.setAction(MsgActionEnum.THINKING.getValue());
+                        dataContent.setChatMsg(chatMsg);
+                        UserChannelRel.sendMessage(sessions, dataContent, null);
+                    })
+                    .onPartialResponse(response -> {
+                        if (terminated.get()) {
+                            return;
+                        }
+                        // 响应中 - 逐块发送并累积
+                        fullAnswer.append(response);
+                        chatMsg.setMessage(response);
                         DataContentVO dataContent = new DataContentVO();
                         dataContent.setChatMsg(chatMsg);
-                        if (CollectionUtil.isNotEmpty(attList)) {
-                            dataContent.setReferences(attList);
-                        }
                         UserChannelRel.sendMessage(sessions, dataContent, null);
-                    }
-                    searchKnowledge.clearReferences(chatMsgVO.getSpaceId());
-                    logger.info("llm chat completed, spaceId={}", chatMsgVO.getSpaceId());
-                })
-                .onError(throwable -> this.handleAgentChatError(throwable, chatMsg, sessions, terminated))
-                .start();
+                    })
+                    .onCompleteResponse(completeResponse -> {
+                        if (!terminated.compareAndSet(false, true)) {
+                            return;
+                        }
+                        agentToolGuard.reset(chatMsgVO.getSpaceId());
+                        // 响应完成 - 保存完整消息到数据库
+                        String answer = fullAnswer.toString();
+                        chatMsg.setMessage(answer);
+                        int count = chatMsgDao.insertDB(chatMsg);
+                        if (count > 0) {
+                            // 保存RAG参考文档
+                            List<ChatMsgAttResult> attList = searchKnowledge.getReferences(chatMsgVO.getSpaceId());
+                            if (CollectionUtil.isNotEmpty(attList)) {
+                                this.saveChatMsgAttList(chatMsg.getId(), attList, chatMsgVO.getSenderId());
+                            }
+                            chatMsg.setMessage(answer);
+                            DataContentVO dataContent = new DataContentVO();
+                            dataContent.setChatMsg(chatMsg);
+                            if (CollectionUtil.isNotEmpty(attList)) {
+                                dataContent.setReferences(attList);
+                            }
+                            UserChannelRel.sendMessage(sessions, dataContent, null);
+                        }
+                        searchKnowledge.clearReferences(chatMsgVO.getSpaceId());
+                        logger.info("llm chat completed, spaceId={}", chatMsgVO.getSpaceId());
+                    })
+                    .onError(throwable -> this.handleAgentChatError(throwable, chatMsg, sessions, terminated))
+                    .start();
+            } finally {
+                ModelUsageSceneHolder.pop();
+            }
         } finally {
-            ModelUsageSceneHolder.pop();
+            TraceLogUtil.removeTrackId();
         }
     }
 
@@ -290,81 +298,88 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
             logger.error("chatHandler create fail, modelResult not exist");
             return;
         }
-        ChatMsg chatMsg = new ChatMsg();
-        chatMsg.setSpaceId(chatMsgVO.getSpaceId());
-        chatMsg.setSenderId(chatMsgVO.getReceiverId());
-        chatMsg.setReceiverId(chatMsgVO.getSenderId());
-        chatMsg.setSignStatus(ChatMsgStatusEnum.OK.getValue());
-        chatMsg.setReadStatus(ChatMsgStatusEnum.OK.getValue());
-        chatMsg.setCreatedBy(chatMsgVO.getReceiverId());
-        chatMsg.setUpdatedBy(chatMsgVO.getReceiverId());
-
-        String question = chatMsgVO.getMessage();
-        chatSpaceService.fillTitleIfBlank(chatMsgVO.getSpaceId(), question, chatMsgVO.getSenderId());
-        StringBuilder fullAnswer = new StringBuilder();
-        AtomicBoolean terminated = new AtomicBoolean(false);
-        // 会话快照随流式回调传播，禁止在此链路添加publishOn/subscribeOn，否则回调线程丢失登录身份
-        SessionSnapshot snapshot = SessionContextUtil.capture(ModelUsageSceneEnum.CHAT);
-        StreamingChatModel streamingChatModel;
+        // 每轮提问生成一个链路追踪id，随会话快照传播到流式回调线程
+        String traceId = TraceLogUtil.generateTrackId(null);
         try {
-            StreamingChatModel delegate = modelFactory.getStreamingChatModel(modelResult.getId());
-            streamingChatModel = new ContextStreamingChatModel(delegate, snapshot);
-        } catch (RuntimeException e) {
-            this.handleChatError(e, "抱歉，当前模型对话异常！", chatMsg, sessions, terminated);
-            return;
-        }
-        List<ChatMessage> messages = this.buildModelContextMessages(chatMsgVO);
-        Flux.<String> create(sink -> {
-            // subscribe在当前WS线程同步执行，第一轮onRequest在此触发，场景须就地入栈并在发起后出栈
-            ModelUsageSceneHolder.push(ModelUsageSceneEnum.CHAT);
+            ChatMsg chatMsg = new ChatMsg();
+            chatMsg.setSpaceId(chatMsgVO.getSpaceId());
+            chatMsg.setSenderId(chatMsgVO.getReceiverId());
+            chatMsg.setReceiverId(chatMsgVO.getSenderId());
+            chatMsg.setTraceId(traceId);
+            chatMsg.setSignStatus(ChatMsgStatusEnum.OK.getValue());
+            chatMsg.setReadStatus(ChatMsgStatusEnum.OK.getValue());
+            chatMsg.setCreatedBy(chatMsgVO.getReceiverId());
+            chatMsg.setUpdatedBy(chatMsgVO.getReceiverId());
+
+            String question = chatMsgVO.getMessage();
+            chatSpaceService.fillTitleIfBlank(chatMsgVO.getSpaceId(), question, chatMsgVO.getSenderId());
+            StringBuilder fullAnswer = new StringBuilder();
+            AtomicBoolean terminated = new AtomicBoolean(false);
+            // 会话快照随流式回调传播，禁止在此链路添加publishOn/subscribeOn，否则回调线程丢失登录身份
+            SessionSnapshot snapshot = SessionContextUtil.capture(ModelUsageSceneEnum.CHAT);
+            StreamingChatModel streamingChatModel;
             try {
-                streamingChatModel.chat(messages, new StreamingChatResponseHandler() {
-                    @Override
-                    public void onPartialResponse(String partialResponse) {
-                        sink.next(partialResponse);
-                    }
-                    @Override
-                    public void onCompleteResponse(ChatResponse completeResponse) {
-                        sink.complete();
-                    }
-                    @Override
-                    public void onError(Throwable error) {
-                        sink.error(error);
-                    }
-                });
-            } catch (Exception e) {
-                sink.error(e);
-            } finally {
-                ModelUsageSceneHolder.pop();
-            }
-        }).doOnNext(response -> {
-            if (terminated.get()) {
+                StreamingChatModel delegate = modelFactory.getStreamingChatModel(modelResult.getId());
+                streamingChatModel = new ContextStreamingChatModel(delegate, snapshot);
+            } catch (RuntimeException e) {
+                this.handleChatError(e, "抱歉，当前模型对话异常！", chatMsg, sessions, terminated);
                 return;
             }
-            // 响应中 - 逐块发送并累积
-            fullAnswer.append(response);
-            chatMsg.setMessage(response);
-            DataContentVO dataContent = new DataContentVO();
-            dataContent.setChatMsg(chatMsg);
-            UserChannelRel.sendMessage(sessions, dataContent, null);
-        }).doOnComplete(() -> {
-            if (!terminated.compareAndSet(false, true)) {
-                return;
-            }
-            // 响应完成 - 保存完整消息到数据库
-            String answer = fullAnswer.toString();
-            chatMsg.setMessage(answer);
-            int count = chatMsgDao.insertDB(chatMsg);
-            if (count > 0) {
-                // 发送完成标记
-                chatMsg.setMessage(answer);
+            List<ChatMessage> messages = this.buildModelContextMessages(chatMsgVO);
+            Flux.<String> create(sink -> {
+                // subscribe在当前WS线程同步执行，第一轮onRequest在此触发，场景须就地入栈并在发起后出栈
+                ModelUsageSceneHolder.push(ModelUsageSceneEnum.CHAT);
+                try {
+                    streamingChatModel.chat(messages, new StreamingChatResponseHandler() {
+                        @Override
+                        public void onPartialResponse(String partialResponse) {
+                            sink.next(partialResponse);
+                        }
+                        @Override
+                        public void onCompleteResponse(ChatResponse completeResponse) {
+                            sink.complete();
+                        }
+                        @Override
+                        public void onError(Throwable error) {
+                            sink.error(error);
+                        }
+                    });
+                } catch (Exception e) {
+                    sink.error(e);
+                } finally {
+                    ModelUsageSceneHolder.pop();
+                }
+            }).doOnNext(response -> {
+                if (terminated.get()) {
+                    return;
+                }
+                // 响应中 - 逐块发送并累积
+                fullAnswer.append(response);
+                chatMsg.setMessage(response);
                 DataContentVO dataContent = new DataContentVO();
                 dataContent.setChatMsg(chatMsg);
                 UserChannelRel.sendMessage(sessions, dataContent, null);
-            }
-            logger.info("model chat completed, spaceId={}", chatMsgVO.getSpaceId());
-        }).doOnError(throwable -> this.handleChatError(
-                throwable, "抱歉，当前模型对话异常！", chatMsg, sessions, terminated)).subscribe();
+            }).doOnComplete(() -> {
+                if (!terminated.compareAndSet(false, true)) {
+                    return;
+                }
+                // 响应完成 - 保存完整消息到数据库
+                String answer = fullAnswer.toString();
+                chatMsg.setMessage(answer);
+                int count = chatMsgDao.insertDB(chatMsg);
+                if (count > 0) {
+                    // 发送完成标记
+                    chatMsg.setMessage(answer);
+                    DataContentVO dataContent = new DataContentVO();
+                    dataContent.setChatMsg(chatMsg);
+                    UserChannelRel.sendMessage(sessions, dataContent, null);
+                }
+                logger.info("model chat completed, spaceId={}", chatMsgVO.getSpaceId());
+            }).doOnError(throwable -> this.handleChatError(
+                    throwable, "抱歉，当前模型对话异常！", chatMsg, sessions, terminated)).subscribe();
+        } finally {
+            TraceLogUtil.removeTrackId();
+        }
     }
 
     /**
