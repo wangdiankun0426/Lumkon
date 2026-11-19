@@ -5,6 +5,7 @@ import com.spark.common.enums.ModelUsageSceneEnum;
 import com.spark.common.enums.WorkflowTemplateTypeEnum;
 import com.spark.llm.IAgent;
 import com.spark.llm.agent.AgentFactory;
+import com.spark.llm.agent.guard.AgentToolGuard;
 import com.spark.manage.BaseService;
 import com.spark.common.utils.JsonUtil;
 import com.spark.common.utils.MapUtil;
@@ -33,6 +34,8 @@ public class AgentTaskExecutor extends BaseService implements IWfNodeExecutor {
 
     @Autowired
     private AgentFactory agentFactory;
+    @Autowired
+    private AgentToolGuard agentToolGuard;
 
     /**
      * 节点类型
@@ -72,18 +75,18 @@ public class AgentTaskExecutor extends BaseService implements IWfNodeExecutor {
         if (StringUtil.isNotBlank(memoryIdCode)) {
             memoryId = super.generateFlowValue(memoryIdCode, null, valueMap, showValueMap, input);
         }
+        Object effectiveMemoryId = nodeId;
+        if (StringUtil.isNotBlank(memoryId)) {
+            effectiveMemoryId = memoryId;
+        }
         ModelUsageSceneHolder.push(ModelUsageSceneEnum.WORKFLOW_AGENT);
         try {
             IAgent agent = agentFactory.build(agentId);
             if (agent == null) {
                 throw new IllegalArgumentException("Agent构建失败: " + agentId);
             }
-            String response;
-            if (StringUtil.isNotBlank(memoryId)) {
-                response = agent.chat(memoryId, task);
-            } else {
-                response = agent.chat(nodeId, task);
-            }
+            agentToolGuard.reset(effectiveMemoryId);
+            String response = agent.chat(effectiveMemoryId, task);
             if (StringUtil.isBlank(response)) {
                 response = "";
             }
@@ -105,6 +108,7 @@ public class AgentTaskExecutor extends BaseService implements IWfNodeExecutor {
             logger.error("agent execution failed, agentId={}", agentId, e);
             throw new RuntimeException("Agent执行失败: " + e.getMessage(), e);
         } finally {
+            agentToolGuard.reset(effectiveMemoryId);
             ModelUsageSceneHolder.pop();
         }
         return output;

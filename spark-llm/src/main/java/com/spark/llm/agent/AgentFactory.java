@@ -9,6 +9,10 @@ import com.spark.common.bean.llm.entity.Mcp;
 import com.spark.common.bean.llm.query.McpQuery;
 import com.spark.common.enums.AgentToolEnum;
 import com.spark.llm.IAgent;
+import com.spark.llm.agent.guard.AgentToolErrorHandler;
+import com.spark.llm.agent.guard.AgentToolGuard;
+import com.spark.llm.agent.guard.GuardedToolExecutor;
+import com.spark.llm.agent.guard.GuardedToolProvider;
 import com.spark.dao.llm.AgentDao;
 import com.spark.dao.llm.McpDao;
 import com.spark.dao.llm.SkillDao;
@@ -21,18 +25,21 @@ import com.spark.llm.tools.SearchKnowledgeGraph;
 import com.spark.llm.tools.SkillTool;
 import com.spark.common.utils.CollectionUtil;
 import com.spark.common.utils.StringUtil;
+import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.mcp.McpToolProvider;
 import dev.langchain4j.mcp.client.McpClient;
 import dev.langchain4j.service.AiServices;
+import dev.langchain4j.service.tool.ToolExecutor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -68,6 +75,8 @@ public class AgentFactory {
     private McpClientManager mcpClientManager;
     @Autowired
     private McpDao mcpDao;
+    @Autowired
+    private AgentToolGuard agentToolGuard;
     // Agent缓存，key为agentId，value为构建好的IAgent实例
     private final Map<Long, IAgent> agentCache = new ConcurrentHashMap<>();
 
@@ -150,6 +159,7 @@ public class AgentFactory {
         agent.setChatModelId(result.getChatModelId());
         agent.setSysPrompt(result.getSysPrompt());
         agent.setMaxMessages(result.getMaxMessages());
+        agent.setMaxToolCalls(result.getMaxToolCalls());
         agent.setTools(result.getTools());
         agent.setDescription(result.getDescription());
         agent.setKbIds(result.getKbIds());
@@ -210,10 +220,14 @@ public class AgentFactory {
      */
     private IAgent assembleAgent(Agent agent, StreamingChatModel streamingModel, ChatModel chatModel) {
         int maxMessages = agent.getMaxMessages() != null ? agent.getMaxMessages() : 10;
+        int maxToolCalls = agent.getMaxToolCalls() != null ? agent.getMaxToolCalls() : AgentToolGuard.DEFAULT_MAX_TOOL_CALLS;
         // 构建Agent，记忆通过redisChatMemory持久化，按memoryId（spaceId）隔离
+        // 同步兜底上限放宽一次，让守卫的中文超限异常先于SDK内置异常抛出
         AiServices<IAgent> builder = AiServices.builder(IAgent.class)
                 .chatModel(chatModel)
                 .streamingChatModel(streamingModel)
+                .maxSequentialToolsInvocations(maxToolCalls + 1)
+                .toolExecutionErrorHandler(new AgentToolErrorHandler())
                 .chatMemoryProvider(memoryId -> MessageWindowChatMemory.builder()
                         .id(memoryId)
                         .maxMessages(maxMessages)
@@ -254,7 +268,12 @@ public class AgentFactory {
         String finalPrompt = prompt;
         builder.systemMessageProvider(sm -> finalPrompt);
         if (CollectionUtil.isNotEmpty(toolObjects)) {
-            builder.tools(toolObjects);
+            Map<ToolSpecification, ToolExecutor> toolMap = new HashMap<>();
+            for (Object toolObject : toolObjects) {
+                Map<ToolSpecification, ToolExecutor> singleToolMap = GuardedToolExecutor.fromToolObject(toolObject, agentToolGuard, maxToolCalls);
+                toolMap.putAll(singleToolMap);
+            }
+            builder.tools(toolMap);
         }
         // 注入MCP工具
         List<McpClient> mcpClients = this.loadMcpClients(agent.getMcpIds());
@@ -263,7 +282,8 @@ public class AgentFactory {
                     .mcpClients(mcpClients)
                     .failIfOneServerFails(false)
                     .build();
-            builder.toolProvider(mcpToolProvider);
+            GuardedToolProvider guardedToolProvider = new GuardedToolProvider(mcpToolProvider, agentToolGuard, maxToolCalls);
+            builder.toolProvider(guardedToolProvider);
         }
         return builder.build();
     }

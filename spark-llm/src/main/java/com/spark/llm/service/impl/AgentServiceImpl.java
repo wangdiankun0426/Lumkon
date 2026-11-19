@@ -89,6 +89,10 @@ public class AgentServiceImpl extends BaseService<AgentQuery, AgentResult> imple
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
+        if (!this.isMaxToolCallsValid(agentVO.getMaxToolCalls())) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
         Agent agent = new Agent();
         BeanUtil.copyProperties(agentVO, agent);
         // 非站点管理员强制归属当前租户
@@ -117,6 +121,10 @@ public class AgentServiceImpl extends BaseService<AgentQuery, AgentResult> imple
     public ResultData<Void> updateAgent(AgentVO agentVO) {
         ResultData<Void> result = new ResultData<>();
         if (agentVO == null || agentVO.getId() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        if (!this.isMaxToolCallsValid(agentVO.getMaxToolCalls())) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
@@ -422,6 +430,18 @@ public class AgentServiceImpl extends BaseService<AgentQuery, AgentResult> imple
                     .collect(Collectors.joining(","));
             agentResult.setSkillNames(skillNames);
         });
+    }
+
+    /**
+     * 校验单次提问工具调用上限取值，空值放行由构建期取默认
+     * @param maxToolCalls 工具调用上限
+     * @return 校验通过返回true
+     */
+    private boolean isMaxToolCallsValid(Integer maxToolCalls) {
+        if (maxToolCalls == null) {
+            return true;
+        }
+        return maxToolCalls >= 1 && maxToolCalls <= 100;
     }
 
     /**

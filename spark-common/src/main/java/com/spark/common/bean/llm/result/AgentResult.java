@@ -41,6 +41,11 @@ public class AgentResult extends BaseResult {
     private Integer maxMessages;
 
     /**
+     * 单次提问工具调用上限
+     **/
+    private Integer maxToolCalls;
+
+    /**
      * 工具
      **/
     private String tools;

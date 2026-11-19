@@ -439,6 +439,7 @@ CREATE TABLE `llm_agent` (
     `chat_model_id` bigint(12) NULL COMMENT '语言模型ID',
     `sys_prompt` varchar(2048) NOT NULL COMMENT '系统提示词',
     `max_messages` int(5) NOT NULL DEFAULT 20 COMMENT '对话记忆大小',
+    `max_tool_calls` int NULL DEFAULT 20 COMMENT '单次提问工具调用上限',
     `tools` varchar(128) NULL COMMENT '工具ID列表',
     `kb_ids` varchar(256) NULL COMMENT '知识库ID列表',
     `graph_ids` varchar(256) NULL COMMENT '知识图谱ID列表',

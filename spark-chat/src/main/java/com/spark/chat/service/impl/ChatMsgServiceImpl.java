@@ -23,6 +23,7 @@ import com.spark.config.aspectj.annotation.LogPrint;
 import com.spark.dao.llm.ModelDao;
 import com.spark.llm.IAgent;
 import com.spark.llm.agent.AgentFactory;
+import com.spark.llm.agent.guard.AgentToolGuard;
 import com.spark.llm.tools.SearchKnowledge;
 import com.spark.dao.chat.ChatMsgAttDao;
 import com.spark.dao.chat.ChatMsgDao;
@@ -96,6 +97,8 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
     private ChatMsgAttDao chatMsgAttDao;
     @Autowired
     private IChatSpaceService chatSpaceService;
+    @Autowired
+    private AgentToolGuard agentToolGuard;
 
     /**
      * 创建聊天消息
@@ -189,6 +192,7 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
         chatSpaceService.fillTitleIfBlank(chatMsgVO.getSpaceId(), question, chatMsgVO.getSenderId());
         // 第一轮onRequest在当前WS线程同步触发，场景须在此入栈；回调线程的第二轮与工具调用由快照承载
         ModelUsageSceneHolder.push(ModelUsageSceneEnum.AGENT_CHAT);
+        agentToolGuard.reset(chatMsgVO.getSpaceId());
         try {
             agent.streamChat(chatMsgVO.getSpaceId(), question)
                 .beforeToolExecution(beforeTool -> {
@@ -234,6 +238,7 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
                     if (!terminated.compareAndSet(false, true)) {
                         return;
                     }
+                    agentToolGuard.reset(chatMsgVO.getSpaceId());
                     // 响应完成 - 保存完整消息到数据库
                     String answer = fullAnswer.toString();
                     chatMsg.setMessage(answer);
@@ -696,6 +701,7 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
                                       List<Session> sessions, AtomicBoolean terminated) {
         boolean handled = this.handleChatError(throwable, "抱歉，当前Agent对话异常！", chatMsg, sessions, terminated);
         if (handled) {
+            agentToolGuard.reset(chatMsg.getSpaceId());
             searchKnowledge.clearReferences(chatMsg.getSpaceId());
         }
     }

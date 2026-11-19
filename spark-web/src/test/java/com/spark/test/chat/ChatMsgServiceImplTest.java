@@ -11,11 +11,16 @@ import com.spark.common.enums.ModelErrorTypeEnum;
 import com.spark.dao.chat.ChatMsgDao;
 import com.spark.dao.llm.AgentDao;
 import com.spark.dao.llm.ModelDao;
+import com.spark.llm.IAgent;
 import com.spark.llm.agent.AgentFactory;
+import com.spark.llm.agent.guard.AgentToolGuard;
+import com.spark.llm.agent.guard.AgentToolLimitException;
 import com.spark.llm.model.error.ModelInvocationException;
 import com.spark.llm.model.error.ModelTimeoutException;
 import com.spark.llm.model.factory.ModelFactory;
 import com.spark.llm.tools.SearchKnowledge;
+import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.service.TokenStream;
 import jakarta.websocket.RemoteEndpoint;
 import jakarta.websocket.Session;
 import org.junit.jupiter.api.Test;
@@ -23,6 +28,8 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -31,6 +38,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -114,6 +122,7 @@ public class ChatMsgServiceImplTest {
         ReflectionTestUtils.setField(service, "agentDao", agentDao);
         ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
+        ReflectionTestUtils.setField(service, "agentToolGuard", new AgentToolGuard());
         ChatMsgVO chatMsgVO = this.createChatMsgVO();
         ChatSpaceResult participant = new ChatSpaceResult();
         participant.setReceiverId(30L);
@@ -173,6 +182,113 @@ public class ChatMsgServiceImplTest {
         verify(chatMsgDao).insertDB(messageCaptor.capture());
         assertEquals(ModelErrorTypeEnum.AUTH.getUserMessage(), messageCaptor.getValue().getMessage());
         verify(searchKnowledge, never()).clearReferences(any());
+        verify(basicRemote).sendText(anyString());
+    }
+
+    /**
+     * 验证流式对话发起时重置一次轮次计数，完成回调触发后再重置一次并落库完整消息
+     */
+    @Test
+    void shouldResetGuardOnTurnStartAndComplete() throws Exception {
+        ChatMsgServiceImpl service = new ChatMsgServiceImpl();
+        ChatMsgDao chatMsgDao = mock(ChatMsgDao.class);
+        AgentFactory agentFactory = mock(AgentFactory.class);
+        AgentDao agentDao = mock(AgentDao.class);
+        SearchKnowledge searchKnowledge = mock(SearchKnowledge.class);
+        IChatSpaceService chatSpaceService = mock(IChatSpaceService.class);
+        AgentToolGuard agentToolGuard = mock(AgentToolGuard.class);
+        ReflectionTestUtils.setField(service, "chatMsgDao", chatMsgDao);
+        ReflectionTestUtils.setField(service, "agentFactory", agentFactory);
+        ReflectionTestUtils.setField(service, "agentDao", agentDao);
+        ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
+        ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
+        ReflectionTestUtils.setField(service, "agentToolGuard", agentToolGuard);
+        ChatMsgVO chatMsgVO = this.createChatMsgVO();
+        ChatSpaceResult participant = new ChatSpaceResult();
+        participant.setReceiverId(30L);
+        when(chatSpaceService.queryParticipantSpace(10L, 20L)).thenReturn(participant);
+        AgentResult agentResult = new AgentResult();
+        agentResult.setChatModelId(40L);
+        when(agentDao.queryAgent(any())).thenReturn(agentResult);
+        IAgent agent = mock(IAgent.class);
+        when(agentFactory.buildForRequest(any(), any())).thenReturn(agent);
+        TokenStream tokenStream = mock(TokenStream.class);
+        when(agent.streamChat(any(), anyString())).thenReturn(tokenStream);
+        when(tokenStream.beforeToolExecution(any())).thenReturn(tokenStream);
+        when(tokenStream.onToolExecuted(any())).thenReturn(tokenStream);
+        when(tokenStream.onPartialResponse(any())).thenReturn(tokenStream);
+        when(tokenStream.onError(any())).thenReturn(tokenStream);
+        AtomicReference<Consumer<ChatResponse>> completeRef = new AtomicReference<>();
+        when(tokenStream.onCompleteResponse(any())).thenAnswer(invocation -> {
+            Consumer<ChatResponse> consumer = invocation.getArgument(0);
+            completeRef.set(consumer);
+            return tokenStream;
+        });
+        when(chatMsgDao.insertDB(any(ChatMsg.class))).thenReturn(1);
+        Session webSocketSession = mock(Session.class);
+        RemoteEndpoint.Basic basicRemote = mock(RemoteEndpoint.Basic.class);
+        when(webSocketSession.isOpen()).thenReturn(true);
+        when(webSocketSession.getBasicRemote()).thenReturn(basicRemote);
+        service.createAgentChatMsg(chatMsgVO, List.of(webSocketSession));
+        verify(agentToolGuard).reset(10L);
+        Consumer<ChatResponse> completeConsumer = completeRef.get();
+        completeConsumer.accept(null);
+        verify(agentToolGuard, times(2)).reset(10L);
+        verify(chatMsgDao).insertDB(any(ChatMsg.class));
+    }
+
+    /**
+     * 验证流式回调收到工具超限异常时落库并推送一次中文超限提示，终态重置轮次计数
+     */
+    @Test
+    void shouldPushChineseMessageAndResetGuardOnLimitError() throws Exception {
+        ChatMsgServiceImpl service = new ChatMsgServiceImpl();
+        ChatMsgDao chatMsgDao = mock(ChatMsgDao.class);
+        AgentFactory agentFactory = mock(AgentFactory.class);
+        AgentDao agentDao = mock(AgentDao.class);
+        SearchKnowledge searchKnowledge = mock(SearchKnowledge.class);
+        IChatSpaceService chatSpaceService = mock(IChatSpaceService.class);
+        AgentToolGuard agentToolGuard = mock(AgentToolGuard.class);
+        ReflectionTestUtils.setField(service, "chatMsgDao", chatMsgDao);
+        ReflectionTestUtils.setField(service, "agentFactory", agentFactory);
+        ReflectionTestUtils.setField(service, "agentDao", agentDao);
+        ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
+        ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
+        ReflectionTestUtils.setField(service, "agentToolGuard", agentToolGuard);
+        ChatMsgVO chatMsgVO = this.createChatMsgVO();
+        ChatSpaceResult participant = new ChatSpaceResult();
+        participant.setReceiverId(30L);
+        when(chatSpaceService.queryParticipantSpace(10L, 20L)).thenReturn(participant);
+        AgentResult agentResult = new AgentResult();
+        agentResult.setChatModelId(40L);
+        when(agentDao.queryAgent(any())).thenReturn(agentResult);
+        IAgent agent = mock(IAgent.class);
+        when(agentFactory.buildForRequest(any(), any())).thenReturn(agent);
+        TokenStream tokenStream = mock(TokenStream.class);
+        when(agent.streamChat(any(), anyString())).thenReturn(tokenStream);
+        when(tokenStream.beforeToolExecution(any())).thenReturn(tokenStream);
+        when(tokenStream.onToolExecuted(any())).thenReturn(tokenStream);
+        when(tokenStream.onPartialResponse(any())).thenReturn(tokenStream);
+        when(tokenStream.onCompleteResponse(any())).thenReturn(tokenStream);
+        AtomicReference<Consumer<Throwable>> errorRef = new AtomicReference<>();
+        when(tokenStream.onError(any())).thenAnswer(invocation -> {
+            Consumer<Throwable> consumer = invocation.getArgument(0);
+            errorRef.set(consumer);
+            return tokenStream;
+        });
+        when(chatMsgDao.insertDB(any(ChatMsg.class))).thenReturn(1);
+        Session webSocketSession = mock(Session.class);
+        RemoteEndpoint.Basic basicRemote = mock(RemoteEndpoint.Basic.class);
+        when(webSocketSession.isOpen()).thenReturn(true);
+        when(webSocketSession.getBasicRemote()).thenReturn(basicRemote);
+        service.createAgentChatMsg(chatMsgVO, List.of(webSocketSession));
+        Consumer<Throwable> errorConsumer = errorRef.get();
+        AgentToolLimitException limitException = AgentToolLimitException.totalLimit(20);
+        errorConsumer.accept(limitException);
+        ArgumentCaptor<ChatMsg> messageCaptor = ArgumentCaptor.forClass(ChatMsg.class);
+        verify(chatMsgDao).insertDB(messageCaptor.capture());
+        assertEquals("工具调用已达上限，本次回答已终止", messageCaptor.getValue().getMessage());
+        verify(agentToolGuard, times(2)).reset(10L);
         verify(basicRemote).sendText(anyString());
     }
 

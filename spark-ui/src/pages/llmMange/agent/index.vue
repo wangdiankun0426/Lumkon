@@ -112,6 +112,12 @@
               :min="1" :max="100"
           />
         </el-form-item>
+        <el-form-item label="工具调用上限" prop="maxToolCalls">
+          <el-input-number
+              v-model="form.maxToolCalls"
+              :min="1" :max="100"
+          />
+        </el-form-item>
         <el-form-item label="工具" prop="tools">
           <el-select
               v-model="form.tools"
@@ -279,6 +285,7 @@ const formRules = {
   chatModelId: [{ required: true, trigger: 'change', message: '请选择语言模型' }],
   sysPrompt: [{ required: true, trigger: 'blur', message: '请输入系统提示词' }],
   maxMessages: [{ required: true, trigger: 'blur', message: '请输入对话记忆大小' }],
+  maxToolCalls: [{ required: true, trigger: 'blur', message: '请输入工具调用上限' }],
 }
 
 // 工具选项
@@ -334,6 +341,7 @@ function createEmptyForm() {
     chatModelId: undefined,
     sysPrompt: undefined,
     maxMessages: 10,
+    maxToolCalls: 20,
     tools: [],
     kbIds: [],
     graphIds: [],
@@ -471,6 +479,7 @@ function handleOpenUpdateForm(agent) {
       chatModelId: d.chatModelId,
       sysPrompt: d.sysPrompt,
       maxMessages: d.maxMessages,
+      maxToolCalls: d.maxToolCalls ?? 20,
       // 将逗号分隔的字符串转换为数组
       tools: d.tools ? d.tools.split(',').filter(t => t) : [],
       kbIds: Array.isArray(d.kbIds) ? d.kbIds : (d.kbIds ? String(d.kbIds).split(',').map(id => Number(id)).filter(id => id) : []),
@@ -512,6 +521,7 @@ function handleSubmitForm() {
       chatModelId: form.value.chatModelId,
       sysPrompt: form.value.sysPrompt,
       maxMessages: form.value.maxMessages,
+      maxToolCalls: form.value.maxToolCalls,
       tools: toolsStr,
       kbIds: form.value.kbIds,
       graphIds: form.value.graphIds,
