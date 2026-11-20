@@ -64,6 +64,11 @@ public class WfInstanceNodeResult extends BaseResult {
     private String errorMsg;
 
     /**
+     * 错误类型
+     */
+    private String errorType;
+
+    /**
      * 开始时间
      */
     private Timestamp startedDt;

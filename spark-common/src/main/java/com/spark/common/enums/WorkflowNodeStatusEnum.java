@@ -16,7 +16,8 @@ public enum WorkflowNodeStatusEnum {
     RUNNING(2, "运行中"),
     SUCCESS(3, "成功"),
     FAILED(4, "失败"),
-    SKIPPED(5, "跳过");
+    SKIPPED(5, "跳过"),
+    FAILED_CONTINUED(6, "失败继续");
 
     private Integer value;
 

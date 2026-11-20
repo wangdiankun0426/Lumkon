@@ -81,12 +81,14 @@ export const NODE_OUTPUTS = {
 /**
  * 节点可供下游引用的输出变量
  * codeExecute 由 config.outputs 声明动态决定，llmTask 在固定 text 外叠加声明的响应键，其余类型查注册表
+ * 配置默认值或失败分支策略时追加默认输出键与错误变量
  * @param node 节点数据
  * @returns {Array<{key: string, label: string, value: string}>} value 形如 #{node:节点id键名}#
  */
 export function getNodeOutputs(node) {
   if (!node) return []
-  const declared = (node.config?.outputs || [])
+  const config = node.config || {}
+  const declared = (config.outputs || [])
     .filter(item => item.key)
     .map(item => ({ key: item.key, label: item.name || item.key }))
   let entries
@@ -96,6 +98,16 @@ export function getNodeOutputs(node) {
     entries = [...(NODE_OUTPUTS.llmTask || []), ...declared]
   } else {
     entries = NODE_OUTPUTS[node.type] || []
+  }
+  const strategy = config.errorStrategy
+  if (strategy === 'defaultValue') {
+    const defaults = (config.defaultOutputs || [])
+      .filter(item => item.key)
+      .map(item => ({ key: item.key, label: item.key }))
+    entries = [...entries, ...defaults]
+  }
+  if (strategy === 'defaultValue' || strategy === 'failBranch') {
+    entries = [...entries, { key: 'error_type', label: '错误类型' }, { key: 'error_message', label: '错误信息' }]
   }
   const seen = new Set()
   const unique = []

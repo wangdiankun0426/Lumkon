@@ -92,7 +92,10 @@
                   <div class="discuss-content">{{ getNodeText(n.outputJson) }}</div>
                 </div>
                 <div v-if="n.errorMsg" class="discuss-item">
-                  <div class="discuss-header"><span class="discuss-name">错误信息</span></div>
+                  <div class="discuss-header">
+                    <span class="discuss-name">错误信息</span>
+                    <el-tag v-if="n.errorType" size="small" type="danger">{{ n.errorType }}</el-tag>
+                  </div>
                   <div class="discuss-content">{{ n.errorMsg }}</div>
                 </div>
               </div>
@@ -177,7 +180,7 @@ const canReview = computed(() => {
 
 /** 节点状态对应时间线圆点颜色 */
 function getNodeDotType(status) {
-  const typeMap = { 1: 'warning', 2: 'primary', 3: 'success', 4: 'danger', 5: 'info' }
+  const typeMap = { 1: 'warning', 2: 'primary', 3: 'success', 4: 'danger', 5: 'info', 6: 'warning' }
   return typeMap[status] || 'info'
 }
 

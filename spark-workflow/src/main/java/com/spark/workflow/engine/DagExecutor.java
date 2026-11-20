@@ -13,6 +13,8 @@ import com.spark.common.bean.workflow.result.WfInstanceNodeResult;
 import com.spark.dao.workflow.WfInstanceDao;
 import com.spark.dao.workflow.WfInstanceNodeDao;
 import com.spark.common.enums.MessageTypeEnum;
+import com.spark.common.enums.ModelErrorTypeEnum;
+import com.spark.common.enums.WorkflowErrorStrategyEnum;
 import com.spark.common.enums.WorkflowTemplateTypeEnum;
 import com.spark.common.enums.WorkflowInstanceStatusEnum;
 import com.spark.common.enums.WorkflowNodeStatusEnum;
@@ -20,6 +22,7 @@ import com.spark.common.utils.JsonUtil;
 import com.spark.common.utils.MapUtil;
 import com.spark.common.utils.StringUtil;
 import com.spark.common.utils.TraceLogUtil;
+import com.spark.llm.model.error.ModelErrorClassifier;
 import com.spark.manage.sys.IMessageService;
 import com.spark.workflow.engine.executor.IWfNodeExecutor;
 import org.slf4j.Logger;
@@ -61,6 +64,10 @@ import java.util.stream.Collectors;
 @Component
 public class DagExecutor {
     private static final Logger logger = LoggerFactory.getLogger(DagExecutor.class);
+    /**
+     * 失败分支边标记
+     */
+    private static final String FAIL_BRANCH_TYPE = "fail";
     @Autowired
     private WfInstanceNodeDao instanceNodeDao;
     @Autowired
@@ -279,8 +286,14 @@ public class DagExecutor {
                             }
                         }
                     } else {
-                        for (String neighbor : adjacency.get(nodeId)) {
-                            this.releaseNode(neighbor, true, instanceId, nodeMap, sequences, remainingInDegree, executed, skipped, liveMarked, queue, replayRows);
+                        for (Map<String, Object> sequence : sequences) {
+                            if (!nodeId.equals(MapUtil.getStringVal(sequence, "source"))) {
+                                continue;
+                            }
+                            String targetId = MapUtil.getStringVal(sequence, "target");
+                            String branchType = MapUtil.getStringVal(sequence, "branchType");
+                            boolean live = !FAIL_BRANCH_TYPE.equals(branchType);
+                            this.releaseNode(targetId, live, instanceId, nodeMap, sequences, remainingInDegree, executed, skipped, liveMarked, queue, replayRows);
                         }
                     }
                     continue;
@@ -290,6 +303,26 @@ public class DagExecutor {
                     skipped.add(nodeId);
                     for (String neighbor : adjacency.get(nodeId)) {
                         this.releaseNode(neighbor, false, instanceId, nodeMap, sequences, remainingInDegree, executed, skipped, liveMarked, queue, replayRows);
+                    }
+                    continue;
+                }
+                // 重放恢复：失败继续节点按持久化输出重建变量空间，失败分支走向按边标记恢复不重新执行
+                if (replayRow != null && WorkflowNodeStatusEnum.FAILED_CONTINUED.getValue().equals(replayRow.getStatus())) {
+                    Map<String, String> replayOutput = JsonUtil.parseMap(replayRow.getOutputJson());
+                    if (replayOutput == null) {
+                        replayOutput = new HashMap<>();
+                    }
+                    variableSpace.setNodeOutput(nodeId, replayOutput);
+                    executed.add(nodeId);
+                    boolean hasFailEdge = this.hasFailEdge(nodeId, sequences);
+                    for (Map<String, Object> sequence : sequences) {
+                        if (!nodeId.equals(MapUtil.getStringVal(sequence, "source"))) {
+                            continue;
+                        }
+                        String targetId = MapUtil.getStringVal(sequence, "target");
+                        String branchType = MapUtil.getStringVal(sequence, "branchType");
+                        boolean live = !hasFailEdge || FAIL_BRANCH_TYPE.equals(branchType);
+                        this.releaseNode(targetId, live, instanceId, nodeMap, sequences, remainingInDegree, executed, skipped, liveMarked, queue, replayRows);
                     }
                     continue;
                 }
@@ -326,7 +359,8 @@ public class DagExecutor {
                     // 更新变量空间
                     variableSpace.setNodeOutput(nodeId, nodeOutput);
                     long nodeDuration = System.currentTimeMillis() - nodeStart;
-                    this.updateInstanceNode(runNodeId, WorkflowNodeStatusEnum.SUCCESS.getValue(), JsonUtil.toString(nodeOutput), null, nodeDuration);
+                    String outputJson = JsonUtil.toString(nodeOutput);
+                    this.updateInstanceNode(runNodeId, WorkflowNodeStatusEnum.SUCCESS.getValue(), outputJson, null, null, nodeDuration);
                     // 排他网关：按出边配置的走向条件求值，确定生效分支放行，无命中抛异常
                     if (WorkflowTemplateTypeEnum.EXCLUSIVE_GATEWAY.getValue().equals(nodeType)) {
                         this.routeExclusiveGateway(nodeId, sequences, nodeInput, valueMap, showValueMap, valueTypeMap, instanceId, nodeMap, remainingInDegree, executed, skipped, liveMarked, queue, replayRows);
@@ -341,7 +375,8 @@ public class DagExecutor {
                     Map<String, String> reviewInfo = new HashMap<>();
                     reviewInfo.put("prompt", e.getPrompt());
                     reviewInfo.put("reviewerIds", e.getReviewerIds() != null ? e.getReviewerIds() : "");
-                    this.updateInstanceNode(runNodeId, WorkflowNodeStatusEnum.WAITING.getValue(), JsonUtil.toString(reviewInfo), null, nodeDuration);
+                    String reviewJson = JsonUtil.toString(reviewInfo);
+                    this.updateInstanceNode(runNodeId, WorkflowNodeStatusEnum.WAITING.getValue(), reviewJson, null, null, nodeDuration);
                     // 暂停实例，等待人工审核
                     this.updateInstance(instanceId, WorkflowInstanceStatusEnum.PAUSED.getValue(), null, System.currentTimeMillis() - startTime);
                     String reviewPrompt = e.getPrompt();
@@ -351,13 +386,78 @@ public class DagExecutor {
                 } catch (Exception e) {
                     logger.error("node execution failed, nodeName={}, nodeType={}", nodeName, nodeType, e);
                     long nodeDuration = System.currentTimeMillis() - nodeStart;
-                    this.updateInstanceNode(runNodeId, WorkflowNodeStatusEnum.FAILED.getValue(), null, e.getMessage(), nodeDuration);
-                    this.updateInstance(instanceId, WorkflowInstanceStatusEnum.FAILED.getValue(), "节点[" + nodeName + "]执行失败: " + e.getMessage(), System.currentTimeMillis() - startTime);
+                    ModelErrorTypeEnum errorTypeEnum = ModelErrorClassifier.classify(e);
+                    String errorType = errorTypeEnum.name();
+                    String errorMsg = e.getMessage();
+                    String strategyValue = MapUtil.getStringVal(config, "errorStrategy");
+                    WorkflowErrorStrategyEnum strategyEnum = WorkflowErrorStrategyEnum.indexOf(strategyValue);
+                    IWfNodeExecutor failedExecutor = executorMap.get(nodeType);
+                    // 默认值策略：以配置的默认输出继续向下执行
+                    if (failedExecutor != null && strategyEnum == WorkflowErrorStrategyEnum.DEFAULT_VALUE) {
+                        Map<String, String> fallbackOutput = this.buildErrorOutput(nodeId, errorType, errorMsg);
+                        List<Map<String, Object>> defaultOutputs = JsonUtil.getMapList(config, "defaultOutputs");
+                        if (defaultOutputs != null) {
+                            for (Map<String, Object> defaultOutput : defaultOutputs) {
+                                String outputKey = MapUtil.getStringVal(defaultOutput, "key");
+                                if (StringUtil.isBlank(outputKey)) {
+                                    continue;
+                                }
+                                String outputValue = MapUtil.getStringVal(defaultOutput, "value");
+                                fallbackOutput.put(nodeId + outputKey, outputValue == null ? "" : outputValue);
+                            }
+                        }
+                        variableSpace.setNodeOutput(nodeId, fallbackOutput);
+                        String fallbackJson = JsonUtil.toString(fallbackOutput);
+                        this.updateInstanceNode(runNodeId, WorkflowNodeStatusEnum.FAILED_CONTINUED.getValue(), fallbackJson, errorMsg, errorType, nodeDuration);
+                        logger.warn("node failed with default output, nodeId={}, errorType={}", nodeId, errorType);
+                        for (Map<String, Object> sequence : sequences) {
+                            if (!nodeId.equals(MapUtil.getStringVal(sequence, "source"))) {
+                                continue;
+                            }
+                            String targetId = MapUtil.getStringVal(sequence, "target");
+                            String branchType = MapUtil.getStringVal(sequence, "branchType");
+                            boolean live = !FAIL_BRANCH_TYPE.equals(branchType);
+                            this.releaseNode(targetId, live, instanceId, nodeMap, sequences, remainingInDegree, executed, skipped, liveMarked, queue, replayRows);
+                        }
+                        executed.add(nodeId);
+                        continue;
+                    }
+                    // 失败分支策略：失败边活路、普通出边死路，未标记失败边时兜底终止
+                    if (failedExecutor != null && strategyEnum == WorkflowErrorStrategyEnum.FAIL_BRANCH) {
+                        boolean hasFailEdge = this.hasFailEdge(nodeId, sequences);
+                        if (hasFailEdge) {
+                            Map<String, String> errorOutput = this.buildErrorOutput(nodeId, errorType, errorMsg);
+                            variableSpace.setNodeOutput(nodeId, errorOutput);
+                            String errorJson = JsonUtil.toString(errorOutput);
+                            this.updateInstanceNode(runNodeId, WorkflowNodeStatusEnum.FAILED_CONTINUED.getValue(), errorJson, errorMsg, errorType, nodeDuration);
+                            logger.warn("node failed to fail branch, nodeId={}, errorType={}", nodeId, errorType);
+                            for (Map<String, Object> sequence : sequences) {
+                                if (!nodeId.equals(MapUtil.getStringVal(sequence, "source"))) {
+                                    continue;
+                                }
+                                String targetId = MapUtil.getStringVal(sequence, "target");
+                                String branchType = MapUtil.getStringVal(sequence, "branchType");
+                                boolean live = FAIL_BRANCH_TYPE.equals(branchType);
+                                this.releaseNode(targetId, live, instanceId, nodeMap, sequences, remainingInDegree, executed, skipped, liveMarked, queue, replayRows);
+                            }
+                            executed.add(nodeId);
+                            continue;
+                        }
+                        logger.warn("fail branch edge missing, fallback to terminate, nodeId={}", nodeId);
+                    }
+                    this.updateInstanceNode(runNodeId, WorkflowNodeStatusEnum.FAILED.getValue(), null, errorMsg, errorType, nodeDuration);
+                    this.updateInstance(instanceId, WorkflowInstanceStatusEnum.FAILED.getValue(), "节点[" + nodeName + "]执行失败: " + errorMsg, System.currentTimeMillis() - startTime);
                     return;
                 }
-                // 减少后继节点入度
-                for (String neighbor : adjacency.get(nodeId)) {
-                    this.releaseNode(neighbor, true, instanceId, nodeMap, sequences, remainingInDegree, executed, skipped, liveMarked, queue, replayRows);
+                // 减少后继节点入度，失败分支边在成功路径上按死路处理
+                for (Map<String, Object> sequence : sequences) {
+                    if (!nodeId.equals(MapUtil.getStringVal(sequence, "source"))) {
+                        continue;
+                    }
+                    String targetId = MapUtil.getStringVal(sequence, "target");
+                    String branchType = MapUtil.getStringVal(sequence, "branchType");
+                    boolean live = !FAIL_BRANCH_TYPE.equals(branchType);
+                    this.releaseNode(targetId, live, instanceId, nodeMap, sequences, remainingInDegree, executed, skipped, liveMarked, queue, replayRows);
                 }
                 executed.add(nodeId);
             }
@@ -574,6 +674,39 @@ public class DagExecutor {
     }
 
     /**
+     * 构建节点失败时的错误变量输出
+     * @param nodeId 节点ID
+     * @param errorType 错误类型
+     * @param errorMsg 错误信息
+     * @return 错误变量输出
+     */
+    private Map<String, String> buildErrorOutput(String nodeId, String errorType, String errorMsg) {
+        Map<String, String> output = new HashMap<>();
+        output.put(nodeId + "error_type", errorType);
+        output.put(nodeId + "error_message", errorMsg == null ? "" : errorMsg);
+        return output;
+    }
+
+    /**
+     * 判断节点是否存在失败分支出边
+     * @param nodeId 节点ID
+     * @param sequences 边数组
+     * @return 存在失败分支出边返回true
+     */
+    private boolean hasFailEdge(String nodeId, List<Map<String, Object>> sequences) {
+        for (Map<String, Object> sequence : sequences) {
+            if (!nodeId.equals(MapUtil.getStringVal(sequence, "source"))) {
+                continue;
+            }
+            String branchType = MapUtil.getStringVal(sequence, "branchType");
+            if (FAIL_BRANCH_TYPE.equals(branchType)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * 创建实例节点
      * @param instanceId
      * @param nodeId
@@ -602,16 +735,19 @@ public class DagExecutor {
      * @param status
      * @param outputJson
      * @param errorMsg
+     * @param errorType
      * @param durationMs
      */
-    private void updateInstanceNode(Long nodeId, int status, String outputJson, String errorMsg, long durationMs) {
+    private void updateInstanceNode(Long nodeId, int status, String outputJson, String errorMsg, String errorType, long durationMs) {
         WfInstanceNode rn = new WfInstanceNode();
         rn.setId(nodeId);
         rn.setStatus(status);
         rn.setOutputJson(outputJson);
         rn.setErrorMsg(errorMsg);
+        rn.setErrorType(errorType);
         rn.setDurationMs(durationMs);
-        rn.setFinishedDt(new Timestamp(System.currentTimeMillis()));
+        Timestamp finishedDt = new Timestamp(System.currentTimeMillis());
+        rn.setFinishedDt(finishedDt);
         instanceNodeDao.updateDBById(rn);
     }
 

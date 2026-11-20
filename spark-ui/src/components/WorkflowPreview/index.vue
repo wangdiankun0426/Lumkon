@@ -60,7 +60,7 @@
               v-for="chip in chips"
               :key="'chip-' + chip.edgeId"
               class="wp-chip"
-              :class="{ 'wp-chip--multi': chip.multi }"
+              :class="{ 'wp-chip--multi': chip.multi, 'wp-chip--fail': chip.kind === 'fail' }"
           >
             <rect
                 :x="chip.x - chip.width / 2"
@@ -447,6 +447,18 @@ watch(() => [props.nodes, props.sequences], () => fitView())
   /* 多条件逐行左对齐 */
   &.wp-chip--multi text {
     text-anchor: start;
+  }
+
+  /* 失败分支标签：红色系与条件标签区分 */
+  &.wp-chip--fail {
+    rect {
+      fill: $el-color-danger-light-9;
+      stroke: $el-color-danger;
+    }
+
+    text {
+      fill: $el-color-danger;
+    }
   }
 
   /* 首行分支名称：加粗加重，与条件行区分 */

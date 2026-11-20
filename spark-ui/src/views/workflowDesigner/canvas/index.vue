@@ -122,7 +122,7 @@
             <template v-for="chip in conditionChips" :key="'chip-' + chip.edgeId">
               <g
                   class="cn-chip"
-                  :class="{ 'cn-chip--multi': chip.multi, 'cn-chip--blank': chip.blank }"
+                  :class="{ 'cn-chip--multi': chip.multi, 'cn-chip--blank': chip.blank, 'cn-chip--fail': chip.kind === 'fail' }"
                   @mousedown.stop
                   @click.stop="handleSelectEdge(chip.edge)"
               >
@@ -788,6 +788,22 @@ function resetZoom() {
     &:hover text {
       fill: $wf-line-active;
       opacity: 1;
+    }
+  }
+
+  /* 失败分支标签：红色系与条件标签区分 */
+  &.cn-chip--fail {
+    rect {
+      fill: $el-color-danger-light-9;
+      stroke: $el-color-danger;
+    }
+
+    text {
+      fill: $el-color-danger;
+    }
+
+    &:hover rect {
+      stroke: $el-color-danger;
     }
   }
 

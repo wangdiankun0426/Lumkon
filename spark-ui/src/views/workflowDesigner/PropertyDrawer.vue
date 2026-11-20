@@ -28,9 +28,12 @@
             <el-form-item label="分支名称">
               <el-input v-model="edge.name" placeholder="选填，用于在画布上标注该分支" maxlength="20" />
             </el-form-item>
+            <el-form-item v-if="canFailBranch" label="失败分支">
+              <el-switch :model-value="isFailEdge" @change="handleFailSwitch" />
+            </el-form-item>
           </el-form>
         </div>
-        <div class="sec-card">
+        <div v-if="!isFailEdge" class="sec-card">
           <div class="sec-title">分支条件</div>
           <div class="condition-builder">
             <div v-for="(cond, idx) in conditions" :key="idx" class="condition-row">
@@ -275,6 +278,33 @@
           </el-form>
         </div>
 
+        <div v-if="needRetryTimeout(node.type)" class="sec-card">
+          <div class="sec-title">异常处理</div>
+          <el-form label-position="top">
+            <el-form-item label="失败时">
+              <el-radio-group v-model="form.config.errorStrategy" @change="handleStrategyChange">
+                <el-radio label="none">终止</el-radio>
+                <el-radio label="defaultValue">默认值</el-radio>
+                <el-radio label="failBranch">失败分支</el-radio>
+              </el-radio-group>
+            </el-form-item>
+            <el-form-item v-if="form.config.errorStrategy === 'defaultValue'" label="默认输出">
+              <div class="default-outputs">
+                <div v-for="(row, idx) in form.config.defaultOutputs" :key="idx" class="default-output-row">
+                  <el-input v-model="row.key" placeholder="键名" @input="emitUpdate" />
+                  <el-input v-model="row.value" placeholder="默认值" @input="emitUpdate" />
+                  <el-button link type="danger" @click="removeDefaultOutput(idx)">
+                    <el-icon><Delete /></el-icon>
+                  </el-button>
+                </div>
+                <el-button type="primary" @click="addDefaultOutput">
+                  <el-icon><Plus /></el-icon>添加输出
+                </el-button>
+              </div>
+            </el-form-item>
+          </el-form>
+        </div>
+
         <form-tip :tips="configTips"/>
       </div>
       <!-- 开始/结束节点不可删除，连入口都不显示 -->
@@ -368,6 +398,15 @@ const configTips = computed(() => {
     tips.push('间隔倍数为每次重试间隔的递增倍数，默认2.0；');
     tips.push('最大间隔为重试间隔上限，默认30000ms；');
   }
+  const strategy = props.node.config?.errorStrategy;
+  if (strategy === 'defaultValue') {
+    tips.push('默认值为节点失败时替代正常输出继续向下执行的键值对，值为纯文本不解析变量；');
+    tips.push('失败时下游节点还可引用该节点的错误类型与错误信息变量；');
+  }
+  if (strategy === 'failBranch') {
+    tips.push('失败分支需选中该节点的一条出边，在分支配置中开启失败分支开关，每个节点至多一条；');
+    tips.push('节点失败时仅失败分支继续执行，失败分支下游可引用错误类型与错误信息变量；');
+  }
   if (tips.length) {
     const last = tips.length - 1;
     tips[last] = tips[last].slice(0, -1) + '。';
@@ -395,6 +434,9 @@ watch(() => props.node, (newNode) => {
           data.config[key] = retryTimeoutDefaults[key];
         }
       });
+      if (!data.config.errorStrategy) {
+        data.config.errorStrategy = 'none';
+      }
     }
     form.value = data;
   } else {
@@ -409,6 +451,27 @@ function emitUpdate() {
 /** 节点名称：边输边同步到画布 */
 function handleNameInput(val) {
   form.value.name = val;
+  emitUpdate();
+}
+
+/** 切换异常处理策略，默认值策略首次进入时预置一行text输出 */
+function handleStrategyChange(val) {
+  const rows = form.value.config.defaultOutputs || [];
+  if (val === 'defaultValue' && !rows.length) {
+    form.value.config.defaultOutputs = [{ key: 'text', value: '' }];
+  }
+  emitUpdate();
+}
+
+function addDefaultOutput() {
+  const rows = form.value.config.defaultOutputs || [];
+  rows.push({ key: '', value: '' });
+  form.value.config.defaultOutputs = rows;
+  emitUpdate();
+}
+
+function removeDefaultOutput(idx) {
+  form.value.config.defaultOutputs.splice(idx, 1);
   emitUpdate();
 }
 
@@ -429,6 +492,34 @@ const nodeFieldOptions = computed(() =>
 function getNodeName(nodeId) {
   const n = props.nodes.find(n => n.id === nodeId);
   return n ? n.name : '未知节点';
+}
+
+/** 源节点配置了失败分支策略时，出边可标记为失败分支 */
+const canFailBranch = computed(() => {
+  if (!props.edge) return false;
+  const source = props.nodes.find(n => n.id === props.edge.source);
+  return source?.config?.errorStrategy === 'failBranch';
+});
+
+const isFailEdge = computed(() => props.edge?.branchType === 'fail');
+
+/** 失败分支开关：开启时独占同源失败标记并清空条件，关闭时恢复普通分支 */
+function handleFailSwitch(val) {
+  const edge = props.edge;
+  if (!edge) return;
+  if (val) {
+    props.sequences.forEach(e => {
+      if (e.source === edge.source && e.id !== edge.id && e.branchType === 'fail') {
+        delete e.branchType;
+      }
+    });
+    edge.branchType = 'fail';
+    edge.conditionExpression = '';
+    conditions.value = [newCondition()];
+    parseFailed.value = false;
+  } else {
+    delete edge.branchType;
+  }
 }
 
 /**
@@ -858,5 +949,19 @@ function fillSource(c) {
   font-size: 11.5px;
   line-height: 1.6;
   color: $app-text-placeholder;
+}
+
+/* 默认输出键值对行编辑 */
+.default-outputs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.default-output-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 </style>

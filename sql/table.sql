@@ -1067,6 +1067,7 @@ CREATE TABLE `wf_instance_node` (
     `input_json` mediumtext NULL COMMENT '节点输入JSON快照',
     `output_json` mediumtext NULL COMMENT '节点输出JSON快照',
     `error_msg` varchar(1024) NULL COMMENT '错误信息',
+    `error_type` varchar(32) NULL COMMENT '错误类型',
     `started_dt` timestamp NULL COMMENT '开始时间',
     `finished_dt` timestamp NULL COMMENT '结束时间',
     `duration_ms` bigint(12) NULL COMMENT '耗时',

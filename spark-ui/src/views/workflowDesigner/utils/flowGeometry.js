@@ -110,20 +110,24 @@ function buildLabelOptions(nodes, fieldOptions) {
  * 连线上的分支标签
  * - configured：已配条件，多条件按「且 / 或」拆行并折行，全部展示
  * - blank：分支出线尚未配条件，给出可点的空态入口，只读预览传 blankEntry: false 关掉
+ * - fail：失败分支出边固定显示失败分支标签，kind 为 fail 供渲染层着红色
  * - mergeName：分支名称并入标签首行，避免名称与条件框各占一块互相压字
  */
 export function buildConditionChips({ nodes, sequences, fieldOptions = [], blankEntry = true, mergeName = true }) {
   const labelOptions = buildLabelOptions(nodes, fieldOptions)
   const chips = []
   ;(sequences || []).forEach(edge => {
+    const isFail = edge.branchType === 'fail'
     const configured = hasCondition(edge)
-    if (!configured && !(blankEntry && isBranchEdge(nodes, edge))) return
+    if (!isFail && !configured && !(blankEntry && isBranchEdge(nodes, edge))) return
 
     const anchors = getEdgeAnchors(nodes, edge)
     const mid = edgeMidpoint(nodes, edge)
     const hasName = mergeName && !!String(edge.name || '').trim()
     let labelLines
-    if (configured) {
+    if (isFail) {
+      labelLines = ['失败分支']
+    } else if (configured) {
       const lines = buildConditionChipLines(edge.conditionExpression, labelOptions)
       labelLines = lines.length ? lines : [String(edge.conditionExpression || '')]
     } else {
@@ -147,7 +151,8 @@ export function buildConditionChips({ nodes, sequences, fieldOptions = [], blank
     chips.push({
       edgeId: edge.id,
       edge,
-      blank: !configured,
+      kind: isFail ? 'fail' : '',
+      blank: !isFail && !configured,
       // 多行时以连线中点为中心上下展开，单行仍贴在连线下方
       x: chipX,
       y: rows.length > 1 ? mid.y + 8 - (height - 20) / 2 : mid.y + 8,

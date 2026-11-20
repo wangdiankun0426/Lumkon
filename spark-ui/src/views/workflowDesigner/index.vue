@@ -173,6 +173,11 @@ const validateText = computed(() => {
   if (!hasStart && !hasEnd) return '缺少开始与结束节点';
   if (!hasStart) return '缺少开始节点';
   if (!hasEnd) return '缺少结束节点';
+  const missingFailEdge = nodes.value.find(n => {
+    if (n.config?.errorStrategy !== 'failBranch') return false;
+    return !sequences.value.some(e => e.source === n.id && e.branchType === 'fail');
+  });
+  if (missingFailEdge) return `节点「${missingFailEdge.name}」未标记失败分支出边`;
   return '校验通过';
 });
 
@@ -380,6 +385,16 @@ function handleClosePanel() {
 function handleUpdateNode(updatedNode) {
   const idx = nodes.value.findIndex(n => n.id === updatedNode.id);
   if (idx >= 0) {
+    // 策略离开失败分支时清除该节点出边上的失败标记
+    const prevStrategy = nodes.value[idx].config?.errorStrategy;
+    const nextStrategy = updatedNode.config?.errorStrategy;
+    if (prevStrategy === 'failBranch' && nextStrategy !== 'failBranch') {
+      sequences.value.forEach(e => {
+        if (e.source === updatedNode.id && e.branchType === 'fail') {
+          delete e.branchType;
+        }
+      });
+    }
     nodes.value[idx] = { ...updatedNode };
     selectedNode.value = nodes.value[idx];
   }
@@ -645,7 +660,9 @@ function insertAfter(sourceId, type) {
   const node = createNode(type, x, y);
   if (nextEdge && target && outgoing.length === 1) {
     sequences.value.splice(nextEdgeIndex, 1);
-    sequences.value.push({ id: genEdgeId(), source: sourceId, target: node.id, conditionExpression: '' });
+    const headEdge = { id: genEdgeId(), source: sourceId, target: node.id, conditionExpression: '' };
+    if (nextEdge.branchType === 'fail') headEdge.branchType = 'fail';
+    sequences.value.push(headEdge);
     if (type === 'exclusiveGateway') {
       // 原下游当作汇合点，两条分支都补占位后汇入它
       attachGatewayBranches(node, { joinId: target.id, carryCondition: nextEdge.conditionExpression || '' });
@@ -679,7 +696,9 @@ function insertOnEdge(edgeId, type) {
   const y = source.y + (target.y - source.y) / 2;
   const node = createNode(type, x, y);
   sequences.value.splice(edgeIndex, 1);
-  sequences.value.push({ id: genEdgeId(), source: edge.source, target: node.id, conditionExpression: edge.conditionExpression || '' });
+  const headEdge = { id: genEdgeId(), source: edge.source, target: node.id, conditionExpression: edge.conditionExpression || '' };
+  if (edge.branchType === 'fail') headEdge.branchType = 'fail';
+  sequences.value.push(headEdge);
   if (type === 'exclusiveGateway') {
     // 原目标节点当作汇合点，两条分支都补占位后汇入它
     attachGatewayBranches(node, { joinId: edge.target });
@@ -732,6 +751,7 @@ function buildDag() {
       const edge = { id: e.id, source: e.source, target: e.target };
       if (e.name) edge.name = e.name;
       if (e.conditionExpression) edge.conditionExpression = e.conditionExpression;
+      if (e.branchType === 'fail') edge.branchType = 'fail';
       return edge;
     })
   };

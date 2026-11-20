@@ -39,7 +39,7 @@ public class WfInstanceNode extends BaseEntity {
     private String nodeType;
 
     /**
-     * 状态：1等待/2运行中/3成功/4失败/5跳过
+     * 状态：1等待/2运行中/3成功/4失败/5跳过/6失败继续
      */
     private Integer status;
 
@@ -57,6 +57,11 @@ public class WfInstanceNode extends BaseEntity {
      * 错误信息
      */
     private String errorMsg;
+
+    /**
+     * 错误类型
+     */
+    private String errorType;
 
     /**
      * 开始时间

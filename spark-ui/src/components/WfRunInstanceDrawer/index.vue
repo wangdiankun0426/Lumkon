@@ -67,7 +67,7 @@
               v-for="n in nodes"
               :key="n.id"
               :timestamp="n.statusName"
-              :type="n.status === 3 ? 'success' : n.status === 4 ? 'danger' : n.status === 1 ? 'warning' : 'info'"
+              :type="n.status === 3 ? 'success' : n.status === 4 ? 'danger' : n.status === 1 || n.status === 6 ? 'warning' : 'info'"
           >
             <div class="node-status">{{n.nodeName}} ( {{n.nodeType}} )</div>
             <div v-if="getNodeText(n.inputJson)">
