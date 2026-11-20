@@ -4,21 +4,29 @@ import com.spark.common.bean.base.PageResult;
 import com.spark.common.bean.base.ResultData;
 import com.spark.common.bean.base.ScopeResolver;
 import com.spark.common.bean.base.SessionHolder;
+import com.spark.common.bean.kg.dto.KgEntityTypeSchema;
+import com.spark.common.bean.kg.dto.KgRelationTypeSchema;
 import com.spark.common.bean.kg.entity.KgEntity;
 import com.spark.common.bean.kg.entity.KgGraph;
+import com.spark.common.bean.kg.entity.KgRelation;
 import com.spark.common.bean.kg.query.KgEntityQuery;
 import com.spark.common.bean.kg.query.KgGraphQuery;
+import com.spark.common.bean.kg.query.KgRelationQuery;
 import com.spark.common.bean.kg.result.KgEntityResult;
 import com.spark.common.bean.kg.result.KgGraphResult;
+import com.spark.common.bean.kg.result.KgRelationResult;
 import com.spark.common.bean.kg.vo.KgGraphVO;
 import com.spark.common.bean.llm.query.ModelQuery;
 import com.spark.common.bean.llm.result.ModelResult;
 import com.spark.config.aspectj.annotation.DataScope;
 import com.spark.config.aspectj.annotation.LogPrint;
 import com.spark.config.aspectj.annotation.LogOperate;
+import com.spark.dao.dms.DocumentEventDao;
 import com.spark.dao.kg.KgEntityDao;
 import com.spark.dao.kg.KgGraphDao;
+import com.spark.dao.kg.KgRelationDao;
 import com.spark.dao.llm.ModelDao;
+import com.spark.common.enums.DocumentEventStatusEnum;
 import com.spark.common.enums.ErrorCodeEnum;
 import com.spark.common.enums.ModelUsageSceneEnum;
 import com.spark.common.enums.ObjectTypeEnum;
@@ -34,6 +42,7 @@ import com.spark.prompt.PromptTemplateLoader;
 import com.spark.common.utils.BeanUtil;
 import com.spark.common.utils.CollectionUtil;
 import com.spark.common.utils.JsonUtil;
+import com.spark.common.utils.KgSchemaUtil;
 import com.spark.common.llm.ModelUsageSceneHolder;
 import com.spark.common.utils.StringUtil;
 import dev.langchain4j.model.chat.ChatModel;
@@ -70,6 +79,10 @@ public class KgGraphServiceImpl extends BaseService<KgGraphQuery, KgGraphResult>
     @Autowired
     private KgEntityDao kgEntityDao;
     @Autowired
+    private KgRelationDao kgRelationDao;
+    @Autowired
+    private DocumentEventDao documentEventDao;
+    @Autowired
     private ModelDao modelDao;
     @Autowired
     private KgGraphStore kgGraphStore;
@@ -90,6 +103,11 @@ public class KgGraphServiceImpl extends BaseService<KgGraphQuery, KgGraphResult>
     public ResultData<Void> createKgGraph(KgGraphVO kgGraphVO) {
         ResultData<Void> result = new ResultData<>();
         if (kgGraphVO == null || kgGraphVO.getName() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        boolean schemaValid = this.validateGraphSchema(kgGraphVO.getEntityTypes(), kgGraphVO.getRelationTypes());
+        if (!schemaValid) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
@@ -135,6 +153,14 @@ public class KgGraphServiceImpl extends BaseService<KgGraphQuery, KgGraphResult>
             result.setErrorCode(ErrorCodeEnum.KG_GRAPH_NOT_EXIST);
             return result;
         }
+        String entityTypesJson = kgGraphVO.getEntityTypes() != null ? kgGraphVO.getEntityTypes() : kgGraphResult.getEntityTypes();
+        String relationTypesJson = kgGraphVO.getRelationTypes() != null ? kgGraphVO.getRelationTypes() : kgGraphResult.getRelationTypes();
+        boolean schemaValid = this.validateGraphSchema(entityTypesJson, relationTypesJson);
+        if (!schemaValid) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        boolean schemaChanged = this.isSchemaChanged(kgGraphVO, kgGraphResult);
         KgGraph kgGraph = new KgGraph();
         BeanUtil.copyProperties(kgGraphVO, kgGraph);
         int count = kgGraphDao.updateDBById(kgGraph);
@@ -142,7 +168,79 @@ public class KgGraphServiceImpl extends BaseService<KgGraphQuery, KgGraphResult>
             result.setErrorCode(ErrorCodeEnum.UPDATE_DATA_FAIL);
             return result;
         }
+        if (schemaChanged) {
+            KgEntityQuery entityQuery = new KgEntityQuery();
+            entityQuery.setGraphId(kgGraphVO.getId());
+            entityQuery.setStatus(StatusEnum.NORMAL.getValue());
+            int entityCount = kgEntityDao.queryKgEntityCount(entityQuery);
+            if (entityCount > 0) {
+                result.setMessage("Schema 已变更，存量抽取结果可能失效，建议执行重新抽取重建图谱");
+            }
+        }
         result.setObjId(kgGraph.getId());
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 重新抽取知识图谱，清空全部实体与关系并重置文档事件待定时任务重建
+     * @param kgGraphVO 图谱数据
+     * @return 重抽结果
+     */
+    @Override
+    @LogOperate(operateType = OperateTypeEnum.KG_GRAPH_REBUILD)
+    public ResultData<Void> rebuildKgGraph(KgGraphVO kgGraphVO) {
+        ResultData<Void> result = new ResultData<>();
+        if (kgGraphVO == null || kgGraphVO.getId() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        Long graphId = kgGraphVO.getId();
+        KgGraphQuery query = new KgGraphQuery();
+        query.setId(graphId);
+        super.scopeTenant(query);
+        KgGraphResult kgGraphResult = kgGraphDao.queryKgGraph(query);
+        if (kgGraphResult == null) {
+            result.setErrorCode(ErrorCodeEnum.KG_GRAPH_NOT_EXIST);
+            return result;
+        }
+        KgEntityQuery entityQuery = new KgEntityQuery();
+        entityQuery.setGraphId(graphId);
+        entityQuery.setPage(false);
+        List<KgEntityResult> entityList = kgEntityDao.queryKgEntityList(entityQuery);
+        for (KgEntityResult entityResult : entityList) {
+            KgEntity entity = new KgEntity();
+            entity.setId(entityResult.getId());
+            kgEntityDao.deleteDBById(entity);
+        }
+        KgRelationQuery relationQuery = new KgRelationQuery();
+        relationQuery.setGraphId(graphId);
+        relationQuery.setPage(false);
+        List<KgRelationResult> relationList = kgRelationDao.queryKgRelationList(relationQuery);
+        for (KgRelationResult relationResult : relationList) {
+            KgRelation relation = new KgRelation();
+            relation.setId(relationResult.getId());
+            kgRelationDao.deleteDBById(relation);
+        }
+        // 同步清理 Neo4j 图数据
+        try {
+            kgGraphStore.deleteByGraphId(graphId);
+        } catch (Exception e) {
+            logger.error("rebuildKgGraph kgGraphStore error, graphId={}", graphId, e);
+        }
+        // 同步清理ES实体向量数据
+        try {
+            kgVectorStore.deleteByGraphId(graphId);
+        } catch (Exception e) {
+            logger.error("rebuildKgGraph entityVector error, graphId={}", graphId, e);
+        }
+        Integer documentType = ObjectTypeEnum.KG_GRAPH.getValue();
+        Integer pendingStatus = DocumentEventStatusEnum.PENDING.getValue();
+        Integer successStatus = DocumentEventStatusEnum.SUCCESS.getValue();
+        int resetCount = documentEventDao.resetGraphStatusByGraphId(graphId, documentType, pendingStatus, successStatus);
+        logger.info("rebuildKgGraph success, graphId={}, entityCount={}, relationCount={}, resetCount={}",
+                graphId, entityList.size(), relationList.size(), resetCount);
+        result.setObjId(graphId);
         result.setCode(ResultData.OK);
         return result;
     }
@@ -431,6 +529,47 @@ public class KgGraphServiceImpl extends BaseService<KgGraphQuery, KgGraphResult>
         }
     }
 
+    /**
+     * 校验图谱Schema结构与端点引用
+     * @param entityTypesJson 实体类型Schema JSON
+     * @param relationTypesJson 关系类型Schema JSON
+     * @return 校验结果
+     */
+    private boolean validateGraphSchema(String entityTypesJson, String relationTypesJson) {
+        List<KgEntityTypeSchema> entityTypes = KgSchemaUtil.parseEntityTypes(entityTypesJson);
+        if (entityTypes == null) {
+            return false;
+        }
+        List<KgRelationTypeSchema> relationTypes = KgSchemaUtil.parseRelationTypes(relationTypesJson);
+        if (relationTypes == null) {
+            return false;
+        }
+        return KgSchemaUtil.validateSchema(entityTypes, relationTypes);
+    }
+
+    /**
+     * 判断本次提交是否变更了Schema内容
+     * @param kgGraphVO 提交的图谱数据
+     * @param kgGraphResult 存量图谱数据
+     * @return 变更结果
+     */
+    private boolean isSchemaChanged(KgGraphVO kgGraphVO, KgGraphResult kgGraphResult) {
+        if (kgGraphVO.getEntityTypes() != null) {
+            List<KgEntityTypeSchema> newEntityTypes = KgSchemaUtil.parseEntityTypes(kgGraphVO.getEntityTypes());
+            List<KgEntityTypeSchema> oldEntityTypes = KgSchemaUtil.parseEntityTypes(kgGraphResult.getEntityTypes());
+            if (!Objects.equals(newEntityTypes, oldEntityTypes)) {
+                return true;
+            }
+        }
+        if (kgGraphVO.getRelationTypes() != null) {
+            List<KgRelationTypeSchema> newRelationTypes = KgSchemaUtil.parseRelationTypes(kgGraphVO.getRelationTypes());
+            List<KgRelationTypeSchema> oldRelationTypes = KgSchemaUtil.parseRelationTypes(kgGraphResult.getRelationTypes());
+            if (!Objects.equals(newRelationTypes, oldRelationTypes)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /**
      * 补充列表数据

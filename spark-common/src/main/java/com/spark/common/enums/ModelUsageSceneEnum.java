@@ -19,6 +19,7 @@ public enum ModelUsageSceneEnum {
     KG_REASON("KG_REASON", "图谱推理"),
     KG_EXTRACT("KG_EXTRACT", "图谱抽取"),
     KG_ENTITY_EXTRACT("KG_ENTITY_EXTRACT", "提问实体抽取"),
+    KG_RESOLVE("KG_RESOLVE", "图谱实体消解"),
     QA_GENERATE("QA_GENERATE", "问答对生成"),
     DOCUMENT_VECTOR("DOCUMENT_VECTOR", "文档向量化"),
     RETRIEVE_VECTOR("RETRIEVE_VECTOR", "检索向量化"),

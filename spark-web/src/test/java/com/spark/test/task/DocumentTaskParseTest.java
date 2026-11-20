@@ -1,5 +1,6 @@
 package com.spark.test.task;
 
+import com.spark.common.bean.kg.dto.KgRelationTypeSchema;
 import com.spark.common.bean.kg.entity.KgEntity;
 import com.spark.common.bean.kg.entity.KgRelation;
 import com.spark.task.service.impl.DocumentTaskServiceImpl;
@@ -7,9 +8,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -46,7 +50,7 @@ public class DocumentTaskParseTest {
                   {"name": "改写实体", "type": "概念", "evidence": "星火平台是伟大的产品"}
                 ]
                 """;
-        List<KgEntity> entities = ReflectionTestUtils.invokeMethod(documentTaskService, "parseEntities", response, SOURCE_TEXT);
+        List<KgEntity> entities = ReflectionTestUtils.invokeMethod(documentTaskService, "parseEntities", response, SOURCE_TEXT, null);
         assertEquals(2, entities.size());
         assertEquals("星火平台", entities.get(0).getName());
         assertEquals("知识库", entities.get(1).getName());
@@ -65,7 +69,7 @@ public class DocumentTaskParseTest {
                   {"head": "星火平台", "tail": "知识库", "relationType": "对立", "evidence": "两者毫无关联"}
                 ]
                 """;
-        List<KgRelation> relations = ReflectionTestUtils.invokeMethod(documentTaskService, "parseRelations", response, entityMap, SOURCE_TEXT);
+        List<KgRelation> relations = ReflectionTestUtils.invokeMethod(documentTaskService, "parseRelations", response, entityMap, SOURCE_TEXT, null);
         assertEquals(1, relations.size());
         KgRelation relation = relations.get(0);
         assertEquals(11L, relation.getHeadEntityId());
@@ -85,7 +89,7 @@ public class DocumentTaskParseTest {
                   {"head": "未知实体", "tail": "知识库", "relationType": "支持", "evidence": "平台支持知识库"}
                 ]
                 """;
-        List<KgRelation> relations = ReflectionTestUtils.invokeMethod(documentTaskService, "parseRelations", response, entityMap, SOURCE_TEXT);
+        List<KgRelation> relations = ReflectionTestUtils.invokeMethod(documentTaskService, "parseRelations", response, entityMap, SOURCE_TEXT, null);
         assertTrue(relations.isEmpty());
     }
 
@@ -102,7 +106,7 @@ public class DocumentTaskParseTest {
                 ]
                 ```
                 """;
-        List<KgEntity> entities = ReflectionTestUtils.invokeMethod(documentTaskService, "parseEntities", response, SOURCE_TEXT);
+        List<KgEntity> entities = ReflectionTestUtils.invokeMethod(documentTaskService, "parseEntities", response, SOURCE_TEXT, null);
         assertEquals(2, entities.size());
     }
 
@@ -111,9 +115,9 @@ public class DocumentTaskParseTest {
      */
     @Test
     void shouldReturnEmptyForInvalidResponse() {
-        List<KgEntity> invalidEntities = ReflectionTestUtils.invokeMethod(documentTaskService, "parseEntities", "不是JSON", SOURCE_TEXT);
+        List<KgEntity> invalidEntities = ReflectionTestUtils.invokeMethod(documentTaskService, "parseEntities", "不是JSON", SOURCE_TEXT, null);
         assertTrue(invalidEntities.isEmpty());
-        List<KgEntity> nullEntities = ReflectionTestUtils.invokeMethod(documentTaskService, "parseEntities", null, SOURCE_TEXT);
+        List<KgEntity> nullEntities = ReflectionTestUtils.invokeMethod(documentTaskService, "parseEntities", null, SOURCE_TEXT, null);
         assertTrue(nullEntities.isEmpty());
     }
 
@@ -127,8 +131,93 @@ public class DocumentTaskParseTest {
                   {"name": "星火平台", "type": "产品", "evidence": "星火平台由星火团队开发"}
                 ]
                 """;
-        List<KgEntity> entities = ReflectionTestUtils.invokeMethod(documentTaskService, "parseEntities", response, " ");
+        List<KgEntity> entities = ReflectionTestUtils.invokeMethod(documentTaskService, "parseEntities", response, " ", null);
         assertTrue(entities.isEmpty());
+    }
+
+    /**
+     * 验证实体类型不在schema集合内时丢弃，合法类型与evidence命中的实体保留
+     */
+    @Test
+    void shouldDropEntityWhenTypeOutOfRange() {
+        String response = """
+                [
+                  {"name": "星火平台", "type": "产品", "evidence": "星火平台由星火团队开发"},
+                  {"name": "知识库", "type": "未知类型", "evidence": "知识库与工作流"}
+                ]
+                """;
+        Set<String> validTypes = new HashSet<>();
+        validTypes.add("产品");
+        validTypes.add("概念");
+        List<KgEntity> entities = ReflectionTestUtils.invokeMethod(documentTaskService, "parseEntities", response, SOURCE_TEXT, validTypes);
+        assertEquals(1, entities.size());
+        assertEquals("星火平台", entities.get(0).getName());
+    }
+
+    /**
+     * 验证关系类型不在schema内时丢弃，schema内且端点匹配的关系保留
+     */
+    @Test
+    void shouldDropRelationWhenTypeOutOfRange() {
+        Map<String, KgEntity> entityMap = this.buildTypedEntityMap();
+        List<KgRelationTypeSchema> schemas = this.buildRelationSchemas("产品", "概念");
+        String response = """
+                [
+                  {"head": "星火平台", "tail": "知识库", "relationType": "支持", "evidence": "平台支持知识库"},
+                  {"head": "星火平台", "tail": "知识库", "relationType": "自创关系", "evidence": "平台支持知识库"}
+                ]
+                """;
+        List<KgRelation> relations = ReflectionTestUtils.invokeMethod(documentTaskService, "parseRelations", response, entityMap, SOURCE_TEXT, schemas);
+        assertEquals(1, relations.size());
+        assertEquals("支持", relations.get(0).getRelationType());
+    }
+
+    /**
+     * 验证头尾实体类型与schema端点不匹配且非互换时按端点不匹配丢弃
+     */
+    @Test
+    void shouldDropRelationWhenEndpointMismatch() {
+        Map<String, KgEntity> entityMap = this.buildTypedEntityMap();
+        List<KgRelationTypeSchema> schemas = this.buildRelationSchemas("产品", "概念");
+        String response = """
+                [
+                  {"head": "知识库", "tail": "知识库", "relationType": "支持", "evidence": "平台支持知识库"}
+                ]
+                """;
+        List<KgRelation> relations = ReflectionTestUtils.invokeMethod(documentTaskService, "parseRelations", response, entityMap, SOURCE_TEXT, schemas);
+        assertTrue(relations.isEmpty());
+    }
+
+    /**
+     * 验证头尾类型恰好与schema端点互换时按方向倒置丢弃，不自动反转关系
+     */
+    @Test
+    void shouldDropRelationWhenDirectionReversed() {
+        Map<String, KgEntity> entityMap = this.buildTypedEntityMap();
+        List<KgRelationTypeSchema> schemas = this.buildRelationSchemas("产品", "概念");
+        String response = """
+                [
+                  {"head": "知识库", "tail": "星火平台", "relationType": "支持", "evidence": "平台支持知识库"}
+                ]
+                """;
+        List<KgRelation> relations = ReflectionTestUtils.invokeMethod(documentTaskService, "parseRelations", response, entityMap, SOURCE_TEXT, schemas);
+        assertTrue(relations.isEmpty());
+    }
+
+    /**
+     * 验证schema端点为空表示不限类型，任意头尾类型的关系均保留
+     */
+    @Test
+    void shouldKeepRelationWhenEndpointsBlank() {
+        Map<String, KgEntity> entityMap = this.buildTypedEntityMap();
+        List<KgRelationTypeSchema> schemas = this.buildRelationSchemas(null, null);
+        String response = """
+                [
+                  {"head": "知识库", "tail": "星火平台", "relationType": "支持", "evidence": "平台支持知识库"}
+                ]
+                """;
+        List<KgRelation> relations = ReflectionTestUtils.invokeMethod(documentTaskService, "parseRelations", response, entityMap, SOURCE_TEXT, schemas);
+        assertEquals(1, relations.size());
     }
 
     /**
@@ -146,5 +235,34 @@ public class DocumentTaskParseTest {
         entityMap.put("星火平台", headEntity);
         entityMap.put("知识库", tailEntity);
         return entityMap;
+    }
+
+    /**
+     * 构造带类型的实体映射，头实体为产品尾实体为概念
+     * @return 实体映射
+     */
+    private Map<String, KgEntity> buildTypedEntityMap() {
+        Map<String, KgEntity> entityMap = this.buildEntityMap();
+        KgEntity headEntity = entityMap.get("星火平台");
+        headEntity.setType("产品");
+        KgEntity tailEntity = entityMap.get("知识库");
+        tailEntity.setType("概念");
+        return entityMap;
+    }
+
+    /**
+     * 构造单条支持关系schema
+     * @param headType 头实体类型限制
+     * @param tailType 尾实体类型限制
+     * @return schema列表
+     */
+    private List<KgRelationTypeSchema> buildRelationSchemas(String headType, String tailType) {
+        KgRelationTypeSchema schema = new KgRelationTypeSchema();
+        schema.setName("支持");
+        schema.setHeadType(headType);
+        schema.setTailType(tailType);
+        List<KgRelationTypeSchema> schemas = new ArrayList<>();
+        schemas.add(schema);
+        return schemas;
     }
 }

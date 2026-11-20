@@ -7,11 +7,17 @@ import com.spark.common.bean.dms.query.DocumentEventQuery;
 import com.spark.common.bean.dms.query.DocumentQuery;
 import com.spark.common.bean.dms.result.DocumentEventResult;
 import com.spark.common.bean.dms.result.DocumentResult;
+import com.spark.common.bean.kg.dto.KgEntityTypeSchema;
+import com.spark.common.bean.kg.dto.KgRelationTypeSchema;
 import com.spark.common.bean.kg.entity.KgEntity;
 import com.spark.common.bean.kg.entity.KgRelation;
 import com.spark.common.bean.kg.entity.RelationEdge;
+import com.spark.common.bean.kg.query.KgEntityQuery;
 import com.spark.common.bean.kg.query.KgGraphQuery;
+import com.spark.common.bean.kg.query.KgRelationQuery;
+import com.spark.common.bean.kg.result.KgEntityResult;
 import com.spark.common.bean.kg.result.KgGraphResult;
+import com.spark.common.bean.kg.result.KgRelationResult;
 import com.spark.common.constant.ESIndexName;
 import com.spark.common.utils.*;
 import com.spark.common.llm.ModelUsageSceneHolder;
@@ -29,8 +35,13 @@ import com.spark.kb.store.KbVectorStore;
 import com.spark.kg.store.KgVectorStore;
 import com.spark.kg.store.KgGraphStore;
 import com.spark.task.service.IDocumentTaskService;
+import dev.langchain4j.data.message.AiMessage;
+import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.request.ChatRequest;
+import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.input.Prompt;
+import dev.langchain4j.model.openai.OpenAiChatRequestParameters;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,11 +75,11 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
     /**
      * 默认实体类型 schema
      */
-    private static final String DEFAULT_ENTITY_TYPES = "[\"人物\",\"组织\",\"地点\",\"概念\",\"事件\"]";
+    private static final String DEFAULT_ENTITY_TYPES = "[{\"name\":\"人物\"},{\"name\":\"组织\"},{\"name\":\"地点\"},{\"name\":\"概念\"},{\"name\":\"事件\"}]";
     /**
      * 默认关系类型 schema
      */
-    private static final String DEFAULT_RELATION_TYPES = "[\"相关\",\"属于\",\"位于\",\"参与\",\"产生\"]";
+    private static final String DEFAULT_RELATION_TYPES = "[{\"name\":\"相关\"},{\"name\":\"属于\"},{\"name\":\"位于\"},{\"name\":\"参与\"},{\"name\":\"产生\"}]";
     @Autowired
     private DocumentEventDao documentEventDao;
     @Autowired
@@ -449,6 +460,9 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
             return;
         }
         try {
+            // 预载图谱存量实体与关系键，跨文档同名复用、同三元组不重复落库
+            Map<String, KgEntityResult> existingEntityMap = this.queryExistingEntityMap(graphId);
+            Set<String> existingRelationKeys = this.queryExistingRelationKeys(graphId);
             // 分块抽取实体，按名称去重累加
             Map<String, KgEntity> entityMap = new LinkedHashMap<>();
             int entityFailCount = 0;
@@ -471,9 +485,19 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
                 this.updateGraphStatus(eventId, DocumentEventStatusEnum.FAIL.getValue(), "抽取实体失败");
                 return;
             }
-            // 统一持久化实体，回填 id
+            // 同名命中存量实体复用 id，仅新增实体入库
             List<KgEntity> entities = new ArrayList<>(entityMap.values());
-            this.saveEntities(entities, graphId, docId);
+            int reusedCount = this.mergeExistingEntities(entities, existingEntityMap);
+            List<KgEntity> newEntities = new ArrayList<>();
+            for (KgEntity entity : entities) {
+                if (entity.getId() == null) {
+                    newEntities.add(entity);
+                }
+            }
+            this.saveEntities(newEntities, graphId, docId);
+            if (reusedCount > 0) {
+                logger.info("processDocumentEvent entity reused, docId={}, reusedCount={}", docId, reusedCount);
+            }
             // 分块抽取关系，按头尾实体+关系类型去重累加
             Map<String, KgRelation> relationMap = new LinkedHashMap<>();
             for (int i = 0; i < chunks.size(); i++) {
@@ -491,9 +515,13 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
                     logger.error("extractRelations chunk error, docId={}, chunkIndex={}/total={}", docId, i, chunks.size(), e);
                 }
             }
-            // 统一持久化关系
+            // 命中存量三元组的关系跳过，其余持久化
             List<KgRelation> relations = new ArrayList<>(relationMap.values());
+            int skippedCount = this.filterExistingRelations(relations, existingRelationKeys);
             this.saveRelations(relations, graphId, docId, documentResult.getTenantId());
+            if (skippedCount > 0) {
+                logger.info("processDocumentEvent relation skipped, docId={}, skippedCount={}", docId, skippedCount);
+            }
             String remark = String.format("构建知识图谱成功,分块%d,实体%d,关系%d", chunks.size(), entities.size(), relations.size());
             this.updateGraphStatus(eventId, DocumentEventStatusEnum.SUCCESS.getValue(), remark);
         } catch (Exception e) {
@@ -516,19 +544,28 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
             return list;
         }
         String types = (entityTypes == null || entityTypes.isBlank()) ? DEFAULT_ENTITY_TYPES : entityTypes;
+        List<KgEntityTypeSchema> typeSchemas = KgSchemaUtil.parseEntityTypes(types);
+        if (CollectionUtil.isEmpty(typeSchemas)) {
+            typeSchemas = KgSchemaUtil.parseEntityTypes(DEFAULT_ENTITY_TYPES);
+        }
+        String typesText = KgSchemaUtil.buildEntityTypesText(typeSchemas);
+        Set<String> validTypes = new HashSet<>();
+        for (KgEntityTypeSchema schema : typeSchemas) {
+            validTypes.add(schema.getName());
+        }
         Map<String, Object> variables = new HashMap<>();
-        variables.put("entityTypes", types);
+        variables.put("entityTypes", typesText);
         variables.put("document", text);
         Prompt prompt = com.spark.prompt.PromptTemplateLoader.create("prompts/kg-entity-extract.txt", variables);
         ChatModel chatModel = this.getChatModel(extractModelId);
         ModelUsageSceneHolder.push(ModelUsageSceneEnum.KG_EXTRACT);
         String response;
         try {
-            response = chatModel.chat(prompt.text());
+            response = this.chatExtract(chatModel, prompt);
         } finally {
             ModelUsageSceneHolder.pop();
         }
-        List<KgEntity> entities = this.parseEntities(response, text);
+        List<KgEntity> entities = this.parseEntities(response, text, validTypes);
         logger.info("extractEntities success, count={}", entities.size());
         return entities;
     }
@@ -547,11 +584,16 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
             return list;
         }
         String types = (relationTypes == null || relationTypes.isBlank()) ? DEFAULT_RELATION_TYPES : relationTypes;
+        List<KgRelationTypeSchema> relationSchemas = KgSchemaUtil.parseRelationTypes(types);
+        if (CollectionUtil.isEmpty(relationSchemas)) {
+            relationSchemas = KgSchemaUtil.parseRelationTypes(DEFAULT_RELATION_TYPES);
+        }
+        String typesText = KgSchemaUtil.buildRelationTypesText(relationSchemas);
         String entityListText = entities.stream()
                 .map(e -> e.getName() + "(" + (e.getType() == null ? "未分类" : e.getType()) + ")")
                 .collect(Collectors.joining("、"));
         Map<String, Object> variables = new HashMap<>();
-        variables.put("relationTypes", types);
+        variables.put("relationTypes", typesText);
         variables.put("entities", entityListText);
         variables.put("document", text);
         Prompt prompt = com.spark.prompt.PromptTemplateLoader.create("prompts/kg-relation-extract.txt", variables);
@@ -559,13 +601,13 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
         ModelUsageSceneHolder.push(ModelUsageSceneEnum.KG_EXTRACT);
         String response;
         try {
-            response = chatModel.chat(prompt.text());
+            response = this.chatExtract(chatModel, prompt);
         } finally {
             ModelUsageSceneHolder.pop();
         }
         Map<String, KgEntity> entityMap = entities.stream()
                 .collect(Collectors.toMap(KgEntity::getName, e -> e, (a, b) -> a));
-        List<KgRelation> relations = this.parseRelations(response, entityMap, text);
+        List<KgRelation> relations = this.parseRelations(response, entityMap, text, relationSchemas);
         logger.info("extractRelations success, count={}", relations.size());
         return relations;
     }
@@ -583,12 +625,29 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
     }
 
     /**
-     * 解析 LLM 返回的实体 JSON，evidence 回验不通过的实体丢弃
+     * 请求级 temperature=0 调模型，保证抽取结果确定性
+     * @param chatModel 模型
+     * @param prompt 提示词
+     * @return 模型回复文本
+     */
+    private String chatExtract(ChatModel chatModel, Prompt prompt) {
+        String text = prompt.text();
+        UserMessage userMessage = UserMessage.from(text);
+        OpenAiChatRequestParameters parameters = OpenAiChatRequestParameters.builder().temperature(0.0).build();
+        ChatRequest request = ChatRequest.builder().messages(userMessage).parameters(parameters).build();
+        ChatResponse chatResponse = chatModel.chat(request);
+        AiMessage aiMessage = chatResponse.aiMessage();
+        return aiMessage.text();
+    }
+
+    /**
+     * 解析 LLM 返回的实体 JSON，evidence 回验不通过或类型越界的实体丢弃
      * @param response LLM 响应文本
      * @param sourceText 抽取源文本
+     * @param validTypes 合法实体类型名集合，null 表示不校验
      * @return 实体列表
      */
-    private List<KgEntity> parseEntities(String response, String sourceText) {
+    private List<KgEntity> parseEntities(String response, String sourceText, Set<String> validTypes) {
         List<KgEntity> list = new ArrayList<>();
         List<Map<String, Object>> array = this.parseJsonArray(response);
         if (array == null) {
@@ -610,31 +669,44 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
                 logger.info("kg evidence rejected, type=entity, name={}", name);
                 continue;
             }
+            String type = MapUtil.getStringVal(obj, "type");
+            if (validTypes != null && !validTypes.contains(type)) {
+                rejected++;
+                logger.info("kg schema rejected, type=entity, reason=typeOutOfRange, name={}", name);
+                continue;
+            }
             KgEntity entity = new KgEntity();
             entity.setName(name);
-            entity.setType(MapUtil.getStringVal(obj, "type"));
+            entity.setType(type);
             entity.setDescription(MapUtil.getStringVal(obj, "description"));
             entity.setStatus(StatusEnum.NORMAL.getValue());
             list.add(entity);
         }
         if (rejected > 0) {
-            logger.info("parseEntities evidence filtered, kept={}, rejected={}", list.size(), rejected);
+            logger.info("parseEntities filtered, kept={}, rejected={}", list.size(), rejected);
         }
         return list;
     }
 
     /**
-     * 解析 LLM 返回的关系 JSON，evidence 回验不通过的关系丢弃
+     * 解析 LLM 返回的关系 JSON，evidence 回验不通过、类型越界或端点不匹配的关系丢弃
      * @param response LLM 响应文本
      * @param entityMap 实体名称到实体的映射
      * @param sourceText 抽取源文本
+     * @param relationSchemas 关系类型 schema 列表，null 表示不校验
      * @return 关系列表
      */
-    private List<KgRelation> parseRelations(String response, Map<String, KgEntity> entityMap, String sourceText) {
+    private List<KgRelation> parseRelations(String response, Map<String, KgEntity> entityMap, String sourceText, List<KgRelationTypeSchema> relationSchemas) {
         List<KgRelation> list = new ArrayList<>();
         List<Map<String, Object>> array = this.parseJsonArray(response);
         if (array == null) {
             return list;
+        }
+        Map<String, KgRelationTypeSchema> schemaMap = new HashMap<>();
+        if (relationSchemas != null) {
+            for (KgRelationTypeSchema schema : relationSchemas) {
+                schemaMap.put(schema.getName(), schema);
+            }
         }
         String normalizedSource = this.normalizeText(sourceText);
         int rejected = 0;
@@ -659,6 +731,24 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
             if (headEntity == null || tailEntity == null) {
                 continue;
             }
+            KgRelationTypeSchema schema = schemaMap.get(relationType);
+            if (relationSchemas != null && schema == null) {
+                rejected++;
+                logger.info("kg schema rejected, type=relation, reason=typeOutOfRange, head={}, tail={}, relationType={}", head, tail, relationType);
+                continue;
+            }
+            if (schema != null) {
+                String headType = headEntity.getType();
+                String tailType = tailEntity.getType();
+                boolean matched = this.matchRelationEndpoints(schema, headType, tailType);
+                if (!matched) {
+                    rejected++;
+                    boolean reversed = this.isDirectionReversed(schema, headType, tailType);
+                    String reason = reversed ? "directionReversed" : "endpointMismatch";
+                    logger.info("kg schema rejected, type=relation, reason={}, head={}, tail={}, relationType={}", reason, head, tail, relationType);
+                    continue;
+                }
+            }
             KgRelation relation = new KgRelation();
             relation.setHeadEntityId(headEntity.getId());
             relation.setTailEntityId(tailEntity.getId());
@@ -671,9 +761,40 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
             list.add(relation);
         }
         if (rejected > 0) {
-            logger.info("parseRelations evidence filtered, kept={}, rejected={}", list.size(), rejected);
+            logger.info("parseRelations filtered, kept={}, rejected={}", list.size(), rejected);
         }
         return list;
+    }
+
+    /**
+     * 校验关系头尾实体类型是否匹配 schema 端点约束，端点为空表示不限
+     * @param schema 关系类型 schema
+     * @param headType 头实体类型
+     * @param tailType 尾实体类型
+     * @return 匹配结果
+     */
+    private boolean matchRelationEndpoints(KgRelationTypeSchema schema, String headType, String tailType) {
+        String expectHead = schema.getHeadType();
+        String expectTail = schema.getTailType();
+        boolean headOk = StringUtil.isBlank(expectHead) || expectHead.equals(headType);
+        boolean tailOk = StringUtil.isBlank(expectTail) || expectTail.equals(tailType);
+        return headOk && tailOk;
+    }
+
+    /**
+     * 判断头尾类型是否恰好与 schema 端点互换
+     * @param schema 关系类型 schema
+     * @param headType 头实体类型
+     * @param tailType 尾实体类型
+     * @return 方向倒置判定
+     */
+    private boolean isDirectionReversed(KgRelationTypeSchema schema, String headType, String tailType) {
+        String expectHead = schema.getHeadType();
+        String expectTail = schema.getTailType();
+        if (StringUtil.isBlank(expectHead) || StringUtil.isBlank(expectTail)) {
+            return false;
+        }
+        return expectTail.equals(headType) && expectHead.equals(tailType);
     }
 
     /**
@@ -803,6 +924,81 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
             }
         }
         logger.info("saveRelations success, docId={}, count={}", docId, relations.size());
+    }
+
+    /**
+     * 查询图谱存量正常实体，构建名称映射
+     * @param graphId 图谱 id
+     * @return 名称到存量实体的映射
+     */
+    private Map<String, KgEntityResult> queryExistingEntityMap(Long graphId) {
+        KgEntityQuery query = new KgEntityQuery();
+        query.setGraphId(graphId);
+        query.setStatus(StatusEnum.NORMAL.getValue());
+        query.setPage(false);
+        List<KgEntityResult> entityList = kgEntityDao.queryKgEntityList(query);
+        Map<String, KgEntityResult> map = new HashMap<>();
+        for (KgEntityResult entity : entityList) {
+            map.putIfAbsent(entity.getName(), entity);
+        }
+        return map;
+    }
+
+    /**
+     * 查询图谱存量正常关系，构建头尾实体加关系类型的键集合
+     * @param graphId 图谱 id
+     * @return 三元组键集合
+     */
+    private Set<String> queryExistingRelationKeys(Long graphId) {
+        KgRelationQuery query = new KgRelationQuery();
+        query.setGraphId(graphId);
+        query.setStatus(StatusEnum.NORMAL.getValue());
+        query.setPage(false);
+        List<KgRelationResult> relationList = kgRelationDao.queryKgRelationList(query);
+        Set<String> keys = new HashSet<>();
+        for (KgRelationResult relation : relationList) {
+            String key = relation.getHeadEntityId() + "_" + relation.getTailEntityId() + "_" + relation.getRelationType();
+            keys.add(key);
+        }
+        return keys;
+    }
+
+    /**
+     * 同名命中存量实体时复用其 id，未命中的保持 id 为空待入库
+     * @param entities 本次抽取的实体列表
+     * @param existingEntityMap 存量实体名称映射
+     * @return 复用数量
+     */
+    private int mergeExistingEntities(List<KgEntity> entities, Map<String, KgEntityResult> existingEntityMap) {
+        int reused = 0;
+        for (KgEntity entity : entities) {
+            KgEntityResult existing = existingEntityMap.get(entity.getName());
+            if (existing != null) {
+                entity.setId(existing.getId());
+                reused++;
+            }
+        }
+        return reused;
+    }
+
+    /**
+     * 移除命中存量三元组键的关系
+     * @param relations 本次抽取的关系列表
+     * @param existingRelationKeys 存量三元组键集合
+     * @return 跳过数量
+     */
+    private int filterExistingRelations(List<KgRelation> relations, Set<String> existingRelationKeys) {
+        int skipped = 0;
+        Iterator<KgRelation> iterator = relations.iterator();
+        while (iterator.hasNext()) {
+            KgRelation relation = iterator.next();
+            String key = relation.getHeadEntityId() + "_" + relation.getTailEntityId() + "_" + relation.getRelationType();
+            if (existingRelationKeys.contains(key)) {
+                iterator.remove();
+                skipped++;
+            }
+        }
+        return skipped;
     }
 
     /**

@@ -7,6 +7,7 @@ import com.spark.common.bean.kg.result.KgEntityResult;
 import com.spark.common.bean.kg.vo.KgEntityVO;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * +++/\_/\
@@ -62,4 +63,11 @@ public interface IKgEntityService {
      * @return 合并结果
      */
     ResultData<Void> mergeKgEntity(Long mainEntityId, List<Long> mergedEntityIds);
+
+    /**
+     * LLM实体消解，按类型分批判定同义实体并直接合并
+     * @param graphId 图谱 id
+     * @return 消解报告
+     */
+    ResultData<Map<String, Object>> resolveKgEntity(Long graphId);
 }

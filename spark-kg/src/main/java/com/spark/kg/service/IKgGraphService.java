@@ -43,6 +43,13 @@ public interface IKgGraphService {
     ResultData<Void> deleteKgGraph(KgGraphVO kgGraphVO);
 
     /**
+     * 重新抽取知识图谱，清空全部实体与关系并重置文档事件待定时任务重建
+     * @param kgGraphVO 图谱数据
+     * @return 重抽结果
+     */
+    ResultData<Void> rebuildKgGraph(KgGraphVO kgGraphVO);
+
+    /**
      * 分页查询知识图谱
      * @param query 查询条件
      * @return 分页结果

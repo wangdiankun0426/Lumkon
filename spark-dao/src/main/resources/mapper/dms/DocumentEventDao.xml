@@ -135,4 +135,12 @@
         <include refid="searchCondition"/>
         limit 1
     </select>
+
+    <update id="resetGraphStatusByGraphId">
+        update dms_document_event e
+        join dms_document d on e.doc_id = d.id
+        set e.graph_status = #{pendingStatus} , e.graph_remark = null , e.updated_dt = now()
+        where d.prt_id = #{graphId} and d.document_type = #{documentType}
+          and d.delete_flag = 1 and e.delete_flag = 1 and e.chunk_status = #{successStatus}
+    </update>
 </mapper>

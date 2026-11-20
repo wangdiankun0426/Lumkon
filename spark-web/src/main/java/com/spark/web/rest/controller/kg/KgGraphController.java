@@ -66,6 +66,17 @@ public class KgGraphController {
     }
 
     /**
+     * 重新抽取知识图谱
+     * @param kgGraphVO 图谱参数
+     * @return 响应结果
+     */
+    @RequiresPermi("kg:graph:rebuild")
+    @PostMapping("rebuild")
+    public ResultData<Void> rebuildKgGraph(KgGraphVO kgGraphVO) {
+        return kgGraphService.rebuildKgGraph(kgGraphVO);
+    }
+
+    /**
      * 分页查询知识图谱
      * @param query 查询参数
      * @return 响应结果

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * +++/\_/\
@@ -97,5 +98,16 @@ public class KgEntityController {
     @PostMapping("merge")
     public ResultData<Void> mergeKgEntity(@RequestParam Long mainEntityId, @RequestParam List<Long> mergedEntityIds) {
         return kgEntityService.mergeKgEntity(mainEntityId, mergedEntityIds);
+    }
+
+    /**
+     * LLM实体消解
+     * @param graphId 图谱 id
+     * @return 消解报告
+     */
+    @RequiresPermi("kg:entity:resolve")
+    @PostMapping("resolve")
+    public ResultData<Map<String, Object>> resolveKgEntity(@RequestParam Long graphId) {
+        return kgEntityService.resolveKgEntity(graphId);
     }
 }

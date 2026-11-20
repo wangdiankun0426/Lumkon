@@ -66,6 +66,19 @@ export function deleteGraphAPI(data) {
 }
 
 /**
+ * 重新抽取知识图谱，清空实体关系并重置文档事件
+ * @param {Object} data { id }
+ * @returns {Promise}
+ */
+export function rebuildGraphAPI(data) {
+    return request({
+        url: '/kg/graph/rebuild',
+        method: 'post',
+        params: data
+    })
+}
+
+/**
  * 按需展开节点关联子图（可视化增量加载）
  * @param {Object} params { nodeId, depth }
  * @returns {Promise}

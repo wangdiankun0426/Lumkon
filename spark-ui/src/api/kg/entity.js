@@ -64,3 +64,16 @@ export function deleteEntityAPI(data) {
         params: data
     })
 }
+
+/**
+ * LLM实体消解，按类型分批判重并直接合并
+ * @param {Object} data { graphId }
+ * @returns {Promise}
+ */
+export function resolveEntityAPI(data) {
+    return request({
+        url: '/kg/entity/resolve',
+        method: 'post',
+        params: data
+    })
+}

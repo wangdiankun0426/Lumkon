@@ -68,12 +68,14 @@ public enum OperateTypeEnum {
     KG_GRAPH_UPDATE(101, "修改知识图谱"),
     KG_GRAPH_DELETE(102, "删除知识图谱"),
     KG_GRAPH_DETAIL(103, "查询知识图谱详情"),
+    KG_GRAPH_REBUILD(104, "重新抽取知识图谱"),
     // 图谱实体相关的操作记录
     KG_ENTITY_UPDATE(110, "修改图谱实体"),
     KG_ENTITY_INSERT(111, "新增图谱实体"),
     KG_ENTITY_DELETE(112, "删除图谱实体"),
     KG_ENTITY_DETAIL(113, "查询图谱实体详情"),
     KG_ENTITY_MERGE(114, "合并图谱实体"),
+    KG_ENTITY_RESOLVE(115, "消解图谱实体"),
     // 图谱关系相关的操作记录
     KG_RELATION_INSERT(120, "新增图谱关系"),
     KG_RELATION_UPDATE(121, "修改图谱关系"),

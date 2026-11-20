@@ -60,7 +60,7 @@
         v-model="formVisible"
         :title="formTitle"
         direction="ltr"
-        size="30%"
+        size="46%"
         :before-close="handleCloseForm"
         :close-on-click-modal="false"
         destroy-on-close
@@ -138,13 +138,30 @@
         <div class="schema-edit-wrapper">
           <el-table :data="form.entityTypeList" border>
             <el-table-column label="序号" type="index" width="60" align="center"/>
-            <el-table-column label="名称" min-width="280" align="center">
-              <template #default="{ $index }">
+            <el-table-column label="名称" min-width="140" align="center">
+              <template #default="{ row }">
                 <el-input
-                    :model-value="form.entityTypeList[$index]"
-                    @update:model-value="val => form.entityTypeList[$index] = val"
+                    v-model="row.name"
                     placeholder="请输入名称"
                     maxlength="64"
+                />
+              </template>
+            </el-table-column>
+            <el-table-column label="识别描述" min-width="200" align="center">
+              <template #default="{ row }">
+                <el-input
+                    v-model="row.description"
+                    placeholder="该类型的识别范围"
+                    maxlength="200"
+                />
+              </template>
+            </el-table-column>
+            <el-table-column label="命名规范" min-width="160" align="center">
+              <template #default="{ row }">
+                <el-input
+                    v-model="row.rule"
+                    placeholder="实体命名要求"
+                    maxlength="100"
                 />
               </template>
             </el-table-column>
@@ -170,13 +187,66 @@
         <div class="schema-edit-wrapper">
           <el-table :data="form.relationTypeList" border>
             <el-table-column label="序号" type="index" width="60" align="center"/>
-            <el-table-column label="名称" min-width="280" align="center">
-              <template #default="{ $index }">
+            <el-table-column label="名称" min-width="130" align="center">
+              <template #default="{ row }">
                 <el-input
-                    :model-value="form.relationTypeList[$index]"
-                    @update:model-value="val => form.relationTypeList[$index] = val"
+                    v-model="row.name"
                     placeholder="请输入名称"
                     maxlength="64"
+                />
+              </template>
+            </el-table-column>
+            <el-table-column label="头实体类型" min-width="130" align="center">
+              <template #default="{ row }">
+                <el-select
+                    v-model="row.headType"
+                    placeholder="不限"
+                    clearable
+                    filterable
+                    style="width: 100%"
+                >
+                  <el-option
+                      v-for="name in entityTypeNameOptions"
+                      :key="name"
+                      :label="name"
+                      :value="name"
+                  />
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column label="尾实体类型" min-width="130" align="center">
+              <template #default="{ row }">
+                <el-select
+                    v-model="row.tailType"
+                    placeholder="不限"
+                    clearable
+                    filterable
+                    style="width: 100%"
+                >
+                  <el-option
+                      v-for="name in entityTypeNameOptions"
+                      :key="name"
+                      :label="name"
+                      :value="name"
+                  />
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column label="识别描述" min-width="180" align="center">
+              <template #default="{ row }">
+                <el-input
+                    v-model="row.description"
+                    placeholder="该关系的语义说明"
+                    maxlength="200"
+                />
+              </template>
+            </el-table-column>
+            <el-table-column label="命名规范" min-width="150" align="center">
+              <template #default="{ row }">
+                <el-input
+                    v-model="row.rule"
+                    placeholder="关系命名要求"
+                    maxlength="100"
                 />
               </template>
             </el-table-column>
@@ -206,6 +276,10 @@
             '块大小决定每次送入模型抽取的文本长度，过大会超出模型上下文、过小会割裂语义；',
             '块重叠用于避免实体或关系正好落在块的边界被切断，通常取块大小的 10%~20%；',
             '实体类型与关系类型用于限定抽取结果中允许出现的类别，建议只保留业务真正关注的类型；',
+            '实体类型的识别描述与命名规范会注入抽取提示词，类型越界的实体将被丢弃；',
+            '关系类型的头尾实体类型限定关系方向与端点，留空表示不限，端点不匹配或方向倒置的关系将被丢弃；',
+            '修改 Schema 后存量抽取结果不会自动更新，可执行重新抽取重建图谱；',
+            '实体消解会调用模型判定同义实体并直接合并，建议避开文档入库时段；',
             '停用的知识图谱不会参与新文档的抽取。'
           ]"
       />
@@ -220,15 +294,17 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   pageGraphListAPI,
   createGraphAPI,
   updateGraphAPI,
-  deleteGraphAPI
+  deleteGraphAPI,
+  rebuildGraphAPI
 } from '@/api/kg/graph.js'
+import { resolveEntityAPI } from '@/api/kg/entity.js'
 import { pageModelListAPI } from '@/api/llm/model.js'
 import { Search, Plus, Delete } from '@element-plus/icons-vue'
 import InfoCard from '@/components/InfoCard/index.vue'
@@ -294,6 +370,15 @@ const formRules = {
 
 // 抽取模型选项
 const extractModelOptions = ref([]);
+
+// 重抽与消解按图谱 id 记录进行中状态
+const rebuildingMap = ref({})
+const resolvingMap = ref({})
+
+// 关系端点下拉选项取当前实体类型名称
+const entityTypeNameOptions = computed(() => {
+  return form.value.entityTypeList.map(item => item.name).filter(name => !!name)
+})
 
 onMounted(() => {
   loadGraphList()
@@ -383,6 +468,8 @@ function cardActions(item) {
     { key: 'relation', label: '关系', icon: 'List',onClick: () => handleOpenRelation(item) },
     { key: 'graph', label: '图谱', icon: 'Discount',onClick: () => handleOpenGraphDetail(item) },
     { key: 'edit', label: '修改', icon: 'Edit',perms: ['kg:graph:update'],onClick: () => handleOpenUpdateForm(item) },
+    { key: 'rebuild', label: '重新抽取', icon: 'Refresh',perms: ['kg:graph:rebuild'],loading: !!rebuildingMap.value[item.id],onClick: () => handleRebuild(item) },
+    { key: 'resolve', label: '实体消解', icon: 'MagicStick',perms: ['kg:entity:resolve'],loading: !!resolvingMap.value[item.id],onClick: () => handleResolve(item) },
     { key: 'delete', label: '删除', icon: 'Delete',perms: ['kg:graph:delete'],onClick: () => handleDelete(item) }
   ]
 }
@@ -471,7 +558,7 @@ function handleCloseForm() {
  * 添加实体类型行
  */
 function handleAddEntityType() {
-  form.value.entityTypeList.push('');
+  form.value.entityTypeList.push({ name: '', description: '', rule: '' });
 }
 
 /**
@@ -486,7 +573,7 @@ function handleRemoveEntityType(index) {
  * 添加关系类型行
  */
 function handleAddRelationType() {
-  form.value.relationTypeList.push('');
+  form.value.relationTypeList.push({ name: '', headType: '', tailType: '', description: '', rule: '' });
 }
 
 /**
@@ -503,12 +590,20 @@ function handleRemoveRelationType(index) {
 function handleSubmitForm() {
   formRef.value.validate(valid => {
     if (!valid) return;
+    const entityTypeList = form.value.entityTypeList || [];
+    const relationTypeList = form.value.relationTypeList || [];
+    const hasBlankName = entityTypeList.some(item => !item.name || !item.name.trim())
+        || relationTypeList.some(item => !item.name || !item.name.trim());
+    if (hasBlankName) {
+      ElMessage.warning('Schema 类型名称不能为空');
+      return;
+    }
     const data = {
       id: form.value.id,
       name: form.value.name,
       description: form.value.description,
-      entityTypes: JSON.stringify(form.value.entityTypeList || []),
-      relationTypes: JSON.stringify(form.value.relationTypeList || []),
+      entityTypes: JSON.stringify(entityTypeList),
+      relationTypes: JSON.stringify(relationTypeList),
       extractModelId: form.value.extractModelId,
       chunkSize: form.value.chunkSize,
       overlap: form.value.overlap,
@@ -527,6 +622,10 @@ function handleSubmitForm() {
         ElMessage.success('修改成功');
         handleCloseForm();
         loadGraphList();
+        // Schema 变更且已有抽取数据时后端带回重抽建议
+        if (res.message) {
+          ElMessageBox.alert(res.message, '提示', { confirmButtonText: '知道了', type: 'warning' });
+        }
       });
     }
   });
@@ -550,6 +649,49 @@ function handleDelete(item) {
         query.value.pageNo -= 1
       }
       loadGraphList();
+    });
+  }).catch(() => {});
+}
+
+/**
+ * 重新抽取知识图谱
+ * @param item
+ */
+function handleRebuild(item) {
+  ElMessageBox.confirm('重新抽取将清空该图谱的全部实体与关系，包括手动维护的数据，并重置文档抽取任务由定时任务自动重建，是否继续?', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  }).then(() => {
+    rebuildingMap.value[item.id] = true;
+    rebuildGraphAPI({ id: item.id }).then(res => {
+      if (res.code !== 200) return;
+      ElMessage.success('已清空图谱数据，文档抽取任务将自动重建');
+      loadGraphList();
+    }).finally(() => {
+      delete rebuildingMap.value[item.id];
+    });
+  }).catch(() => {});
+}
+
+/**
+ * LLM实体消解
+ * @param item
+ */
+function handleResolve(item) {
+  ElMessageBox.confirm('将调用模型按类型判定同义实体并直接合并，被合并实体不再可见，建议避开文档入库时段，是否继续?', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  }).then(() => {
+    resolvingMap.value[item.id] = true;
+    resolveEntityAPI({ graphId: item.id }).then(res => {
+      if (res.code !== 200) return;
+      const report = res.data || {};
+      ElMessage.success(`消解完成，合并 ${report.mergedCount || 0} 个实体（${report.groupCount || 0} 组）`);
+      loadGraphList();
+    }).finally(() => {
+      delete resolvingMap.value[item.id];
     });
   }).catch(() => {});
 }

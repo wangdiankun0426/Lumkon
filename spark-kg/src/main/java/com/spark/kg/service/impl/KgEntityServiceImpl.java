@@ -15,14 +15,27 @@ import com.spark.dao.kg.KgEntityDao;
 import com.spark.dao.kg.KgGraphDao;
 import com.spark.dao.kg.KgRelationDao;
 import com.spark.common.enums.ErrorCodeEnum;
+import com.spark.common.enums.ModelUsageSceneEnum;
 import com.spark.common.enums.OperateTypeEnum;
 import com.spark.common.enums.StatusEnum;
+import com.spark.common.llm.ModelUsageSceneHolder;
 import com.spark.kg.service.IKgEntityService;
 import com.spark.kg.store.KgVectorStore;
 import com.spark.kg.store.KgGraphStore;
+import com.spark.llm.model.factory.ModelFactory;
 import com.spark.manage.BaseService;
+import com.spark.prompt.PromptTemplateLoader;
 import com.spark.common.utils.CollectionUtil;
+import com.spark.common.utils.JsonUtil;
+import com.spark.common.utils.MapUtil;
 import com.spark.common.utils.StringUtil;
+import dev.langchain4j.data.message.AiMessage;
+import dev.langchain4j.data.message.UserMessage;
+import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.request.ChatRequest;
+import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.input.Prompt;
+import dev.langchain4j.model.openai.OpenAiChatRequestParameters;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.spark.common.utils.BeanUtil;
@@ -32,6 +45,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -50,6 +64,10 @@ import java.util.Set;
 @LogPrint
 public class KgEntityServiceImpl extends BaseService<KgEntityQuery, KgEntityResult> implements IKgEntityService {
     private final static Logger logger = LoggerFactory.getLogger(KgEntityServiceImpl.class);
+    /**
+     * 单批送模型判重的实体上限
+     */
+    private static final int MAX_RESOLVE_BATCH = 80;
     @Autowired
     private KgEntityDao kgEntityDao;
     @Autowired
@@ -60,6 +78,8 @@ public class KgEntityServiceImpl extends BaseService<KgEntityQuery, KgEntityResu
     private KgGraphStore kgGraphStore;
     @Autowired
     private KgVectorStore kgVectorStore;
+    @Autowired
+    private ModelFactory modelFactory;
 
     /**
      * 新增实体
@@ -344,6 +364,73 @@ public class KgEntityServiceImpl extends BaseService<KgEntityQuery, KgEntityResu
     }
 
     /**
+     * LLM实体消解，按类型分批判定同义实体并直接合并
+     * @param graphId 图谱 id
+     * @return 消解报告
+     */
+    @Override
+    @LogOperate(operateType = OperateTypeEnum.KG_ENTITY_RESOLVE)
+    public ResultData<Map<String, Object>> resolveKgEntity(Long graphId) {
+        ResultData<Map<String, Object>> result = new ResultData<>();
+        if (graphId == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        KgGraphQuery graphQuery = new KgGraphQuery();
+        graphQuery.setId(graphId);
+        super.scopeTenant(graphQuery);
+        KgGraphResult kgGraphResult = kgGraphDao.queryKgGraph(graphQuery);
+        if (kgGraphResult == null) {
+            result.setErrorCode(ErrorCodeEnum.KG_GRAPH_NOT_EXIST);
+            return result;
+        }
+        KgEntityQuery entityQuery = new KgEntityQuery();
+        entityQuery.setGraphId(graphId);
+        entityQuery.setStatus(StatusEnum.NORMAL.getValue());
+        entityQuery.setPage(false);
+        List<KgEntityResult> entityList = kgEntityDao.queryKgEntityList(entityQuery);
+        List<Map<String, Object>> details = new ArrayList<>();
+        Map<String, Object> report = new HashMap<>();
+        report.put("details", details);
+        if (entityList.size() < 2) {
+            report.put("groupCount", 0);
+            report.put("mergedCount", 0);
+            result.setData(report);
+            result.setObjId(graphId);
+            result.setCode(ResultData.OK);
+            return result;
+        }
+        ChatModel chatModel = this.getResolveChatModel(kgGraphResult.getExtractModelId());
+        Map<String, List<KgEntityResult>> typeGroups = this.groupEntitiesByType(entityList);
+        int groupCount = 0;
+        int mergedCount = 0;
+        for (List<KgEntityResult> typeEntities : typeGroups.values()) {
+            List<List<KgEntityResult>> batches = this.splitResolveBatches(typeEntities);
+            for (List<KgEntityResult> batch : batches) {
+                if (batch.size() < 2) {
+                    continue;
+                }
+                List<Map<String, Object>> groups = this.resolveBatch(chatModel, batch);
+                Map<String, KgEntityResult> batchMap = this.buildEntityNameMap(batch);
+                for (Map<String, Object> group : groups) {
+                    int merged = this.mergeResolvedGroup(group, batchMap, details);
+                    if (merged > 0) {
+                        groupCount++;
+                        mergedCount += merged;
+                    }
+                }
+            }
+        }
+        report.put("groupCount", groupCount);
+        report.put("mergedCount", mergedCount);
+        logger.info("resolveKgEntity success, graphId={}, groupCount={}, mergedCount={}", graphId, groupCount, mergedCount);
+        result.setData(report);
+        result.setObjId(graphId);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
      * 补充列表数据
      * @param list 列表
      */
@@ -393,5 +480,212 @@ public class KgEntityServiceImpl extends BaseService<KgEntityQuery, KgEntityResu
     @Override
     protected List<KgEntityResult> queryList(KgEntityQuery query) {
         return kgEntityDao.queryKgEntityList(query);
+    }
+
+    /**
+     * 获取消解用 ChatModel
+     * @param extractModelId 抽取模型 id
+     * @return ChatModel
+     */
+    private ChatModel getResolveChatModel(Long extractModelId) {
+        if (extractModelId == null) {
+            return modelFactory.getDefaultNoThinkChatModel();
+        }
+        return modelFactory.getChatModel(extractModelId);
+    }
+
+    /**
+     * 按实体类型分组
+     * @param entityList 实体列表
+     * @return 类型到实体列表的映射
+     */
+    private Map<String, List<KgEntityResult>> groupEntitiesByType(List<KgEntityResult> entityList) {
+        Map<String, List<KgEntityResult>> groups = new LinkedHashMap<>();
+        for (KgEntityResult entity : entityList) {
+            String type = entity.getType();
+            if (type == null) {
+                type = "";
+            }
+            List<KgEntityResult> group = groups.get(type);
+            if (group == null) {
+                group = new ArrayList<>();
+                groups.put(type, group);
+            }
+            group.add(entity);
+        }
+        return groups;
+    }
+
+    /**
+     * 按单批上限切分实体批次
+     * @param entityList 同类型实体列表
+     * @return 批次列表
+     */
+    private List<List<KgEntityResult>> splitResolveBatches(List<KgEntityResult> entityList) {
+        List<List<KgEntityResult>> batches = new ArrayList<>();
+        for (int i = 0; i < entityList.size(); i += MAX_RESOLVE_BATCH) {
+            int end = Math.min(i + MAX_RESOLVE_BATCH, entityList.size());
+            List<KgEntityResult> sub = entityList.subList(i, end);
+            List<KgEntityResult> batch = new ArrayList<>(sub);
+            batches.add(batch);
+        }
+        return batches;
+    }
+
+    /**
+     * 构建批次内名称到实体的映射
+     * @param batch 实体批次
+     * @return 名称映射
+     */
+    private Map<String, KgEntityResult> buildEntityNameMap(List<KgEntityResult> batch) {
+        Map<String, KgEntityResult> map = new HashMap<>();
+        for (KgEntityResult entity : batch) {
+            map.putIfAbsent(entity.getName(), entity);
+        }
+        return map;
+    }
+
+    /**
+     * 单批送模型判定同义实体组
+     * @param chatModel 模型
+     * @param batch 实体批次
+     * @return 合并组列表
+     */
+    private List<Map<String, Object>> resolveBatch(ChatModel chatModel, List<KgEntityResult> batch) {
+        StringBuilder builder = new StringBuilder();
+        for (KgEntityResult entity : batch) {
+            builder.append("- ").append(entity.getName());
+            String type = entity.getType();
+            if (StringUtil.isNotBlank(type)) {
+                builder.append("（类型：").append(type).append("）");
+            }
+            String description = entity.getDescription();
+            if (StringUtil.isNotBlank(description)) {
+                builder.append("：").append(description);
+            }
+            builder.append('\n');
+        }
+        String entitiesText = builder.toString();
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("entities", entitiesText);
+        Prompt prompt = PromptTemplateLoader.create("prompts/kg-entity-resolve.txt", variables);
+        ModelUsageSceneHolder.push(ModelUsageSceneEnum.KG_RESOLVE);
+        String response;
+        try {
+            response = this.chatResolve(chatModel, prompt);
+        } catch (Exception e) {
+            logger.error("resolveBatch chat error, batchSize={}", batch.size(), e);
+            return new ArrayList<>();
+        } finally {
+            ModelUsageSceneHolder.pop();
+        }
+        List<Map<String, Object>> groups = this.parseJsonArray(response);
+        if (groups == null) {
+            return new ArrayList<>();
+        }
+        return groups;
+    }
+
+    /**
+     * 请求级 temperature=0 调模型，保证消解判定确定性
+     * @param chatModel 模型
+     * @param prompt 提示词
+     * @return 模型回复文本
+     */
+    private String chatResolve(ChatModel chatModel, Prompt prompt) {
+        String text = prompt.text();
+        UserMessage userMessage = UserMessage.from(text);
+        OpenAiChatRequestParameters parameters = OpenAiChatRequestParameters.builder().temperature(0.0).build();
+        ChatRequest request = ChatRequest.builder().messages(userMessage).parameters(parameters).build();
+        ChatResponse chatResponse = chatModel.chat(request);
+        AiMessage aiMessage = chatResponse.aiMessage();
+        return aiMessage.text();
+    }
+
+    /**
+     * 解析模型回复的 JSON 数组
+     * @param response 模型回复
+     * @return 数组列表，解析失败返回 null
+     */
+    private List<Map<String, Object>> parseJsonArray(String response) {
+        if (response == null || response.isBlank()) {
+            return null;
+        }
+        String trimmed = response.trim();
+        // 兼容 ```json ... ``` 代码块包裹
+        if (trimmed.startsWith("```")) {
+            int start = trimmed.indexOf('\n');
+            int end = trimmed.lastIndexOf("```");
+            if (start > 0 && end > start) {
+                trimmed = trimmed.substring(start + 1, end).trim();
+            }
+        }
+        try {
+            return JsonUtil.toMapList(trimmed);
+        } catch (Exception e) {
+            logger.error("parseJsonArray fail, response={}", response, e);
+            return null;
+        }
+    }
+
+    /**
+     * 校验并执行单个合并组，名称必须命中本批实体
+     * @param group 模型给出的合并组
+     * @param batchMap 本批名称映射
+     * @param details 报告明细列表
+     * @return 实际合并的实体数
+     */
+    private int mergeResolvedGroup(Map<String, Object> group, Map<String, KgEntityResult> batchMap, List<Map<String, Object>> details) {
+        String mainName = MapUtil.getStringVal(group, "main");
+        if (StringUtil.isBlank(mainName)) {
+            return 0;
+        }
+        KgEntityResult mainEntity = batchMap.get(mainName);
+        if (mainEntity == null) {
+            logger.warn("mergeResolvedGroup main not found, main={}", mainName);
+            return 0;
+        }
+        Object mergedValue = group.get("merged");
+        if (!(mergedValue instanceof List)) {
+            return 0;
+        }
+        List<?> mergedNames = (List<?>) mergedValue;
+        List<Long> mergedIds = new ArrayList<>();
+        List<String> mergedNameList = new ArrayList<>();
+        for (Object nameValue : mergedNames) {
+            if (!(nameValue instanceof String)) {
+                continue;
+            }
+            String mergedName = (String) nameValue;
+            if (mergedName.equals(mainName)) {
+                continue;
+            }
+            KgEntityResult mergedEntity = batchMap.get(mergedName);
+            if (mergedEntity == null) {
+                continue;
+            }
+            Long mergedId = mergedEntity.getId();
+            if (mergedIds.contains(mergedId)) {
+                continue;
+            }
+            mergedIds.add(mergedId);
+            mergedNameList.add(mergedName);
+        }
+        if (mergedIds.isEmpty()) {
+            return 0;
+        }
+        Long mainEntityId = mainEntity.getId();
+        ResultData<Void> mergeResult = this.mergeKgEntity(mainEntityId, mergedIds);
+        if (mergeResult.getCode() != ResultData.OK) {
+            logger.warn("mergeResolvedGroup merge fail, main={}, code={}", mainName, mergeResult.getCode());
+            return 0;
+        }
+        String reason = MapUtil.getStringVal(group, "reason");
+        Map<String, Object> detail = new HashMap<>();
+        detail.put("main", mainName);
+        detail.put("merged", mergedNameList);
+        detail.put("reason", reason);
+        details.add(detail);
+        return mergedIds.size();
     }
 }
