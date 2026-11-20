@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.spark.dao.kb.KbEvalRunItemDao" >
+    <sql id="allColumnList" >
+        id , run_id , question , expect_doc_ids , retrieved_doc_ids , first_hit_rank , hit , rr , error_msg , delete_flag , created_by , created_dt , updated_by , updated_dt
+    </sql>
+
+    <sql id="searchCondition">
+        <if test="id != null">
+            and id = #{id}
+        </if>
+        <if test="ids != null and ids.size() > 0">
+            and id in (
+            <foreach collection="ids" item="id" separator=",">
+                #{id}
+            </foreach>
+            )
+        </if>
+        <if test="runId != null">
+            and run_id = #{runId}
+        </if>
+        <if test="deleteFlag != null and id == null and ids == null">
+            and delete_flag = #{deleteFlag}
+        </if>
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into kb_eval_run_item (run_id , question , expect_doc_ids , retrieved_doc_ids , first_hit_rank , hit , rr , error_msg , delete_flag , created_by , created_dt , updated_by , updated_dt)
+        values (#{runId} , #{question} , #{expectDocIds} , #{retrievedDocIds} , #{firstHitRank} , #{hit} , #{rr} , #{errorMsg} , 1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
+    </insert>
+
+    <update id="deleteById">
+        update kb_eval_run_item set delete_flag = -1 , updated_by = #{updatedBy} , updated_dt = #{updatedDt}
+        where id = #{id}
+    </update>
+
+    <update id="updateById">
+        update kb_eval_run_item set updated_by = #{updatedBy} , updated_dt = #{updatedDt}
+        <if test="retrievedDocIds != null">
+            , retrieved_doc_ids = #{retrievedDocIds}
+        </if>
+        <if test="firstHitRank != null">
+            , first_hit_rank = #{firstHitRank}
+        </if>
+        <if test="hit != null">
+            , hit = #{hit}
+        </if>
+        <if test="rr != null">
+            , rr = #{rr}
+        </if>
+        <if test="errorMsg != null">
+            , error_msg = #{errorMsg}
+        </if>
+        where id = #{id}
+    </update>
+
+    <select id="queryEvalRunItemCount" resultType="java.lang.Integer">
+        select count(1)
+        from kb_eval_run_item
+        where 1 = 1
+        <include refid="searchCondition"/>
+    </select>
+
+    <select id="queryEvalRunItemList" resultType="com.spark.common.bean.kb.result.KbEvalRunItemResult">
+        select <include refid="allColumnList"/>
+        from kb_eval_run_item
+        where 1 = 1
+        <include refid="searchCondition"/>
+        order by id asc
+        <if test="page == true">
+            limit #{startRow}, #{pageSize}
+        </if>
+    </select>
+
+    <select id="queryEvalRunItem" resultType="com.spark.common.bean.kb.result.KbEvalRunItemResult">
+        select <include refid="allColumnList"/>
+        from kb_eval_run_item
+        where 1=1
+        <include refid="searchCondition"/>
+        limit 1
+    </select>
+</mapper>

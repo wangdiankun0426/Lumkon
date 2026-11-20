@@ -618,6 +618,88 @@ CREATE TABLE `kb_knowledge` (
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='知识库表';
 
+DROP TABLE IF EXISTS `kb_eval_set`;
+CREATE TABLE `kb_eval_set` (
+    `id` bigint(12) NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `tenant_id` bigint(12) NOT NULL COMMENT '租户id',
+    `name` varchar(128) NOT NULL COMMENT '评测集名称',
+    `kb_id` bigint(12) NULL COMMENT '知识库id',
+    `description` varchar(512) NULL COMMENT '描述',
+
+    `dept_id` bigint(12) NOT NULL COMMENT '所属部门',
+    `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识：1:有效，-1：无效',
+    `created_by` bigint(12) NOT NULL COMMENT '创建人id',
+    `created_dt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_by` bigint(12) DEFAULT NULL COMMENT '修改人id',
+    `updated_dt` timestamp NULL DEFAULT CURRENT_TIMESTAMP COMMENT '修改时间',
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='检索评测集表';
+
+DROP TABLE IF EXISTS `kb_eval_item`;
+CREATE TABLE `kb_eval_item` (
+    `id` bigint(12) NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `set_id` bigint(12) NOT NULL COMMENT '评测集id',
+    `question` varchar(512) NOT NULL COMMENT '问题',
+    `expect_doc_ids` varchar(500) NULL COMMENT '期望文档id列表',
+
+    `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识：1:有效，-1：无效',
+    `created_by` bigint(12) NOT NULL COMMENT '创建人id',
+    `created_dt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_by` bigint(12) DEFAULT NULL COMMENT '修改人id',
+    `updated_dt` timestamp NULL DEFAULT CURRENT_TIMESTAMP COMMENT '修改时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_set_id` (`set_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='检索评测题目表';
+
+DROP TABLE IF EXISTS `kb_eval_run`;
+CREATE TABLE `kb_eval_run` (
+    `id` bigint(12) NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `tenant_id` bigint(12) NOT NULL COMMENT '租户id',
+    `set_id` bigint(12) NOT NULL COMMENT '评测集id',
+    `kb_id` bigint(12) NOT NULL COMMENT '知识库id',
+    `status` tinyint(3) NOT NULL DEFAULT 1 COMMENT '状态：1:运行中,2:成功,3:失败',
+    `total_count` int(8) NOT NULL DEFAULT 0 COMMENT '题目总数',
+    `hit_count` int(8) NOT NULL DEFAULT 0 COMMENT '命中题数',
+    `hit_rate` decimal(6,4) NULL COMMENT '命中率',
+    `mrr` decimal(6,4) NULL COMMENT '平均倒数排名',
+    `top_k` int(8) NULL COMMENT '召回数量快照',
+    `vector_model_id` bigint(12) NULL COMMENT '向量模型id快照',
+    `rerank_model_id` bigint(12) NULL COMMENT '排序模型id快照',
+    `min_similarity` decimal(4,2) NULL COMMENT '最小相似度快照',
+    `error_msg` varchar(512) NULL COMMENT '错误信息',
+    `duration_ms` bigint(12) NULL COMMENT '耗时毫秒',
+
+    `dept_id` bigint(12) NOT NULL COMMENT '所属部门',
+    `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识：1:有效，-1：无效',
+    `created_by` bigint(12) NOT NULL COMMENT '创建人id',
+    `created_dt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_by` bigint(12) DEFAULT NULL COMMENT '修改人id',
+    `updated_dt` timestamp NULL DEFAULT CURRENT_TIMESTAMP COMMENT '修改时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_set_id` (`set_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='检索评测运行表';
+
+DROP TABLE IF EXISTS `kb_eval_run_item`;
+CREATE TABLE `kb_eval_run_item` (
+    `id` bigint(12) NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `run_id` bigint(12) NOT NULL COMMENT '运行id',
+    `question` varchar(512) NOT NULL COMMENT '问题',
+    `expect_doc_ids` varchar(500) NULL COMMENT '期望文档id列表',
+    `retrieved_doc_ids` varchar(1000) NULL COMMENT '召回文档id排名列表',
+    `first_hit_rank` int(8) NULL COMMENT '首个命中排名',
+    `hit` tinyint(3) NOT NULL DEFAULT 0 COMMENT '是否命中：1:是,0:否',
+    `rr` decimal(6,4) NULL COMMENT '倒数排名',
+    `error_msg` varchar(512) NULL COMMENT '错误信息',
+
+    `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识：1:有效，-1：无效',
+    `created_by` bigint(12) NOT NULL COMMENT '创建人id',
+    `created_dt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_by` bigint(12) DEFAULT NULL COMMENT '修改人id',
+    `updated_dt` timestamp NULL DEFAULT CURRENT_TIMESTAMP COMMENT '修改时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_run_id` (`run_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='检索评测运行题目明细表';
+
 DROP TABLE IF EXISTS `flow_template`;
 CREATE TABLE `flow_template` (
      `id` bigint(12) NOT NULL COMMENT '主键,后两位固定11',

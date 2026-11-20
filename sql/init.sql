@@ -42,7 +42,7 @@ INSERT INTO `task_template_param` (`id`,`template_id`, `name`, `code`, `type`, `
 INSERT INTO `task_template_param` (`id`,`template_id`, `name`, `code`, `type`, `delete_flag`, `created_by`, `created_dt`, `updated_by`, `updated_dt`) VALUES (2,1, '所属知识库ID', 'kbId', 2, 1, 101, now(), 101, now());
 
 -- 菜单全量种子
--- 5 模块 + 13 分组 + 43 菜单 + 202 按钮
+-- 5 模块 + 13 分组 + 44 菜单 + 207 按钮
 
 INSERT INTO `sys_menu` (`name`, `parent_code`, `code`, `type`, `perms`, `path`, `component`, `icon`, `order_num`, `visible`, `status`, `platform`, `delete_flag`, `created_by`, `created_dt`)
 VALUES
@@ -78,6 +78,7 @@ VALUES
 ('工作流', 'group.llm.app', 'menu.llm.workflow', 3, NULL, '/llm/workflow', 'pages/llmMange/workflow/index', 'workflow', 2, 1, 1, 0, 1, 101, now()),
 ('知识库', 'group.llm.enhance', 'menu.llm.knowledge', 3, NULL, '/llm/knowledge', 'pages/llmMange/knowledge/index', 'knowledge', 1, 1, 1, 0, 1, 101, now()),
 ('知识图谱', 'group.llm.enhance', 'menu.llm.graph', 3, NULL, '/llm/graph', 'pages/llmMange/graph/index', 'graph', 2, 1, 1, 0, 1, 101, now()),
+('检索评估', 'group.llm.enhance', 'menu.llm.eval', 3, NULL, '/llm/eval', 'pages/llmMange/eval/index', 'analysis', 3, 1, 1, 0, 1, 101, now()),
 ('模型用量', 'group.llm.monitor', 'menu.llm.modelUsage', 3, NULL, '/llm/modelUsage', 'pages/llmMange/modelUsage/index', 'modelUsage', 1, 1, 1, 0, 1, 101, now()),
 ('调用链路', 'group.llm.monitor', 'menu.llm.trace', 3, NULL, '/llm/trace', 'pages/llmMange/trace/index', 'link', 2, 1, 1, 0, 1, 101, now()),
 ('成本统计', 'group.llm.monitor', 'menu.llm.cost', 3, NULL, '/llm/cost', 'pages/llmMange/cost/index', 'cost', 3, 1, 1, 0, 1, 101, now()),
@@ -225,6 +226,12 @@ VALUES
 ('关系新增', 'menu.llm.graph.relation', 'menu.llm.graph.relation.f.relation.create', 4, 'kg:relation:create', NULL, NULL, NULL, 3, 1, 1, 0, 1, 101, now()),
 ('关系修改', 'menu.llm.graph.relation', 'menu.llm.graph.relation.f.relation.update', 4, 'kg:relation:update', NULL, NULL, NULL, 4, 1, 1, 0, 1, 101, now()),
 ('关系删除', 'menu.llm.graph.relation', 'menu.llm.graph.relation.f.relation.delete', 4, 'kg:relation:delete', NULL, NULL, NULL, 5, 1, 1, 0, 1, 101, now()),
+-- 检索评估按钮
+('评估查询', 'menu.llm.eval', 'menu.llm.eval.f.eval.query', 4, 'kb:eval:query', NULL, NULL, NULL, 1, 1, 1, 0, 1, 101, now()),
+('评估新增', 'menu.llm.eval', 'menu.llm.eval.f.eval.create', 4, 'kb:eval:create', NULL, NULL, NULL, 2, 1, 1, 0, 1, 101, now()),
+('评估修改', 'menu.llm.eval', 'menu.llm.eval.f.eval.update', 4, 'kb:eval:update', NULL, NULL, NULL, 3, 1, 1, 0, 1, 101, now()),
+('评估删除', 'menu.llm.eval', 'menu.llm.eval.f.eval.delete', 4, 'kb:eval:delete', NULL, NULL, NULL, 4, 1, 1, 0, 1, 101, now()),
+('评估运行', 'menu.llm.eval', 'menu.llm.eval.f.eval.run', 4, 'kb:eval:run', NULL, NULL, NULL, 5, 1, 1, 0, 1, 101, now()),
 -- 知识库文档按钮，文档组件知识库与图谱共用，两处各授一份同 perms
 ('文档查询', 'menu.llm.knowledge.document', 'menu.llm.knowledge.document.f.document.query', 4, 'dms:document:query', NULL, NULL, NULL, 1, 1, 1, 0, 1, 101, now()),
 ('文档详情', 'menu.llm.knowledge.document', 'menu.llm.knowledge.document.f.document.detail', 4, 'dms:document:detail', NULL, NULL, NULL, 2, 1, 1, 0, 1, 101, now()),
@@ -356,3 +363,20 @@ INSERT INTO `llm_skill_file` (`id`, `tenant_id`, `skill_id`, `file_path`, `descr
 INSERT INTO `llm_skill_file` (`id`, `tenant_id`, `skill_id`, `file_path`, `description`, `content`, `sort`, `dept_id`, `delete_flag`, `created_by`, `created_dt`, `updated_by`, `updated_dt`) VALUES (2, 103, 1, 'references/naming-convention.md', '命名规范', '# 命名规范\n\n## 表名与字段名\n\n- 一律小写蛇形命名：`user_info`、`created_dt`。\n- 表名为业务域名词，禁止拼音、禁止复数后缀。\n- 主键统一为 `id`；外键引用写 `xxx_id`。\n- 时间字段：日期时间用 `_dt` 后缀（如 `created_dt`），纯日期用 `_date` 后缀。\n- 布尔/标识字段用 `is_` 或 `_flag` 后缀（如 `delete_flag`），值为 `1` / `-1` 时须与平台约定一致。\n- 金额、数量等数值字段须注明单位倾向（如 `_amount` 分、`_count` 次数）。\n\n## 别名规则\n\n- 多表查询必须为每张表取别名：主表用业务缩写（如 `user_info` → `ui`），关联表按语义缩写（如 `dept` → `d`）。\n- 别名长度不超过 4 个字母，同一个 SQL 中不得重复。\n- 输出字段若与其他表字段同名，必须用别名表前缀引用（`ui.name`），避免歧义列。\n\n## 索引名\n\n- 普通索引：`idx_字段名`，如 `idx_created_dt`。\n- 联合索引：`idx_首字段_次字段`，如 `idx_user_id_status`。\n- 唯一索引：`uk_字段名`，如 `uk_username`。\n\n## SQL 书写风格\n\n- 关键字大写（`SELECT`、`FROM`、`WHERE`），表名字段名小写。\n- 每行一个字段 / 一个条件，子句换行对齐：\n\n```sql\nSELECT ui.id,\n       ui.name,\n       d.dept_name\nFROM user_info ui\nLEFT JOIN dept d ON d.id = ui.dept_id\nWHERE ui.status = 1\nORDER BY ui.id DESC\nLIMIT 0, 20;\n```\n', 2, 902, 1, 201, '2026-10-15 11:07:14', 201, '2026-10-15 11:07:14');
 INSERT INTO `llm_skill_file` (`id`, `tenant_id`, `skill_id`, `file_path`, `description`, `content`, `sort`, `dept_id`, `delete_flag`, `created_by`, `created_dt`, `updated_by`, `updated_dt`) VALUES (3, 103, 1, 'references/query-rules.md', '查询编写规则', '# 查询编写规则\n\n## 分页\n\n- 统一使用 `LIMIT offset, size`，且必须带 `ORDER BY`；无稳定排序字段时补 `ORDER BY id`。\n- 深度分页（offset > 10000）须改用「游标分页」：`WHERE id < #{lastId} ORDER BY id DESC LIMIT size`，并向用户说明改动原因。\n- 需要总数时单独写 `COUNT` 查询，不用 `SQL_CALC_FOUND_ROWS`（MySQL 8 已废弃）。\n\n## JOIN\n\n- 多表关联不超过 3 张；超过时建议拆分查询或改冗余字段，并向用户说明取舍。\n- 关联条件字段必须有索引；无索引时显式提示风险。\n- 只取「是否存在」语义用 `EXISTS`，不用 `LEFT JOIN ... IS NULL` 或 `IN` 大列表。\n- `IN` 列表元素不超过 1000 个，超过建议分批或临时表。\n\n## 子查询与函数\n\n- WHERE 条件中的字段禁止套函数（如 `DATE(created_dt) = \'2026-01-01\'`），改为范围条件（`created_dt >= \'2026-01-01\' AND created_dt < \'2026-01-02\'`）以保证走索引。\n- 禁止 `SELECT *`；禁止 `ORDER BY RAND()`；禁止 `NOT IN`（可能含 NULL 导致结果异常），用 `NOT EXISTS` 替代。\n- 模糊查询避免前缀 `%`（`LIKE \'%abc\'` 无法走索引），如业务必须前缀模糊须提示全表扫描风险。\n\n## 写入与事务\n\n- 更新/删除必须带 `WHERE` 条件，且条件字段优先走唯一索引；无条件全表改一律拒绝输出并提醒。\n- 批量插入用多值 `INSERT INTO ... VALUES (...), (...)`，单批建议不超过 500 行。\n- 涉及多步写入时，提示应用层需要事务包裹，技能本身不生成存储过程。\n\n## 审查清单\n\n审查既有 SQL 时按顺序核对：禁止项 → 索引命中 → 分页写法 → 命名规范 → 书写风格，逐条输出违规项并给出修正 SQL。\n', 3, 902, 1, 201, '2026-10-15 11:07:14', 201, '2026-10-15 11:07:14');
 INSERT INTO `llm_skill_file` (`id`, `tenant_id`, `skill_id`, `file_path`, `description`, `content`, `sort`, `dept_id`, `delete_flag`, `created_by`, `created_dt`, `updated_by`, `updated_dt`) VALUES (4, 103, 1, 'scripts/query-templates.sql', '本文件为参考模板，不会在服务端执行；使用时替换表名、字段名与条件。', '-- 注意：本文件为参考模板，不会在服务端执行；使用时替换表名、字段名与条件。\n\n-- 1. 普通分页列表\nSELECT ui.id,\n       ui.name,\n       ui.status,\n       ui.created_dt\nFROM user_info ui\nWHERE ui.status = 1\n  AND ui.delete_flag = 1\nORDER BY ui.id DESC\nLIMIT 0, 20;\n\n-- 2. 游标分页\nSELECT ui.id,\n       ui.name\nFROM user_info ui\nWHERE ui.id < #{lastId}\n  AND ui.status = 1\nORDER BY ui.id DESC\nLIMIT 20;\n\n-- 3. 存在性判断\nSELECT CASE WHEN EXISTS (\n    SELECT 1\n    FROM user_info ui\n    WHERE ui.username = #{username}\n      AND ui.delete_flag = 1\n) THEN 1 ELSE 0 END AS exist_flag;\n\n-- 4. 时间范围统计\nSELECT DATE_FORMAT(o.created_dt, \'%Y-%m-%d\') AS stat_date,\n       COUNT(1) AS order_count,\n       SUM(o.total_amount) AS total_amount\nFROM order_info o\nWHERE o.created_dt >= #{startDt}\n  AND o.created_dt < #{endDt}\nGROUP BY DATE_FORMAT(o.created_dt, \'%Y-%m-%d\')\nORDER BY stat_date;\n\n-- 5. 树形结构递归查询\nWITH RECURSIVE dept_tree AS (\n    SELECT d.id, d.dept_name, d.parent_id, 1 AS level_no\n    FROM dept d\n    WHERE d.id = #{rootId}\n    UNION ALL\n    SELECT d.id, d.dept_name, d.parent_id, t.level_no + 1\n    FROM dept d\n    INNER JOIN dept_tree t ON t.id = d.parent_id\n)\nSELECT t.id, t.dept_name, t.parent_id, t.level_no\nFROM dept_tree t\nORDER BY t.level_no, t.id;\n\n-- 6. 批量插入\nINSERT INTO user_info (name, status, created_by)\nVALUES (\'张三\', 1, 101),\n       (\'李四\', 1, 101);\n\n-- 7. 安全更新\nUPDATE user_info\nSET status = -1,\n    updated_by = 101\nWHERE id = #{id};\n', 4, 902, 1, 201, '2026-10-15 11:07:14', 201, '2026-10-15 11:07:14');
+
+-- 检索评估示例评测集，绑定知识库与期望文档后即可运行
+INSERT INTO `kb_eval_set` (`tenant_id`, `name`, `kb_id`, `description`, `dept_id`, `delete_flag`, `created_by`, `created_dt`)
+SELECT 103, '示例评测集', NULL, '通用问题骨架，绑定知识库与期望文档后运行', 102, 1, 101, now() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `kb_eval_set` WHERE `name` = '示例评测集' AND `tenant_id` = 103);
+INSERT INTO `kb_eval_item` (`set_id`, `question`, `expect_doc_ids`, `delete_flag`, `created_by`, `created_dt`)
+SELECT s.`id`, t.`question`, NULL, 1, 101, now()
+FROM `kb_eval_set` s
+CROSS JOIN (
+    SELECT '平台的登录方式有哪些' AS question
+    UNION ALL SELECT '如何创建知识库并上传文档'
+    UNION ALL SELECT '智能体如何绑定知识库'
+    UNION ALL SELECT '工作流节点执行失败后如何处理'
+    UNION ALL SELECT '如何查看模型的token用量'
+) t
+WHERE s.`name` = '示例评测集' AND s.`tenant_id` = 103 AND s.`delete_flag` = 1
+AND NOT EXISTS (SELECT 1 FROM `kb_eval_item` i WHERE i.`set_id` = s.`id`);

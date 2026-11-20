@@ -215,6 +215,135 @@ public class KbRetrieveTest {
     }
 
     /**
+     * 验证评估排名在QA命中时按命中序返回文档id，只执行一次QA检索且不上报生产监控点位
+     */
+    @Test
+    void shouldReturnQaHitOrderForDocRanking() throws Exception {
+        KnowledgeResult knowledge = buildKnowledge();
+        stubEmbedding();
+        Hit<Map> first = buildHit("1", Map.of("answer", "答案一", "docId", 9L));
+        Hit<Map> second = buildHit("2", Map.of("answer", "答案二", "docId", 7L));
+        SearchResponse<Map> qaResponse = buildResponse(List.of(first, second));
+        when(client.search(any(SearchRequest.class), eq(Map.class))).thenReturn(qaResponse);
+        List<Long> ranking = kbRetrieve.retrieveDocRanking("问题", List.of(1L), knowledge);
+        assertEquals(List.of(9L, 7L), ranking);
+        verify(client, times(1)).search(any(SearchRequest.class), eq(Map.class));
+        verify(degradeMetricsCollector, never()).record(eq(DegradePointEnum.KB_QA_HIT), anyBoolean());
+        verifyNoInteractions(modelTraceRecorder);
+    }
+
+    /**
+     * 验证评估排名按RRF分数降序排列，同文档多父块去重保留首次出现并按topK截断
+     * bm25命中s1父块101文档9与s2父块102文档7，knn命中s2与s3父块103文档9，
+     * s2双路命中分数最高排第一，文档序应为7、9且截断到2条
+     */
+    @Test
+    void shouldRankDocsByRrfWithDedupAndTruncate() throws Exception {
+        KnowledgeResult knowledge = buildKnowledge();
+        knowledge.setRetrieveTopK(2);
+        stubEmbedding();
+        SearchResponse<Map> qaEmpty = buildResponse(new ArrayList<>());
+        Hit<Map> bm25First = buildHit("s1", Map.of("chunkId", 101L, "docId", 9L));
+        Hit<Map> bm25Second = buildHit("s2", Map.of("chunkId", 102L, "docId", 7L));
+        SearchResponse<Map> bm25Response = buildResponse(List.of(bm25First, bm25Second));
+        Hit<Map> knnFirst = buildHit("s2", Map.of("chunkId", 102L, "docId", 7L));
+        Hit<Map> knnSecond = buildHit("s3", Map.of("chunkId", 103L, "docId", 9L));
+        SearchResponse<Map> knnResponse = buildResponse(List.of(knnFirst, knnSecond));
+        SearchResponse<Map> chunkResponse = buildChunkRows();
+        when(client.search(any(SearchRequest.class), eq(Map.class))).thenReturn(qaEmpty, bm25Response, knnResponse, chunkResponse);
+        List<Long> ranking = kbRetrieve.retrieveDocRanking("问题", List.of(1L), knowledge);
+        assertEquals(List.of(7L, 9L), ranking);
+        verify(client, times(4)).search(any(SearchRequest.class), eq(Map.class));
+    }
+
+    /**
+     * 验证评估排名配置重排模型时按分数降序重排父块行再去重文档
+     * RRF父块序为102文档7、101文档9、103文档9，重排分数0.1、0.9、0.2使文档9升至首位
+     */
+    @Test
+    void shouldRerankDocRankingByScores() throws Exception {
+        KnowledgeResult knowledge = buildKnowledge();
+        knowledge.setRerankModelId(9L);
+        stubEmbedding();
+        SearchResponse<Map> qaEmpty = buildResponse(new ArrayList<>());
+        Hit<Map> bm25First = buildHit("s1", Map.of("chunkId", 101L, "docId", 9L));
+        Hit<Map> bm25Second = buildHit("s2", Map.of("chunkId", 102L, "docId", 7L));
+        SearchResponse<Map> bm25Response = buildResponse(List.of(bm25First, bm25Second));
+        Hit<Map> knnFirst = buildHit("s2", Map.of("chunkId", 102L, "docId", 7L));
+        Hit<Map> knnSecond = buildHit("s3", Map.of("chunkId", 103L, "docId", 9L));
+        SearchResponse<Map> knnResponse = buildResponse(List.of(knnFirst, knnSecond));
+        SearchResponse<Map> chunkResponse = buildChunkRows();
+        when(client.search(any(SearchRequest.class), eq(Map.class))).thenReturn(qaEmpty, bm25Response, knnResponse, chunkResponse);
+        ScoringModel scoringModel = mock(ScoringModel.class);
+        when(modelFactory.getRerankModel(9L)).thenReturn(scoringModel);
+        Response<List<Double>> scoreResponse = Response.from(List.of(0.1, 0.9, 0.2));
+        when(scoringModel.scoreAll(anyList(), anyString())).thenReturn(scoreResponse);
+        List<Long> ranking = kbRetrieve.retrieveDocRanking("问题", List.of(1L), knowledge);
+        assertEquals(List.of(9L, 7L), ranking);
+        verify(degradeMetricsCollector).record(DegradePointEnum.KB_RERANK_FALLBACK, false);
+    }
+
+    /**
+     * 验证评估排名的重排模型异常时回退RRF原始文档序并计入回退样本
+     */
+    @Test
+    void shouldFallbackDocRankingOnRerankError() throws Exception {
+        KnowledgeResult knowledge = buildKnowledge();
+        knowledge.setRerankModelId(9L);
+        stubEmbedding();
+        SearchResponse<Map> qaEmpty = buildResponse(new ArrayList<>());
+        Hit<Map> bm25First = buildHit("s1", Map.of("chunkId", 101L, "docId", 9L));
+        Hit<Map> bm25Second = buildHit("s2", Map.of("chunkId", 102L, "docId", 7L));
+        SearchResponse<Map> bm25Response = buildResponse(List.of(bm25First, bm25Second));
+        Hit<Map> knnFirst = buildHit("s2", Map.of("chunkId", 102L, "docId", 7L));
+        Hit<Map> knnSecond = buildHit("s3", Map.of("chunkId", 103L, "docId", 9L));
+        SearchResponse<Map> knnResponse = buildResponse(List.of(knnFirst, knnSecond));
+        SearchResponse<Map> chunkResponse = buildChunkRows();
+        when(client.search(any(SearchRequest.class), eq(Map.class))).thenReturn(qaEmpty, bm25Response, knnResponse, chunkResponse);
+        ScoringModel scoringModel = mock(ScoringModel.class);
+        when(modelFactory.getRerankModel(9L)).thenReturn(scoringModel);
+        when(scoringModel.scoreAll(anyList(), anyString())).thenThrow(new RuntimeException("rerank down"));
+        List<Long> ranking = kbRetrieve.retrieveDocRanking("问题", List.of(1L), knowledge);
+        assertEquals(List.of(7L, 9L), ranking);
+        verify(degradeMetricsCollector).record(DegradePointEnum.KB_RERANK_FALLBACK, true);
+    }
+
+    /**
+     * 验证评估排名入参守护不通过时返回空列表，不触达ES与模型也不上报监控
+     */
+    @Test
+    void shouldSkipGuardedDocRanking() {
+        KnowledgeResult knowledge = buildKnowledge();
+        List<Long> ranking = kbRetrieve.retrieveDocRanking("", List.of(1L), knowledge);
+        assertTrue(ranking.isEmpty());
+        verifyNoInteractions(client, modelFactory, degradeMetricsCollector, modelTraceRecorder);
+    }
+
+    /**
+     * 验证生产向量召回抽取混合排名方法后语义不变，父块文本按文档合并、参考文档按RRF排名有序
+     */
+    @Test
+    void shouldKeepVectorRetrieveSemanticsAfterRefactor() throws Exception {
+        KnowledgeResult knowledge = buildKnowledge();
+        stubEmbedding();
+        SearchResponse<Map> qaEmpty = buildResponse(new ArrayList<>());
+        Hit<Map> bm25First = buildHit("s1", Map.of("chunkId", 101L, "docId", 9L));
+        Hit<Map> bm25Second = buildHit("s2", Map.of("chunkId", 102L, "docId", 7L));
+        SearchResponse<Map> bm25Response = buildResponse(List.of(bm25First, bm25Second));
+        Hit<Map> knnFirst = buildHit("s2", Map.of("chunkId", 102L, "docId", 7L));
+        SearchResponse<Map> knnResponse = buildResponse(List.of(knnFirst));
+        Hit<Map> row101 = buildHit("101", Map.of("id", 101L, "docId", 9L, "chunkIndex", 0, "content", "甲"));
+        Hit<Map> row102 = buildHit("102", Map.of("id", 102L, "docId", 7L, "chunkIndex", 0, "content", "乙"));
+        SearchResponse<Map> chunkResponse = buildResponse(List.of(row102, row101));
+        when(client.search(any(SearchRequest.class), eq(Map.class))).thenReturn(qaEmpty, bm25Response, knnResponse, chunkResponse);
+        RetrieveResult result = kbRetrieve.retrieve("问题", List.of(1L), knowledge);
+        assertEquals(List.of("乙", "甲"), result.getContents());
+        assertEquals(List.of(7L, 9L), result.getReferences());
+        verify(degradeMetricsCollector).record(DegradePointEnum.KB_VECTOR_ERROR, false);
+        verify(modelTraceRecorder).recordRetrieveSpan(eq(ModelTraceRecorder.RETRIEVE_SOURCE_KB), anyLong(), isNull());
+    }
+
+    /**
      * 构造知识库配置
      * @return 知识库配置
      */
@@ -266,5 +395,16 @@ public class KbRetrieveTest {
                 .timedOut(false)
                 .shards(s -> s.total(1).successful(1).failed(0))
                 .hits(h -> h.hits(hits)));
+    }
+
+    /**
+     * 构造三个父块行的ES响应，父块101与103同属文档9
+     * @return 检索响应
+     */
+    private SearchResponse<Map> buildChunkRows() {
+        Hit<Map> row101 = buildHit("101", Map.of("id", 101L, "docId", 9L, "chunkIndex", 0, "content", "甲"));
+        Hit<Map> row102 = buildHit("102", Map.of("id", 102L, "docId", 7L, "chunkIndex", 0, "content", "乙"));
+        Hit<Map> row103 = buildHit("103", Map.of("id", 103L, "docId", 9L, "chunkIndex", 1, "content", "丙"));
+        return buildResponse(List.of(row101, row102, row103));
     }
 }

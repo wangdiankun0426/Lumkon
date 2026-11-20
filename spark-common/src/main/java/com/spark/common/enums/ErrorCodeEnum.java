@@ -144,6 +144,12 @@ public enum ErrorCodeEnum {
     SKILL_NAME_EXIST(2502, "同名技能已存在"),
     SKILL_FILE_PATH_DUPLICATE(2503, "技能文件路径重复"),
     SKILL_FILE_OVER_LIMIT(2504, "技能文件数量超限"),
+    // 检索评估相关状态码
+    EVAL_SET_NOT_EXIST(2601, "评测集不存在"),
+    EVAL_SET_KB_NOT_BOUND(2602, "评测集未绑定知识库"),
+    EVAL_ITEM_INVALID(2603, "评测题目不完整，请先为每道题绑定期望文档"),
+    EVAL_RUN_RUNNING(2604, "该评测集存在运行中的评估，请稍后再试"),
+    EVAL_RUN_NOT_EXIST(2605, "评测运行不存在"),
 
     ;
 
