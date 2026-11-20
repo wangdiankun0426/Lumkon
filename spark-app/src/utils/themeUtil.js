@@ -132,6 +132,15 @@ export function getWarningColor(isDark) {
 }
 
 /**
+ * 错误色实色
+ * @param isDark 是否暗色
+ * @returns {string} 色值
+ */
+export function getErrorColor(isDark) {
+  return getThemeToken('error', isDark);
+}
+
+/**
  * 主要文字色
  * @param isDark 是否暗色
  * @returns {string} 色值

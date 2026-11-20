@@ -107,7 +107,7 @@
           </div>
           <div
               class="chat-bubble chat-bubble-agent"
-              :class="{ 'chat-bubble-sticker': parseSticker(chatMsg.message) }"
+              :class="{ 'chat-bubble-sticker': parseSticker(chatMsg.message), 'chat-bubble-error': chatMsg.errorType }"
           >
             <!-- 思考内容：占位期间只有状态，服务端推送思考过程后展示在状态下方，回复结束自动折叠 -->
             <template v-if="chatMsg.thinkingContent || chatMsg.thinkingPending">
@@ -140,6 +140,13 @@
                 v-if="targetType === 'agent' && chatMsg.references && chatMsg.references.length"
                 :references="chatMsg.references"
             />
+            <!-- 失败重试 -->
+            <div v-if="canRetry(chatMsg)" class="chat-error-actions">
+              <span class="chat-retry-btn" @click="handleRetry(chatMsg)">
+                <el-icon><RefreshRight /></el-icon>
+                <span>重试</span>
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -198,8 +205,9 @@ import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useStore } from 'vuex'
 import router from '@/router/index.js'
 import { ElMessage } from 'element-plus'
-import { MagicStick, Cpu, ChatDotRound, CopyDocument, Loading, ArrowRight, Clock, MoreFilled, Connection } from '@element-plus/icons-vue'
+import { MagicStick, Cpu, ChatDotRound, CopyDocument, Loading, ArrowRight, Clock, MoreFilled, Connection, RefreshRight } from '@element-plus/icons-vue'
 import { createChatSpaceAPI } from '@/api/chat/space.js'
+import { retryMsgAPI } from '@/api/chat/msg.js'
 import { getCurrentDate } from '@/utils/dateUtil.js'
 import { useChatHistory } from '@/components/Chat/chatMessage.js'
 import { parseSticker, buildStickerMessage } from '@/components/Chat/emojiData.js'
@@ -250,6 +258,11 @@ const traceDrawerVisible = ref(false)
 const activeTraceId = ref('')
 const activeSpaceId = ref((props.target && props.target.chatSpaceId) || null)
 const sending = ref(false)
+// 重试中的回复气泡，可能位于列表中部，帧路由优先按它定位
+const retryingReply = ref(null)
+
+// 可重试错误分类，后端枚举强制判定，此处仅控按钮显隐
+const RETRYABLE_ERROR_TYPES = ['RATE_LIMIT', 'TIMEOUT', 'SERVER', 'NETWORK']
 
 // 消息列表与历史分页加载
 const {
@@ -597,6 +610,9 @@ function setOnopenMessage() {
  * @returns 进行中的气泡，没有则返回null
  */
 function ongoingReply() {
+  if (retryingReply.value) {
+    return retryingReply.value
+  }
   if (!chatMessageList.value.length) {
     return null
   }
@@ -605,6 +621,68 @@ function ongoingReply() {
     return null
   }
   return lastMsg
+}
+
+/**
+ * 判断失败消息是否可重试
+ * @param chatMsg 消息
+ * @returns 可重试返回true
+ */
+function canRetry(chatMsg) {
+  return !!chatMsg.errorType && RETRYABLE_ERROR_TYPES.includes(chatMsg.errorType)
+}
+
+/**
+ * 重试失败消息：乐观转换为等待气泡并发起HTTP重试，流式回复仍走WS推送
+ * @param chatMsg 失败消息
+ */
+function handleRetry(chatMsg) {
+  if (!connected.value) {
+    ElMessage.warning('连接服务器中 请稍候')
+    return
+  }
+  if (streaming.value || sending.value) {
+    ElMessage.warning('正在回复中 请稍候')
+    return
+  }
+  const snapshot = {
+    id: chatMsg.id,
+    message: chatMsg.message,
+    errorType: chatMsg.errorType,
+    traceId: chatMsg.traceId,
+    references: chatMsg.references
+  }
+  chatMsg.id = undefined
+  chatMsg.message = ''
+  chatMsg.errorType = null
+  chatMsg.traceId = null
+  chatMsg.references = null
+  chatMsg.thinkingPending = true
+  chatMsg.thinkingContent = ''
+  chatMsg.thinkingDone = false
+  chatMsg.thinkingCollapsed = false
+  retryingReply.value = chatMsg
+  const restore = () => {
+    // 完整帧已接管气泡时不还原，避免覆盖新回复
+    if (retryingReply.value !== chatMsg) {
+      return
+    }
+    retryingReply.value = null
+    chatMsg.id = snapshot.id
+    chatMsg.message = snapshot.message
+    chatMsg.errorType = snapshot.errorType
+    chatMsg.traceId = snapshot.traceId
+    chatMsg.references = snapshot.references
+    chatMsg.thinkingPending = false
+    chatMsg.thinkingDone = true
+  }
+  retryMsgAPI({ id: snapshot.id }).then(res => {
+    if (res.code !== 200) {
+      restore()
+    }
+  }).catch(() => {
+    restore()
+  })
 }
 
 // 是否正在回复中
@@ -661,7 +739,8 @@ function createReply(chatMsg, pending) {
     thinkingCollapsed: false,
     message: '',
     references: null,
-    traceId: chatMsg.traceId || null
+    traceId: chatMsg.traceId || null,
+    errorType: chatMsg.errorType || null
   }
   chatMessageList.value.push(reply)
   return reply
@@ -706,9 +785,18 @@ function handleReply(chatMsg, references) {
     reply.thinkingCollapsed = true
     reply.id = chatMsg.id
     reply.traceId = chatMsg.traceId || reply.traceId
+    reply.errorType = chatMsg.errorType || null
     // 完整消息携带全量答案，覆盖已累加的分片
     if (chatMsg.message) {
       reply.message = chatMsg.message
+    }
+    if (retryingReply.value === reply) {
+      retryingReply.value = null
+    }
+    // 其他终端仍留着同id旧失败气泡，完整帧到达后移除
+    const dupIndex = chatMessageList.value.findIndex(item => item !== reply && item.id === chatMsg.id)
+    if (dupIndex >= 0) {
+      chatMessageList.value.splice(dupIndex, 1)
     }
   } else {
     reply.message += chatMsg.message || ''
@@ -795,6 +883,7 @@ function finalizePendingReply() {
     reply.thinkingPending = false
     reply.thinkingCollapsed = true
   }
+  retryingReply.value = null
 }
 
 /**
@@ -1002,6 +1091,33 @@ function setOncloseMessage(event) {
   background-color: $bg-card;
   color: $color-text-primary;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+// 失败气泡淡红底红描边，与正常回复区分
+.chat-bubble-error {
+  background-color: $el-color-danger-light-9;
+  border: 1px solid $el-color-danger;
+}
+
+.chat-error-actions {
+  margin-top: $spacing-xs;
+}
+
+.chat-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-xs;
+  font-size: 12px;
+  color: $el-color-danger;
+  cursor: pointer;
+
+  &:hover {
+    opacity: 0.8;
+  }
+
+  .el-icon {
+    font-size: 14px;
+  }
 }
 
 .thinking-header {

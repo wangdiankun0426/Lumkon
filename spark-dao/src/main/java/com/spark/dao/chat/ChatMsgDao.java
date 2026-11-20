@@ -1,11 +1,13 @@
 package com.spark.dao.chat;
 
+import com.spark.common.bean.base.SessionHolder;
 import com.spark.common.bean.chat.entity.ChatMsg;
 import com.spark.common.bean.chat.query.ChatMsgQuery;
 import com.spark.common.bean.chat.result.ChatMsgResult;
 import com.spark.dao.BaseDao;
 import org.apache.ibatis.annotations.Param;
 
+import java.sql.Timestamp;
 import java.util.List;
 
 /**
@@ -62,4 +64,36 @@ public interface ChatMsgDao extends BaseDao<ChatMsg> {
      * @return 删除条数
      */
     int deleteBySpaceId(@Param("spaceId") Long spaceId, @Param("updatedBy") Long updatedBy);
+
+    /**
+     * 更新重试结果，自动填充修改人和时间
+     * @param chatMsg 消息，消息内容、错误分类、链路id无条件覆盖，传null即清空
+     * @return 更新条数
+     */
+    default int updateRetryResultDB(ChatMsg chatMsg) {
+        if (chatMsg == null) {
+            return 0;
+        }
+        if (chatMsg.getId() == null) {
+            return -1;
+        }
+        if (chatMsg.getUpdatedBy() == null) {
+            Long updatedBy = SessionHolder.getCurrentUserId();
+            chatMsg.setUpdatedBy(updatedBy);
+        }
+        if (chatMsg.getUpdatedDt() == null) {
+            long updatedTime = System.currentTimeMillis();
+            Timestamp updatedDt = new Timestamp(updatedTime);
+            chatMsg.setUpdatedDt(updatedDt);
+        }
+        int count = updateRetryResult(chatMsg);
+        return count;
+    }
+
+    /**
+     * 更新重试结果，消息内容、错误分类、链路id无条件覆盖，传null即清空
+     * @param chatMsg 消息
+     * @return 更新条数
+     */
+    int updateRetryResult(ChatMsg chatMsg);
 }

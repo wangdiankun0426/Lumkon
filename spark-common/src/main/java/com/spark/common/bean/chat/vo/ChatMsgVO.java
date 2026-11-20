@@ -49,4 +49,9 @@ public class ChatMsgVO extends BaseVO {
      * 模型id
      */
     private Long modelId;
+
+    /**
+     * 重试复用的失败消息id
+     */
+    private Long retryMsgId;
 }

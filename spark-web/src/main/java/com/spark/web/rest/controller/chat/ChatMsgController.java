@@ -4,10 +4,12 @@ import com.spark.common.bean.base.PageResult;
 import com.spark.common.bean.base.ResultData;
 import com.spark.common.bean.chat.query.ChatMsgQuery;
 import com.spark.common.bean.chat.result.ChatMsgResult;
+import com.spark.common.bean.chat.vo.ChatMsgVO;
 import com.spark.chat.service.IChatMsgService;
 import com.spark.config.aspectj.annotation.RequiresPermi;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -49,5 +51,15 @@ public class ChatMsgController {
     @GetMapping("pageList")
     public ResultData<PageResult<ChatMsgResult>> pageChatMsgList(ChatMsgQuery query) {
         return chatMsgService.pageChatMsgList(query);
+    }
+
+    /**
+     * 重试失败消息
+     * @param chatMsgVO 聊天消息，id为失败消息id
+     * @return 结果
+     */
+    @PostMapping("retry")
+    public ResultData<Void> retryChatMsg(ChatMsgVO chatMsgVO) {
+        return chatMsgService.retryChatMsg(chatMsgVO);
     }
 }

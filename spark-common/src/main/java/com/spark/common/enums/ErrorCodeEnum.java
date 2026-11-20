@@ -71,6 +71,9 @@ public enum ErrorCodeEnum {
     // 聊天相关状态码
     CHAT_MSG_CREATE_ERROR(1201, "聊天消息创建失败"),
     CHAT_SPACE_NOT_EXIST(1202, "聊天空间不存在"),
+    CHAT_MSG_NOT_EXIST(1203, "聊天消息不存在"),
+    CHAT_MSG_NOT_RETRYABLE(1204, "该消息不支持重试"),
+    CHAT_MSG_RETRY_FAIL(1205, "重试发起失败，请稍后重试"),
     // 消息相关状态码
     MESSAGE_NOT_EXIST(1301, "消息不存在"),
     // 表单相关状态码

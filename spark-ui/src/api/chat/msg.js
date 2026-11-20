@@ -23,3 +23,16 @@ export function pageMsgListAPI(query) {
         params: query
     })
 }
+
+/**
+ * 重试失败消息
+ * @param query { id } 失败消息id
+ * @returns {Promise<AxiosResponse<any>>}
+ */
+export function retryMsgAPI(query) {
+    return request({
+        url: '/chat/msg/retry',
+        method: 'post',
+        params: query
+    })
+}

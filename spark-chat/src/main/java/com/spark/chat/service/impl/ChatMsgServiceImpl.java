@@ -168,6 +168,7 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
             logger.error("chatHandler create fail, agentResult not exist");
             return;
         }
+        Long retryMsgId = chatMsgVO.getRetryMsgId();
         // 每轮提问生成一个链路追踪id，随会话快照传播到流式回调与工具执行线程
         String traceId = TraceLogUtil.generateTrackId(null);
         try {
@@ -190,7 +191,7 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
             try {
                 agent = agentFactory.buildForRequest(chatMsgVO.getReceiverId(), snapshot);
             } catch (RuntimeException e) {
-                this.handleAgentChatError(e, chatMsg, sessions, terminated);
+                this.handleAgentChatError(e, chatMsg, sessions, terminated, retryMsgId);
                 return;
             }
             String question = chatMsgVO.getMessage();
@@ -198,6 +199,10 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
             // 第一轮onRequest在当前WS线程同步触发，场景须在此入栈；回调线程的第二轮与工具调用由快照承载
             ModelUsageSceneHolder.push(ModelUsageSceneEnum.AGENT_CHAT);
             agentToolGuard.reset(chatMsgVO.getSpaceId());
+            if (retryMsgId != null) {
+                // 重试先回滚失败轮次记忆，避免问题与工具残留重复进入上下文
+                agentFactory.rollbackFailedTurn(chatMsgVO.getSpaceId(), question);
+            }
             try {
                 agent.streamChat(chatMsgVO.getSpaceId(), question)
                     .beforeToolExecution(beforeTool -> {
@@ -247,7 +252,7 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
                         // 响应完成 - 保存完整消息到数据库
                         String answer = fullAnswer.toString();
                         chatMsg.setMessage(answer);
-                        int count = chatMsgDao.insertDB(chatMsg);
+                        int count = this.saveReplyMsg(chatMsg, retryMsgId);
                         if (count > 0) {
                             // 保存RAG参考文档
                             List<ChatMsgAttResult> attList = searchKnowledge.getReferences(chatMsgVO.getSpaceId());
@@ -265,7 +270,7 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
                         searchKnowledge.clearReferences(chatMsgVO.getSpaceId());
                         logger.info("llm chat completed, spaceId={}", chatMsgVO.getSpaceId());
                     })
-                    .onError(throwable -> this.handleAgentChatError(throwable, chatMsg, sessions, terminated))
+                    .onError(throwable -> this.handleAgentChatError(throwable, chatMsg, sessions, terminated, retryMsgId))
                     .start();
             } finally {
                 ModelUsageSceneHolder.pop();
@@ -298,6 +303,7 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
             logger.error("chatHandler create fail, modelResult not exist");
             return;
         }
+        Long retryMsgId = chatMsgVO.getRetryMsgId();
         // 每轮提问生成一个链路追踪id，随会话快照传播到流式回调线程
         String traceId = TraceLogUtil.generateTrackId(null);
         try {
@@ -322,7 +328,7 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
                 StreamingChatModel delegate = modelFactory.getStreamingChatModel(modelResult.getId());
                 streamingChatModel = new ContextStreamingChatModel(delegate, snapshot);
             } catch (RuntimeException e) {
-                this.handleChatError(e, "抱歉，当前模型对话异常！", chatMsg, sessions, terminated);
+                this.handleChatError(e, "抱歉，当前模型对话异常！", chatMsg, sessions, terminated, retryMsgId);
                 return;
             }
             List<ChatMessage> messages = this.buildModelContextMessages(chatMsgVO);
@@ -366,7 +372,7 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
                 // 响应完成 - 保存完整消息到数据库
                 String answer = fullAnswer.toString();
                 chatMsg.setMessage(answer);
-                int count = chatMsgDao.insertDB(chatMsg);
+                int count = this.saveReplyMsg(chatMsg, retryMsgId);
                 if (count > 0) {
                     // 发送完成标记
                     chatMsg.setMessage(answer);
@@ -376,10 +382,119 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
                 }
                 logger.info("model chat completed, spaceId={}", chatMsgVO.getSpaceId());
             }).doOnError(throwable -> this.handleChatError(
-                    throwable, "抱歉，当前模型对话异常！", chatMsg, sessions, terminated)).subscribe();
+                    throwable, "抱歉，当前模型对话异常！", chatMsg, sessions, terminated, retryMsgId)).subscribe();
         } finally {
             TraceLogUtil.removeTrackId();
         }
+    }
+
+    /**
+     * 重试失败消息，复用原问题重发并原地更新失败行
+     * @param chatMsgVO 聊天消息，id为失败消息id
+     * @return 结果
+     */
+    @Override
+    public ResultData<Void> retryChatMsg(ChatMsgVO chatMsgVO) {
+        ResultData<Void> result = new ResultData<>();
+        Long userId = SessionHolder.getCurrentUserId();
+        if (userId == null) {
+            result.setErrorCode(ErrorCodeEnum.NOT_LOGIN);
+            return result;
+        }
+        if (chatMsgVO == null || chatMsgVO.getId() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        ChatMsgQuery existQuery = new ChatMsgQuery();
+        existQuery.setId(chatMsgVO.getId());
+        ChatMsgResult failedMsg = chatMsgDao.queryChatMsg(existQuery);
+        if (failedMsg == null) {
+            result.setErrorCode(ErrorCodeEnum.CHAT_MSG_NOT_EXIST);
+            return result;
+        }
+        Integer deleteFlag = failedMsg.getDeleteFlag();
+        Integer normalFlag = DeleteFlagEnum.NORMAL.getValue();
+        if (!normalFlag.equals(deleteFlag)) {
+            result.setErrorCode(ErrorCodeEnum.CHAT_MSG_NOT_EXIST);
+            return result;
+        }
+        if (!userId.equals(failedMsg.getReceiverId())) {
+            result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+            return result;
+        }
+        if (userId.equals(failedMsg.getSenderId())) {
+            result.setErrorCode(ErrorCodeEnum.CHAT_MSG_NOT_RETRYABLE);
+            return result;
+        }
+        ModelErrorTypeEnum errorType = ModelErrorTypeEnum.indexOf(failedMsg.getErrorType());
+        if (errorType == null || !errorType.isRetryable()) {
+            result.setErrorCode(ErrorCodeEnum.CHAT_MSG_NOT_RETRYABLE);
+            return result;
+        }
+        ChatMsgQuery questionQuery = new ChatMsgQuery();
+        questionQuery.setSpaceId(failedMsg.getSpaceId());
+        questionQuery.setSenderId(userId);
+        questionQuery.setBeforeId(failedMsg.getId());
+        questionQuery.setPageSize(1);
+        List<ChatMsgResult> questionList = chatMsgDao.queryChatMsgList(questionQuery);
+        if (CollectionUtil.isEmpty(questionList)) {
+            result.setErrorCode(ErrorCodeEnum.CHAT_MSG_NOT_RETRYABLE);
+            return result;
+        }
+        ChatMsgResult questionMsg = questionList.get(0);
+        if (StringUtil.isBlank(questionMsg.getMessage())) {
+            result.setErrorCode(ErrorCodeEnum.CHAT_MSG_NOT_RETRYABLE);
+            return result;
+        }
+        ObjectTypeEnum objEnum = super.getObjEnum(failedMsg.getSenderId());
+        if (ObjectTypeEnum.AGENT.equals(objEnum)) {
+            AgentQuery agentQuery = new AgentQuery();
+            agentQuery.setId(failedMsg.getSenderId());
+            AgentResult agentResult = agentDao.queryAgent(agentQuery);
+            if (agentResult == null) {
+                result.setErrorCode(ErrorCodeEnum.CHAT_MSG_NOT_RETRYABLE);
+                return result;
+            }
+        } else if (ObjectTypeEnum.MODEL.equals(objEnum)) {
+            ModelQuery modelQuery = new ModelQuery();
+            modelQuery.setId(failedMsg.getSenderId());
+            ModelResult modelResult = modelDao.queryModel(modelQuery);
+            if (modelResult == null) {
+                result.setErrorCode(ErrorCodeEnum.CHAT_MSG_NOT_RETRYABLE);
+                return result;
+            }
+        } else {
+            result.setErrorCode(ErrorCodeEnum.CHAT_MSG_NOT_RETRYABLE);
+            return result;
+        }
+        List<Session> sessions = UserChannelRel.get(userId);
+        if (CollectionUtil.isEmpty(sessions)) {
+            result.setErrorCode(ErrorCodeEnum.CHAT_MSG_RETRY_FAIL);
+            return result;
+        }
+        // 发起即清空错误标记，兼作并发重试守护
+        ChatMsg clearMsg = new ChatMsg();
+        clearMsg.setId(failedMsg.getId());
+        clearMsg.setMessage("");
+        int clearCount = chatMsgDao.updateRetryResultDB(clearMsg);
+        if (clearCount < 1) {
+            result.setErrorCode(ErrorCodeEnum.CHAT_MSG_RETRY_FAIL);
+            return result;
+        }
+        ChatMsgVO retryVO = new ChatMsgVO();
+        retryVO.setSpaceId(failedMsg.getSpaceId());
+        retryVO.setSenderId(userId);
+        retryVO.setReceiverId(failedMsg.getSenderId());
+        retryVO.setMessage(questionMsg.getMessage());
+        retryVO.setId(questionMsg.getId());
+        retryVO.setRetryMsgId(failedMsg.getId());
+        if (ObjectTypeEnum.AGENT.equals(objEnum)) {
+            this.createAgentChatMsg(retryVO, sessions);
+        } else {
+            this.createModelChatMsg(retryVO, sessions);
+        }
+        result.setCode(ResultData.OK);
+        return result;
     }
 
     /**
@@ -524,6 +639,13 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
         historyQuery.setPage(false);
         List<ChatMsgResult> historyList = chatMsgDao.queryChatMsgList(historyQuery);
         List<ChatMsgResult> validList = this.excludeCurrentQuestion(historyList, chatMsgVO);
+        Long retryMsgId = chatMsgVO.getRetryMsgId();
+        if (retryMsgId != null) {
+            // 重试剔除失败回复与原问题行，避免错误文案入上下文与问题重复
+            Long questionMsgId = chatMsgVO.getId();
+            validList.removeIf(item -> retryMsgId.equals(item.getId())
+                    || (questionMsgId != null && questionMsgId.equals(item.getId())));
+        }
         int fromIndex = Math.max(0, validList.size() - MODEL_HISTORY_WINDOW);
         List<ChatMsgResult> windowList = validList.subList(fromIndex, validList.size());
         for (ChatMsgResult item : windowList) {
@@ -711,10 +833,11 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
      * @param chatMsg 聊天消息
      * @param sessions 在线连接
      * @param terminated 终态标记
+     * @param retryMsgId 重试复用的失败消息id
      */
     private void handleAgentChatError(Throwable throwable, ChatMsg chatMsg,
-                                      List<Session> sessions, AtomicBoolean terminated) {
-        boolean handled = this.handleChatError(throwable, "抱歉，当前Agent对话异常！", chatMsg, sessions, terminated);
+                                      List<Session> sessions, AtomicBoolean terminated, Long retryMsgId) {
+        boolean handled = this.handleChatError(throwable, "抱歉，当前Agent对话异常！", chatMsg, sessions, terminated, retryMsgId);
         if (handled) {
             agentToolGuard.reset(chatMsg.getSpaceId());
             searchKnowledge.clearReferences(chatMsg.getSpaceId());
@@ -728,16 +851,20 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
      * @param chatMsg 聊天消息
      * @param sessions 在线连接
      * @param terminated 终态标记
+     * @param retryMsgId 重试复用的失败消息id
      * @return 是否完成本次错误处理
      */
     private boolean handleChatError(Throwable throwable, String defaultMessage, ChatMsg chatMsg,
-                                    List<Session> sessions, AtomicBoolean terminated) {
+                                    List<Session> sessions, AtomicBoolean terminated, Long retryMsgId) {
         if (!terminated.compareAndSet(false, true)) {
             return false;
         }
         String answer = this.buildChatErrorMessage(throwable, defaultMessage);
         chatMsg.setMessage(answer);
-        int count = chatMsgDao.insertDB(chatMsg);
+        ModelErrorTypeEnum errorType = ModelErrorClassifier.classify(throwable);
+        String errorTypeName = errorType.name();
+        chatMsg.setErrorType(errorTypeName);
+        int count = this.saveReplyMsg(chatMsg, retryMsgId);
         if (count > 0) {
             DataContentVO dataContent = new DataContentVO();
             dataContent.setChatMsg(chatMsg);
@@ -745,6 +872,22 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
         }
         logger.error("llm chat error", throwable);
         return true;
+    }
+
+    /**
+     * 保存回复终态，重试时复用失败消息行原地更新
+     * @param chatMsg 聊天消息
+     * @param retryMsgId 重试复用的失败消息id
+     * @return 保存条数
+     */
+    private int saveReplyMsg(ChatMsg chatMsg, Long retryMsgId) {
+        if (retryMsgId == null) {
+            int count = chatMsgDao.insertDB(chatMsg);
+            return count;
+        }
+        chatMsg.setId(retryMsgId);
+        int count = chatMsgDao.updateRetryResultDB(chatMsg);
+        return count;
     }
 
     /**

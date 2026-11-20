@@ -54,4 +54,9 @@ public class ChatMsg extends BaseEntity {
      * 链路追踪id
      */
     private String traceId;
+
+    /**
+     * 失败错误分类
+     */
+    private String errorType;
 }

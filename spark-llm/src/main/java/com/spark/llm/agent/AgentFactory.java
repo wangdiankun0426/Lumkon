@@ -31,6 +31,8 @@ import com.spark.llm.trace.ModelTraceRecorder;
 import com.spark.common.utils.CollectionUtil;
 import com.spark.common.utils.StringUtil;
 import dev.langchain4j.agent.tool.ToolSpecification;
+import dev.langchain4j.data.message.ChatMessage;
+import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.memory.ChatMemory;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.StreamingChatModel;
@@ -225,6 +227,47 @@ public class AgentFactory {
             this.clearAgentCache(agentId);
         }
         logger.info("agent caches cleared by skill change, skillId={}", skillId);
+    }
+
+    /**
+     * 回滚失败轮次的记忆，截断最后一条匹配问题的用户消息及其后全部消息
+     * @param memoryId 会话id
+     * @param question 原问题
+     */
+    public void rollbackFailedTurn(Object memoryId, String question) {
+        if (memoryId == null) {
+            return;
+        }
+        if (StringUtil.isBlank(question)) {
+            return;
+        }
+        List<ChatMessage> messages = redisChatMemory.getMessages(memoryId);
+        if (CollectionUtil.isEmpty(messages)) {
+            return;
+        }
+        int matchIndex = -1;
+        for (int i = messages.size() - 1; i >= 0; i--) {
+            ChatMessage message = messages.get(i);
+            if (!(message instanceof UserMessage userMessage)) {
+                continue;
+            }
+            if (!userMessage.hasSingleText()) {
+                continue;
+            }
+            String text = userMessage.singleText();
+            if (question.equals(text)) {
+                matchIndex = i;
+                break;
+            }
+        }
+        if (matchIndex < 0) {
+            return;
+        }
+        List<ChatMessage> retainedView = messages.subList(0, matchIndex);
+        List<ChatMessage> retained = new ArrayList<>(retainedView);
+        redisChatMemory.updateMessages(memoryId, retained);
+        int removedCount = messages.size() - matchIndex;
+        logger.info("failed turn memory rolled back, memoryId={}, removedCount={}", memoryId, removedCount);
     }
 
     /**

@@ -33,4 +33,9 @@ public class ChatMsgQuery extends BaseQuery {
      * 阅读状态 -1 未读 1 已读
      */
     private Integer readStatus;
+
+    /**
+     * 查询该id之前的消息
+     */
+    private Long beforeId;
 }

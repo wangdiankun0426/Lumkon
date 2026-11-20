@@ -45,6 +45,13 @@ public interface IChatMsgService {
     void createModelChatMsg(ChatMsgVO chatMsgVO, List<Session> sessions);
 
     /**
+     * 重试失败消息，复用原问题重发并原地更新失败行
+     * @param chatMsgVO 聊天消息，id为失败消息id
+     * @return 结果
+     */
+    ResultData<Void> retryChatMsg(ChatMsgVO chatMsgVO);
+
+    /**
      * 签收聊天消息
      * @param chatMsgVO
      * @return

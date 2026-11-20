@@ -565,6 +565,7 @@ CREATE TABLE `chat_msg` (
     `sign_status` int(1) NOT NULL DEFAULT -1 COMMENT '签收状态',
     `read_status` int(1) NOT NULL DEFAULT -1 COMMENT '阅读状态',
     `trace_id` varchar(64) DEFAULT NULL COMMENT '链路追踪id',
+    `error_type` varchar(32) DEFAULT NULL COMMENT '失败错误分类',
 
     `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识：1:有效，-1：无效',
     `created_by` bigint(12) NOT NULL COMMENT '创建人id',

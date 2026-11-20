@@ -29,4 +29,19 @@ public enum ModelErrorTypeEnum {
         this.retryable = retryable;
         this.userMessage = userMessage;
     }
+
+    /**
+     * 按名称查找枚举，未命中返回null
+     */
+    public static ModelErrorTypeEnum indexOf(String name) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        for (ModelErrorTypeEnum typeEnum : values()) {
+            if (typeEnum.name().equals(name)) {
+                return typeEnum;
+            }
+        }
+        return null;
+    }
 }

@@ -72,6 +72,11 @@ public class ChatMsgResult extends BaseResult {
     private String traceId;
 
     /**
+     * 失败错误分类
+     */
+    private String errorType;
+
+    /**
      * RAG参考文档列表
      */
     private List<ChatMsgAttResult> references;
