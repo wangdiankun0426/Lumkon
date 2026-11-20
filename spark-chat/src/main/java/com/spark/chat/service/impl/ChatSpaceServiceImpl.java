@@ -144,8 +144,26 @@ public class ChatSpaceServiceImpl extends BaseService<ChatSpaceQuery, ChatSpaceR
         ObjectTypeEnum receiverType = super.getObjEnum(receiverId);
         Integer spaceType;
         if (ObjectTypeEnum.MODEL.equals(receiverType)) {
+            // 收接方模型必须归属当前租户
+            ModelQuery modelQuery = new ModelQuery();
+            modelQuery.setId(receiverId);
+            super.scopeTenant(modelQuery);
+            ModelResult modelResult = modelDao.queryModel(modelQuery);
+            if (modelResult == null) {
+                result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+                return result;
+            }
             spaceType = ChatSpaceTypeEnum.MODEL.getValue();
         } else if (ObjectTypeEnum.AGENT.equals(receiverType)) {
+            // 收接方智能体必须归属当前租户
+            AgentQuery agentQuery = new AgentQuery();
+            agentQuery.setId(receiverId);
+            super.scopeTenant(agentQuery);
+            AgentResult agentResult = agentDao.queryAgent(agentQuery);
+            if (agentResult == null) {
+                result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+                return result;
+            }
             spaceType = ChatSpaceTypeEnum.AGENT.getValue();
         } else {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
@@ -368,6 +386,8 @@ public class ChatSpaceServiceImpl extends BaseService<ChatSpaceQuery, ChatSpaceR
             ModelQuery modelQuery = new ModelQuery();
             modelQuery.setIds(modelIds);
             modelQuery.setPage(false);
+            // 名称补全同样收口本租户，防止存量跨租户行探测名称
+            super.scopeTenant(modelQuery);
             List<ModelResult> modelList = modelDao.queryModelList(modelQuery);
             modelList.forEach(model -> nameMap.put(model.getId(), model.getName()));
         }
@@ -375,6 +395,7 @@ public class ChatSpaceServiceImpl extends BaseService<ChatSpaceQuery, ChatSpaceR
             AgentQuery agentQuery = new AgentQuery();
             agentQuery.setIds(agentIds);
             agentQuery.setPage(false);
+            super.scopeTenant(agentQuery);
             List<AgentResult> agentList = agentDao.queryAgentList(agentQuery);
             agentList.forEach(agent -> nameMap.put(agent.getId(), agent.getName()));
         }

@@ -93,6 +93,10 @@ public class AgentServiceImpl extends BaseService<AgentQuery, AgentResult> imple
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
+        ResultData<Void> resourceResult = this.validateAgentResources(agentVO);
+        if (resourceResult.getCode() != ResultData.OK) {
+            return resourceResult;
+        }
         Agent agent = new Agent();
         BeanUtil.copyProperties(agentVO, agent);
         // 非站点管理员强制归属当前租户
@@ -127,6 +131,10 @@ public class AgentServiceImpl extends BaseService<AgentQuery, AgentResult> imple
         if (!this.isMaxToolCallsValid(agentVO.getMaxToolCalls())) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
+        }
+        ResultData<Void> resourceResult = this.validateAgentResources(agentVO);
+        if (resourceResult.getCode() != ResultData.OK) {
+            return resourceResult;
         }
         AgentQuery agentQuery = new AgentQuery();
         agentQuery.setId(agentVO.getId());
@@ -442,6 +450,43 @@ public class AgentServiceImpl extends BaseService<AgentQuery, AgentResult> imple
             return true;
         }
         return maxToolCalls >= 1 && maxToolCalls <= 100;
+    }
+
+    /**
+     * 校验智能体绑定的知识库与知识图谱归属，跨租户引用一律拒绝
+     * @param agentVO 智能体数据
+     * @return 校验结果
+     */
+    private ResultData<Void> validateAgentResources(AgentVO agentVO) {
+        ResultData<Void> result = new ResultData<>();
+        result.setCode(ResultData.OK);
+        List<Long> kbIds = agentFactory.parseKbIds(agentVO.getKbIds());
+        if (CollectionUtil.isNotEmpty(kbIds)) {
+            Set<Long> kbIdSet = new HashSet<>(kbIds);
+            KnowledgeQuery knowledgeQuery = new KnowledgeQuery();
+            knowledgeQuery.setPage(false);
+            knowledgeQuery.setIds(new ArrayList<>(kbIdSet));
+            super.scopeTenant(knowledgeQuery);
+            List<KnowledgeResult> knowledgeResults = knowledgeDao.queryKnowledgeList(knowledgeQuery);
+            if (CollectionUtil.isEmpty(knowledgeResults) || knowledgeResults.size() != kbIdSet.size()) {
+                result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+                return result;
+            }
+        }
+        List<Long> graphIds = agentFactory.parseGraphIds(agentVO.getGraphIds());
+        if (CollectionUtil.isNotEmpty(graphIds)) {
+            Set<Long> graphIdSet = new HashSet<>(graphIds);
+            KgGraphQuery kgGraphQuery = new KgGraphQuery();
+            kgGraphQuery.setPage(false);
+            kgGraphQuery.setIds(new ArrayList<>(graphIdSet));
+            super.scopeTenant(kgGraphQuery);
+            List<KgGraphResult> kgGraphResults = kgGraphDao.queryKgGraphList(kgGraphQuery);
+            if (CollectionUtil.isEmpty(kgGraphResults) || kgGraphResults.size() != graphIdSet.size()) {
+                result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+                return result;
+            }
+        }
+        return result;
     }
 
     /**

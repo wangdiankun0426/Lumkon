@@ -295,6 +295,10 @@ public class DepartmentServiceImpl extends BaseService<DepartmentQuery, Departme
                 code = String.format("%03d", id);
             }
         }
+        // code按3位分段解析，计数超过999会破坏分段结构
+        if (id > 999) {
+            throw new BaseException(ErrorCodeEnum.DEPT_CODE_EXHAUSTED);
+        }
         return code;
     }
 

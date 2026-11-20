@@ -49,6 +49,7 @@ public enum ErrorCodeEnum {
     // 部门相关状态码
     DEPT_NOT_EXIST(801,"部门不存在"),
     DEPT_SAME_NAME_ALREADY_EXIST(802,"相同名称的部门已存在"),
+    DEPT_CODE_EXHAUSTED(803,"子部门数量已达上限"),
     // 角色相关状态码
     ROLE_NOT_EXIST(900, "角色不存在"),
     ROLE_SAME_NAME_EXIST(901, "相同名称的角色已存在"),
