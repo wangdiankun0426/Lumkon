@@ -85,6 +85,7 @@ public enum OperateTypeEnum {
     WORKFLOW_DELETE(132, "删除workFlow"),
     WORKFLOW_DETAIL(133, "查询workFlow详情"),
     WORKFLOW_VERSION_SAVE(134, "保存workFlow版本"),
+    WORKFLOW_IMPORT(135, "导入workFlow"),
     // 表单相关操作记录
     FORM_INSERT(140, "新增表单"),
     FORM_UPDATE(141, "修改表单"),

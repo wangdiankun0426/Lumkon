@@ -14,8 +14,10 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -23,6 +25,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 /**
  * +++/\_/\
@@ -111,6 +114,31 @@ public class McpClientManagerTest {
         List<McpClient> clients = spyManager.connectToServers(List.of(mcp));
         assertTrue(clients.isEmpty());
         verify(degradeMetricsCollector).record(DegradePointEnum.MCP_CONNECT_SKIP, true);
+    }
+
+    /**
+     * 验证探活配置缺失时返回错误消息不抛异常，null配置与无id配置均被守护拦截
+     */
+    @Test
+    void shouldReturnErrorWhenProbeConfigMissing() {
+        String nullError = mcpClientManager.probeServer(null);
+        assertEquals("MCP服务配置不存在", nullError);
+        String noIdError = mcpClientManager.probeServer(new Mcp());
+        assertEquals("MCP服务配置不存在", noIdError);
+    }
+
+    /**
+     * 验证探活过程抛异常时返回带前缀的错误消息不向上抛出，临时客户端不占用缓存
+     */
+    @Test
+    void shouldProbeFailGracefullyAndKeepCacheEmpty() {
+        when(llmApiKeyCipher.decrypt("encryptedKey")).thenThrow(new RuntimeException("decrypt fail"));
+        Mcp mcp = buildMcp(1L);
+        String errorMessage = mcpClientManager.probeServer(mcp);
+        assertNotNull(errorMessage);
+        assertTrue(errorMessage.startsWith("探活失败: "));
+        Map<?, ?> clientCache = (Map<?, ?>) ReflectionTestUtils.getField(mcpClientManager, "clientCache");
+        assertTrue(clientCache.isEmpty());
     }
 
     /**

@@ -19,11 +19,21 @@
         <el-button v-hasPermi="['workflow:def:create']" type="primary" @click="handleOpenCreateForm">
           <el-icon><Plus /></el-icon>新增WorkFlow
         </el-button>
+        <el-button v-hasPermi="['workflow:def:create']" @click="handleTriggerImport">
+          <el-icon><Upload /></el-icon>导入
+        </el-button>
         <el-button
             @click="formTemplateVisible = true"
         >
           <el-icon><Document /></el-icon>表单模板
         </el-button>
+        <input
+            ref="importInputRef"
+            type="file"
+            accept=".yaml,.yml"
+            class="import-input"
+            @change="handleImportFile"
+        />
       </div>
     </div>
 
@@ -96,7 +106,8 @@
             '名称为必填项，用于在工作流列表中标识与检索；',
             '输入表单决定启动该工作流时需要用户填写的字段，请选择与该流程业务匹配的表单；',
             '描述建议写清该工作流的业务用途与适用场景，便于他人识别；',
-            '停用的工作流不会出现在可启动列表中，已启动的实例不受影响。'
+            '停用的工作流不会出现在可启动列表中，已启动的实例不受影响；',
+            '导入 YAML 会新建模板，默认停用且不绑定输入表单，请审查流程后手动启用。'
           ]"
       />
       <template #footer>
@@ -124,7 +135,9 @@ import {
   createWorkflowAPI,
   updateWorkflowAPI,
   deleteWorkflowAPI,
-  queryWorkflowDetailAPI
+  queryWorkflowDetailAPI,
+  exportWorkflowAPI,
+  importWorkflowAPI
 } from '@/api/workflow/template.js';
 import { queryFormListAPI } from '@/api/form/form.js';
 import FormTemplateDrawer from '@/components/FormTemplateDrawer/index.vue';
@@ -157,6 +170,7 @@ const formRules = {
 const formOptions = ref([]);
 // 表单模板抽屉显隐
 const formTemplateVisible = ref(false);
+const importInputRef = ref(null);
 
 let searchTimer = null;
 
@@ -245,8 +259,54 @@ function cardActions(item) {
     { key: 'record', label: '运行记录', icon: 'Files', onClick: () => handleOpenRecord(item) },
     { key: 'designer', label: '设计流程', icon: 'SetUp',onClick: () => handleOpenDesigner(item) },
     { key: 'edit', label: '修改', icon: 'Edit',perms: ['workflow:def:update'],onClick: () => handleOpenUpdateForm(item) },
+    { key: 'export', label: '导出', icon: 'Download',perms: ['workflow:def:query'],onClick: () => handleExport(item) },
     { key: 'delete', label: '删除', icon: 'Delete',perms: ['workflow:def:delete'],onClick: () => handleDelete(item) }
   ];
+}
+
+/**
+ * 导出工作流DSL为YAML文件
+ * @param item
+ */
+async function handleExport(item) {
+  const res = await exportWorkflowAPI({ id: item.id });
+  if (res.code !== 200) return;
+  const blob = new Blob([res.data], { type: 'text/yaml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${item.name}.yaml`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/**
+ * 触发隐藏文件选择框选取待导入的YAML
+ */
+function handleTriggerImport() {
+  importInputRef.value.click();
+}
+
+/**
+ * 读取选中的YAML文本并导入新建模板
+ * @param event 文件选择事件
+ */
+function handleImportFile(event) {
+  const file = event.target.files[0];
+  // 清空value保证重复选择同一文件仍能触发change
+  event.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dsl = reader.result;
+    importWorkflowAPI({ dsl }).then(res => {
+      if (res.code === 200) {
+        ElMessage.success('导入成功，模板默认停用，请检查流程并选择输入表单后启用');
+        loadList();
+      }
+    });
+  };
+  reader.readAsText(file);
 }
 
 /**
@@ -422,5 +482,9 @@ function handleDelete(item) {
   display: flex;
   justify-content: flex-end;
   gap: $spacing-sm;
+}
+
+.import-input {
+  display: none;
 }
 </style>

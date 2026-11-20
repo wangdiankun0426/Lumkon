@@ -437,6 +437,9 @@ CREATE TABLE `llm_mcp` (
       `url` varchar(255) NULL COMMENT '服务URL',
       `timeout` bigint(12) NULL COMMENT '连接超时秒',
       `status` int(1) NOT NULL DEFAULT 1 COMMENT '状态',
+      `health_status` tinyint(3) NOT NULL DEFAULT 1 COMMENT '健康状态：1正常，2异常',
+      `last_check_dt` datetime NULL COMMENT '最近探活时间',
+      `last_error` varchar(512) NULL COMMENT '最近探活错误',
       `description` varchar(255) NULL COMMENT '描述',
 
       `dept_id` bigint(12) NOT NULL COMMENT '所属部门',

@@ -23,7 +23,7 @@ public class McpVO extends BaseVO {
     private String name;
 
     /**
-     * 传输类型：2:HTTP
+     * 传输类型：2:HTTP，3:SSE
      **/
     private Integer transport;
 

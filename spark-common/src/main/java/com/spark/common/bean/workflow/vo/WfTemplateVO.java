@@ -35,4 +35,9 @@ public class WfTemplateVO extends BaseVO {
      */
     private Long formId;
 
+    /**
+     * 导入的DSL文本
+     */
+    private String dsl;
+
 }

@@ -10,6 +10,7 @@ import com.spark.common.bean.sys.entity.Session;
 import com.spark.common.enums.AccountTypeEnum;
 import com.spark.common.enums.ErrorCodeEnum;
 import com.spark.common.enums.McpTransportTypeEnum;
+import com.spark.common.enums.ModelHealthStatusEnum;
 import com.spark.common.enums.StatusEnum;
 import com.spark.config.aspectj.annotation.LogIgnore;
 import com.spark.dao.llm.McpDao;
@@ -24,6 +25,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -202,6 +204,108 @@ public class McpServiceImplTest {
     void shouldIgnoreSensitiveRequestLogs() throws NoSuchMethodException {
         assertTrue(McpServiceImpl.class.getMethod("createMcp", McpVO.class).isAnnotationPresent(LogIgnore.class));
         assertTrue(McpServiceImpl.class.getMethod("updateMcp", McpVO.class).isAnnotationPresent(LogIgnore.class));
+    }
+
+    /**
+     * 验证创建STDIO等不支持的传输类型MCP返回无效参数，仅支持HTTP与SSE，不写数据库
+     */
+    @Test
+    void shouldRejectUnsupportedTransportOnCreate() {
+        McpVO mcpVO = this.createValidMcpVO();
+        mcpVO.setTransport(1);
+        ResultData<Void> result = mcpService.createMcp(mcpVO);
+        assertEquals(ErrorCodeEnum.INVALID_PARAM.getValue(), result.getCode());
+        verify(mcpDao, never()).insertDB(any());
+    }
+
+    /**
+     * 验证创建SSE类型MCP与HTTP同样要求url与密钥，合法时密钥加密落库
+     */
+    @Test
+    void shouldCreateSseMcpWithUrlAndSecret() {
+        when(llmApiKeyCipher.encrypt("mcp-secret-abcd")).thenReturn("v1:mcp-encrypted");
+        when(mcpDao.insertDB(any(Mcp.class))).thenAnswer(invocation -> {
+            Mcp mcp = invocation.getArgument(0);
+            mcp.setId(23L);
+            return 1;
+        });
+        McpVO mcpVO = this.createValidMcpVO();
+        mcpVO.setTransport(McpTransportTypeEnum.SSE.getValue());
+        ResultData<Void> result = mcpService.createMcp(mcpVO);
+        assertEquals(ResultData.OK, result.getCode());
+        ArgumentCaptor<Mcp> mcpCaptor = ArgumentCaptor.forClass(Mcp.class);
+        verify(mcpDao).insertDB(mcpCaptor.capture());
+        assertEquals("v1:mcp-encrypted", mcpCaptor.getValue().getSecretKey());
+    }
+
+    /**
+     * 验证创建SSE类型MCP缺少url时返回无效参数，不写数据库
+     */
+    @Test
+    void shouldRejectSseCreateWithoutUrl() {
+        McpVO mcpVO = this.createValidMcpVO();
+        mcpVO.setTransport(McpTransportTypeEnum.SSE.getValue());
+        mcpVO.setUrl(null);
+        ResultData<Void> result = mcpService.createMcp(mcpVO);
+        assertEquals(ErrorCodeEnum.INVALID_PARAM.getValue(), result.getCode());
+        verify(mcpDao, never()).insertDB(any());
+    }
+
+    /**
+     * 验证把HTTP类型MCP改为STDIO等不支持的传输类型时返回无效参数，仅支持HTTP与SSE，不写数据库
+     */
+    @Test
+    void shouldRejectUpdateToUnsupportedTransport() {
+        Mcp existMcp = new Mcp();
+        existMcp.setTransport(McpTransportTypeEnum.HTTP.getValue());
+        existMcp.setSecretKey("v1:existing");
+        when(mcpDao.queryMcpConfig(any(McpQuery.class))).thenReturn(existMcp);
+        McpVO mcpVO = new McpVO();
+        mcpVO.setId(21L);
+        mcpVO.setTransport(1);
+        ResultData<Void> result = mcpService.updateMcp(mcpVO);
+        assertEquals(ErrorCodeEnum.INVALID_PARAM.getValue(), result.getCode());
+        verify(mcpDao, never()).updateDBById(any());
+    }
+
+    /**
+     * 验证手动测试连通成功时落库健康正常并清空错误信息，探活时间写入且不再污染客户端缓存
+     */
+    @Test
+    void shouldWriteHealthOnTestSuccess() {
+        Mcp existMcp = new Mcp();
+        existMcp.setId(21L);
+        when(mcpDao.queryMcpConfig(any(McpQuery.class))).thenReturn(existMcp);
+        when(mcpClientManager.probeServer(any(Mcp.class))).thenReturn(null);
+        McpVO mcpVO = new McpVO();
+        mcpVO.setId(21L);
+        ResultData<Void> result = mcpService.test(mcpVO);
+        assertEquals(ResultData.OK, result.getCode());
+        ArgumentCaptor<Mcp> healthCaptor = ArgumentCaptor.forClass(Mcp.class);
+        verify(mcpDao).updateMcpHealthDB(healthCaptor.capture());
+        assertEquals(ModelHealthStatusEnum.NORMAL.getValue(), healthCaptor.getValue().getHealthStatus());
+        assertNull(healthCaptor.getValue().getLastError());
+        assertNotNull(healthCaptor.getValue().getLastCheckDt());
+        verify(mcpClientManager, never()).disconnect(any());
+    }
+
+    /**
+     * 验证手动测试连通失败时返回连接失败错误码，健康异常与错误信息落库供面板展示
+     */
+    @Test
+    void shouldWriteHealthOnTestFailure() {
+        Mcp existMcp = new Mcp();
+        existMcp.setId(21L);
+        when(mcpDao.queryMcpConfig(any(McpQuery.class))).thenReturn(existMcp);
+        when(mcpClientManager.probeServer(any(Mcp.class))).thenReturn("探活失败: connect timeout");
+        McpVO mcpVO = new McpVO();
+        mcpVO.setId(21L);
+        ResultData<Void> result = mcpService.test(mcpVO);
+        assertEquals(ErrorCodeEnum.MCP_CONNECT_FAIL.getValue(), result.getCode());
+        ArgumentCaptor<Mcp> healthCaptor = ArgumentCaptor.forClass(Mcp.class);
+        verify(mcpDao).updateMcpHealthDB(healthCaptor.capture());
+        assertEquals(ModelHealthStatusEnum.ABNORMAL.getValue(), healthCaptor.getValue().getHealthStatus());
+        assertEquals("探活失败: connect timeout", healthCaptor.getValue().getLastError());
     }
 
     /**

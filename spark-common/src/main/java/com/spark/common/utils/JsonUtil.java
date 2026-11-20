@@ -5,7 +5,6 @@ import com.alibaba.fastjson2.TypeReference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -65,7 +64,11 @@ public class JsonUtil {
      * @return map列表
      */
     public static List<Map<String, Object>> toMapList(String text) {
-        return Collections.singletonList(toMap(text));
+        if (StringUtil.isBlank(text)) {
+            return null;
+        }
+        return JSON.parseObject(text, new TypeReference<>() {
+        });
     }
 
     /**

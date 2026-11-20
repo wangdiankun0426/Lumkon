@@ -1,7 +1,10 @@
 package com.spark.common.bean.llm.result;
 
 import com.spark.common.bean.base.BaseResult;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
+
+import java.sql.Timestamp;
 
 /**
  * +++/\_/\
@@ -21,7 +24,7 @@ public class McpResult extends BaseResult {
     private String name;
 
     /**
-     * 传输类型：2:HTTP
+     * 传输类型：2:HTTP，3:SSE
      **/
     private Integer transport;
 
@@ -54,5 +57,26 @@ public class McpResult extends BaseResult {
      * 状态名称
      **/
     private String statusName;
+
+    /**
+     * 健康状态：1正常，2异常
+     **/
+    private Integer healthStatus;
+
+    /**
+     * 健康状态名称
+     **/
+    private String healthStatusName;
+
+    /**
+     * 最近探活时间
+     **/
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "Asia/Shanghai")
+    private Timestamp lastCheckDt;
+
+    /**
+     * 最近探活错误
+     **/
+    private String lastError;
 
 }

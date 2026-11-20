@@ -528,7 +528,7 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
         } finally {
             ModelUsageSceneHolder.pop();
         }
-        List<KgEntity> entities = this.parseEntities(response);
+        List<KgEntity> entities = this.parseEntities(response, text);
         logger.info("extractEntities success, count={}", entities.size());
         return entities;
     }
@@ -565,7 +565,7 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
         }
         Map<String, KgEntity> entityMap = entities.stream()
                 .collect(Collectors.toMap(KgEntity::getName, e -> e, (a, b) -> a));
-        List<KgRelation> relations = this.parseRelations(response, entityMap);
+        List<KgRelation> relations = this.parseRelations(response, entityMap, text);
         logger.info("extractRelations success, count={}", relations.size());
         return relations;
     }
@@ -583,22 +583,31 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
     }
 
     /**
-     * 解析 LLM 返回的实体 JSON
+     * 解析 LLM 返回的实体 JSON，evidence 回验不通过的实体丢弃
      * @param response LLM 响应文本
+     * @param sourceText 抽取源文本
      * @return 实体列表
      */
-    private List<KgEntity> parseEntities(String response) {
+    private List<KgEntity> parseEntities(String response, String sourceText) {
         List<KgEntity> list = new ArrayList<>();
         List<Map<String, Object>> array = this.parseJsonArray(response);
         if (array == null) {
             return list;
         }
+        String normalizedSource = this.normalizeText(sourceText);
+        int rejected = 0;
         for (Map<String, Object> obj : array) {
             if (obj == null) {
                 continue;
             }
             String name = MapUtil.getStringVal(obj, "name");
             if (name == null || name.isBlank()) {
+                continue;
+            }
+            String evidence = MapUtil.getStringVal(obj, "evidence");
+            if (!this.matchEvidence(evidence, normalizedSource)) {
+                rejected++;
+                logger.info("kg evidence rejected, type=entity, name={}", name);
                 continue;
             }
             KgEntity entity = new KgEntity();
@@ -608,21 +617,27 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
             entity.setStatus(StatusEnum.NORMAL.getValue());
             list.add(entity);
         }
+        if (rejected > 0) {
+            logger.info("parseEntities evidence filtered, kept={}, rejected={}", list.size(), rejected);
+        }
         return list;
     }
 
     /**
-     * 解析 LLM 返回的关系 JSON
+     * 解析 LLM 返回的关系 JSON，evidence 回验不通过的关系丢弃
      * @param response LLM 响应文本
      * @param entityMap 实体名称到实体的映射
+     * @param sourceText 抽取源文本
      * @return 关系列表
      */
-    private List<KgRelation> parseRelations(String response, Map<String, KgEntity> entityMap) {
+    private List<KgRelation> parseRelations(String response, Map<String, KgEntity> entityMap, String sourceText) {
         List<KgRelation> list = new ArrayList<>();
         List<Map<String, Object>> array = this.parseJsonArray(response);
         if (array == null) {
             return list;
         }
+        String normalizedSource = this.normalizeText(sourceText);
+        int rejected = 0;
         for (Map<String, Object> obj : array) {
             if (obj == null) {
                 continue;
@@ -631,6 +646,12 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
             String tail = MapUtil.getStringVal(obj, "tail");
             String relationType = MapUtil.getStringVal(obj, "relationType");
             if (head == null || tail == null || relationType == null) {
+                continue;
+            }
+            String evidence = MapUtil.getStringVal(obj, "evidence");
+            if (!this.matchEvidence(evidence, normalizedSource)) {
+                rejected++;
+                logger.info("kg evidence rejected, type=relation, head={}, tail={}", head, tail);
                 continue;
             }
             KgEntity headEntity = entityMap.get(head);
@@ -649,7 +670,42 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
             relation.setStatus(StatusEnum.NORMAL.getValue());
             list.add(relation);
         }
+        if (rejected > 0) {
+            logger.info("parseRelations evidence filtered, kept={}, rejected={}", list.size(), rejected);
+        }
         return list;
+    }
+
+    /**
+     * 回验 evidence 是否存在于归一化后的源文本
+     * @param evidence 模型输出的原文片段
+     * @param normalizedSource 归一化源文本
+     * @return 回验结果
+     */
+    private boolean matchEvidence(String evidence, String normalizedSource) {
+        if (evidence == null || evidence.isBlank()) {
+            return false;
+        }
+        if (normalizedSource == null || normalizedSource.isEmpty()) {
+            return false;
+        }
+        String normalizedEvidence = this.normalizeText(evidence);
+        if (normalizedEvidence.isEmpty()) {
+            return false;
+        }
+        return normalizedSource.contains(normalizedEvidence);
+    }
+
+    /**
+     * 去除全部空白字符，消除换行与空格差异对原文回验的干扰
+     * @param text 原始文本
+     * @return 归一化文本
+     */
+    private String normalizeText(String text) {
+        if (text == null) {
+            return "";
+        }
+        return text.replaceAll("[\\s\\u3000]+", "");
     }
 
     /**

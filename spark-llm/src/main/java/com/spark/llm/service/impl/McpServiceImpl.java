@@ -15,6 +15,7 @@ import com.spark.config.aspectj.annotation.LogOperate;
 import com.spark.dao.llm.McpDao;
 import com.spark.common.enums.ErrorCodeEnum;
 import com.spark.common.enums.McpTransportTypeEnum;
+import com.spark.common.enums.ModelHealthStatusEnum;
 import com.spark.common.enums.OperateTypeEnum;
 import com.spark.common.enums.StatusEnum;
 import com.spark.llm.agent.AgentFactory;
@@ -32,6 +33,7 @@ import com.spark.common.utils.BeanUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -71,7 +73,7 @@ public class McpServiceImpl extends BaseService<McpQuery, McpResult> implements 
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
-        if (!this.validateTransport(mcpVO.getTransport(), mcpVO.getUrl())) {
+        if (!this.validateTransport(mcpVO)) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
@@ -99,6 +101,7 @@ public class McpServiceImpl extends BaseService<McpQuery, McpResult> implements 
         if (mcp.getStatus() == null) {
             mcp.setStatus(StatusEnum.NORMAL.getValue());
         }
+        mcp.setHealthStatus(ModelHealthStatusEnum.NORMAL.getValue());
         int count = mcpDao.insertDB(mcp);
         if (count < 1) {
             result.setErrorCode(ErrorCodeEnum.INSERT_DATA_FAIL);
@@ -131,7 +134,7 @@ public class McpServiceImpl extends BaseService<McpQuery, McpResult> implements 
             result.setErrorCode(ErrorCodeEnum.MCP_NOT_EXIST);
             return result;
         }
-        if (mcpVO.getTransport() != null && !this.validateTransport(mcpVO.getTransport(), mcpVO.getUrl())) {
+        if (mcpVO.getTransport() != null && !this.validateTransport(mcpVO)) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
@@ -271,26 +274,15 @@ public class McpServiceImpl extends BaseService<McpQuery, McpResult> implements 
             return result;
         }
         mcp.setStatus(StatusEnum.NORMAL.getValue());
-        String mcpName = mcp.getName();
-        try {
-            McpClient client = mcpClientManager.connectToServer(mcp);
-            if (client == null) {
-                result.setErrorCode(ErrorCodeEnum.MCP_CONNECT_FAIL);
-                return result;
-            }
-            // 触发listTools验证连通性
-            int toolCount = client.listTools().size();
-            logger.info("mcp connect success, name={}, tools={}", mcpName, toolCount);
-            // 测试完毕断开（避免占用资源，正式使用时按需重连）
-            mcpClientManager.disconnect(mcpVO.getId());
-            result.setObjId(mcpVO.getId());
-            result.setCode(ResultData.OK);
-            return result;
-        } catch (Exception e) {
-            logger.error("mcp connect fail, name={}", mcpName, e);
+        String errorMessage = mcpClientManager.probeServer(mcp);
+        this.updateHealth(mcpVO.getId(), errorMessage);
+        if (errorMessage != null) {
             result.setErrorCode(ErrorCodeEnum.MCP_CONNECT_FAIL);
             return result;
         }
+        result.setObjId(mcpVO.getId());
+        result.setCode(ResultData.OK);
+        return result;
     }
 
     /**
@@ -340,15 +332,34 @@ public class McpServiceImpl extends BaseService<McpQuery, McpResult> implements 
 
     /**
      * 校验传输类型与配套参数
-     * @param transport 传输类型
-     * @param url HTTP地址
+     * @param mcpVO MCP服务器数据
      * @return 校验结果
      */
-    private boolean validateTransport(Integer transport, String url) {
-        if (McpTransportTypeEnum.HTTP.getValue().equals(transport)) {
-            return StringUtil.isNotBlank(url);
+    private boolean validateTransport(McpVO mcpVO) {
+        Integer transport = mcpVO.getTransport();
+        if (McpTransportTypeEnum.HTTP.getValue().equals(transport) || McpTransportTypeEnum.SSE.getValue().equals(transport)) {
+            return StringUtil.isNotBlank(mcpVO.getUrl());
         }
         return false;
+    }
+
+    /**
+     * 落库探活健康结果
+     * @param mcpId MCP服务器id
+     * @param errorMessage 探活错误信息，null表示健康
+     */
+    private void updateHealth(Long mcpId, String errorMessage) {
+        Mcp health = new Mcp();
+        health.setId(mcpId);
+        Timestamp now = new Timestamp(System.currentTimeMillis());
+        health.setLastCheckDt(now);
+        if (errorMessage == null) {
+            health.setHealthStatus(ModelHealthStatusEnum.NORMAL.getValue());
+        } else {
+            health.setHealthStatus(ModelHealthStatusEnum.ABNORMAL.getValue());
+            health.setLastError(errorMessage);
+        }
+        mcpDao.updateMcpHealthDB(health);
     }
 
     /**
@@ -358,6 +369,7 @@ public class McpServiceImpl extends BaseService<McpQuery, McpResult> implements 
     private void supplySingle(McpResult mcpResult) {
         mcpResult.setTransportName(McpTransportTypeEnum.indexOf(mcpResult.getTransport()).getDesc());
         mcpResult.setStatusName(StatusEnum.indexOf(mcpResult.getStatus()).getDesc());
+        mcpResult.setHealthStatusName(ModelHealthStatusEnum.indexOf(mcpResult.getHealthStatus()).getDesc());
     }
 
     /**
@@ -374,6 +386,7 @@ public class McpServiceImpl extends BaseService<McpQuery, McpResult> implements 
         for (McpResult mcpResult : list) {
             mcpResult.setTransportName(McpTransportTypeEnum.indexOf(mcpResult.getTransport()).getDesc());
             mcpResult.setStatusName(StatusEnum.indexOf(mcpResult.getStatus()).getDesc());
+            mcpResult.setHealthStatusName(ModelHealthStatusEnum.indexOf(mcpResult.getHealthStatus()).getDesc());
         }
     }
 

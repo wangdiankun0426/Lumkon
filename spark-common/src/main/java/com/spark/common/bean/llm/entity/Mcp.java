@@ -4,6 +4,8 @@ import com.spark.common.bean.base.BaseEntity;
 import lombok.Data;
 import lombok.ToString;
 
+import java.sql.Timestamp;
+
 /**
  * +++/\_/\
  * + ( °w° )=
@@ -22,7 +24,7 @@ public class Mcp extends BaseEntity {
     private String name;
 
     /**
-     * 传输类型：2:HTTP
+     * 传输类型：2:HTTP，3:SSE
      **/
     private Integer transport;
 
@@ -51,5 +53,20 @@ public class Mcp extends BaseEntity {
      * 状态：1:启用，-1:禁用
      **/
     private Integer status;
+
+    /**
+     * 健康状态：1正常，2异常
+     **/
+    private Integer healthStatus;
+
+    /**
+     * 最近探活时间
+     **/
+    private Timestamp lastCheckDt;
+
+    /**
+     * 最近探活错误
+     **/
+    private String lastError;
 
 }

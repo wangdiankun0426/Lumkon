@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.spark.dao.llm.McpDao" >
     <sql id="allColumnList" >
-        id , tenant_id, name , transport , url , timeout , description , status , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt
+        id , tenant_id, name , transport , url , timeout , description , status , health_status , last_check_dt , last_error , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt
     </sql>
 
     <sql id="searchCondition">
@@ -47,8 +47,8 @@
     </sql>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        insert into llm_mcp (tenant_id, name , transport , secret_key , url , timeout , description , status , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt)
-        values (#{tenantId}, #{name} , #{transport} , #{secretKey} , #{url} , #{timeout} , #{description} , #{status} , #{deptId} , 1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
+        insert into llm_mcp (tenant_id, name , transport , secret_key , url , timeout , description , status , health_status , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt)
+        values (#{tenantId}, #{name} , #{transport} , #{secretKey} , #{url} , #{timeout} , #{description} , #{status} , #{healthStatus} , #{deptId} , 1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
     </insert>
 
     <update id="deleteById">
@@ -79,6 +79,11 @@
         <if test="status != null">
             , status = #{status}
         </if>
+        where id = #{id}
+    </update>
+
+    <update id="updateMcpHealth">
+        update llm_mcp set health_status = #{healthStatus} , last_check_dt = #{lastCheckDt} , last_error = #{lastError} , updated_by = #{updatedBy} , updated_dt = #{updatedDt}
         where id = #{id}
     </update>
 

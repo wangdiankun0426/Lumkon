@@ -24,3 +24,13 @@ export function deleteWorkflowAPI(data) {
 export function queryWorkflowDetailAPI(query) {
     return request({ url: '/workflow/detail', method: 'get', params: query })
 }
+
+// 导出工作流DSL
+export function exportWorkflowAPI(query) {
+    return request({ url: '/workflow/export', method: 'get', params: query })
+}
+
+// 导入工作流DSL新建模板，DSL为大文本走body防431
+export function importWorkflowAPI(data) {
+    return request({ url: '/workflow/import', method: 'post', data })
+}

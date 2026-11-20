@@ -60,4 +60,18 @@ public interface IWorkflowService {
      */
     ResultData<Integer> countMyWorkflows(WfTemplateQuery query);
 
+    /**
+     * 导出工作流DSL
+     * @param templateVO 模板参数
+     * @return YAML文本
+     */
+    ResultData<String> exportWorkflow(WfTemplateVO templateVO);
+
+    /**
+     * 导入工作流DSL新建模板
+     * @param templateVO 模板参数
+     * @return 导入结果
+     */
+    ResultData<Void> importWorkflow(WfTemplateVO templateVO);
+
 }

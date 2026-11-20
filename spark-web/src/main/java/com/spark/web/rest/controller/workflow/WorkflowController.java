@@ -10,6 +10,7 @@ import com.spark.config.aspectj.annotation.RequiresPermi;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -73,6 +74,24 @@ public class WorkflowController {
     @GetMapping("detail")
     public ResultData<WfTemplateResult> queryWorkflowDetail(WfTemplateQuery query) {
         return workflowService.queryWorkflowDetail(query);
+    }
+
+    /**
+     * 导出workFlow DSL
+     */
+    @RequiresPermi("workflow:def:query")
+    @GetMapping("export")
+    public ResultData<String> exportWorkflow(WfTemplateVO templateVO) {
+        return workflowService.exportWorkflow(templateVO);
+    }
+
+    /**
+     * 导入workFlow DSL
+     */
+    @RequiresPermi("workflow:def:create")
+    @PostMapping("import")
+    public ResultData<Void> importWorkflow(@RequestBody WfTemplateVO templateVO) {
+        return workflowService.importWorkflow(templateVO);
     }
 
 }

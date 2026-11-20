@@ -33,6 +33,7 @@
           :icon="Mcp"
           :title="item.name"
           :description="item.description || '暂无描述'"
+          :tag="healthTag(item)"
           :disabled="item.status !== 1"
           :actions="cardActions(item)"
       />
@@ -78,6 +79,12 @@
               maxlength="50"
               show-word-limit
           />
+        </el-form-item>
+        <el-form-item label="传输类型" prop="transport">
+          <el-select v-model="mcpForm.transport" style="width: 100%">
+            <el-option label="HTTP" :value="2" />
+            <el-option label="SSE" :value="3" />
+          </el-select>
         </el-form-item>
         <el-form-item label="独立密钥" prop="secretKey" :required="!mcpForm.id">
           <el-input
@@ -128,9 +135,11 @@
       <form-tip
           :tips="[
             '名称为必填项，建议使用能体现服务用途的标识，便于后续识别；',
+            '传输类型支持 HTTP 与 SSE；',
             '新增需填写独立密钥，编辑留空表示不更换，独立密钥不会回显；',
             '超时时间取值范围 1-600 秒，建议根据目标服务响应速度合理设置；',
-            '状态默认启用，禁用后该 MCP 服务器不会被业务调用。'
+            '状态默认启用，禁用后该 MCP 服务器不会被业务调用；',
+            '健康状态由定时探活与手动测试更新，异常时悬浮卡片标签可查看错误详情。'
           ]"
       />
       <template #footer>
@@ -180,6 +189,7 @@
 <script setup>
 import { ref, reactive, watch, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { formatDate } from '@/utils/dateUtil'
 import {
   pageMcpListAPI,
   detailMcpAPI,
@@ -265,6 +275,24 @@ function createEmptyForm() {
     timeout: 30,
     description: '',
     status: 1
+  }
+}
+
+/**
+ * 卡片健康标签，异常红色正常绿色，悬浮展示错误与最近探活时间
+ * @param item 列表项
+ */
+function healthTag(item) {
+  const abnormal = item.healthStatus === 2
+  const checkTime = item.lastCheckDt ? formatDate(item.lastCheckDt) : '尚未探活'
+  const lines = [`传输：${item.transportName || '未知'}`, `最近探活：${checkTime}`]
+  if (abnormal) {
+    lines.unshift(item.lastError || '探活失败')
+  }
+  return {
+    type: abnormal ? 'danger' : 'success',
+    text: abnormal ? '异常' : '正常',
+    title: lines.join('\n')
   }
 }
 
@@ -391,6 +419,8 @@ function handleTest(item) {
     }
   }).finally(() => {
     testingMap[item.id] = false
+    // 测试结果已写入健康列，刷新列表展示最新健康状态
+    handleGetList()
   })
 }
 

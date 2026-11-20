@@ -1,10 +1,12 @@
 package com.spark.dao.llm;
 
+import com.spark.common.bean.base.SessionHolder;
 import com.spark.common.bean.llm.entity.Mcp;
 import com.spark.common.bean.llm.query.McpQuery;
 import com.spark.common.bean.llm.result.McpResult;
 import com.spark.dao.BaseDao;
 
+import java.sql.Timestamp;
 import java.util.List;
 
 /**
@@ -76,4 +78,36 @@ public interface McpDao extends BaseDao<Mcp> {
      * @return MCP配置列表
      */
     List<Mcp> queryMcpConfigList(McpQuery query);
+
+    /**
+     * 更新探活健康结果，自动填充修改人和时间
+     * @param mcp 数据对象，健康状态、探活时间、错误信息无条件覆盖，错误信息传null即清空
+     * @return 更新条数
+     */
+    default int updateMcpHealthDB(Mcp mcp) {
+        if (mcp == null) {
+            return 0;
+        }
+        if (mcp.getId() == null) {
+            return -1;
+        }
+        if (mcp.getUpdatedBy() == null) {
+            Long updatedBy = SessionHolder.getCurrentUserId();
+            mcp.setUpdatedBy(updatedBy);
+        }
+        if (mcp.getUpdatedDt() == null) {
+            long updatedTime = System.currentTimeMillis();
+            Timestamp updatedDt = new Timestamp(updatedTime);
+            mcp.setUpdatedDt(updatedDt);
+        }
+        int count = updateMcpHealth(mcp);
+        return count;
+    }
+
+    /**
+     * 更新探活健康结果，健康状态、探活时间、错误信息无条件覆盖，错误信息传null即清空
+     * @param mcp 数据对象
+     * @return 更新条数
+     */
+    int updateMcpHealth(Mcp mcp);
 }
