@@ -44,6 +44,12 @@
           <el-input v-model="form.name" placeholder="请输入名称"/>
         </el-form-item>
       </el-form>
+      <form-tip
+          :tips="[
+            '名称为必填项，建议简明体现用途；',
+            '状态关闭后该记录将不再可用。'
+          ]"
+      />
       <template #footer>
         <el-button type="primary" @click="submitForm">保存</el-button>
         <el-button @click="closeForm">取消</el-button>
@@ -56,6 +62,7 @@
 import {pageXxxListAPI, createXxxAPI, updateXxxAPI, deleteXxxAPI} from '@/api/xxx/xxx.js';
 import {ElMessage, ElMessageBox} from 'element-plus';
 import {getCurrentInstance, nextTick, ref} from 'vue';
+import FormTip from '@/components/FormTip/index.vue';
 
 const { proxy } = getCurrentInstance();
 const list = ref([]);
@@ -132,6 +139,26 @@ function deleteRow(id) {
 实际页面示例（参考现有代码）：
 - `src/pages/manage/system/user.vue`、`dept.vue`、`role.vue`、`notice.vue`（后台管理 CRUD）
 - `src/pages/kb/document/index.vue`、`src/pages/llm/agent/index.vue`（业务页）
+
+### 1.1 表单解释面板（字段说明统一收口处）
+
+**字段解释一律放抽屉/面板底部的解释面板，禁止在控件旁写内联说明**（`el-text` 小注、灰色 tips div、淡彩提示块等全部禁止，见 SKILL.md 禁止项 21）。解释面板统一用公共组件 `@/components/FormTip/index.vue`，禁止手写 `el-alert` + `.form-tip` 结构或在页面里复制其样式。位置在 `el-form` 之后、`#footer` 之前：
+
+```vue
+<form-tip
+    :tips="[
+      '降级模型在调用失败时按选择顺序依次尝试；',
+      '额外重试次数为 0 表示关闭重试。'
+    ]"
+    :warn-tips="['类型一经创建不可修改，请谨慎选择。']"
+/>
+```
+
+- `tips` 常规行字符串数组，`warn-tips` 谨慎操作类警示行字符串数组（橙色，追加在常规行之后）；两者皆空时组件自动隐藏，无需外层 `v-if`
+- 文案一行一个字段/主题，行尾用「；」，末行用「。」；单行说明也用同一组件；条件文案在数组元素里写三元
+- 布局微调（如 `margin-top`）用 class 挂在 `<form-tip>` 标签上透传到根 `el-alert`，禁止改组件内部字色/行高/间距配方
+- 设计器浮层属性面板同样适用：解释面板放内容区底部，文案按节点类型用 computed 聚合成字符串数组传 `:tips`（先例 `views/workflowDesigner/PropertyDrawer.vue` 与 `views/flowDesigner/PropertyDrawer.vue` 的 `configTips`，末条标点归一在 computed 里做）
+- 动态状态反馈（如条件表达式解析失败警告、校验问题清单）不属于字段解释，保留原有警示样式
 
 ## 2. API 模板（参考 `api/system/user.js`）
 

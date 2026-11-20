@@ -164,18 +164,14 @@
           </el-col>
         </el-row>
       </el-form>
-      <div class="form-tip">
-        <el-alert type="info" :closable="false" show-icon>
-          <template #title>
-            <div class="form-tip-content">
-              <div>普通表单：通用数据采集表单，字段可自由配置。</div>
-              <div>流程表单：流程表单，字段可自由配置。</div>
-              <div>元数据表单：用于知识库文档元数据管理，由系统按文档结构调用。</div>
-              <div class="form-tip-warn">表单类型一经创建不可修改，请谨慎选择。</div>
-            </div>
-          </template>
-        </el-alert>
-      </div>
+      <form-tip
+          :tips="[
+            '普通表单：通用数据采集表单，字段可自由配置；',
+            '流程表单：流程表单，字段可自由配置；',
+            '元数据表单：用于知识库文档元数据管理，由系统按文档结构调用；'
+          ]"
+          :warn-tips="['表单类型一经创建不可修改，请谨慎选择。']"
+      />
       <template #footer>
         <div class="dialog-footer">
           <el-button type="primary" @click="handleSubmitFormForm">保存</el-button>
@@ -239,6 +235,7 @@ import {
 import { pageFormVersionListAPI } from '@/api/form/formVersion';
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Search } from '@element-plus/icons-vue';
+import FormTip from '@/components/FormTip/index.vue';
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -535,22 +532,3 @@ function handleSortChange({ column, prop, order }) {
   handleGetFormList();
 }
 </script>
-
-<style scoped lang="scss">
-.form-tip {
-  margin-top: 16px;
-}
-
-.form-tip-content {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.form-tip-warn {
-  color: $el-color-warning;
-  margin-top: 4px;
-}
-</style>

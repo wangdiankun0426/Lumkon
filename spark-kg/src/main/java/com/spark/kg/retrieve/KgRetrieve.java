@@ -8,8 +8,13 @@ import com.spark.config.redis.RedisService;
 import com.spark.common.constant.ObjectCacheKey;
 import com.spark.kg.store.KgVectorStore;
 import com.spark.kg.store.KgGraphStore;
+import com.spark.llm.model.error.ModelErrorClassifier;
+import com.spark.llm.model.error.ModelInvocationException;
 import com.spark.llm.model.factory.ModelFactory;
+import com.spark.llm.trace.ModelTraceRecorder;
+import com.spark.monitor.collect.DegradeMetricsCollector;
 import com.spark.prompt.PromptTemplateLoader;
+import com.spark.common.enums.DegradePointEnum;
 import com.spark.common.enums.ModelUsageSceneEnum;
 import com.spark.common.utils.CollectionUtil;
 import com.spark.common.utils.EncryptUtil;
@@ -82,6 +87,10 @@ public class KgRetrieve implements IKgRetriever {
     private KgVectorStore kgVectorStore;
     @Autowired
     private RedisService redisService;
+    @Autowired
+    private DegradeMetricsCollector degradeMetricsCollector;
+    @Autowired
+    private ModelTraceRecorder modelTraceRecorder;
 
     /**
      * 按问题检索知识图谱子图，返回三元组文本
@@ -98,56 +107,72 @@ public class KgRetrieve implements IKgRetriever {
             result.setCode(ResultData.OK);
             return result;
         }
-        // 1. 缓存命中直接返回
-        List<String> cached = this.getCachedResult(question, graphIds);
-        if (cached != null) {
-            logger.info("retrieve cache hit, question={}", question);
-            result.setData(cached);
-            result.setCode(ResultData.OK);
-            return result;
-        }
-        List<String> triplets = new ArrayList<>();
+        long startMillis = System.currentTimeMillis();
+        String errorType = null;
         try {
-            // 2. 关键词路径：LLM 抽取实体名 -> Neo4j 全文索引匹配
-            Set<Long> keywordEntityIds = new LinkedHashSet<>();
-            List<String> entityNames = this.extractEntitiesByLlm(question);
-            if (CollectionUtil.isEmpty(entityNames)) {
-                // LLM 抽取失败时回退：用整句做 CONTAINS
-                logger.warn("llm extract entities empty, fallback to whole question match, question={}", question);
-                entityNames = Collections.singletonList(question.trim());
-            }
-            for (Long graphId : graphIds) {
-                for (String name : entityNames) {
-                    this.matchEntities(graphId, name, keywordEntityIds);
-                }
-            }
-            // 3. 语义路径：问题向量 -> ES KNN 召回实体
-            List<Long> semanticEntityIds = new ArrayList<>();
-            try {
-                List<KgEntity> semanticEntities = kgVectorStore.semanticSearch(question, graphIds, MAX_SEMANTIC_HIT);
-                for (KgEntity entity : semanticEntities) {
-                    semanticEntityIds.add(entity.getId());
-                }
-            } catch (Exception e) {
-                logger.warn("semantic search fail, fallback to keyword only, question={}", question, e);
-            }
-            // 4. RRF 融合两路召回实体
-            List<Long> fusedEntityIds = this.rrfFuse(keywordEntityIds, semanticEntityIds);
-            if (fusedEntityIds.isEmpty()) {
-                result.setData(triplets);
+            // 1. 缓存命中直接返回
+            List<String> cached = this.getCachedResult(question, graphIds);
+            if (cached != null) {
+                logger.info("retrieve cache hit, question={}", question);
+                result.setData(cached);
                 result.setCode(ResultData.OK);
                 return result;
             }
-            // 5. 对融合命中的实体扩展子图，生成三元组
-            this.buildTriplets(fusedEntityIds, triplets);
-        } catch (Exception e) {
-            logger.error("retrieve error, question={}", question, e);
+            List<String> triplets = new ArrayList<>();
+            try {
+                // 2. 关键词路径：LLM 抽取实体名 -> Neo4j 全文索引匹配
+                Set<Long> keywordEntityIds = new LinkedHashSet<>();
+                List<String> entityNames = this.extractEntitiesByLlm(question);
+                boolean extractFallback = CollectionUtil.isEmpty(entityNames);
+                degradeMetricsCollector.record(DegradePointEnum.KG_EXTRACT_FALLBACK, extractFallback);
+                if (extractFallback) {
+                    // LLM 抽取失败时回退：用整句做 CONTAINS
+                    logger.warn("degrade kgExtractFallback, llm extract entities empty, question={}", question);
+                    entityNames = Collections.singletonList(question.trim());
+                }
+                for (Long graphId : graphIds) {
+                    for (String name : entityNames) {
+                        this.matchEntities(graphId, name, keywordEntityIds);
+                    }
+                }
+                // 3. 语义路径：问题向量 -> ES KNN 召回实体
+                List<Long> semanticEntityIds = new ArrayList<>();
+                try {
+                    List<KgEntity> semanticEntities = kgVectorStore.semanticSearch(question, graphIds, MAX_SEMANTIC_HIT);
+                    for (KgEntity entity : semanticEntities) {
+                        semanticEntityIds.add(entity.getId());
+                    }
+                    degradeMetricsCollector.record(DegradePointEnum.KG_SEMANTIC_FALLBACK, false);
+                } catch (Exception e) {
+                    degradeMetricsCollector.record(DegradePointEnum.KG_SEMANTIC_FALLBACK, true);
+                    logger.warn("degrade kgSemanticFallback, semantic search fail, question={}", question, e);
+                }
+                // 4. RRF 融合两路召回实体
+                List<Long> fusedEntityIds = this.rrfFuse(keywordEntityIds, semanticEntityIds);
+                if (fusedEntityIds.isEmpty()) {
+                    degradeMetricsCollector.record(DegradePointEnum.KG_RETRIEVE_ERROR, false);
+                    result.setData(triplets);
+                    result.setCode(ResultData.OK);
+                    return result;
+                }
+                // 5. 对融合命中的实体扩展子图，生成三元组
+                this.buildTriplets(fusedEntityIds, triplets);
+                degradeMetricsCollector.record(DegradePointEnum.KG_RETRIEVE_ERROR, false);
+            } catch (Exception e) {
+                ModelInvocationException error = ModelErrorClassifier.wrap(e);
+                errorType = error.getErrorType().name();
+                degradeMetricsCollector.record(DegradePointEnum.KG_RETRIEVE_ERROR, true);
+                logger.error("degrade kgRetrieveError, question={}", question, e);
+            }
+            // 6. 写入缓存（含空结果，防止穿透）
+            this.cacheResult(question, graphIds, triplets);
+            result.setData(triplets);
+            result.setCode(ResultData.OK);
+            return result;
+        } finally {
+            long latencyMs = System.currentTimeMillis() - startMillis;
+            modelTraceRecorder.recordRetrieveSpan(ModelTraceRecorder.RETRIEVE_SOURCE_KG, latencyMs, errorType);
         }
-        // 6. 写入缓存（含空结果，防止穿透）
-        this.cacheResult(question, graphIds, triplets);
-        result.setData(triplets);
-        result.setCode(ResultData.OK);
-        return result;
     }
 
     /**

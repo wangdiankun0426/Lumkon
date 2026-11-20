@@ -126,6 +126,7 @@
             :tasks="nodeTasks"
         />
       </el-form>
+      <form-tip :tips="configTips"/>
     </div>
     <!-- 开始/结束节点不可删除，连入口都不显示 -->
     <div class="panel-footer" v-if="!isEndpoint">
@@ -143,6 +144,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import FormTip from '@/components/FormTip/index.vue'
 import AssigneeSelector from './propertyPanel/AssigneeSelector.vue'
 import PermissionConfig from './propertyPanel/PermissionConfig.vue'
 import UrgeConfig from './propertyPanel/UrgeConfig.vue'
@@ -163,6 +165,20 @@ const emit = defineEmits(['delete-node', 'delete-branch', 'close'])
 const isEndpoint = computed(() =>
   !!props.node && ['startEvent', 'endEvent'].includes(props.node.type)
 )
+
+/** 底部解释面板文案，按节点类型聚合，末条统一句号收尾 */
+const configTips = computed(() => {
+  if (!props.node) return []
+  const tips = []
+  if (props.node.type === 'userTask') {
+    tips.push('定时催办开启之后，创建任务实例进行催办；')
+    tips.push('节点停留超过催办间隔后，每隔该时长自动向当前审批人发送催办通知；')
+  }
+  tips.push('节点任务在流程到达当前节点时开始执行；')
+  const last = tips.length - 1
+  tips[last] = tips[last].slice(0, -1) + '。'
+  return tips
+})
 
 /**
  * 新建一行条件

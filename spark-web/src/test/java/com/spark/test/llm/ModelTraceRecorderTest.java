@@ -192,6 +192,70 @@ public class ModelTraceRecorderTest {
     }
 
     /**
+     * 验证当前线程有链路追踪id时检索span入队，来源与身份场景字段映射正确
+     */
+    @Test
+    void shouldRecordRetrieveSpanWithTrackId() {
+        TraceLogUtil.generateTrackId("retrieveTrace1");
+        SessionHolder.setCurrentTenantId(103L);
+        SessionHolder.setCurrentUserId(201L);
+        SessionHolder.setCurrentDeptId(5L);
+        modelTraceRecorder.recordRetrieveSpan(ModelTraceRecorder.RETRIEVE_SOURCE_KB, 45L, null);
+        modelTraceRecorder.flush();
+        ArgumentCaptor<List> batchCaptor = ArgumentCaptor.forClass(List.class);
+        verify(llmTraceDao).insertBatch(batchCaptor.capture());
+        List<LlmTrace> batch = batchCaptor.getValue();
+        assertEquals(1, batch.size());
+        LlmTrace trace = batch.get(0);
+        assertEquals("retrieveTrace1", trace.getTraceId());
+        assertNotNull(trace.getSpanId());
+        assertEquals(TraceSpanTypeEnum.RETRIEVE.getValue(), trace.getSpanType());
+        assertEquals("kb", trace.getRetrieveSource());
+        assertNull(trace.getModelName());
+        assertNull(trace.getToolName());
+        assertEquals(1, trace.getStatus());
+        assertNull(trace.getErrorType());
+        assertEquals(0, trace.getRetryCount());
+        assertEquals(0, trace.getFallbackFlag());
+        assertNull(trace.getInputTokens());
+        assertNull(trace.getOutputTokens());
+        assertEquals(45L, trace.getLatencyMs());
+        assertEquals(103L, trace.getTenantId());
+        assertEquals(201L, trace.getUserId());
+        assertEquals(5L, trace.getDeptId());
+    }
+
+    /**
+     * 验证检索失败span状态为负一且错误分类落库
+     */
+    @Test
+    void shouldRecordRetrieveSpanFailure() {
+        TraceLogUtil.generateTrackId("retrieveTrace2");
+        modelTraceRecorder.recordRetrieveSpan(ModelTraceRecorder.RETRIEVE_SOURCE_KG, 10L, "TIMEOUT");
+        modelTraceRecorder.flush();
+        ArgumentCaptor<List> batchCaptor = ArgumentCaptor.forClass(List.class);
+        verify(llmTraceDao).insertBatch(batchCaptor.capture());
+        List<LlmTrace> batch = batchCaptor.getValue();
+        LlmTrace trace = batch.get(0);
+        assertEquals("kg", trace.getRetrieveSource());
+        assertEquals(-1, trace.getStatus());
+        assertEquals("TIMEOUT", trace.getErrorType());
+    }
+
+    /**
+     * 验证无链路追踪id或检索来源为空时检索span跳过，避免后台场景产生孤儿trace
+     */
+    @Test
+    void shouldSkipRetrieveSpanWithInvalidParam() {
+        TraceLogUtil.removeTrackId();
+        modelTraceRecorder.recordRetrieveSpan(ModelTraceRecorder.RETRIEVE_SOURCE_KB, 30L, null);
+        TraceLogUtil.generateTrackId("retrieveTrace3");
+        modelTraceRecorder.recordRetrieveSpan("", 30L, null);
+        modelTraceRecorder.flush();
+        verify(llmTraceDao, never()).insertBatch(anyList());
+    }
+
+    /**
      * 验证超过单批上限时按批拆分落库，五百条一批余数单独一批
      */
     @Test

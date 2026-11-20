@@ -125,16 +125,14 @@
           />
         </el-form-item>
       </el-form>
-      <el-alert type="info" :closable="false" show-icon>
-        <template #title>
-          <div class="form-tip">
-            <div>名称为必填项，建议使用能体现服务用途的标识，便于后续识别；</div>
-            <div>新增需填写独立密钥，编辑留空表示不更换，独立密钥不会回显；</div>
-            <div>超时时间取值范围 1-600 秒，建议根据目标服务响应速度合理设置；</div>
-            <div>状态默认启用，禁用后该 MCP 服务器不会被业务调用。</div>
-          </div>
-        </template>
-      </el-alert>
+      <form-tip
+          :tips="[
+            '名称为必填项，建议使用能体现服务用途的标识，便于后续识别；',
+            '新增需填写独立密钥，编辑留空表示不更换，独立密钥不会回显；',
+            '超时时间取值范围 1-600 秒，建议根据目标服务响应速度合理设置；',
+            '状态默认启用，禁用后该 MCP 服务器不会被业务调用。'
+          ]"
+      />
       <template #footer>
         <div class="drawer-footer">
           <el-button type="primary" @click="handleSubmit">保存</el-button>
@@ -193,6 +191,7 @@ import {
 } from '@/api/llm/mcp.js'
 import { Search, Plus } from '@element-plus/icons-vue'
 import InfoCard from '@/components/InfoCard/index.vue'
+import FormTip from '@/components/FormTip/index.vue'
 import Mcp from "@/assets/icons/mcp.vue";
 
 const mcpList = ref([])
@@ -556,13 +555,6 @@ function buildSubmitData() {
   gap: $spacing-sm;
 }
 
-.form-tip {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-xs;
-  font-size: 12px;
-  line-height: 1.6;
-}
 
 .tool-name {
   font-family: 'Courier New', Consolas, monospace;

@@ -9,11 +9,16 @@ import com.spark.common.bean.monitor.entity.MonitorMqSnapshot;
 import com.spark.common.bean.monitor.entity.MonitorRedisSnapshot;
 import com.spark.common.bean.monitor.query.MonitorSnapshotQuery;
 import com.spark.common.bean.monitor.result.MonitorApiTrendResult;
+import com.spark.common.bean.monitor.result.MonitorDegradeStatResult;
+import com.spark.common.bean.monitor.result.MonitorDegradeTrendResult;
 import com.spark.common.bean.monitor.result.MonitorNodeResult;
 import com.spark.common.bean.monitor.result.MonitorUriStatResult;
+import com.spark.common.enums.DegradePointEnum;
 import com.spark.common.enums.ErrorCodeEnum;
+import com.spark.common.utils.CollectionUtil;
 import com.spark.common.utils.StringUtil;
 import com.spark.dao.monitor.MonitorApiSnapshotDao;
+import com.spark.dao.monitor.MonitorDegradeSnapshotDao;
 import com.spark.dao.monitor.MonitorDruidSnapshotDao;
 import com.spark.dao.monitor.MonitorHostSnapshotDao;
 import com.spark.dao.monitor.MonitorMqSnapshotDao;
@@ -53,6 +58,8 @@ public class MonitorServiceImpl implements IMonitorService {
     private MonitorMqSnapshotDao mqSnapshotDao;
     @Autowired
     private MonitorDruidSnapshotDao druidSnapshotDao;
+    @Autowired
+    private MonitorDegradeSnapshotDao degradeSnapshotDao;
 
     /**
      * 查询节点清单与在线状态
@@ -283,6 +290,47 @@ public class MonitorServiceImpl implements IMonitorService {
     }
 
     /**
+     * 查询降级点位聚合统计，按降级次数倒排
+     * @param query 查询参数
+     * @return 点位统计
+     */
+    @Override
+    public ResultData<List<MonitorDegradeStatResult>> queryDegradePointStats(MonitorSnapshotQuery query) {
+        ResultData<List<MonitorDegradeStatResult>> result = new ResultData<>();
+        if (!SessionHolder.isSysAdmin()) {
+            result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+            return result;
+        }
+        query = ensureQuery(query);
+        fillDefaultRange(query);
+        List<MonitorDegradeStatResult> stats = degradeSnapshotDao.queryDegradePointStats(query);
+        this.supplyDegradePointName(stats);
+        result.setData(stats);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 查询降级分钟趋势
+     * @param query 查询参数
+     * @return 分钟趋势
+     */
+    @Override
+    public ResultData<List<MonitorDegradeTrendResult>> queryDegradeTrend(MonitorSnapshotQuery query) {
+        ResultData<List<MonitorDegradeTrendResult>> result = new ResultData<>();
+        if (!SessionHolder.isSysAdmin()) {
+            result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+            return result;
+        }
+        query = ensureQuery(query);
+        fillDefaultRange(query);
+        List<MonitorDegradeTrendResult> trend = degradeSnapshotDao.queryDegradeTrend(query);
+        result.setData(trend);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
      * 保证查询对象非空
      * @param query 原始查询
      * @return 查询对象
@@ -306,5 +354,21 @@ public class MonitorServiceImpl implements IMonitorService {
         String endTime = LocalDateTime.now().format(DATE_TIME_FORMATTER);
         query.setStartTime(startTime);
         query.setEndTime(endTime);
+    }
+
+    /**
+     * 补充降级点位名称
+     * @param stats 点位统计列表
+     */
+    private void supplyDegradePointName(List<MonitorDegradeStatResult> stats) {
+        if (CollectionUtil.isEmpty(stats)) {
+            return;
+        }
+        for (MonitorDegradeStatResult item : stats) {
+            DegradePointEnum pointEnum = DegradePointEnum.indexOf(item.getPoint());
+            if (pointEnum != null) {
+                item.setPointName(pointEnum.getDesc());
+            }
+        }
     }
 }

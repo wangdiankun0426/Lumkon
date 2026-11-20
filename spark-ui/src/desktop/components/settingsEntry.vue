@@ -52,7 +52,10 @@
           <el-button @click="chooseDir">选择文件夹</el-button>
         </template>
       </el-input>
-      <div class="dsk-settings-entry__tip">下载的文件将自动保存到该目录，同名文件会自动追加序号</div>
+      <form-tip
+          class="dsk-settings-entry__alert"
+          :tips="['下载的文件将自动保存到该目录，同名文件会自动追加序号。']"
+      />
       <template #footer>
         <el-button @click="dirDialogVisible = false">取消</el-button>
         <el-button type="primary" @click="confirmDir">保存</el-button>
@@ -68,6 +71,7 @@ import Question from '@/assets/icons/question.vue';
 import {ElMessage} from 'element-plus';
 import {getDownloadDir, pickDownloadDir, saveDownloadDir} from '../download.js';
 import {checkHotUpdate} from '../hotUpdate.js';
+import FormTip from '@/components/FormTip/index.vue';
 
 const settingsVisible = ref(false);
 const helpVisible = ref(false);
@@ -169,10 +173,7 @@ function confirmDir() {
   }
 }
 
-.dsk-settings-entry__tip {
-  margin-top: 8px;
-  font-size: 12px;
-  color: $dsk-text-faint;
-  line-height: 1.6;
+.dsk-settings-entry__alert {
+  margin-top: $spacing-sm;
 }
 </style>

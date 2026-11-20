@@ -61,6 +61,16 @@ public class ModelTraceRecorder {
      */
     private static final int RETAIN_DAYS = 30;
 
+    /**
+     * 检索来源：知识库
+     */
+    public static final String RETRIEVE_SOURCE_KB = "kb";
+
+    /**
+     * 检索来源：知识图谱
+     */
+    public static final String RETRIEVE_SOURCE_KG = "kg";
+
     @Autowired
     private LlmTraceDao llmTraceDao;
 
@@ -138,6 +148,42 @@ public class ModelTraceRecorder {
             this.offerSpan(trace);
         } catch (Exception e) {
             logger.warn("record tool span error, traceId={}, toolName={}", traceId, toolName, e);
+        }
+    }
+
+    /**
+     * 采集一条知识检索span，当前线程无链路追踪id时跳过
+     * @param retrieveSource 检索来源，kb知识库或kg知识图谱
+     * @param latencyMs 耗时毫秒
+     * @param errorType 错误分类编码，成功传null
+     */
+    public void recordRetrieveSpan(String retrieveSource, long latencyMs, String errorType) {
+        if (StringUtil.isBlank(retrieveSource)) {
+            return;
+        }
+        String traceId = TraceLogUtil.getTrackId();
+        if (StringUtil.isBlank(traceId)) {
+            return;
+        }
+        try {
+            long startMillis = System.currentTimeMillis() - latencyMs;
+            String spanId = UUID.randomUUID().toString().replaceAll("-", "");
+            Long tenantId = SessionHolder.getCurrentTenantId();
+            Long userId = SessionHolder.getCurrentUserId();
+            Long deptId = SessionHolder.getCurrentDeptId();
+            String scene = ModelUsageSceneHolder.current().getValue();
+            TraceSpanState state = new TraceSpanState(traceId, spanId, startMillis, tenantId, userId, deptId, scene);
+            LlmTrace trace = this.createBaseTrace(state);
+            trace.setSpanType(TraceSpanTypeEnum.RETRIEVE.getValue());
+            trace.setRetrieveSource(retrieveSource);
+            trace.setStatus(errorType == null ? 1 : -1);
+            trace.setErrorType(errorType);
+            trace.setRetryCount(0);
+            trace.setFallbackFlag(0);
+            trace.setLatencyMs(latencyMs);
+            this.offerSpan(trace);
+        } catch (Exception e) {
+            logger.warn("record retrieve span error, traceId={}, retrieveSource={}", traceId, retrieveSource, e);
         }
     }
 

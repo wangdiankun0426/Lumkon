@@ -4,7 +4,6 @@
       <el-button @click="addTask">
         <el-icon><Plus /></el-icon>添加任务
       </el-button>
-      <div class="task-tip">在流程到达当前节点时开始执行下方任务</div>
     </el-form-item>
     <div
         v-for="(task, index) in nodeTasks"
@@ -173,13 +172,6 @@ const handleTemplateChange = (task) => {
 <style scoped lang="scss">
 .task-config {
   width: 100%;
-}
-
-.task-tip {
-  width: 100%;
-  font-size: 12px;
-  line-height: 1.5;
-  color: $color-text-secondary;
 }
 
 .task-item {

@@ -224,18 +224,16 @@
           />
         </el-form-item>
       </el-form>
-      <el-alert type="info" :closable="false" show-icon>
-        <template #title>
-          <div class="form-tip">
-            <div>名称为必填项，建议简明体现智能体用途；</div>
-            <div>语言模型为必填项，决定智能体对话时所使用的语言模型；</div>
-            <div>系统提示词为必填项，用于约束智能体的角色与回答风格；</div>
-            <div>对话记忆大小决定上下文轮数，值过大会增加 token 消耗，建议 10-20；</div>
-            <div>选择"检索知识库"工具后可配置关联知识库；选择"检索知识图谱"工具后可配置关联知识图谱；</div>
-            <div>MCP 服务与技能均可多选，技能需先在技能库中维护。</div>
-          </div>
-        </template>
-      </el-alert>
+      <form-tip
+          :tips="[
+            '名称为必填项，建议简明体现智能体用途；',
+            '语言模型为必填项，决定智能体对话时所使用的语言模型；',
+            '系统提示词为必填项，用于约束智能体的角色与回答风格；',
+            '对话记忆大小决定上下文轮数，值过大会增加 token 消耗，建议 10-20；',
+            '选择"检索知识库"工具后可配置关联知识库；选择"检索知识图谱"工具后可配置关联知识图谱；',
+            'MCP 服务与技能均可多选，技能需先在技能库中维护。'
+          ]"
+      />
       <template #footer>
         <div class="drawer-footer">
           <el-button type="primary" @click="handleSubmitForm">保存</el-button>
@@ -263,6 +261,7 @@ import { pageMcpListAPI } from '@/api/llm/mcp.js'
 import { pageSkillListAPI } from '@/api/llm/skill.js'
 import { Search, Plus } from '@element-plus/icons-vue'
 import InfoCard from '@/components/InfoCard/index.vue'
+import FormTip from '@/components/FormTip/index.vue'
 import Agent from "@/assets/icons/agent.vue";
 
 const agents = ref([])
@@ -630,11 +629,4 @@ function handleDelete(agent) {
   gap: $spacing-sm;
 }
 
-.form-tip {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-xs;
-  font-size: 12px;
-  line-height: 1.6;
-}
 </style>

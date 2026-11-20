@@ -144,22 +144,16 @@
           />
         </el-form-item>
       </el-form>
-      <el-alert
-          type="info"
-          :closable="false"
-          show-icon
-      >
-        <template #title>
-          <div class="form-tip">
-            <div>名称为必填项且全局唯一，是模型调用读取技能时的定位依据；</div>
-            <div>描述建议写清该技能的适用场景与触发条件，将注入智能体装配目录用于命中判断；</div>
-            <div>SKILL.md 为主文件，只写精简的执行骨架与何时读取哪个子文件的指引，细节内容拆到子文件中；</div>
-            <div>子文件可放 references/ 参考文档、scripts/ 脚本等，其用途描述会注入资源清单，模型按需读取全文；</div>
-            <div>脚本类文件仅作为模型的参考资源，不会在服务端真正执行；</div>
-            <div>停用的技能不会被智能体装配目录收录。</div>
-          </div>
-        </template>
-      </el-alert>
+      <form-tip
+          :tips="[
+            '名称为必填项且全局唯一，是模型调用读取技能时的定位依据；',
+            '描述建议写清该技能的适用场景与触发条件，将注入智能体装配目录用于命中判断；',
+            'SKILL.md 为主文件，只写精简的执行骨架与何时读取哪个子文件的指引，细节内容拆到子文件中；',
+            '子文件可放 references/ 参考文档、scripts/ 脚本等，其用途描述会注入资源清单，模型按需读取全文；',
+            '脚本类文件仅作为模型的参考资源，不会在服务端真正执行；',
+            '停用的技能不会被智能体装配目录收录。'
+          ]"
+      />
       <template #footer>
         <div class="drawer-footer">
           <el-button type="primary" @click="handleSubmitForm">保存</el-button>
@@ -221,6 +215,7 @@ import {
 import { Search, Plus, Close } from '@element-plus/icons-vue'
 import Skill from "@/assets/icons/skill.vue";
 import InfoCard from '@/components/InfoCard/index.vue'
+import FormTip from '@/components/FormTip/index.vue'
 
 const skills = ref([])
 const total = ref(0)
@@ -593,13 +588,6 @@ function handleDelete(skill) {
   padding: 0 $spacing-md;
 }
 
-.form-tip {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-xs;
-  font-size: 12px;
-  line-height: 1.6;
-}
 
 .skill-file-layout {
   display: flex;

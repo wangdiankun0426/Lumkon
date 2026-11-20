@@ -69,6 +69,16 @@ public class LlmTraceSpanResult extends BaseResult {
     private String toolName;
 
     /**
+     * 检索来源：kb知识库，kg知识图谱
+     */
+    private String retrieveSource;
+
+    /**
+     * 检索来源名称
+     */
+    private String retrieveSourceName;
+
+    /**
      * 状态：1成功，-1失败
      */
     private Integer status;

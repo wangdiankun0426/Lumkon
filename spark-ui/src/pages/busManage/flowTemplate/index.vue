@@ -126,17 +126,13 @@
           />
         </el-form-item>
       </el-form>
-      <div class="form-tip">
-        <el-alert type="info" :closable="false" show-icon>
-          <template #title>
-            <div class="form-tip-content">
-              <div>已开启：流程模板可用，可发起新的流程实例。</div>
-              <div>已停用：流程模板停用，无法发起新的流程实例，已有实例不受影响。</div>
-              <div class="form-tip-warn">仅状态为"已停用"的流程模板可被删除，请谨慎操作。</div>
-            </div>
-          </template>
-        </el-alert>
-      </div>
+      <form-tip
+          :tips="[
+            '已开启：流程模板可用，可发起新的流程实例；',
+            '已停用：流程模板停用，无法发起新的流程实例，已有实例不受影响；'
+          ]"
+          :warn-tips="['仅状态为"已停用"的流程模板可被删除，请谨慎操作。']"
+      />
       <template #footer>
         <div class="drawer-footer">
           <el-button type="primary" @click="handleSubmitTemplateDrawer">保存</el-button>
@@ -167,6 +163,7 @@ import { Search, Plus } from '@element-plus/icons-vue';
 import FormTemplateDrawer from '@/components/FormTemplateDrawer/index.vue';
 import TaskTemplateDrawer from '@/components/TaskTemplateDrawer/index.vue';
 import InfoCard from '@/components/InfoCard/index.vue';
+import FormTip from '@/components/FormTip/index.vue';
 import { useRouter } from 'vue-router';
 import FlowApplication from "@/assets/icons/flowApplication.vue";
 
@@ -477,22 +474,5 @@ function handleDelete(item) {
 
 .drawer-footer {
   padding: 0 $spacing-md;
-}
-
-.form-tip {
-  margin-top: $spacing-md;
-}
-
-.form-tip-content {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-xs;
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.form-tip-warn {
-  color: $color-text-secondary;
-  margin-top: $spacing-xs;
 }
 </style>

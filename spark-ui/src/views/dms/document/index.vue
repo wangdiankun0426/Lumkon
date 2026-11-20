@@ -168,9 +168,7 @@
           <el-input v-model="documentForm.updatedDt" placeholder="修改时间" readonly />
         </el-form-item>
       </el-form>
-      <div class="drawer-tips">
-        提示：修改文档名称不会影响文件本身，但会影响检索关键词匹配，请谨慎操作。
-      </div>
+      <form-tip :warn-tips="['修改文档名称不会影响文件本身，但会影响检索关键词匹配，请谨慎操作。']"/>
       <template #footer>
         <div class="dialog-footer">
           <el-button type="primary" @click="handleSubmitDocumentForm">保存</el-button>
@@ -261,6 +259,7 @@ import DocumentIcon from '@/components/DocumentIcon/index.vue'
 import DocumentEvent from '@/components/DocumentEvent/index.vue'
 import DocumentUpload from '@/components/DocumentUpload/index.vue'
 import DocumentVersion from '@/components/DocumentVersion/index.vue'
+import FormTip from '@/components/FormTip/index.vue'
 import { pageFormListAPI, queryFormJsonAPI } from '@/api/form/form.js'
 import { detailFormValueAPI, saveFormValueAPI } from '@/api/form/formValue.js'
 import {
@@ -819,16 +818,6 @@ function handleBatchEvent() {
   margin-top: 8px;
   font-size: 12px;
   color: $el-text-color-secondary;
-}
-.drawer-tips {
-  margin-top: $spacing-md;
-  padding: $spacing-sm $spacing-md;
-  background-color: $color-primary-light;
-  border-left: 3px solid $color-primary;
-  border-radius: $border-radius-sm;
-  color: $color-text-secondary;
-  font-size: 12px;
-  line-height: 1.6;
 }
 
 // 元数据表单列表

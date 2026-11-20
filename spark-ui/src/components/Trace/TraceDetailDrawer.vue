@@ -18,7 +18,7 @@
       </el-table-column>
       <el-table-column label="名称" min-width="160" align="left" show-overflow-tooltip>
         <template #default="scope">
-          {{ scope.row.modelName || scope.row.toolName || '-' }}
+          {{ scope.row.modelName || scope.row.toolName || scope.row.retrieveSourceName || '-' }}
         </template>
       </el-table-column>
       <el-table-column prop="sceneName" label="场景" min-width="120" align="center" show-overflow-tooltip/>
@@ -122,6 +122,7 @@ function loadSpanList() {
 function spanTagType(spanType) {
   if (spanType === 1) return 'primary'
   if (spanType === 2) return 'warning'
+  if (spanType === 3) return 'success'
   return 'info'
 }
 

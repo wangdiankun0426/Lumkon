@@ -114,22 +114,15 @@
       <el-form-item label="排序号">
         <el-input-number v-model="deptForm.orderNum" :min="0" controls-position="right"/>
       </el-form-item>
-      <!--必填字段填写提示-->
-      <el-alert
-          type="info"
-          :closable="false"
-          show-icon
-      >
-        <template #title>
-          <div class="form-tip">
-            <div>部门名称为必填项；</div>
-            <div>部门主管可留空，选择后作为该部门负责人；</div>
-            <div>部门编码建议使用有意义的唯一编码（如组织机构代码），便于跨系统对接；</div>
-            <div>状态关闭后该部门将不再启用，已关联用户不影响登录但部门可见性受限；</div>
-            <div>排序号仅填非负整数，值越小在前台列表中越靠前，相同值按创建时间排序。</div>
-          </div>
-        </template>
-      </el-alert>
+      <form-tip
+          :tips="[
+            '部门名称为必填项；',
+            '部门主管可留空，选择后作为该部门负责人；',
+            '部门编码建议使用有意义的唯一编码（如组织机构代码），便于跨系统对接；',
+            '状态关闭后该部门将不再启用，已关联用户不影响登录但部门可见性受限；',
+            '排序号仅填非负整数，值越小在前台列表中越靠前，相同值按创建时间排序。'
+          ]"
+      />
     </el-form>
     <template #footer>
       <div class="drawer-footer">
@@ -145,6 +138,7 @@ import {createDeptAPI, treeDeptAPI, updateDeptAPI, deleteDeptAPI} from '@/api/ma
 import {pageUserListAPI} from '@/api/manage/sys/user.js';
 import {ElMessage, ElMessageBox} from "element-plus";
 import {getCurrentInstance, nextTick, ref} from 'vue';
+import FormTip from '@/components/FormTip/index.vue';
 
 const { proxy } = getCurrentInstance();
 const deptTableRef = ref();
@@ -332,13 +326,3 @@ function deleteDept(id) {
   })
 }
 </script>
-<style scoped lang="scss">
-.form-tip {
-  font-size: 12px;
-  line-height: 20px;
-  color: $color-text-secondary;
-  div {
-    margin-bottom: 2px;
-  }
-}
-</style>

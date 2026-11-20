@@ -262,21 +262,15 @@
           />
         </el-form-item>
       </el-form>
-      <el-alert
-          type="info"
-          :closable="false"
-          show-icon
-      >
-        <template #title>
-          <div class="form-tip">
-            <div>厂商名称建议与官方名称保持一致，会展示在模型选择列表中；</div>
-            <div>厂商图标填图标 URL 或图标标识，用于列表中的品牌展示；</div>
-            <div>API 地址为该厂商的接口基址，需带协议头，如 https://api.openai.com；</div>
-            <div>{{ providerForm.id ? '厂商密钥请在密钥管理中维护，仅显示尾 4 位，完整密钥不会回显；' : '新建厂商需填写初始密钥，保存后仅显示尾 4 位，完整密钥不会回显；' }}</div>
-            <div>排序用于控制厂商在列表中的展示顺序。</div>
-          </div>
-        </template>
-      </el-alert>
+      <form-tip
+          :tips="[
+            '厂商名称建议与官方名称保持一致，会展示在模型选择列表中；',
+            '厂商图标填图标 URL 或图标标识，用于列表中的品牌展示；',
+            'API 地址为该厂商的接口基址，需带协议头，如 https://api.openai.com；',
+            providerForm.id ? '厂商密钥请在密钥管理中维护，仅显示尾 4 位，完整密钥不会回显；' : '新建厂商需填写初始密钥，保存后仅显示尾 4 位，完整密钥不会回显；',
+            '排序用于控制厂商在列表中的展示顺序。'
+          ]"
+      />
       <template #footer>
         <div class="drawer-footer">
           <el-button type="primary" @click="handleSubmitProviderForm">保存</el-button>
@@ -346,7 +340,6 @@
                 :value="item.id"
             />
           </el-select>
-          <el-text size="small" type="info">按选择顺序依次尝试，仅显示同类型且已启用的其他模型</el-text>
         </el-form-item>
         <el-form-item label="模型名称" prop="name">
           <el-input
@@ -394,7 +387,6 @@
               :precision="0"
               style="width: 100%"
           />
-          <el-text size="small" type="info">0 表示关闭；流式首输出后不再重试</el-text>
         </el-form-item>
         <el-form-item label="上下文窗口（Token）" prop="contextLength">
           <el-input-number
@@ -424,7 +416,6 @@
               :precision="0"
               style="width: 100%"
           />
-          <el-text size="small" type="info">同类型默认模型优先选取健康且权重最高者</el-text>
         </el-form-item>
         <el-form-item label="模型描述" prop="description">
           <el-input
@@ -447,22 +438,18 @@
           />
         </el-form-item>
       </el-form>
-      <el-alert
-          type="info"
-          :closable="false"
-          show-icon
-      >
-        <template #title>
-          <div class="form-tip">
-            <div>供应商决定调用该模型时使用的 API 地址与密钥，需先在「模型厂商」中完成配置；</div>
-            <div>模型名称必须与厂商接口中的模型标识完全一致（如 gpt-4、deepseek-chat），否则调用会失败；</div>
-            <div>模型类型决定用途：语言模型用于对话与信息抽取，向量模型用于知识库向量化，排序模型用于召回结果重排；</div>
-            <div>思考模式与温度参数仅对语言模型生效，温度值越大回答越发散、越小越稳定；</div>
-            <div>默认权重用于同类型默认模型的选取，健康模型中权重最高者优先；</div>
-            <div>停用的模型不会出现在知识库、智能体等功能的模型可选列表中。</div>
-          </div>
-        </template>
-      </el-alert>
+      <form-tip
+          :tips="[
+            '供应商决定调用该模型时使用的 API 地址与密钥，需先在「模型厂商」中完成配置；',
+            '模型名称必须与厂商接口中的模型标识完全一致（如 gpt-4、deepseek-chat），否则调用会失败；',
+            '模型类型决定用途：语言模型用于对话与信息抽取，向量模型用于知识库向量化，排序模型用于召回结果重排；',
+            '降级模型在调用失败时按选择顺序依次尝试，候选仅显示同类型且已启用的其他模型；',
+            '思考模式与温度参数仅对语言模型生效，温度值越大回答越发散、越小越稳定；',
+            '额外重试次数为 0 表示关闭重试，流式响应首输出后不再重试；',
+            '默认权重用于同类型默认模型的选取，健康模型中权重最高者优先；',
+            '停用的模型不会出现在知识库、智能体等功能的模型可选列表中。'
+          ]"
+      />
       <template #footer>
         <div class="drawer-footer">
           <el-button type="primary" @click="handleSubmitModelForm">保存</el-button>
@@ -498,6 +485,7 @@ import {
   queryProviderDetailAPI
 } from '@/api/llm/provider.js'
 import InfoCard from '@/components/InfoCard/index.vue'
+import FormTip from '@/components/FormTip/index.vue'
 import ProviderKeyDrawer from '@/pages/llmMange/modelMarket/components/ProviderKeyDrawer.vue'
 import { checkPermi } from '@/utils/permissionUtil'
 import {Search, Grid, Collection, Plus, MoreFilled, Delete} from '@element-plus/icons-vue'
@@ -1152,13 +1140,6 @@ function handleProviderCommand(command, provider) {
   gap: $spacing-sm;
 }
 
-.form-tip {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-xs;
-  font-size: 12px;
-  line-height: 1.6;
-}
 
 .provider-list {
   display: flex;

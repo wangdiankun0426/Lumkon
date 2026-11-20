@@ -64,6 +64,7 @@
             <el-table-column prop="spanCount" label="span数" min-width="80" align="center"/>
             <el-table-column prop="modelCount" label="模型" min-width="70" align="center"/>
             <el-table-column prop="toolCount" label="工具" min-width="70" align="center"/>
+            <el-table-column prop="retrieveCount" label="检索" min-width="70" align="center"/>
             <el-table-column label="失败" min-width="70" align="center">
               <template #default="scope">
                 <span :class="{ 'trace-error-count': scope.row.errorCount > 0 }">{{ scope.row.errorCount }}</span>

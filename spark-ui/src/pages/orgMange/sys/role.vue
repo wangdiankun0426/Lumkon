@@ -192,25 +192,18 @@
             inline-prompt
         />
       </el-form-item>
-      <!--必填字段填写提示-->
-      <el-alert
-          type="info"
-          :closable="false"
-          show-icon
-      >
-        <template #title>
-          <div class="form-tip">
-            <div>角色名称为必填项，建议体现职责范围，如"系统管理员"、"本部门员工"；</div>
-            <div>数据权限决定该角色下用户可查看的数据范围，请按业务需要谨慎选择；</div>
-            <div>选择"自定义数据"时需勾选具体部门，用户仅可见所选部门的数据；</div>
-            <div>菜单权限按模块勾选，决定该角色下用户可进入的功能菜单；</div>
-            <div>父子联动开启时勾选父菜单会同步勾选子菜单，关闭后可独立勾选；</div>
-            <div>角色创建后可在右侧用户列表中为该角色添加用户；</div>
-            <div>删除角色前请先移除该角色下的所有用户；</div>
-            <div>状态关闭后该角色将无法使用，已绑定该角色的用户将失去对应权限。</div>
-          </div>
-        </template>
-      </el-alert>
+      <form-tip
+          :tips="[
+            '角色名称为必填项，建议体现职责范围，如"系统管理员"、"本部门员工"；',
+            '数据权限决定该角色下用户可查看的数据范围，请按业务需要谨慎选择；',
+            '选择"自定义数据"时需勾选具体部门，用户仅可见所选部门的数据；',
+            '菜单权限按模块勾选，决定该角色下用户可进入的功能菜单；',
+            '父子联动开启时勾选父菜单会同步勾选子菜单，关闭后可独立勾选；',
+            '角色创建后可在右侧用户列表中为该角色添加用户；',
+            '删除角色前请先移除该角色下的所有用户；',
+            '状态关闭后该角色将无法使用，已绑定该角色的用户将失去对应权限。'
+          ]"
+      />
     </el-form>
     <template #footer>
       <div class="drawer-footer">
@@ -231,6 +224,7 @@ import SelectUser from '@/components/SelectUser/index.vue';
 import SelectDept from '@/components/SelectDept/index.vue';
 import {nextTick, ref} from 'vue';
 import UserAvatar from "@/components/UserAvatar/index.vue";
+import FormTip from '@/components/FormTip/index.vue';
 
 const dataScopeOptions = [
   {value: 1, label: '仅本人数据'},
@@ -604,14 +598,6 @@ function roleUserPageChangeNo(pageNo) {
 <style scoped lang="scss">
 .role_user_box .el-card {
   border: 0;
-}
-.form-tip {
-  font-size: 12px;
-  line-height: 20px;
-  color: $color-text-secondary;
-  div {
-    margin-bottom: 2px;
-  }
 }
 .menu-perm-box {
   width: 100%;

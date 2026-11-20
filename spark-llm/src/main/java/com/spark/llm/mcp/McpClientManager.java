@@ -1,10 +1,12 @@
 package com.spark.llm.mcp;
 
 import com.spark.common.bean.llm.entity.Mcp;
+import com.spark.common.enums.DegradePointEnum;
 import com.spark.common.enums.McpTransportTypeEnum;
 import com.spark.common.enums.StatusEnum;
 import com.spark.common.utils.StringUtil;
 import com.spark.llm.security.LlmApiKeyCipher;
+import com.spark.monitor.collect.DegradeMetricsCollector;
 import dev.langchain4j.mcp.client.DefaultMcpClient;
 import dev.langchain4j.mcp.client.McpClient;
 import dev.langchain4j.mcp.client.transport.McpTransport;
@@ -37,6 +39,8 @@ public class McpClientManager {
     private final static Logger logger = LoggerFactory.getLogger(McpClientManager.class);
     @Autowired
     private LlmApiKeyCipher llmApiKeyCipher;
+    @Autowired
+    private DegradeMetricsCollector degradeMetricsCollector;
     /**
      * MCP客户端缓存：key=服务器ID, value=MCP客户端
      */
@@ -94,13 +98,22 @@ public class McpClientManager {
             return clients;
         }
         for (Mcp mcp : mcps) {
+            // 停用属有意行为，不计入降级样本
+            if (mcp == null || !StatusEnum.NORMAL.getValue().equals(mcp.getStatus())) {
+                continue;
+            }
             try {
                 McpClient client = connectToServer(mcp);
-                if (client != null) {
-                    clients.add(client);
+                boolean skipped = client == null;
+                degradeMetricsCollector.record(DegradePointEnum.MCP_CONNECT_SKIP, skipped);
+                if (skipped) {
+                    logger.warn("degrade mcpConnectSkip, serverId={}", mcp.getId());
+                    continue;
                 }
+                clients.add(client);
             } catch (Exception e) {
-                logger.error("connect mcp server fail, next={}", mcp.getName(), e);
+                degradeMetricsCollector.record(DegradePointEnum.MCP_CONNECT_SKIP, true);
+                logger.error("degrade mcpConnectSkip, connect mcp server fail, next={}", mcp.getName(), e);
             }
         }
         logger.info("connect mcp server success, size={}", clients.size());

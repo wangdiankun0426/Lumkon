@@ -11,11 +11,16 @@ import com.spark.common.bean.llm.result.RetrieveResult;
 import com.spark.common.constant.ESIndexName;
 import com.spark.common.kb.IKbRetriever;
 import com.spark.config.es.ESDataScope;
+import com.spark.common.enums.DegradePointEnum;
 import com.spark.common.enums.ModelUsageSceneEnum;
 import com.spark.common.utils.CollectionUtil;
 import com.spark.common.llm.ModelUsageSceneHolder;
 import com.spark.common.utils.StringUtil;
+import com.spark.llm.model.error.ModelErrorClassifier;
+import com.spark.llm.model.error.ModelInvocationException;
 import com.spark.llm.model.factory.ModelFactory;
+import com.spark.llm.trace.ModelTraceRecorder;
+import com.spark.monitor.collect.DegradeMetricsCollector;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.model.embedding.EmbeddingModel;
@@ -46,6 +51,10 @@ public class KbRetrieve implements IKbRetriever {
     private ModelFactory modelFactory;
     @Autowired
     private ElasticsearchClient client;
+    @Autowired
+    private DegradeMetricsCollector degradeMetricsCollector;
+    @Autowired
+    private ModelTraceRecorder modelTraceRecorder;
     /**
      * 召回数量数量
      */
@@ -104,13 +113,26 @@ public class KbRetrieve implements IKbRetriever {
             empty.setReferences(new ArrayList<>());
             return empty;
         }
-        RetrieveResult qaResult = this.retrieveQA(query, kbIds, knowledge);
-        if (CollectionUtil.isNotEmpty(qaResult.getContents())) {
-            logger.info("retrieve qa hit, size={}", qaResult.getContents().size());
-            return qaResult;
+        long startMillis = System.currentTimeMillis();
+        String errorType = null;
+        try {
+            RetrieveResult qaResult = this.retrieveQA(query, kbIds, knowledge);
+            boolean qaHit = CollectionUtil.isNotEmpty(qaResult.getContents());
+            degradeMetricsCollector.record(DegradePointEnum.KB_QA_HIT, qaHit);
+            if (qaHit) {
+                logger.info("degrade kbQaHit, size={}", qaResult.getContents().size());
+                return qaResult;
+            }
+            RetrieveResult vectorResult = retrieveByVector(query, kbIds, knowledge);
+            return rerankResult(query, vectorResult, knowledge);
+        } catch (RuntimeException e) {
+            ModelInvocationException error = ModelErrorClassifier.wrap(e);
+            errorType = error.getErrorType().name();
+            throw e;
+        } finally {
+            long latencyMs = System.currentTimeMillis() - startMillis;
+            modelTraceRecorder.recordRetrieveSpan(ModelTraceRecorder.RETRIEVE_SOURCE_KB, latencyMs, errorType);
         }
-        RetrieveResult vectorResult = retrieveByVector(query, kbIds, knowledge);
-        return rerankResult(query, vectorResult, knowledge);
     }
 
     /**
@@ -128,7 +150,7 @@ public class KbRetrieve implements IKbRetriever {
         }
         Long rerankModelId = knowledge.getRerankModelId();
         if (rerankModelId == null) {
-            logger.error("rerankModelId is null");
+            logger.info("rerankModelId is null, skip rerank");
             return result;
         }
         List<String> contents = result.getContents();
@@ -141,14 +163,16 @@ public class KbRetrieve implements IKbRetriever {
             ModelUsageSceneHolder.push(ModelUsageSceneEnum.RETRIEVE_RERANK);
             ScoringModel scoringModel = modelFactory.getRerankModel(rerankModelId);
             if (scoringModel == null) {
-                logger.warn("rerankModel is null, rerankModelId={}", rerankModelId);
+                degradeMetricsCollector.record(DegradePointEnum.KB_RERANK_FALLBACK, true);
+                logger.warn("degrade kbRerankFallback, rerankModel is null, rerankModelId={}", rerankModelId);
                 return result;
             }
             List<TextSegment> segments = contents.stream().map(TextSegment::from).collect(Collectors.toList());
             Response<List<Double>> scoreResponse = scoringModel.scoreAll(segments, query);
             List<Double> scores = scoreResponse.content();
             if (CollectionUtil.isEmpty(scores) || scores.size() != contents.size()) {
-                logger.warn("rerank returns invalid scores, fallback to original order, rerankModelId={}", rerankModelId);
+                degradeMetricsCollector.record(DegradePointEnum.KB_RERANK_FALLBACK, true);
+                logger.warn("degrade kbRerankFallback, rerank returns invalid scores, rerankModelId={}", rerankModelId);
                 return result;
             }
             // 按下标配对分数，按分数降序后取前topN
@@ -163,9 +187,11 @@ public class KbRetrieve implements IKbRetriever {
                 reranked.add(contents.get(order.get(i)));
             }
             result.setContents(reranked);
+            degradeMetricsCollector.record(DegradePointEnum.KB_RERANK_FALLBACK, false);
             logger.info("rerank success, originalSize={}, rerankedSize={}", contents.size(), reranked.size());
         } catch (Exception e) {
-            logger.error("rerank error, fallback to original order, rerankModelId={}", rerankModelId, e);
+            degradeMetricsCollector.record(DegradePointEnum.KB_RERANK_FALLBACK, true);
+            logger.error("degrade kbRerankFallback, rerank error, rerankModelId={}", rerankModelId, e);
         } finally {
             ModelUsageSceneHolder.pop();
         }
@@ -221,8 +247,10 @@ public class KbRetrieve implements IKbRetriever {
             }
             result.setContents(contents);
             result.setReferences(new ArrayList<>(docIds));
+            degradeMetricsCollector.record(DegradePointEnum.KB_QA_ERROR, false);
         } catch (Exception e) {
-            logger.error("retrieveQa error", e);
+            degradeMetricsCollector.record(DegradePointEnum.KB_QA_ERROR, true);
+            logger.error("degrade kbQaError", e);
         } finally {
             ModelUsageSceneHolder.pop();
         }
@@ -309,14 +337,17 @@ public class KbRetrieve implements IKbRetriever {
                     .map(Map.Entry::getKey)
                     .toList();
             if (CollectionUtil.isEmpty(chunkIds)) {
+                degradeMetricsCollector.record(DegradePointEnum.KB_VECTOR_ERROR, false);
                 return result;
             }
             List<String> contents = this.queryChunkContents(chunkIds);
             result.setContents(contents);
             result.setReferences(new ArrayList<>(docIds));
+            degradeMetricsCollector.record(DegradePointEnum.KB_VECTOR_ERROR, false);
             return result;
         } catch (Exception e) {
-            logger.error("retrieveByVector error", e);
+            degradeMetricsCollector.record(DegradePointEnum.KB_VECTOR_ERROR, true);
+            logger.error("degrade kbVectorError", e);
             return result;
         } finally {
             ModelUsageSceneHolder.pop();

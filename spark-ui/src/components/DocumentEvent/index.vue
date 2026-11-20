@@ -6,9 +6,6 @@
       size="30%"
       :close-on-click-modal="false"
   >
-    <div class="drawer-tips">
-      提示：图标为"成功"表示事件已完成，"警告"表示事件未完成或处理中。分块、索引与向量化事件需等待内容提取事件完成后才会触发，如长时间未完成请联系管理员。
-    </div>
     <div class="event-list">
       <el-result
           v-if="documentEvent.contentStatus !== 4"
@@ -86,6 +83,13 @@
         </template>
       </el-result>
     </div>
+    <form-tip
+        class="event-tip-alert"
+        :tips="[
+          '图标为"成功"表示事件已完成，"警告"表示事件未完成或处理中；',
+          '分块、索引与向量化事件需等待内容提取事件完成后才会触发，如长时间未完成请联系管理员。'
+        ]"
+    />
   </el-drawer>
 </template>
 
@@ -93,6 +97,7 @@
 import { ref, reactive, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { queryDocumentEventDetailAPI, updateDocumentEventAPI } from '@/api/dms/documentEvent.js'
+import FormTip from '@/components/FormTip/index.vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -179,14 +184,8 @@ function handleReset(type) {
 </script>
 
 <style scoped lang="scss">
-.drawer-tips {
+.event-tip-alert {
   margin-top: $spacing-md;
-  padding: $spacing-sm $spacing-md;
-  background-color: $color-primary-light;
-  border-radius: $border-radius-sm;
-  color: $color-text-secondary;
-  font-size: 12px;
-  line-height: 1.6;
 }
 .event-list {
   :deep(.el-result) {

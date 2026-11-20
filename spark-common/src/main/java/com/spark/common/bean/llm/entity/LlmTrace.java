@@ -64,6 +64,11 @@ public class LlmTrace extends BaseEntity {
     private String toolName;
 
     /**
+     * 检索来源：kb知识库，kg知识图谱
+     */
+    private String retrieveSource;
+
+    /**
      * 状态：1成功，-1失败
      */
     private Integer status;

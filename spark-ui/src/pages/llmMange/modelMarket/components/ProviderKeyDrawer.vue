@@ -87,12 +87,9 @@
           />
         </el-form-item>
       </el-form>
-      <el-alert
+      <form-tip
           class="key-form-alert"
-          type="info"
-          :closable="false"
-          show-icon
-          :title="form.id ? '留空则不更换密钥，保存后仅显示尾 4 位' : '密钥保存后仅显示尾 4 位，完整密钥不会回显'"
+          :tips="[form.id ? '留空则不更换密钥，保存后仅显示尾 4 位' : '密钥保存后仅显示尾 4 位，完整密钥不会回显']"
       />
       <template #footer>
         <div class="drawer-footer">
@@ -115,6 +112,7 @@ import {
   deleteProviderKeyAPI
 } from '@/api/llm/providerKey.js'
 import { formatDate } from '@/utils/dateUtil.js'
+import FormTip from '@/components/FormTip/index.vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -313,6 +311,7 @@ function handleCloseDrawer() {
 .key-form-alert {
   margin-top: $spacing-md;
 }
+
 
 .drawer-footer {
   display: flex;

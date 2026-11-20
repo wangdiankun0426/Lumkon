@@ -58,6 +58,11 @@ public class MonitorConstant {
     public static final int DRUID_RETAIN_DAYS = 30;
 
     /**
+     * 降级快照保留天数
+     */
+    public static final int DEGRADE_RETAIN_DAYS = 30;
+
+    /**
      * Redis命令统计保留条数
      */
     public static final int COMMAND_TOP_LIMIT = 10;

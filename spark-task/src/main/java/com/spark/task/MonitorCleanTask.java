@@ -1,6 +1,7 @@
 package com.spark.task;
 
 import com.spark.dao.monitor.MonitorApiSnapshotDao;
+import com.spark.dao.monitor.MonitorDegradeSnapshotDao;
 import com.spark.dao.monitor.MonitorDruidSnapshotDao;
 import com.spark.dao.monitor.MonitorHostSnapshotDao;
 import com.spark.dao.monitor.MonitorMqSnapshotDao;
@@ -40,6 +41,8 @@ public class MonitorCleanTask {
     private MonitorMqSnapshotDao mqSnapshotDao;
     @Autowired
     private MonitorDruidSnapshotDao druidSnapshotDao;
+    @Autowired
+    private MonitorDegradeSnapshotDao degradeSnapshotDao;
 
     /**
      * 每天凌晨3点物理删除过期快照
@@ -51,13 +54,15 @@ public class MonitorCleanTask {
         Timestamp redisExpireTime = expireTime(MonitorConstant.REDIS_RETAIN_DAYS);
         Timestamp mqExpireTime = expireTime(MonitorConstant.MQ_RETAIN_DAYS);
         Timestamp druidExpireTime = expireTime(MonitorConstant.DRUID_RETAIN_DAYS);
+        Timestamp degradeExpireTime = expireTime(MonitorConstant.DEGRADE_RETAIN_DAYS);
         int hostCount = hostSnapshotDao.deleteHostExpired(hostExpireTime);
         int apiCount = apiSnapshotDao.deleteApiExpired(apiExpireTime);
         int redisCount = redisSnapshotDao.deleteRedisExpired(redisExpireTime);
         int mqCount = mqSnapshotDao.deleteMqExpired(mqExpireTime);
         int druidCount = druidSnapshotDao.deleteDruidExpired(druidExpireTime);
-        logger.info("cleanExpired finished, hostCount={}, apiCount={}, redisCount={}, mqCount={}, druidCount={}",
-                hostCount, apiCount, redisCount, mqCount, druidCount);
+        int degradeCount = degradeSnapshotDao.deleteDegradeExpired(degradeExpireTime);
+        logger.info("cleanExpired finished, hostCount={}, apiCount={}, redisCount={}, mqCount={}, druidCount={}, degradeCount={}",
+                hostCount, apiCount, redisCount, mqCount, druidCount, degradeCount);
     }
 
     /**

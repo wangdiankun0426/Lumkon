@@ -8,6 +8,8 @@ import com.spark.common.bean.monitor.entity.MonitorMqSnapshot;
 import com.spark.common.bean.monitor.entity.MonitorRedisSnapshot;
 import com.spark.common.bean.monitor.query.MonitorSnapshotQuery;
 import com.spark.common.bean.monitor.result.MonitorApiTrendResult;
+import com.spark.common.bean.monitor.result.MonitorDegradeStatResult;
+import com.spark.common.bean.monitor.result.MonitorDegradeTrendResult;
 import com.spark.common.bean.monitor.result.MonitorNodeResult;
 import com.spark.common.bean.monitor.result.MonitorUriStatResult;
 
@@ -98,4 +100,18 @@ public interface IMonitorService {
      * @return URI统计分页
      */
     ResultData<PageResult<MonitorUriStatResult>> queryUriStats(MonitorSnapshotQuery query);
+
+    /**
+     * 查询降级点位聚合统计，按降级次数倒排
+     * @param query 查询参数
+     * @return 点位统计
+     */
+    ResultData<List<MonitorDegradeStatResult>> queryDegradePointStats(MonitorSnapshotQuery query);
+
+    /**
+     * 查询降级分钟趋势
+     * @param query 查询参数
+     * @return 分钟趋势
+     */
+    ResultData<List<MonitorDegradeTrendResult>> queryDegradeTrend(MonitorSnapshotQuery query);
 }

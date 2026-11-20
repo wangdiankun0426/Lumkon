@@ -42,9 +42,7 @@
         </div>
       </el-form-item>
     </el-form>
-    <div class="drawer-tips">
-      {{ tips }}
-    </div>
+    <form-tip :tips="[tips]"/>
     <template #footer>
       <div class="dialog-footer">
         <el-button v-if="canResume" type="warning" @click="handleResume" :disabled="uploading">
@@ -61,6 +59,7 @@ import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { UploadFilled } from '@element-plus/icons-vue'
 import { chunkUploadFile } from '@/utils/chunkUploadUtil.js'
+import FormTip from '@/components/FormTip/index.vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -69,7 +68,7 @@ const props = defineProps({
   ext: { type: String, default: undefined },
   tips: {
     type: String,
-    default: '提示：超过 1MB 自动分片上传。上传成功后将自动触发预览、内容提取、索引、向量化等后续事件，可在"事件"中查看处理进度。'
+    default: '超过 1MB 自动分片上传；上传成功后将自动触发预览、内容提取、索引、向量化等后续事件，可在"事件"中查看处理进度。'
   }
 })
 
@@ -280,15 +279,5 @@ function handleClose() {
   margin-top: 8px;
   font-size: 12px;
   color: $el-text-color-secondary;
-}
-.drawer-tips {
-  margin-top: $spacing-md;
-  padding: $spacing-sm $spacing-md;
-  background-color: $color-primary-light;
-  border-left: 3px solid $color-primary;
-  border-radius: $border-radius-sm;
-  color: $color-text-secondary;
-  font-size: 12px;
-  line-height: 1.6;
 }
 </style>

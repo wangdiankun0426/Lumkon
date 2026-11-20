@@ -144,16 +144,22 @@
             </div>
           </el-tab-pane>
         </el-tabs>
-        <div class="event-tip">
-          条件选「无条件」表示无条件执行；多条规则全部执行，不按命中即停；赋值支持 #{字段编码} 取其他字段当前值。
-          修改直接作用于画布数据，点击「保存模板」后才落库。
-        </div>
+        <form-tip
+            class="event-alert"
+            :tips="[
+              '条件选「无条件」表示无条件执行；',
+              '多条规则全部执行，不按命中即停；',
+              '赋值支持 #{字段编码} 取其他字段当前值；',
+              '修改直接作用于画布数据，点击「保存模板」后才落库。'
+            ]"
+        />
       </div>
     </el-drawer>
   </div>
 </template>
 <script setup>
 import { ref } from 'vue'
+import FormTip from '@/components/FormTip/index.vue'
 import {
   WIDGET_EVENT_LIST,
   FORM_ACTION_LIST,
@@ -455,11 +461,8 @@ function targetOptions(action) {
   font-size: 12px;
   color: $color-text-secondary;
 }
-.event-tip {
+.event-alert {
   flex-shrink: 0;
-  margin-top: 16px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: $color-text-placeholder;
+  margin-top: $spacing-md;
 }
 </style>

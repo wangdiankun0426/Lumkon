@@ -59,6 +59,11 @@ public class LlmTraceResult extends BaseResult {
     private Long toolCount;
 
     /**
+     * 知识检索数
+     */
+    private Long retrieveCount;
+
+    /**
      * 失败span数
      */
     private Long errorCount;

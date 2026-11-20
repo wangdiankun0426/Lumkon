@@ -243,22 +243,15 @@
             inline-prompt
         />
       </el-form-item>
-      <!--必填字段填写提示-->
-      <el-alert
-          type="info"
-          :closable="false"
-          show-icon
-      >
-        <template #title>
-          <div class="form-tip">
-            <div>用户名、登录名、用户部门为必填项；</div>
-            <div>登录名创建后不可修改，建议使用工号或姓名拼音；</div>
-            <div>手机号需为 11 位有效号码，邮箱需符合标准邮箱格式；</div>
-            <div>用户角色可多选，不选则该用户无任何权限；</div>
-            <div>状态关闭后该用户将无法登录系统。</div>
-          </div>
-        </template>
-      </el-alert>
+      <form-tip
+          :tips="[
+            '用户名、登录名、用户部门为必填项；',
+            '登录名创建后不可修改，建议使用工号或姓名拼音；',
+            '手机号需为 11 位有效号码，邮箱需符合标准邮箱格式；',
+            '用户角色可多选，不选则该用户无任何权限；',
+            '状态关闭后该用户将无法登录系统。'
+          ]"
+      />
     </el-form>
     <template #footer>
       <div class="drawer-footer">
@@ -277,6 +270,7 @@ import {treeDeptAPI} from "@/api/manage/sys/dept.js";
 import {pageRoleListAPI} from '@/api/manage/sys/role.js';
 import {getCurrentInstance, ref} from 'vue';
 import UserAvatar from '@/components/UserAvatar/index.vue';
+import FormTip from '@/components/FormTip/index.vue';
 import {removeTenantUserAPI} from "@/api/manage/sys/tenantUser.js";
 
 const { proxy } = getCurrentInstance();
@@ -587,14 +581,6 @@ function pageChangeNo(pageNo) {
   border: 0;
   float: right;
   width: 80%;
-}
-.form-tip {
-  font-size: 12px;
-  line-height: 20px;
-  color: $color-text-secondary;
-  div {
-    margin-bottom: 2px;
-  }
 }
 
 .dept_tree_box :deep(.el-tree-node__content:hover) {

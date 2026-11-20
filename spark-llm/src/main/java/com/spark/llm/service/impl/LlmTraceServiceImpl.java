@@ -16,6 +16,7 @@ import com.spark.config.aspectj.annotation.LogPrint;
 import com.spark.dao.llm.LlmTraceDao;
 import com.spark.dao.sys.UserDao;
 import com.spark.llm.service.ILlmTraceService;
+import com.spark.llm.trace.ModelTraceRecorder;
 import com.spark.manage.BaseService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -143,7 +144,7 @@ public class LlmTraceServiceImpl extends BaseService<LlmTraceQuery, LlmTraceResu
     }
 
     /**
-     * 补充span明细的类型名称与场景名称
+     * 补充span明细的类型名称、场景名称与检索来源名称
      * @param list span明细列表
      */
     private void supplySpanList(List<LlmTraceSpanResult> list) {
@@ -157,6 +158,11 @@ public class LlmTraceServiceImpl extends BaseService<LlmTraceQuery, LlmTraceResu
             }
             ModelUsageSceneEnum sceneEnum = ModelUsageSceneEnum.indexOf(item.getScene());
             item.setSceneName(sceneEnum.getDesc());
+            if (ModelTraceRecorder.RETRIEVE_SOURCE_KB.equals(item.getRetrieveSource())) {
+                item.setRetrieveSourceName("知识库");
+            } else if (ModelTraceRecorder.RETRIEVE_SOURCE_KG.equals(item.getRetrieveSource())) {
+                item.setRetrieveSourceName("知识图谱");
+            }
         }
     }
 

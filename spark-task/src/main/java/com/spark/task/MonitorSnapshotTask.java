@@ -1,16 +1,19 @@
 package com.spark.task;
 
 import com.spark.common.bean.monitor.entity.MonitorApiSnapshot;
+import com.spark.common.bean.monitor.entity.MonitorDegradeSnapshot;
 import com.spark.common.bean.monitor.entity.MonitorDruidSnapshot;
 import com.spark.common.bean.monitor.entity.MonitorHostSnapshot;
 import com.spark.common.bean.monitor.entity.MonitorMqSnapshot;
 import com.spark.common.bean.monitor.entity.MonitorRedisSnapshot;
 import com.spark.dao.monitor.MonitorApiSnapshotDao;
+import com.spark.dao.monitor.MonitorDegradeSnapshotDao;
 import com.spark.dao.monitor.MonitorDruidSnapshotDao;
 import com.spark.dao.monitor.MonitorHostSnapshotDao;
 import com.spark.dao.monitor.MonitorMqSnapshotDao;
 import com.spark.dao.monitor.MonitorRedisSnapshotDao;
 import com.spark.monitor.collect.ApiMetricsCollector;
+import com.spark.monitor.collect.DegradeMetricsCollector;
 import com.spark.monitor.collect.DruidMetricCollector;
 import com.spark.monitor.collect.HostMetricCollector;
 import com.spark.monitor.collect.MqMetricCollector;
@@ -51,6 +54,8 @@ public class MonitorSnapshotTask {
     @Autowired
     private ApiMetricsCollector apiMetricsCollector;
     @Autowired
+    private DegradeMetricsCollector degradeMetricsCollector;
+    @Autowired
     private DruidMetricCollector druidMetricCollector;
     @Autowired
     private RedisMetricCollector redisMetricCollector;
@@ -60,6 +65,8 @@ public class MonitorSnapshotTask {
     private MonitorHostSnapshotDao hostSnapshotDao;
     @Autowired
     private MonitorApiSnapshotDao apiSnapshotDao;
+    @Autowired
+    private MonitorDegradeSnapshotDao degradeSnapshotDao;
     @Autowired
     private MonitorDruidSnapshotDao druidSnapshotDao;
     @Autowired
@@ -77,6 +84,7 @@ public class MonitorSnapshotTask {
         String nodeKey = nodeHolder.getNodeKey();
         saveHostSnapshot(nodeKey);
         saveApiSnapshot(nodeKey);
+        saveDegradeSnapshot(nodeKey);
         saveDruidSnapshot(nodeKey);
         saveMiddlewareSnapshot(nodeKey);
     }
@@ -106,6 +114,21 @@ public class MonitorSnapshotTask {
             }
         } catch (Exception e) {
             logger.error("saveApiSnapshot error, nodeKey={}, errMsg={}", nodeKey, e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 刷出本机降级分钟快照
+     * @param nodeKey 节点标识
+     */
+    private void saveDegradeSnapshot(String nodeKey) {
+        try {
+            List<MonitorDegradeSnapshot> snapshotList = degradeMetricsCollector.flush(nodeKey);
+            for (MonitorDegradeSnapshot snapshot : snapshotList) {
+                degradeSnapshotDao.insertDB(snapshot);
+            }
+        } catch (Exception e) {
+            logger.error("saveDegradeSnapshot error, nodeKey={}, errMsg={}", nodeKey, e.getMessage(), e);
         }
     }
 

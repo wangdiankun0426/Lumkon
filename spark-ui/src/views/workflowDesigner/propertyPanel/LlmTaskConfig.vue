@@ -22,9 +22,6 @@
           placeholder="输入提示词模板，支持变量"
           @change="emit('update')"
       />
-      <div class="llm-tips">
-        在提示词中约定模型以 JSON 响应，下方声明响应 JSON 的键，即可在下游节点引用对应字段
-      </div>
     </el-form-item>
     <el-form-item label="输出声明">
       <div class="map-list">
@@ -100,18 +97,6 @@ function removeOutput(index) {
 </script>
 
 <style scoped lang="scss">
-.llm-tips {
-  width: 100%;
-  margin-top: 8px;
-  padding: 8px 10px;
-  border: 1px solid $border-color-light;
-  border-radius: 4px;
-  background: $app-bg-sub;
-  font-size: 12px;
-  color: $color-text-secondary;
-  line-height: 1.8;
-}
-
 .map-list {
   display: flex;
   flex-direction: column;

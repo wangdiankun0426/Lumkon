@@ -104,6 +104,7 @@ VALUES
 ('缓存监控', 'group.site.monitor', 'menu.site.monitor.cache', 3, NULL, '/site/monitor/cache', 'pages/siteManage/monitor/cache', 'Coin', 2, 1, 1, 1, 1, 101, now()),
 ('消息队列', 'group.site.monitor', 'menu.site.monitor.mq', 3, NULL, '/site/monitor/mq', 'pages/siteManage/monitor/mq', 'Connection', 3, 1, 1, 1, 1, 101, now()),
 ('接口请求', 'group.site.monitor', 'menu.site.monitor.api', 3, NULL, '/site/monitor/api', 'pages/siteManage/monitor/api', 'DataLine', 4, 1, 1, 1, 1, 101, now()),
+('降级监控', 'group.site.monitor', 'menu.site.monitor.degrade', 3, NULL, '/site/monitor/degrade', 'pages/siteManage/monitor/degrade', 'Warning', 5, 1, 1, 1, 1, 101, now()),
 -- 首页菜单，全员公共
 ('工作台', 'group.home.common', 'menu.home.dashboard', 3, NULL, '/home/dashboard', 'pages/home/dashboard/index', 'dashboard', 1, 1, 1, 2, 1, 101, now()),
 ('通讯录', 'group.home.common', 'menu.home.contact', 3, NULL, '/home/contact', 'pages/home/contact/index', 'chat', 2, 1, 1, 2, 1, 101, now()),
@@ -337,6 +338,7 @@ VALUES
 ('节点查询', 'menu.site.monitor.server', 'menu.site.monitor.server.f.node.query', 4, 'monitor:node:query', NULL, NULL, NULL, 1, 1, 1, 1, 1, 101, now()),
 ('缓存监控查询', 'menu.site.monitor.cache', 'menu.site.monitor.cache.f.redis.query', 4, 'monitor:redis:query', NULL, NULL, NULL, 1, 1, 1, 1, 1, 101, now()),
 ('服务器监控查询', 'menu.site.monitor.server', 'menu.site.monitor.server.f.server.query', 4, 'monitor:server:query', NULL, NULL, NULL, 2, 1, 1, 1, 1, 101, now()),
+('降级查询', 'menu.site.monitor.degrade', 'menu.site.monitor.degrade.f.degrade.query', 4, 'monitor:degrade:query', NULL, NULL, NULL, 1, 1, 1, 1, 1, 101, now()),
 -- 工作台按钮，全员公共
 ('工作台概览', 'menu.home.dashboard', 'menu.home.dashboard.f.dashboard.query', 4, 'home:dashboard:query', NULL, NULL, NULL, 1, 1, 1, 2, 1, 101, now());
 

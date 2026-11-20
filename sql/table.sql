@@ -400,6 +400,7 @@ CREATE TABLE `llm_trace` (
     `model_id` bigint(12) DEFAULT NULL COMMENT '模型id',
     `model_name` varchar(100) DEFAULT NULL COMMENT '模型名称',
     `tool_name` varchar(100) DEFAULT NULL COMMENT '工具名称',
+    `retrieve_source` varchar(30) DEFAULT NULL COMMENT '检索来源：kb知识库，kg知识图谱',
     `status` tinyint(3) NOT NULL COMMENT '状态：1成功，-1失败',
     `error_type` varchar(30) DEFAULT NULL COMMENT '错误分类编码',
     `retry_count` int NOT NULL DEFAULT 0 COMMENT '重试次数',
@@ -1266,6 +1267,21 @@ CREATE TABLE `monitor_api_snapshot` (
     KEY `idx_snapshot_node` (`snapshot_dt`, `node_key`),
     KEY `idx_uri` (`uri`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='接口请求监控快照';
+
+DROP TABLE IF EXISTS `monitor_degrade_snapshot`;
+CREATE TABLE `monitor_degrade_snapshot` (
+    `id` bigint(12) NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `node_key` varchar(100) NOT NULL COMMENT '节点标识',
+    `snapshot_dt` datetime NOT NULL COMMENT '快照时间',
+    `point` varchar(50) NOT NULL COMMENT '降级点位编码',
+    `total_count` int(11) NOT NULL DEFAULT 0 COMMENT '样本总数',
+    `degrade_count` int(11) NOT NULL DEFAULT 0 COMMENT '降级次数',
+    `created_by` bigint(12) DEFAULT NULL COMMENT '创建人id',
+    `created_dt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_snapshot` (`snapshot_dt`),
+    KEY `idx_point` (`point`, `snapshot_dt`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='降级监控快照';
 
 DROP TABLE IF EXISTS `monitor_redis_snapshot`;
 CREATE TABLE `monitor_redis_snapshot` (

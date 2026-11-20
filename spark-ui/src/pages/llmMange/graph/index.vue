@@ -199,22 +199,16 @@
           </el-button>
         </div>
       </el-form>
-      <el-alert
-          type="info"
-          :closable="false"
-          show-icon
-      >
-        <template #title>
-          <div class="form-tip">
-            <div>名称为必填项，用于在知识图谱列表中标识与检索；</div>
-            <div>抽取模型用于从文档中识别实体与它们之间的关系，建议选择语言类型模型；</div>
-            <div>块大小决定每次送入模型抽取的文本长度，过大会超出模型上下文、过小会割裂语义；</div>
-            <div>块重叠用于避免实体或关系正好落在块的边界被切断，通常取块大小的 10%~20%；</div>
-            <div>实体类型与关系类型用于限定抽取结果中允许出现的类别，建议只保留业务真正关注的类型；</div>
-            <div>停用的知识图谱不会参与新文档的抽取。</div>
-          </div>
-        </template>
-      </el-alert>
+      <form-tip
+          :tips="[
+            '名称为必填项，用于在知识图谱列表中标识与检索；',
+            '抽取模型用于从文档中识别实体与它们之间的关系，建议选择语言类型模型；',
+            '块大小决定每次送入模型抽取的文本长度，过大会超出模型上下文、过小会割裂语义；',
+            '块重叠用于避免实体或关系正好落在块的边界被切断，通常取块大小的 10%~20%；',
+            '实体类型与关系类型用于限定抽取结果中允许出现的类别，建议只保留业务真正关注的类型；',
+            '停用的知识图谱不会参与新文档的抽取。'
+          ]"
+      />
       <template #footer>
         <div class="drawer-footer">
           <el-button type="primary" @click="handleSubmitForm">保存</el-button>
@@ -238,6 +232,7 @@ import {
 import { pageModelListAPI } from '@/api/llm/model.js'
 import { Search, Plus, Delete } from '@element-plus/icons-vue'
 import InfoCard from '@/components/InfoCard/index.vue'
+import FormTip from '@/components/FormTip/index.vue'
 import Graph from "@/assets/icons/graph.vue";
 
 const router = useRouter()
@@ -614,15 +609,6 @@ function handleDelete(item) {
 
 .drawer-footer {
   padding: 0 $spacing-md;
-}
-
-/* 抽屉底部表单填写说明 */
-.form-tip {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-xs;
-  font-size: 12px;
-  line-height: 1.6;
 }
 
 .schema-edit-wrapper {

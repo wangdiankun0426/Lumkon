@@ -66,6 +66,7 @@ description: Spark 项目前端 Web（spark-ui，Vue3 PC 端）编码规范。�
 18. 注释复述代码本身已经表达的信息（"一眼就看明白的"），只为凑注释而注释
 19. 变量/函数/参数等标识符使用 `snake_case` 或首字母大写 —— 统一首字母小写驼峰（组件名 PascalCase 除外）
 20. 使用 `// ===== 标题 =====`、`// ==== 标题 ====` 等装饰性分隔线注释 —— 分组标题直接写普通 `// 标题`
+21. 在表单控件旁写内联说明文案（`el-text` 小注、灰色 tips div、淡彩提示块等），或手写 `el-alert` + `.form-tip` 解释面板 —— 字段解释统一收口到抽屉/面板底部的公共组件 `@/components/FormTip/index.vue`，用法见 `references/templates.md` 的「表单解释面板」
 
 ## 5. 必须项
 

@@ -45,4 +45,9 @@ public class MonitorSnapshotQuery extends BaseQuery {
      * 队列名
      */
     private String queueName;
+
+    /**
+     * 降级点位编码
+     */
+    private String point;
 }

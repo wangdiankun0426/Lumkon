@@ -7,7 +7,6 @@
           inactive-text="关闭"
           @change="handleEnabledChange"
       />
-      <div class="urge-tip">催办开启之后，创建任务实例进行</div>
     </el-form-item>
     <el-form-item v-if="node.urgeEnabled === true" label="催办间隔">
       <el-input-number
@@ -18,7 +17,6 @@
           controls-position="right"
           @change="handleIntervalChange"
       />
-      <div class="urge-tip">节点停留超过该时长后，每隔该时长自动向当前审批人发送催办通知</div>
     </el-form-item>
   </div>
 </template>
@@ -53,12 +51,5 @@ function handleIntervalChange(val) {
 <style scoped lang="scss">
 .urge-config {
   width: 100%;
-}
-
-.urge-tip {
-  width: 100%;
-  font-size: 12px;
-  line-height: 1.5;
-  color: $color-text-secondary;
 }
 </style>

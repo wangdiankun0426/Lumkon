@@ -170,20 +170,13 @@
           </el-form-item>
         </el-col>
       </el-row>
-      <!--必填字段填写提示-->
-      <el-alert
-          type="info"
-          :closable="false"
-          show-icon
-      >
-        <template #title>
-          <div class="form-tip">
-            <div>消息标题、内容与接收人均为必填项；</div>
-            <div>消息类型固定为系统消息，发送后立即进入接收人的消息列表；</div>
-            <div>消息内容最多 512 个字符。</div>
-          </div>
-        </template>
-      </el-alert>
+      <form-tip
+          :tips="[
+            '消息标题、内容与接收人均为必填项；',
+            '消息类型固定为系统消息，发送后立即进入接收人的消息列表；',
+            '消息内容最多 512 个字符。'
+          ]"
+      />
     </el-form>
     <template #footer>
       <div class="drawer-footer">
@@ -220,6 +213,7 @@ import {pageMessageListAPI, sendMessageAPI, deleteMessageAPI} from '@/api/manage
 import SelectUser from '@/components/SelectUser/index.vue';
 import {ElMessage, ElMessageBox} from "element-plus";
 import {Search} from '@element-plus/icons-vue';
+import FormTip from '@/components/FormTip/index.vue';
 
 const { proxy } = getCurrentInstance();
 const messageQuery = ref({
@@ -395,7 +389,3 @@ function handlePageChangeNo(pageNo) {
 }
 
 </script>
-
-<style scoped lang="scss">
-
-</style>

@@ -30,7 +30,6 @@
           placeholder="选填，隔离对话历史的记忆ID，支持变量"
           @change="emit('update')"
       />
-      <div class="form-tips">不填时默认以节点ID作为记忆ID</div>
     </el-form-item>
     <el-divider>输出数据</el-divider>
     <div
@@ -70,14 +69,6 @@ const outputVar = computed(() => getNodeOutputs(props.form))
 </script>
 
 <style scoped lang="scss">
-.form-tips {
-  width: 100%;
-  font-size: 12px;
-  color: $color-text-secondary;
-  line-height: 1.5;
-  margin-top: 4px;
-}
-
 .var-row {
   display: flex;
   align-items: center;

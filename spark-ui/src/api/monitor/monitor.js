@@ -136,3 +136,29 @@ export function queryUriStatsAPI(query) {
     params: query
   })
 }
+
+/**
+ * 查询降级点位聚合统计
+ * @param query 查询参数 nodeKey、point、startTime、endTime
+ * @returns {Promise<AxiosResponse<any>>}
+ */
+export function queryDegradePointStatsAPI(query) {
+  return request({
+    url: '/monitor/degrade/pointStats',
+    method: 'get',
+    params: query
+  })
+}
+
+/**
+ * 查询降级分钟趋势
+ * @param query 查询参数 nodeKey、point、startTime、endTime
+ * @returns {Promise<AxiosResponse<any>>}
+ */
+export function queryDegradeTrendAPI(query) {
+  return request({
+    url: '/monitor/degrade/trend',
+    method: 'get',
+    params: query
+  })
+}

@@ -228,7 +228,6 @@
                   placeholder="毫秒"
                   @change="emitUpdate"
               />
-              <div class="form-tips">节点执行超时时间，默认5分钟（300000ms）</div>
             </el-form-item>
             <el-form-item label="重试次数">
               <el-input-number
@@ -239,7 +238,6 @@
                   placeholder="次"
                   @change="emitUpdate"
               />
-              <div class="form-tips">执行失败时的重试次数，0表示不重试</div>
             </el-form-item>
             <el-form-item label="重试间隔">
               <el-input-number
@@ -251,7 +249,6 @@
                   placeholder="毫秒"
                   @change="emitUpdate"
               />
-              <div class="form-tips">首次重试等待时间，默认1000ms</div>
             </el-form-item>
             <el-form-item label="间隔倍数">
               <el-input-number
@@ -263,7 +260,6 @@
                   placeholder="倍"
                   @change="emitUpdate"
               />
-              <div class="form-tips">每次重试间隔的递增倍数，默认2.0</div>
             </el-form-item>
             <el-form-item label="最大间隔">
               <el-input-number
@@ -275,10 +271,11 @@
                   placeholder="毫秒"
                   @change="emitUpdate"
               />
-              <div class="form-tips">重试间隔上限，默认30000ms</div>
             </el-form-item>
           </el-form>
         </div>
+
+        <form-tip :tips="configTips"/>
       </div>
       <!-- 开始/结束节点不可删除，连入口都不显示 -->
       <div class="drawer-footer" v-if="!isEndpoint">
@@ -298,6 +295,7 @@
 import { ref, computed, watch, provide } from 'vue'
 import { NODE_META } from './nodes/index.js'
 import { WF_VARS_KEY, buildVarGroups, buildNodeFieldOptions } from './var/flowVariables.js'
+import FormTip from '@/components/FormTip/index.vue'
 import DocParseConfig from './propertyPanel/DocParseConfig.vue'
 import NotifyConfig from './propertyPanel/NotifyConfig.vue'
 import KbArchiveConfig from './propertyPanel/KbArchiveConfig.vue'
@@ -352,6 +350,30 @@ const retryTimeoutDefaults = {
 const needRetryTimeout = (type) => {
   return !NO_CONFIG_TYPES.includes(type) && type !== 'userTask'
 }
+
+/** 底部解释面板文案，按节点类型聚合，末条统一句号收尾 */
+const configTips = computed(() => {
+  if (!props.node) return [];
+  const tips = [];
+  if (props.node.type === 'llmTask') {
+    tips.push('提示词中约定模型以 JSON 响应，并在输出声明中声明响应 JSON 的键，即可在下游节点引用对应字段；');
+  }
+  if (props.node.type === 'agentTask') {
+    tips.push('记忆ID不填时默认以节点ID作为记忆ID；');
+  }
+  if (needRetryTimeout(props.node.type)) {
+    tips.push('超时时间为节点执行超时时间，默认5分钟（300000ms）；');
+    tips.push('重试次数为执行失败时的重试次数，0表示不重试；');
+    tips.push('重试间隔为首次重试等待时间，默认1000ms；');
+    tips.push('间隔倍数为每次重试间隔的递增倍数，默认2.0；');
+    tips.push('最大间隔为重试间隔上限，默认30000ms；');
+  }
+  if (tips.length) {
+    const last = tips.length - 1;
+    tips[last] = tips[last].slice(0, -1) + '。';
+  }
+  return tips;
+});
 
 watch(() => props.node, (newNode) => {
   // 名称是实时回写的：父组件换了新节点对象、但除名称外与表单一致时不再回灌表单，避免打断输入
@@ -836,12 +858,5 @@ function fillSource(c) {
   font-size: 11.5px;
   line-height: 1.6;
   color: $app-text-placeholder;
-}
-
-.form-tips {
-  font-size: 12px;
-  color: $app-text-secondary;
-  line-height: 1.5;
-  margin-top: 4px;
 }
 </style>
