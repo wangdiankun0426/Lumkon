@@ -5,6 +5,9 @@ import com.spark.common.bean.base.ResultData;
 import com.spark.common.bean.home.result.DashboardHotResult;
 import com.spark.common.bean.home.result.DashboardUsageSummaryResult;
 import com.spark.common.bean.llm.query.ModelUsageQuery;
+import com.spark.common.bean.llm.result.ModelCostStatResult;
+import com.spark.common.bean.llm.result.ModelCostSummaryResult;
+import com.spark.common.bean.llm.result.ModelCostTrendResult;
 import com.spark.common.bean.llm.result.ModelUsageResult;
 import com.spark.common.bean.llm.result.ModelUsageSummaryResult;
 import com.spark.common.bean.llm.result.ModelUsageTrendResult;
@@ -65,5 +68,26 @@ public interface IModelUsageService {
      * @return 热门模型列表
      */
     List<DashboardHotResult> queryMyHotModels(int limit);
+
+    /**
+     * 查询成本总计
+     * @param query 查询条件
+     * @return 成本总计
+     */
+    ResultData<ModelCostSummaryResult> queryCostSummary(ModelUsageQuery query);
+
+    /**
+     * 按日期查询成本趋势
+     * @param query 查询条件
+     * @return 趋势列表
+     */
+    ResultData<List<ModelCostTrendResult>> queryCostTrend(ModelUsageQuery query);
+
+    /**
+     * 按维度统计成本
+     * @param query 查询条件
+     * @return 维度统计列表
+     */
+    ResultData<List<ModelCostStatResult>> queryCostStats(ModelUsageQuery query);
 
 }

@@ -342,6 +342,8 @@ CREATE TABLE `llm_model` (
     `max_retries` int NULL DEFAULT 3 COMMENT '额外重试次数',
     `context_length` int NULL COMMENT '模型上下文窗口token数',
     `fallback_model_ids` varchar(256) NULL COMMENT '降级模型id列表，逗号分隔，按序尝试',
+    `input_price` decimal(10,4) NULL COMMENT '输入单价 元/百万token',
+    `output_price` decimal(10,4) NULL COMMENT '输出单价 元/百万token',
     `status` tinyint(3) NOT NULL DEFAULT 1 COMMENT '状态：1:已开启，-1:已关闭',
     `weight` int NOT NULL DEFAULT 100 COMMENT '默认模型选取权重',
     `health_status` tinyint NOT NULL DEFAULT 1 COMMENT '健康状态：1正常 2异常',
@@ -374,6 +376,8 @@ CREATE TABLE `llm_model_usage` (
     `retry_count` int NOT NULL DEFAULT 0 COMMENT '重试次数',
     `fallback_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '是否经降级',
     `rate_limit_flag` tinyint(1) NOT NULL DEFAULT 0 COMMENT '是否被限流',
+    `input_price` decimal(10,4) NULL COMMENT '输入单价快照 元/百万token',
+    `output_price` decimal(10,4) NULL COMMENT '输出单价快照 元/百万token',
 
     `dept_id` bigint(12) NOT NULL COMMENT '所属部门',
     `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识：1:有效，-1：无效',

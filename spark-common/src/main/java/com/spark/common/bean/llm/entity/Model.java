@@ -3,6 +3,7 @@ package com.spark.common.bean.llm.entity;
 import com.spark.common.bean.base.BaseEntity;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 
 /**
@@ -72,6 +73,16 @@ public class Model extends BaseEntity {
      * 降级模型id列表，逗号分隔，按序尝试
      **/
     private String fallbackModelIds;
+
+    /**
+     * 输入单价 元/百万token
+     **/
+    private BigDecimal inputPrice;
+
+    /**
+     * 输出单价 元/百万token
+     **/
+    private BigDecimal outputPrice;
 
     /**
      * 状态：1:已开启，-1:已关闭

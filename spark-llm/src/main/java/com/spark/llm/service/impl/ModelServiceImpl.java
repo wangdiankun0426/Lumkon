@@ -34,6 +34,7 @@ import com.spark.common.utils.BeanUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -53,6 +54,7 @@ public class ModelServiceImpl extends BaseService<ModelQuery, ModelResult> imple
     private final static Logger logger = LoggerFactory.getLogger(ModelServiceImpl.class);
     private static final int MIN_WEIGHT = 0;
     private static final int MAX_WEIGHT = 9999;
+    private static final BigDecimal MAX_PRICE = new BigDecimal("1000000");
     @Autowired
     private ModelDao modelDao;
     @Autowired
@@ -87,6 +89,16 @@ public class ModelServiceImpl extends BaseService<ModelQuery, ModelResult> imple
         }
         Integer contextLength = modelVO.getContextLength();
         if (!this.isContextLengthValid(contextLength)) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        BigDecimal inputPrice = modelVO.getInputPrice();
+        if (!this.isPriceValid(inputPrice)) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        BigDecimal outputPrice = modelVO.getOutputPrice();
+        if (!this.isPriceValid(outputPrice)) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
@@ -152,6 +164,16 @@ public class ModelServiceImpl extends BaseService<ModelQuery, ModelResult> imple
         }
         Integer contextLength = modelVO.getContextLength();
         if (!this.isContextLengthValid(contextLength)) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        BigDecimal inputPrice = modelVO.getInputPrice();
+        if (!this.isPriceValid(inputPrice)) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        BigDecimal outputPrice = modelVO.getOutputPrice();
+        if (!this.isPriceValid(outputPrice)) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
@@ -388,6 +410,18 @@ public class ModelServiceImpl extends BaseService<ModelQuery, ModelResult> imple
             return true;
         }
         return contextLength >= 1;
+    }
+
+    /**
+     * 校验token单价范围
+     * @param price 单价 元/百万token
+     * @return 是否有效
+     */
+    private boolean isPriceValid(BigDecimal price) {
+        if (price == null) {
+            return true;
+        }
+        return price.compareTo(BigDecimal.ZERO) >= 0 && price.compareTo(MAX_PRICE) < 0;
     }
 
     /**

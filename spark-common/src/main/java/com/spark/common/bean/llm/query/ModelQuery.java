@@ -3,6 +3,8 @@ package com.spark.common.bean.llm.query;
 import com.spark.common.bean.base.BaseQuery;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * +++/\_/\
  * + ( °w° )=
@@ -64,6 +66,16 @@ public class ModelQuery extends BaseQuery {
      * 模型上下文窗口token数
      **/
     private Integer contextLength;
+
+    /**
+     * 输入单价 元/百万token
+     */
+    private BigDecimal inputPrice;
+
+    /**
+     * 输出单价 元/百万token
+     */
+    private BigDecimal outputPrice;
 
     /**
      * 状态：1:已开启，-1:已关闭

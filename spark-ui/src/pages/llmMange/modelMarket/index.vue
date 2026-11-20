@@ -394,6 +394,27 @@
               :min="1"
               :step="1"
               :precision="0"
+              placeholder="如 8192，留空按条数窗口保留记忆"
+              style="width: 100%"
+          />
+        </el-form-item>
+        <el-form-item label="输入单价（元/百万Token）" prop="inputPrice">
+          <el-input-number
+              v-model="modelForm.inputPrice"
+              :min="0"
+              :step="0.1"
+              :precision="4"
+              placeholder="如 2.0000，留空不计费"
+              style="width: 100%"
+          />
+        </el-form-item>
+        <el-form-item label="输出单价（元/百万Token）" prop="outputPrice">
+          <el-input-number
+              v-model="modelForm.outputPrice"
+              :min="0"
+              :step="0.1"
+              :precision="4"
+              placeholder="如 6.0000，留空不计费"
               style="width: 100%"
           />
         </el-form-item>
@@ -446,6 +467,8 @@
             '降级模型在调用失败时按选择顺序依次尝试，候选仅显示同类型且已启用的其他模型；',
             '思考模式与温度参数仅对语言模型生效，温度值越大回答越发散、越小越稳定；',
             '额外重试次数为 0 表示关闭重试，流式响应首输出后不再重试；',
+            '上下文窗口用于对话记忆的 token 预算截断，未配置时按条数窗口保留记忆；',
+            '输入/输出单价按元/百万Token计费，用量落库时快照当时单价，历史账单不受后续改价影响；',
             '默认权重用于同类型默认模型的选取，健康模型中权重最高者优先；',
             '停用的模型不会出现在知识库、智能体等功能的模型可选列表中。'
           ]"
@@ -818,6 +841,12 @@ const modelFormRules = {
   contextLength: [
     { type: 'number', min: 1, message: '上下文窗口必须为正整数', trigger: 'blur' }
   ],
+  inputPrice: [
+    { type: 'number', min: 0, message: '输入单价不能为负数', trigger: 'blur' }
+  ],
+  outputPrice: [
+    { type: 'number', min: 0, message: '输出单价不能为负数', trigger: 'blur' }
+  ],
   weight: [
     { required: true, message: '请输入默认权重', trigger: 'blur' },
     { type: 'number', min: 0, max: 9999, message: '默认权重范围为 0-9999', trigger: 'blur' }
@@ -838,6 +867,8 @@ function createEmptyModelForm() {
     timeoutMs: 60000,
     maxRetries: 3,
     contextLength: undefined,
+    inputPrice: undefined,
+    outputPrice: undefined,
     fallbackModelIds: [],
     status: 1,
     weight: 100,
@@ -905,6 +936,8 @@ function handleOpenUpdateModel(model) {
       timeoutMs: d.timeoutMs ?? 60000,
       maxRetries: d.maxRetries ?? 3,
       contextLength: d.contextLength,
+      inputPrice: d.inputPrice,
+      outputPrice: d.outputPrice,
       fallbackModelIds: d.fallbackModelIds ? d.fallbackModelIds.split(',').map(Number) : [],
       status: d.status,
       weight: d.weight ?? 100,
@@ -947,6 +980,8 @@ function handleSubmitModelForm() {
       timeoutMs: modelForm.value.timeoutMs,
       maxRetries: modelForm.value.maxRetries,
       contextLength: modelForm.value.contextLength,
+      inputPrice: modelForm.value.inputPrice,
+      outputPrice: modelForm.value.outputPrice,
       fallbackModelIds: modelForm.value.fallbackModelIds.join(','),
       status: modelForm.value.status,
       weight: modelForm.value.weight,

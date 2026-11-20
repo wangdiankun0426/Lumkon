@@ -6,16 +6,24 @@ import com.spark.common.bean.base.SessionHolder;
 import com.spark.common.bean.home.result.DashboardHotResult;
 import com.spark.common.bean.home.result.DashboardUsageSummaryResult;
 import com.spark.common.bean.llm.query.ModelUsageQuery;
+import com.spark.common.bean.llm.result.ModelCostStatResult;
+import com.spark.common.bean.llm.result.ModelCostSummaryResult;
+import com.spark.common.bean.llm.result.ModelCostTrendResult;
 import com.spark.common.bean.llm.result.ModelUsageResult;
 import com.spark.common.bean.llm.result.ModelUsageSummaryResult;
 import com.spark.common.bean.llm.result.ModelUsageTrendResult;
+import com.spark.common.bean.sys.query.TenantQuery;
 import com.spark.common.bean.sys.query.UserQuery;
+import com.spark.common.bean.sys.result.TenantResult;
 import com.spark.common.bean.sys.result.UserResult;
+import com.spark.common.enums.ErrorCodeEnum;
 import com.spark.common.enums.ModelTypeEnum;
 import com.spark.common.enums.ModelUsageSceneEnum;
 import com.spark.common.utils.CollectionUtil;
+import com.spark.common.utils.StringUtil;
 import com.spark.config.aspectj.annotation.LogPrint;
 import com.spark.dao.llm.ModelUsageDao;
+import com.spark.dao.sys.TenantDao;
 import com.spark.dao.sys.UserDao;
 import com.spark.llm.service.IModelUsageService;
 import com.spark.manage.BaseService;
@@ -44,10 +52,19 @@ public class ModelUsageServiceImpl extends BaseService<ModelUsageQuery, ModelUsa
      */
     private static final String SYSTEM_USER_NAME = "系统";
 
+    /**
+     * 成本分组维度编码
+     */
+    private static final String GROUP_BY_MODEL = "model";
+    private static final String GROUP_BY_TENANT = "tenant";
+    private static final String GROUP_BY_SCENE = "scene";
+
     @Autowired
     private ModelUsageDao modelUsageDao;
     @Autowired
     private UserDao userDao;
+    @Autowired
+    private TenantDao tenantDao;
 
     /**
      * 分页查询模型用量明细
@@ -153,6 +170,70 @@ public class ModelUsageServiceImpl extends BaseService<ModelUsageQuery, ModelUsa
     }
 
     /**
+     * 查询成本总计
+     * @param query 查询条件
+     * @return 成本总计
+     */
+    @Override
+    public ResultData<ModelCostSummaryResult> queryCostSummary(ModelUsageQuery query) {
+        ResultData<ModelCostSummaryResult> result = new ResultData<>();
+        if (query == null) {
+            query = new ModelUsageQuery();
+        }
+        this.applyTenantScope(query);
+        ModelCostSummaryResult summary = modelUsageDao.queryCostSummary(query);
+        result.setData(summary);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 按日期查询成本趋势
+     * @param query 查询条件
+     * @return 趋势列表
+     */
+    @Override
+    public ResultData<List<ModelCostTrendResult>> queryCostTrend(ModelUsageQuery query) {
+        ResultData<List<ModelCostTrendResult>> result = new ResultData<>();
+        if (query == null) {
+            query = new ModelUsageQuery();
+        }
+        this.applyTenantScope(query);
+        List<ModelCostTrendResult> list = modelUsageDao.queryCostTrend(query);
+        result.setData(list);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 按维度统计成本
+     * @param query 查询条件
+     * @return 维度统计列表
+     */
+    @Override
+    public ResultData<List<ModelCostStatResult>> queryCostStats(ModelUsageQuery query) {
+        ResultData<List<ModelCostStatResult>> result = new ResultData<>();
+        if (query == null) {
+            query = new ModelUsageQuery();
+        }
+        String groupBy = query.getGroupBy();
+        if (StringUtil.isBlank(groupBy)) {
+            groupBy = GROUP_BY_MODEL;
+            query.setGroupBy(groupBy);
+        }
+        if (!GROUP_BY_MODEL.equals(groupBy) && !GROUP_BY_TENANT.equals(groupBy) && !GROUP_BY_SCENE.equals(groupBy)) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        this.applyTenantScope(query);
+        List<ModelCostStatResult> list = modelUsageDao.queryCostStats(query);
+        this.supplyCostStatList(list, groupBy);
+        result.setData(list);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
      * 构造我的用量查询，强制当前用户与租户
      * @param startTime 开始时间
      * @param endTime 结束时间
@@ -230,6 +311,49 @@ public class ModelUsageServiceImpl extends BaseService<ModelUsageQuery, ModelUsa
     private void applyTenantScope(ModelUsageQuery query) {
         if (!SessionHolder.isSysAdmin()) {
             query.setTenantId(SessionHolder.getCurrentTenantId());
+        }
+    }
+
+    /**
+     * 补全成本统计维度名称，模型名由SQL带出
+     * @param list 维度统计列表
+     * @param groupBy 分组维度
+     */
+    private void supplyCostStatList(List<ModelCostStatResult> list, String groupBy) {
+        if (CollectionUtil.isEmpty(list)) {
+            return;
+        }
+        if (GROUP_BY_SCENE.equals(groupBy)) {
+            for (ModelCostStatResult item : list) {
+                String sceneName = ModelUsageSceneEnum.indexOf(item.getDimensionId()).getDesc();
+                item.setDimensionName(sceneName);
+            }
+            return;
+        }
+        if (!GROUP_BY_TENANT.equals(groupBy)) {
+            return;
+        }
+        List<Long> tenantIds = list.stream()
+                .map(ModelCostStatResult::getDimensionId)
+                .map(Long::valueOf)
+                .distinct()
+                .collect(Collectors.toList());
+        TenantQuery tenantQuery = new TenantQuery();
+        tenantQuery.setIds(tenantIds);
+        tenantQuery.setPage(false);
+        List<TenantResult> tenantList = tenantDao.queryTenantList(tenantQuery);
+        Map<Long, String> tenantNameMap = Map.of();
+        if (CollectionUtil.isNotEmpty(tenantList)) {
+            tenantNameMap = tenantList.stream()
+                    .collect(Collectors.toMap(TenantResult::getId, TenantResult::getName));
+        }
+        for (ModelCostStatResult item : list) {
+            Long tenantId = Long.valueOf(item.getDimensionId());
+            if (Long.valueOf(0L).equals(tenantId)) {
+                item.setDimensionName(SYSTEM_USER_NAME);
+            } else {
+                item.setDimensionName(tenantNameMap.get(tenantId));
+            }
         }
     }
 }

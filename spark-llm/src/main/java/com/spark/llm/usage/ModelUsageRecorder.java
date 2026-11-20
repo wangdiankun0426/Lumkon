@@ -3,8 +3,12 @@ package com.spark.llm.usage;
 import com.spark.common.bean.llm.dto.ModelInfo;
 import com.spark.common.bean.llm.dto.UsageSnapshot;
 import com.spark.common.bean.llm.entity.ModelUsage;
+import com.spark.common.bean.llm.query.ModelQuery;
+import com.spark.common.bean.llm.result.ModelResult;
 import com.spark.common.constant.DefaultBaseParam;
 import com.spark.common.enums.ModelUsageSceneEnum;
+import com.spark.common.utils.CollectionUtil;
+import com.spark.dao.llm.ModelDao;
 import com.spark.dao.llm.ModelUsageDao;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -14,9 +18,11 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
 
 /**
  * +++/\_/\
@@ -51,6 +57,8 @@ public class ModelUsageRecorder {
 
     @Autowired
     private ModelUsageDao modelUsageDao;
+    @Autowired
+    private ModelDao modelDao;
 
     private final BlockingQueue<ModelUsage> queue = new ArrayBlockingQueue<>(QUEUE_CAPACITY);
 
@@ -120,6 +128,7 @@ public class ModelUsageRecorder {
         if (buffer.isEmpty()) {
             return;
         }
+        this.fillPrice(buffer);
         for (int from = 0; from < buffer.size(); from += BATCH_SIZE) {
             int to = Math.min(from + BATCH_SIZE, buffer.size());
             List<ModelUsage> batch = buffer.subList(from, to);
@@ -211,6 +220,42 @@ public class ModelUsageRecorder {
     private void offerUsage(ModelUsage usage) {
         if (!queue.offer(usage)) {
             this.warnDrop();
+        }
+    }
+
+    /**
+     * 落库前补当时单价快照，查询失败不阻断用量落库
+     * @param buffer 待落库用量
+     */
+    private void fillPrice(List<ModelUsage> buffer) {
+        try {
+            List<Long> modelIds = buffer.stream()
+                    .map(ModelUsage::getModelId)
+                    .filter(id -> id != null)
+                    .distinct()
+                    .collect(Collectors.toList());
+            if (CollectionUtil.isEmpty(modelIds)) {
+                return;
+            }
+            ModelQuery modelQuery = new ModelQuery();
+            modelQuery.setIds(modelIds);
+            modelQuery.setPage(false);
+            List<ModelResult> modelList = modelDao.queryModelList(modelQuery);
+            if (CollectionUtil.isEmpty(modelList)) {
+                return;
+            }
+            Map<Long, ModelResult> modelMap = modelList.stream()
+                    .collect(Collectors.toMap(ModelResult::getId, model -> model));
+            for (ModelUsage usage : buffer) {
+                ModelResult model = modelMap.get(usage.getModelId());
+                if (model == null) {
+                    continue;
+                }
+                usage.setInputPrice(model.getInputPrice());
+                usage.setOutputPrice(model.getOutputPrice());
+            }
+        } catch (Exception e) {
+            logger.warn("fill usage price error, size={}", buffer.size(), e);
         }
     }
 }

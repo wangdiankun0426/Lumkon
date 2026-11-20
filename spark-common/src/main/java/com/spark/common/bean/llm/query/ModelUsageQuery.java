@@ -61,4 +61,9 @@ public class ModelUsageQuery extends BaseQuery {
      **/
     private String endTime;
 
+    /**
+     * 成本统计分组维度：model模型，tenant租户，scene场景
+     **/
+    private String groupBy;
+
 }

@@ -4,6 +4,9 @@ import com.spark.common.bean.home.result.DashboardHotResult;
 import com.spark.common.bean.home.result.DashboardUsageSummaryResult;
 import com.spark.common.bean.llm.entity.ModelUsage;
 import com.spark.common.bean.llm.query.ModelUsageQuery;
+import com.spark.common.bean.llm.result.ModelCostStatResult;
+import com.spark.common.bean.llm.result.ModelCostSummaryResult;
+import com.spark.common.bean.llm.result.ModelCostTrendResult;
 import com.spark.common.bean.llm.result.ModelUsageResult;
 import com.spark.common.bean.llm.result.ModelUsageSummaryResult;
 import com.spark.common.bean.llm.result.ModelUsageTrendResult;
@@ -72,4 +75,25 @@ public interface ModelUsageDao extends BaseDao<ModelUsage> {
      * @return 热门模型列表
      */
     List<DashboardHotResult> queryHotModels(ModelUsageQuery query);
+
+    /**
+     * 查询成本总计，按落库单价快照计算，单价缺失计零
+     * @param query 查询参数
+     * @return 成本总计
+     */
+    ModelCostSummaryResult queryCostSummary(ModelUsageQuery query);
+
+    /**
+     * 按日期查询成本趋势，按落库单价快照计算
+     * @param query 查询参数
+     * @return 趋势列表
+     */
+    List<ModelCostTrendResult> queryCostTrend(ModelUsageQuery query);
+
+    /**
+     * 按groupBy维度聚合成本，model按模型并带模型名，tenant按租户，scene按场景，按总成本倒排
+     * @param query 查询参数
+     * @return 维度统计列表
+     */
+    List<ModelCostStatResult> queryCostStats(ModelUsageQuery query);
 }

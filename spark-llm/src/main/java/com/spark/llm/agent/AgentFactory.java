@@ -2,7 +2,9 @@ package com.spark.llm.agent;
 
 import com.spark.common.bean.base.SessionSnapshot;
 import com.spark.common.bean.llm.query.AgentQuery;
+import com.spark.common.bean.llm.query.ModelQuery;
 import com.spark.common.bean.llm.result.AgentResult;
+import com.spark.common.bean.llm.result.ModelResult;
 import com.spark.common.bean.llm.result.SkillResult;
 import com.spark.common.bean.llm.entity.Agent;
 import com.spark.common.bean.llm.entity.Mcp;
@@ -15,9 +17,11 @@ import com.spark.llm.agent.guard.GuardedToolExecutor;
 import com.spark.llm.agent.guard.GuardedToolProvider;
 import com.spark.dao.llm.AgentDao;
 import com.spark.dao.llm.McpDao;
+import com.spark.dao.llm.ModelDao;
 import com.spark.dao.llm.SkillDao;
 import com.spark.llm.mcp.McpClientManager;
 import com.spark.llm.memory.RedisChatMemory;
+import com.spark.llm.memory.TokenBudgetChatMemory;
 import com.spark.llm.model.streaming.ContextStreamingChatModel;
 import com.spark.llm.model.factory.ModelFactory;
 import com.spark.llm.tools.SearchKnowledge;
@@ -27,9 +31,12 @@ import com.spark.llm.trace.ModelTraceRecorder;
 import com.spark.common.utils.CollectionUtil;
 import com.spark.common.utils.StringUtil;
 import dev.langchain4j.agent.tool.ToolSpecification;
+import dev.langchain4j.memory.ChatMemory;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
+import dev.langchain4j.model.openai.OpenAiChatModelName;
+import dev.langchain4j.model.openai.OpenAiTokenCountEstimator;
 import dev.langchain4j.mcp.McpToolProvider;
 import dev.langchain4j.mcp.client.McpClient;
 import dev.langchain4j.service.AiServices;
@@ -58,10 +65,16 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class AgentFactory {
     private final static Logger logger = LoggerFactory.getLogger(AgentFactory.class);
+    // token估算采用o200k_base分词器，非OpenAI模型按近似值做预算管控
+    private static final OpenAiTokenCountEstimator TOKEN_ESTIMATOR = new OpenAiTokenCountEstimator(OpenAiChatModelName.GPT_4_O);
+    // 启用token预算的最小上下文窗口，低于该值回退条数窗口
+    private static final int MIN_TOKEN_CONTEXT_LENGTH = 1024;
     @Autowired
     private ModelFactory modelFactory;
     @Autowired
     private AgentDao agentDao;
+    @Autowired
+    private ModelDao modelDao;
     @Autowired
     private SearchKnowledge searchKnowledge;
     @Autowired
@@ -224,6 +237,7 @@ public class AgentFactory {
     private IAgent assembleAgent(Agent agent, StreamingChatModel streamingModel, ChatModel chatModel) {
         int maxMessages = agent.getMaxMessages() != null ? agent.getMaxMessages() : 10;
         int maxToolCalls = agent.getMaxToolCalls() != null ? agent.getMaxToolCalls() : AgentToolGuard.DEFAULT_MAX_TOOL_CALLS;
+        Integer contextLength = this.queryContextLength(agent.getChatModelId());
         // 构建Agent，记忆通过redisChatMemory持久化，按memoryId（spaceId）隔离
         // 同步兜底上限放宽一次，让守卫的中文超限异常先于SDK内置异常抛出
         AiServices<IAgent> builder = AiServices.builder(IAgent.class)
@@ -231,11 +245,7 @@ public class AgentFactory {
                 .streamingChatModel(streamingModel)
                 .maxSequentialToolsInvocations(maxToolCalls + 1)
                 .toolExecutionErrorHandler(new AgentToolErrorHandler())
-                .chatMemoryProvider(memoryId -> MessageWindowChatMemory.builder()
-                        .id(memoryId)
-                        .maxMessages(maxMessages)
-                        .chatMemoryStore(redisChatMemory)
-                        .build());
+                .chatMemoryProvider(memoryId -> this.createChatMemory(memoryId, contextLength, maxMessages));
         // 组装系统提示词，Agent自定义提示词优先，否则使用默认的工具优先提示词
         String prompt = "你是一个智能助手。当用户提出问题时，请优先使用可用的工具来获取准确信息。如果工具可以提供相关信息，必须先调用工具，不要仅凭自己的知识直接回答。";
         if (StringUtil.isNotBlank(agent.getSysPrompt())) {
@@ -289,6 +299,41 @@ public class AgentFactory {
             builder.toolProvider(guardedToolProvider);
         }
         return builder.build();
+    }
+
+    /**
+     * 查询语言模型的上下文窗口
+     * @param chatModelId 语言模型id
+     * @return 上下文窗口token数，未配置返回null
+     */
+    private Integer queryContextLength(Long chatModelId) {
+        ModelQuery modelQuery = new ModelQuery();
+        modelQuery.setId(chatModelId);
+        ModelResult modelResult = modelDao.queryModel(modelQuery);
+        if (modelResult == null) {
+            return null;
+        }
+        return modelResult.getContextLength();
+    }
+
+    /**
+     * 按模型上下文窗口创建对话记忆，窗口有效时用token预算加条数双保险
+     * @param memoryId 记忆id
+     * @param contextLength 上下文窗口token数
+     * @param maxMessages 条数上限
+     * @return 对话记忆
+     */
+    private ChatMemory createChatMemory(Object memoryId, Integer contextLength, int maxMessages) {
+        if (contextLength == null || contextLength < MIN_TOKEN_CONTEXT_LENGTH) {
+            return MessageWindowChatMemory.builder()
+                    .id(memoryId)
+                    .maxMessages(maxMessages)
+                    .chatMemoryStore(redisChatMemory)
+                    .build();
+        }
+        // 预留25%窗口给系统提示词、工具定义与模型输出
+        int maxTokens = contextLength / 4 * 3;
+        return new TokenBudgetChatMemory(memoryId, maxTokens, maxMessages, TOKEN_ESTIMATOR, redisChatMemory);
     }
 
     /**

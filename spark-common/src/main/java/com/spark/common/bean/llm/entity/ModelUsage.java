@@ -3,6 +3,8 @@ package com.spark.common.bean.llm.entity;
 import com.spark.common.bean.base.BaseEntity;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * +++/\_/\
  * + ( °w° )=
@@ -75,5 +77,15 @@ public class ModelUsage extends BaseEntity {
      * 是否被限流：0否，1是
      **/
     private Integer rateLimitFlag;
+
+    /**
+     * 输入单价快照 元/百万token
+     **/
+    private BigDecimal inputPrice;
+
+    /**
+     * 输出单价快照 元/百万token
+     **/
+    private BigDecimal outputPrice;
 
 }
