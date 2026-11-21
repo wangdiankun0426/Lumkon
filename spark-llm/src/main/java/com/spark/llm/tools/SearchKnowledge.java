@@ -160,4 +160,22 @@ public class SearchKnowledge {
         }
         referenceContext.remove(memoryId);
     }
+
+    /**
+     * 写入指定会话的参考文档，供统一检索工具复用引用链路
+     * @param memoryId 会话记忆id
+     * @param docIds 参考文档id列表
+     */
+    public void putReferences(Object memoryId, List<Long> docIds) {
+        if (memoryId == null) {
+            return;
+        }
+        if (CollectionUtil.isEmpty(docIds)) {
+            return;
+        }
+        List<ChatMsgAttResult> attList = this.generateChatMsgAttList(docIds);
+        if (CollectionUtil.isNotEmpty(attList)) {
+            referenceContext.put(memoryId, attList);
+        }
+    }
 }

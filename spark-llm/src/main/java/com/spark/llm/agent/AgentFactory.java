@@ -26,6 +26,7 @@ import com.spark.llm.model.streaming.ContextStreamingChatModel;
 import com.spark.llm.model.factory.ModelFactory;
 import com.spark.llm.tools.SearchKnowledge;
 import com.spark.llm.tools.SearchKnowledgeGraph;
+import com.spark.llm.tools.SearchKnowledgeUnified;
 import com.spark.llm.tools.SkillTool;
 import com.spark.llm.trace.ModelTraceRecorder;
 import com.spark.common.utils.CollectionUtil;
@@ -81,6 +82,8 @@ public class AgentFactory {
     private SearchKnowledge searchKnowledge;
     @Autowired
     private SearchKnowledgeGraph searchKnowledgeGraph;
+    @Autowired
+    private SearchKnowledgeUnified searchKnowledgeUnified;
     @Autowired
     private SkillTool skillTool;
     @Autowired
@@ -298,12 +301,27 @@ public class AgentFactory {
         List<Object> toolObjects = new ArrayList<>();
         List<String> toolList = this.parseTools(agent.getTools());
         if (CollectionUtil.isNotEmpty(toolList)) {
+            List<Long> kbIds = parseKbIds(agent.getKbIds());
+            List<Long> graphIds = parseGraphIds(agent.getGraphIds());
+            // 双绑定且两路ID均非空时统一为单工具，避免模型并列调用召回不稳
+            boolean unified = toolList.contains(AgentToolEnum.SEARCH_KB.getType())
+                    && toolList.contains(AgentToolEnum.SEARCH_KG.getType())
+                    && CollectionUtil.isNotEmpty(kbIds)
+                    && CollectionUtil.isNotEmpty(graphIds);
+            if (unified) {
+                SearchKnowledgeUnified unifiedTool = searchKnowledgeUnified.forAgent(kbIds, graphIds);
+                toolObjects.add(unifiedTool);
+            }
             for (String tool : toolList) {
                 if (AgentToolEnum.SEARCH_KB.getType().equals(tool)) {
-                    List<Long> kbIds = parseKbIds(agent.getKbIds());
+                    if (unified) {
+                        continue;
+                    }
                     toolObjects.add(searchKnowledge.forAgent(kbIds));
                 } else if (AgentToolEnum.SEARCH_KG.getType().equals(tool)) {
-                    List<Long> graphIds = parseGraphIds(agent.getGraphIds());
+                    if (unified) {
+                        continue;
+                    }
                     toolObjects.add(searchKnowledgeGraph.forAgent(graphIds));
                 } else {
                     logger.warn("unknown tools={}", tool);
