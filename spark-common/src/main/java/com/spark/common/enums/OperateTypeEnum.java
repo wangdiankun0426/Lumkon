@@ -125,7 +125,9 @@ public enum OperateTypeEnum {
     // 文档版本相关的操作记录
     DOCUMENT_VERSION_INSERT(190, "上传文档新版本"),
     DOCUMENT_VERSION_ROLLBACK(191, "回滚文档版本"),
-    DOCUMENT_VERSION_DELETE(192, "删除文档历史版本")
+    DOCUMENT_VERSION_DELETE(192, "删除文档历史版本"),
+    // 图谱社区相关的操作记录
+    KG_COMMUNITY_GENERATE(194, "生成社区报告")
 
     ;
 

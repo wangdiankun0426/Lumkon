@@ -8,11 +8,11 @@
           v-for="(ref, idx) in references"
           :key="idx"
           class="chat-references-item"
-          :title="ref.docName"
+          :title="ref.objName"
           @click="handlePreview(ref)"
       >
-        <DocumentIcon class="chat-references-icon" :ext="getExt(ref.docName)" />
-        <span class="chat-references-name">{{ ref.docName }}</span>
+        <DocumentIcon class="chat-references-icon" :ext="getExt(ref.objName)" />
+        <span class="chat-references-name">{{ ref.objName }}</span>
       </li>
     </ul>
   </div>
@@ -23,7 +23,7 @@ import { useRouter } from 'vue-router'
 import DocumentIcon from '@/components/DocumentIcon'
 
 defineProps({
-  // 后端返回的引用文档列表 [{ docId, docName, score }]
+  // 后端返回的引用文档列表 [{ objId, objName, score }]
   references: { type: Array, default: () => [] }
 })
 
@@ -43,10 +43,10 @@ function getExt(fileName) {
  * 点击引用文档，新标签页打开预览
  */
 function handlePreview(ref) {
-  if (!ref || !ref.docId) {
+  if (!ref || !ref.objId) {
     return
   }
-  const { href } = router.resolve({ path: '/document/preview', query: { id: ref.docId } })
+  const { href } = router.resolve({ path: '/document/preview', query: { id: ref.objId } })
   window.open(href, '_blank')
 }
 </script>

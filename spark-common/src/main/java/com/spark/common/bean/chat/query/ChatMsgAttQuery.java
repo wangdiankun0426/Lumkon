@@ -32,4 +32,9 @@ public class ChatMsgAttQuery extends BaseQuery {
      * 消息附件类型
      */
     private Integer msgAttType;
+
+    /**
+     * 关联对象id
+     */
+    private Long objId;
 }

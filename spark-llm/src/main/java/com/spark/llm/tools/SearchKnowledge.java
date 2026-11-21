@@ -117,7 +117,7 @@ public class SearchKnowledge {
     /**
      * 构造消息附件列表
      * @param docIds 参考文档列表
-     * @return 补充docName后的列表
+     * @return 补充objName后的列表
      */
     private List<ChatMsgAttResult> generateChatMsgAttList(List<Long> docIds) {
         if (CollectionUtil.isEmpty(docIds)) {
@@ -132,8 +132,8 @@ public class SearchKnowledge {
         }
         return docList.stream().map(v -> {
             ChatMsgAttResult result = new ChatMsgAttResult();
-            result.setDocId(v.getId());
-            result.setDocName(v.getName());
+            result.setObjId(v.getId());
+            result.setObjName(v.getName());
             return result;
         }).toList();
     }

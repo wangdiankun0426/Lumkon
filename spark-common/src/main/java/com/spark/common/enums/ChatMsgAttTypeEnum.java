@@ -13,6 +13,7 @@ package com.spark.common.enums;
 public enum ChatMsgAttTypeEnum {
     UNKNOWN(0, "未知类型"),
     RAG_REFERENCE(1, "rag引用文件"),
+    USER_IMAGE(2, "用户图片"),
     ;
 
     private Integer value;

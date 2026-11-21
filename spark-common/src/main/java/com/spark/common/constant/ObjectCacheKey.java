@@ -69,4 +69,9 @@ public class ObjectCacheKey {
      * MCP密钥缓存key前缀
      */
     public final static String MCP_API_KEY = "m_a_k_";
+
+    /**
+     * 图谱社区报告生成锁key前缀
+     */
+    public final static String KG_COMMUNITY_LOCK = "k_g_c_l_";
 }

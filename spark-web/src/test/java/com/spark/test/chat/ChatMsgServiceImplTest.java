@@ -16,6 +16,7 @@ import com.spark.common.enums.ErrorCodeEnum;
 import com.spark.common.enums.ModelErrorTypeEnum;
 import com.spark.common.utils.JsonUtil;
 import com.spark.common.utils.TraceLogUtil;
+import com.spark.dao.chat.ChatMsgAttDao;
 import com.spark.dao.chat.ChatMsgDao;
 import com.spark.dao.llm.AgentDao;
 import com.spark.dao.llm.ModelDao;
@@ -634,6 +635,8 @@ public class ChatMsgServiceImplTest {
         ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ReflectionTestUtils.setField(service, "agentToolGuard", new AgentToolGuard());
+        ChatMsgAttDao chatMsgAttDao = mock(ChatMsgAttDao.class);
+        ReflectionTestUtils.setField(service, "chatMsgAttDao", chatMsgAttDao);
         ChatMsgResult failedMsg = this.createFailedMsg("SERVER");
         when(chatMsgDao.queryChatMsg(any(ChatMsgQuery.class))).thenReturn(failedMsg);
         ChatMsgResult questionMsg = this.createQuestionMsg();
@@ -723,6 +726,8 @@ public class ChatMsgServiceImplTest {
         ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ReflectionTestUtils.setField(service, "agentToolGuard", new AgentToolGuard());
+        ChatMsgAttDao chatMsgAttDao = mock(ChatMsgAttDao.class);
+        ReflectionTestUtils.setField(service, "chatMsgAttDao", chatMsgAttDao);
         ChatMsgResult failedMsg = this.createFailedMsg("SERVER");
         when(chatMsgDao.queryChatMsg(any(ChatMsgQuery.class))).thenReturn(failedMsg);
         ChatMsgResult questionMsg = this.createQuestionMsg();
@@ -789,6 +794,8 @@ public class ChatMsgServiceImplTest {
         ReflectionTestUtils.setField(service, "modelFactory", modelFactory);
         ReflectionTestUtils.setField(service, "modelDao", modelDao);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
+        ChatMsgAttDao chatMsgAttDao = mock(ChatMsgAttDao.class);
+        ReflectionTestUtils.setField(service, "chatMsgAttDao", chatMsgAttDao);
         ChatMsgResult failedMsg = this.createFailedMsg("NETWORK");
         failedMsg.setSenderId(115L);
         failedMsg.setMessage("模型服务连接失败，请检查网络后重试");
@@ -880,6 +887,8 @@ public class ChatMsgServiceImplTest {
         ReflectionTestUtils.setField(service, "chatMsgDao", chatMsgDao);
         ReflectionTestUtils.setField(service, "agentDao", agentDao);
         ReflectionTestUtils.setField(service, "modelDao", modelDao);
+        ChatMsgAttDao chatMsgAttDao = mock(ChatMsgAttDao.class);
+        ReflectionTestUtils.setField(service, "chatMsgAttDao", chatMsgAttDao);
         return service;
     }
 

@@ -59,6 +59,34 @@
               <div v-else-if="entityFinished && entityList.length" class="entity-load-tip">没有更多了</div>
             </div>
           </el-tab-pane>
+          <el-tab-pane label="社区报告" name="community" v-if="graphId">
+            <div class="community-panel">
+              <div class="community-header">
+                <el-tag size="small" :type="communityStatusTag.type">{{ communityStatusTag.label }}</el-tag>
+                <el-button
+                    v-hasPermi="['kg:community:generate']"
+                    size="small"
+                    type="primary"
+                    :loading="communityGenerating"
+                    @click="handleGenerateCommunity"
+                >{{ graph.communityStatus === 3 ? '重新生成' : '生成报告' }}</el-button>
+              </div>
+              <div class="community-tip" v-if="graph.communityStatus === 2">报告生成中，完成后自动刷新</div>
+              <div class="community-list" v-hasPermi="['kg:community:query']">
+                <div
+                    v-for="item in communityList"
+                    :key="item.id"
+                    class="community-item"
+                    @click="handleOpenCommunity(item)"
+                >
+                  <div class="community-item-title" :title="item.title">{{ item.title }}</div>
+                  <div class="community-item-meta">实体 {{ item.entityCount }} · {{ formatDate(item.createdDt) }}</div>
+                </div>
+                <el-empty v-if="!communityList.length && !communityLoading" :image-size="60" description="暂无社区报告" />
+                <div v-if="communityLoading" class="entity-load-tip">加载中...</div>
+              </div>
+            </div>
+          </el-tab-pane>
         </el-tabs>
       </div>
       <!-- 中间图谱 + 工具栏 -->
@@ -107,6 +135,14 @@
         </div>
       </div>
     </div>
+
+    <el-drawer v-model="communityDetailVisible" title="社区报告详情" size="480px">
+      <div class="community-detail" v-if="communityDetail.id">
+        <div class="community-detail-title">{{ communityDetail.title }}</div>
+        <div class="community-detail-meta">实体 {{ communityDetail.entityCount }} · {{ formatDate(communityDetail.createdDt) }}</div>
+        <div class="community-detail-report">{{ communityDetail.report }}</div>
+      </div>
+    </el-drawer>
   </div>
 </template>
 
@@ -118,10 +154,13 @@ import { chartTokens, currentChartTheme, registerAppChartTheme } from '@/utils/c
 
 registerAppChartTheme()
 import {Connection, Search, Close, ArrowLeft} from '@element-plus/icons-vue'
-import { queryGraphDetailAPI, expandNodeAPI, queryGraphStatsAPI } from '@/api/kg/graph.js'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { queryGraphDetailAPI, expandNodeAPI, queryGraphStatsAPI, generateCommunityReportAPI, pageCommunityListAPI, queryCommunityDetailAPI } from '@/api/kg/graph.js'
 import { queryDocumentDetailAPI } from '@/api/dms/document.js'
 import { pageEntityListAPI } from '@/api/kg/entity.js'
 import { pageRelationListAPI } from '@/api/kg/relation.js'
+import { checkPermi } from '@/utils/permissionUtil'
+import { formatDate } from '@/utils/dateUtil'
 
 const route = useRoute()
 const graphId = route.query.graphId
@@ -166,6 +205,14 @@ const detailVisible = ref(false)
 const detailEntity = ref({})
 const detailNeighbors = ref([])
 
+// 社区报告
+const communityList = ref([])
+const communityLoading = ref(false)
+const communityGenerating = ref(false)
+const communityDetailVisible = ref(false)
+const communityDetail = ref({})
+let communityPollTimer = null
+
 // 实体类型 -> 颜色
 const typeColorMap = new Map()
 const palette = [
@@ -182,6 +229,19 @@ const filteredEntityList = computed(() => {
     return entityList.value
   }
   return entityList.value.filter(e => selectedTypes.value.includes(e.type || '未分类'))
+})
+
+/**
+ * 社区报告状态标签
+ */
+const communityStatusTag = computed(() => {
+  const statusMap = {
+    1: { label: '未生成', type: 'info' },
+    2: { label: '生成中', type: 'warning' },
+    3: { label: '已生成', type: 'success' },
+    '-1': { label: '生成失败', type: 'danger' }
+  }
+  return statusMap[graph.value.communityStatus] || statusMap[1]
 })
 
 /**
@@ -211,12 +271,19 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize)
   window.removeEventListener('app-theme-change', handleThemeChange)
   if (searchTimer) clearTimeout(searchTimer)
+  stopCommunityPoll()
   if (chart) { chart.dispose(); chart = null }
 })
 
 watch(keyword, () => {
   if (searchTimer) clearTimeout(searchTimer)
   searchTimer = setTimeout(() => loadEntityList(true), 300)
+})
+
+watch(leftTab, (tab) => {
+  if (tab !== 'community') return
+  loadCommunityList()
+  if (graph.value.communityStatus === 2) startCommunityPoll()
 })
 
 function handleResize() {
@@ -524,6 +591,77 @@ function handleOpenDetail(entity) {
   })
   detailNeighbors.value = neighbors
 }
+
+/**
+ * 加载社区报告列表
+ */
+async function loadCommunityList() {
+  if (!graphId || !checkPermi('kg:community:query')) return
+  if (communityLoading.value) return
+  communityLoading.value = true
+  const res = await pageCommunityListAPI({ graphId, page: false })
+  if (res.code === 200 && res.data) {
+    communityList.value = res.data.rows || []
+  }
+  communityLoading.value = false
+}
+
+/**
+ * 确认并触发社区报告生成
+ */
+function handleGenerateCommunity() {
+  ElMessageBox.confirm('将调用模型对图谱社区逐个生成综述报告，已有报告会被覆盖，是否继续?', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(() => {
+    communityGenerating.value = true
+    generateCommunityReportAPI({ id: graphId }).then(res => {
+      if (res.code !== 200) return
+      graph.value.communityStatus = 2
+      ElMessage.success('已提交生成任务，完成后自动刷新')
+      startCommunityPoll()
+    }).finally(() => {
+      communityGenerating.value = false
+    })
+  }).catch(() => {})
+}
+
+/**
+ * 生成中轮询图谱状态，结束后刷新报告列表
+ */
+function startCommunityPoll() {
+  stopCommunityPoll()
+  communityPollTimer = setInterval(async () => {
+    const res = await queryGraphDetailAPI({ id: graphId })
+    if (res.code !== 200 || !res.data) return
+    graph.value.communityStatus = res.data.communityStatus
+    graph.value.communityDt = res.data.communityDt
+    if (res.data.communityStatus !== 2) {
+      stopCommunityPoll()
+      loadCommunityList()
+    }
+  }, 5000)
+}
+
+function stopCommunityPoll() {
+  if (communityPollTimer) {
+    clearInterval(communityPollTimer)
+    communityPollTimer = null
+  }
+}
+
+/**
+ * 打开社区报告详情抽屉
+ */
+function handleOpenCommunity(item) {
+  if (!checkPermi('kg:community:detail')) return
+  queryCommunityDetailAPI({ id: item.id }).then(res => {
+    if (res.code !== 200 || !res.data) return
+    communityDetail.value = res.data
+    communityDetailVisible.value = true
+  })
+}
 </script>
 
 <style scoped lang="scss">
@@ -822,5 +960,79 @@ function handleOpenDetail(entity) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 社区报告面板 */
+.community-panel {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.community-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $spacing-sm;
+  border-bottom: 1px solid $border-color-light;
+}
+
+.community-tip {
+  padding: $spacing-xs $spacing-sm;
+  font-size: 12px;
+  color: $color-text-placeholder;
+}
+
+.community-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: $spacing-xs;
+}
+
+.community-item {
+  padding: $spacing-sm $spacing-md;
+  border-radius: $border-radius-sm;
+  cursor: pointer;
+  transition: $transition-fast;
+
+  &:hover {
+    background-color: $color-primary-soft;
+  }
+}
+
+.community-item-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: $color-text-primary;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.community-item-meta {
+  margin-top: 2px;
+  font-size: 12px;
+  color: $color-text-secondary;
+}
+
+.community-detail-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: $color-text-primary;
+}
+
+.community-detail-meta {
+  margin: $spacing-sm 0 $spacing-md 0;
+  font-size: 12px;
+  color: $color-text-secondary;
+}
+
+.community-detail-report {
+  font-size: 13px;
+  line-height: 1.8;
+  color: $color-text-primary;
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 </style>

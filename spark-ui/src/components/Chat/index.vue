@@ -83,6 +83,16 @@
               class="chat-bubble chat-bubble-user"
               :class="{ 'chat-bubble-sticker': parseSticker(chatMsg.message) }"
           >
+            <div v-if="chatMsg.images && chatMsg.images.length" class="chat-images">
+              <template v-for="img in chatMsg.images" :key="img.objId">
+                <img
+                    v-if="resolveImageUrl(img)"
+                    class="chat-image"
+                    :src="resolveImageUrl(img)"
+                    alt="图片消息"
+                />
+              </template>
+            </div>
             <span v-if="parseSticker(chatMsg.message)" class="chat-sticker">{{ parseSticker(chatMsg.message) }}</span>
             <v-md-preview v-else class="chat-msg" :text="chatMsg.message" />
           </div>
@@ -154,9 +164,25 @@
 
     <!-- 输入区：回车发送、Shift + 回车换行 -->
     <div class="chat-footer">
+      <div v-if="selectedImages.length" class="chat-image-strip">
+        <div v-for="img in selectedImages" :key="img.objId" class="chat-image-thumb">
+          <img :src="img.url" alt="已选图片"/>
+          <span class="chat-image-remove" @click="removeSelectedImage(img)">
+            <el-icon><Close /></el-icon>
+          </span>
+        </div>
+      </div>
+      <input
+          ref="imageInputRef"
+          type="file"
+          accept=".jpg,.jpeg,.png"
+          multiple
+          class="chat-image-input"
+          @change="handleImagePick"
+      />
       <div
           class="chat-input-box"
-          :class="{ 'chat-input-box-emoji': enableEmoji, 'chat-input-box-disabled': inputDisabled }"
+          :class="{ 'chat-input-box-toolbar': enableEmoji || aiChat, 'chat-input-box-disabled': inputDisabled }"
       >
         <el-input
             ref="inputRef"
@@ -169,8 +195,9 @@
             :disabled="inputDisabled"
             @keydown.enter="handleEnter"
         />
-        <div v-if="enableEmoji" class="chat-input-toolbar">
+        <div v-if="enableEmoji || aiChat" class="chat-input-toolbar">
           <el-popover
+              v-if="enableEmoji"
               v-model:visible="emojiVisible"
               placement="top-start"
               trigger="click"
@@ -183,6 +210,15 @@
             </template>
             <emoji-picker @select="insertEmoji" @sticker="sendSticker" />
           </el-popover>
+          <el-tooltip v-if="aiChat" content="发送图片" placement="top">
+            <span
+                class="toolbar-btn chat-emoji-btn"
+                :class="{ 'toolbar-btn-disabled': inputDisabled || imageUploading }"
+                @click="pickImages"
+            >
+              <el-icon><Picture /></el-icon>
+            </span>
+          </el-tooltip>
         </div>
       </div>
     </div>
@@ -205,9 +241,10 @@ import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useStore } from 'vuex'
 import router from '@/router/index.js'
 import { ElMessage } from 'element-plus'
-import { MagicStick, Cpu, ChatDotRound, CopyDocument, Loading, ArrowRight, Clock, MoreFilled, Connection, RefreshRight } from '@element-plus/icons-vue'
+import { MagicStick, Cpu, ChatDotRound, CopyDocument, Loading, ArrowRight, Clock, MoreFilled, Connection, RefreshRight, Picture, Close } from '@element-plus/icons-vue'
 import { createChatSpaceAPI } from '@/api/chat/space.js'
 import { retryMsgAPI } from '@/api/chat/msg.js'
+import { uploadFileAPI, downloadAttachmentAPI } from '@/api/dms/dms.js'
 import { getCurrentDate } from '@/utils/dateUtil.js'
 import { useChatHistory } from '@/components/Chat/chatMessage.js'
 import { parseSticker, buildStickerMessage } from '@/components/Chat/emojiData.js'
@@ -263,6 +300,18 @@ const retryingReply = ref(null)
 
 // 可重试错误分类，后端枚举强制判定，此处仅控按钮显隐
 const RETRYABLE_ERROR_TYPES = ['RATE_LIMIT', 'TIMEOUT', 'SERVER', 'NETWORK']
+
+// 图片输入限制，与后端守护一致
+const MAX_IMAGE_COUNT = 3
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024
+const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png']
+
+const selectedImages = ref([])
+const imageUploading = ref(false)
+const imageInputRef = ref(null)
+// 历史图片按附件id缓存objectURL，避免重复拉取
+const imageUrlCache = ref({})
+const pendingImageIds = new Set()
 
 // 消息列表与历史分页加载
 const {
@@ -327,6 +376,8 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   destroyed = true
+  clearSelectedImages()
+  Object.values(imageUrlCache.value).forEach(url => URL.revokeObjectURL(url))
   if (websocket.value) {
     // 先清空回调再 close，避免异步 close 事件触发时 websocket.value 已为 null
     websocket.value.onclose = null
@@ -342,8 +393,108 @@ onBeforeUnmount(() => {
  * 初始化当前对话
  */
 function initChat() {
+  clearSelectedImages()
   resetHistory()
   ensureChatSpace()
+}
+
+/**
+ * 触发图片选择
+ */
+function pickImages() {
+  if (inputDisabled.value || imageUploading.value) {
+    return
+  }
+  imageInputRef.value.click()
+}
+
+/**
+ * 处理选中的图片：前端先校验格式大小数量，逐张上传后挂入待发送缩略图
+ * @param e 文件选择事件
+ */
+async function handleImagePick(e) {
+  const files = Array.from(e.target.files || [])
+  e.target.value = ''
+  if (!files.length) {
+    return
+  }
+  const validFiles = []
+  for (const file of files) {
+    if (!IMAGE_MIME_TYPES.includes(file.type)) {
+      ElMessage.warning('仅支持 jpg、jpeg、png 格式图片')
+      continue
+    }
+    if (file.size > MAX_IMAGE_SIZE) {
+      ElMessage.warning('单张图片不能超过5MB')
+      continue
+    }
+    validFiles.push(file)
+  }
+  if (selectedImages.value.length + validFiles.length > MAX_IMAGE_COUNT) {
+    ElMessage.warning('每条消息最多发送3张图片')
+    return
+  }
+  imageUploading.value = true
+  try {
+    for (const file of validFiles) {
+      const res = await uploadFileAPI(file)
+      if (res.code !== 200) {
+        continue
+      }
+      selectedImages.value.push({ objId: res.data.id, url: URL.createObjectURL(file) })
+    }
+  } finally {
+    imageUploading.value = false
+  }
+}
+
+/**
+ * 移除待发送图片
+ * @param img 已选图片
+ */
+function removeSelectedImage(img) {
+  const index = selectedImages.value.indexOf(img)
+  if (index >= 0) {
+    selectedImages.value.splice(index, 1)
+  }
+  URL.revokeObjectURL(img.url)
+}
+
+/**
+ * 清空待发送图片并释放本地预览地址
+ */
+function clearSelectedImages() {
+  selectedImages.value.forEach(img => URL.revokeObjectURL(img.url))
+  selectedImages.value = []
+}
+
+/**
+ * 解析消息图片地址：本地乐观消息直接用objectURL，历史消息按附件id拉取并缓存
+ * @param img 消息图片附件
+ * @returns 图片地址
+ */
+function resolveImageUrl(img) {
+  if (img.url) {
+    return img.url
+  }
+  const objId = img.objId
+  if (imageUrlCache.value[objId]) {
+    return imageUrlCache.value[objId]
+  }
+  if (!pendingImageIds.has(objId)) {
+    pendingImageIds.add(objId)
+    downloadAttachmentAPI({ id: objId }).then(blob => {
+      // 系统下载统一返回octet-stream且失败时为空流，按大小判断能否渲染
+      if (blob && blob.size > 0) {
+        imageUrlCache.value[objId] = URL.createObjectURL(blob)
+      } else {
+        pendingImageIds.delete(objId)
+      }
+    }).catch(() => {
+      pendingImageIds.delete(objId)
+    })
+  }
+  return ''
 }
 
 /**
@@ -479,8 +630,13 @@ async function doSend(content) {
     createdDt: getCurrentDate()
   }
   const dataContent = { action: 2, chatMsg: chatMsg }
+  if (aiChat.value && selectedImages.value.length) {
+    chatMsg.images = selectedImages.value.map(img => ({ objId: img.objId, url: img.url }))
+    dataContent.imageIds = selectedImages.value.map(img => img.objId)
+  }
   websocket.value.send(JSON.stringify(dataContent))
   chatMessageList.value.push(chatMsg)
+  selectedImages.value = []
   // AI首响有延迟，本地先挂一个占位气泡，服务端首个思考/回复消息会复用它
   if (aiChat.value) {
     createReply({
@@ -1203,7 +1359,7 @@ function setOncloseMessage(event) {
   }
 }
 
-.chat-input-box-emoji {
+.chat-input-box-toolbar {
   :deep(.el-textarea__inner) {
     padding-bottom: 30px;
   }
@@ -1241,6 +1397,65 @@ function setOncloseMessage(event) {
   opacity: 0.4;
   cursor: not-allowed;
   pointer-events: none;
+}
+
+.chat-image-input {
+  display: none;
+}
+
+.chat-image-strip {
+  display: flex;
+  gap: $spacing-xs;
+  margin-bottom: $spacing-xs;
+}
+
+.chat-image-thumb {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border: 1px solid $border-color;
+  border-radius: $border-radius-sm;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.chat-image-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background-color: $bg-card;
+  border: 1px solid $border-color;
+  color: $color-text-secondary;
+  cursor: pointer;
+
+  .el-icon {
+    font-size: 12px;
+  }
+}
+
+.chat-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-xs;
+  margin-bottom: $spacing-xs;
+}
+
+.chat-image {
+  max-width: 180px;
+  max-height: 180px;
+  border-radius: $border-radius-sm;
+  object-fit: cover;
 }
 
 .chat-bubble-sticker {

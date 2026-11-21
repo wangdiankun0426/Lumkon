@@ -130,6 +130,8 @@ public enum ErrorCodeEnum {
     KG_RELATION_NOT_EXIST(2303, "图谱关系不存在"),
     KG_EXTRACT_FAIL(2304, "图谱抽取失败"),
     KG_GRAPH_STORE_FAIL(2305, "图存储操作失败"),
+    KG_COMMUNITY_RUNNING(2306, "该图谱正在生成社区报告，请稍后再试"),
+    KG_COMMUNITY_NOT_EXIST(2307, "社区报告不存在"),
     // workflow相关状态码
     WORKFLOW_NOT_FOUND(2401, "WorkFlow不存在"),
     WORKFLOW_VERSION_NOT_FOUND(2402, "WorkFlow版本不存在"),
@@ -154,6 +156,10 @@ public enum ErrorCodeEnum {
     EVAL_ITEM_INVALID(2603, "评测题目不完整，请先为每道题绑定期望文档"),
     EVAL_RUN_RUNNING(2604, "该评测集存在运行中的评估，请稍后再试"),
     EVAL_RUN_NOT_EXIST(2605, "评测运行不存在"),
+    // 多模态相关状态码
+    CHAT_IMAGE_NOT_EXIST(2701, "聊天图片不存在"),
+    CHAT_IMAGE_OVER_LIMIT(2702, "图片数量或大小超出限制"),
+    MODEL_VISION_UNSUPPORTED(2703, "当前模型不支持图片输入"),
 
     ;
 

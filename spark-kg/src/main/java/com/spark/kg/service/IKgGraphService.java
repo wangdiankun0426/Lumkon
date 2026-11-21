@@ -2,7 +2,9 @@ package com.spark.kg.service;
 
 import com.spark.common.bean.base.PageResult;
 import com.spark.common.bean.base.ResultData;
+import com.spark.common.bean.kg.query.KgCommunityQuery;
 import com.spark.common.bean.kg.query.KgGraphQuery;
+import com.spark.common.bean.kg.result.KgCommunityResult;
 import com.spark.common.bean.kg.result.KgGraphResult;
 import com.spark.common.bean.kg.vo.KgGraphVO;
 
@@ -93,4 +95,25 @@ public interface IKgGraphService {
      * @return 路径数据
      */
     ResultData<Map<String, Object>> findShortestPath(Long fromEntityId, Long toEntityId);
+
+    /**
+     * 触发生成图谱社区报告，异步执行
+     * @param kgGraphVO 图谱数据
+     * @return 触发结果
+     */
+    ResultData<Void> generateCommunityReport(KgGraphVO kgGraphVO);
+
+    /**
+     * 分页查询图谱社区报告
+     * @param query 查询条件
+     * @return 分页结果
+     */
+    ResultData<PageResult<KgCommunityResult>> pageCommunityList(KgCommunityQuery query);
+
+    /**
+     * 查询社区报告详情
+     * @param query 查询条件
+     * @return 详情
+     */
+    ResultData<KgCommunityResult> queryCommunityDetail(KgCommunityQuery query);
 }

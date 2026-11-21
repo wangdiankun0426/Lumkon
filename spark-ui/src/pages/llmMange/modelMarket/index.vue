@@ -359,6 +359,16 @@
               inline-prompt
           />
         </el-form-item>
+        <el-form-item label="支持图片输入" prop="supportVision" v-if="modelForm.type === 1">
+          <el-switch
+              v-model="modelForm.supportVision"
+              :active-value="1"
+              :inactive-value="-1"
+              active-text="已启用"
+              inactive-text="已停用"
+              inline-prompt
+          />
+        </el-form-item>
         <el-form-item label="温度参数" prop="temperature" v-if="modelForm.type === 1">
           <el-input-number
               v-model="modelForm.temperature"
@@ -466,6 +476,7 @@
             '模型类型决定用途：语言模型用于对话与信息抽取，向量模型用于知识库向量化，排序模型用于召回结果重排；',
             '降级模型在调用失败时按选择顺序依次尝试，候选仅显示同类型且已启用的其他模型；',
             '思考模式与温度参数仅对语言模型生效，温度值越大回答越发散、越小越稳定；',
+            '支持图片输入标记该模型能否看图，开启后可用于对话图片问答与知识库图片描述，未开启时图片输入会被拒绝；',
             '额外重试次数为 0 表示关闭重试，流式响应首输出后不再重试；',
             '上下文窗口用于对话记忆的 token 预算截断，未配置时按条数窗口保留记忆；',
             '输入/输出单价按元/百万Token计费，用量落库时快照当时单价，历史账单不受后续改价影响；',
@@ -863,6 +874,7 @@ function createEmptyModelForm() {
     type: undefined,
     name: undefined,
     enableThinking: -1,
+    supportVision: -1,
     temperature: 0.10,
     timeoutMs: 60000,
     maxRetries: 3,
@@ -932,6 +944,7 @@ function handleOpenUpdateModel(model) {
       type: d.type,
       name: d.name,
       enableThinking: d.enableThinking,
+      supportVision: d.supportVision ?? -1,
       temperature: d.temperature,
       timeoutMs: d.timeoutMs ?? 60000,
       maxRetries: d.maxRetries ?? 3,
@@ -976,6 +989,7 @@ function handleSubmitModelForm() {
       type: modelForm.value.type,
       name: modelForm.value.name,
       enableThinking: modelForm.value.type === 1 ? modelForm.value.enableThinking : -1,
+      supportVision: modelForm.value.type === 1 ? modelForm.value.supportVision : -1,
       temperature: modelForm.value.temperature,
       timeoutMs: modelForm.value.timeoutMs,
       maxRetries: modelForm.value.maxRetries,

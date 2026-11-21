@@ -103,3 +103,42 @@ export function queryGraphStatsAPI(graphId) {
         params: { graphId }
     })
 }
+
+/**
+ * 触发生成图谱社区报告
+ * @param {Object} data { id }
+ * @returns {Promise}
+ */
+export function generateCommunityReportAPI(data) {
+    return request({
+        url: '/kg/graph/community/generate',
+        method: 'post',
+        params: data
+    })
+}
+
+/**
+ * 分页查询图谱社区报告
+ * @param {Object} query { graphId, pageNo, pageSize }
+ * @returns {Promise}
+ */
+export function pageCommunityListAPI(query) {
+    return request({
+        url: '/kg/graph/community/pageList',
+        method: 'get',
+        params: query
+    })
+}
+
+/**
+ * 查询社区报告详情
+ * @param {Object} query { id }
+ * @returns {Promise}
+ */
+export function queryCommunityDetailAPI(query) {
+    return request({
+        url: '/kg/graph/community/detail',
+        method: 'get',
+        params: query
+    })
+}

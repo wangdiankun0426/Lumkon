@@ -71,6 +71,11 @@ public class ModelTraceRecorder {
      */
     public static final String RETRIEVE_SOURCE_KG = "kg";
 
+    /**
+     * 检索来源：社区报告
+     */
+    public static final String RETRIEVE_SOURCE_COMMUNITY = "community";
+
     @Autowired
     private LlmTraceDao llmTraceDao;
 

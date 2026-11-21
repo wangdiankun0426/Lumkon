@@ -123,6 +123,8 @@ const sceneOptions = [
   { value: 'KG_ENTITY_VECTOR', label: '图谱实体向量化' },
   { value: 'WORKFLOW_ITERATION', label: '工作流迭代节点' },
   { value: 'WORKFLOW_TOOL', label: '工作流工具调用' },
+  { value: 'IMAGE_DESCRIBE', label: '图片描述' },
+  { value: 'KG_COMMUNITY_REPORT', label: '社区报告生成' },
   { value: 'OTHER', label: '其他' }
 ]
 

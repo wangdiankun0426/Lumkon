@@ -29,6 +29,7 @@ import com.spark.dao.chat.ChatMsgAttDao;
 import com.spark.dao.chat.ChatMsgDao;
 import com.spark.dao.chat.ChatSpaceDao;
 import com.spark.dao.llm.AgentDao;
+import com.spark.llm.image.ChatImageLoader;
 import com.spark.llm.model.streaming.ContextStreamingChatModel;
 import com.spark.llm.model.error.ModelErrorClassifier;
 import com.spark.llm.model.error.ModelInvocationException;
@@ -44,10 +45,14 @@ import com.spark.common.utils.StringUtil;
 import com.spark.common.utils.TraceLogUtil;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
+import dev.langchain4j.data.message.Content;
+import dev.langchain4j.data.message.ImageContent;
+import dev.langchain4j.data.message.TextContent;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.chat.response.StreamingChatResponseHandler;
+import dev.langchain4j.service.TokenStream;
 import jakarta.websocket.Session;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -100,6 +105,8 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
     private IChatSpaceService chatSpaceService;
     @Autowired
     private AgentToolGuard agentToolGuard;
+    @Autowired
+    private ChatImageLoader chatImageLoader;
 
     /**
      * 创建聊天消息
@@ -117,6 +124,14 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
         if (!this.checkSpaceParticipant(chatMsgVO)) {
             result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
             return result;
+        }
+        if (CollectionUtil.isNotEmpty(chatMsgVO.getImageIds())) {
+            ResultData<Void> imageCheck = chatImageLoader.validateImages(chatMsgVO.getImageIds(), chatMsgVO.getSenderId());
+            if (imageCheck.getCode() != ResultData.OK) {
+                result.setCode(imageCheck.getCode());
+                result.setMessage(imageCheck.getMessage());
+                return result;
+            }
         }
         ChatMsg chatMsg = new ChatMsg();
         chatMsg.setSpaceId(chatMsgVO.getSpaceId());
@@ -139,6 +154,7 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
             result.setErrorCode(ErrorCodeEnum.INSERT_DATA_FAIL);
             return result;
         }
+        this.saveUserImageAttList(chatMsg.getId(), chatMsgVO.getImageIds(), chatMsgVO.getSenderId());
         result.setData(chatMsg);
         result.setCode(ResultData.OK);
         return result;
@@ -186,6 +202,24 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
             chatMsg.setUpdatedDt(new Timestamp(System.currentTimeMillis()));
             StringBuilder fullAnswer = new StringBuilder();
             AtomicBoolean terminated = new AtomicBoolean(false);
+            List<ImageContent> imageContents = null;
+            if (CollectionUtil.isNotEmpty(chatMsgVO.getImageIds())) {
+                boolean visionSupported = this.isVisionSupported(agentResult.getChatModelId());
+                if (!visionSupported) {
+                    ModelInvocationException exception = new ModelInvocationException(ModelErrorTypeEnum.INVALID, null,
+                            "agent model vision unsupported", null, "当前智能体绑定的模型不支持图片输入");
+                    this.handleAgentChatError(exception, chatMsg, sessions, terminated, retryMsgId);
+                    return;
+                }
+                ResultData<List<ImageContent>> imageData = chatImageLoader.loadImageContents(chatMsgVO.getImageIds(), chatMsgVO.getSenderId());
+                if (imageData.getCode() != ResultData.OK) {
+                    ModelInvocationException exception = new ModelInvocationException(ModelErrorTypeEnum.INVALID, null,
+                            "chat image load fail", null, imageData.getMessage());
+                    this.handleAgentChatError(exception, chatMsg, sessions, terminated, retryMsgId);
+                    return;
+                }
+                imageContents = imageData.getData();
+            }
             SessionSnapshot snapshot = SessionContextUtil.capture(ModelUsageSceneEnum.AGENT_CHAT);
             IAgent agent;
             try {
@@ -203,8 +237,14 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
                 // 重试先回滚失败轮次记忆，避免问题与工具残留重复进入上下文
                 agentFactory.rollbackFailedTurn(chatMsgVO.getSpaceId(), question);
             }
+            TokenStream tokenStream;
+            if (imageContents != null) {
+                tokenStream = agent.streamChatWithContents(chatMsgVO.getSpaceId(), question, imageContents);
+            } else {
+                tokenStream = agent.streamChat(chatMsgVO.getSpaceId(), question);
+            }
             try {
-                agent.streamChat(chatMsgVO.getSpaceId(), question)
+                tokenStream
                     .beforeToolExecution(beforeTool -> {
                         if (terminated.get()) {
                             return;
@@ -321,6 +361,23 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
             chatSpaceService.fillTitleIfBlank(chatMsgVO.getSpaceId(), question, chatMsgVO.getSenderId());
             StringBuilder fullAnswer = new StringBuilder();
             AtomicBoolean terminated = new AtomicBoolean(false);
+            List<ImageContent> imageContents = null;
+            if (CollectionUtil.isNotEmpty(chatMsgVO.getImageIds())) {
+                if (!StatusEnum.NORMAL.getValue().equals(modelResult.getSupportVision())) {
+                    ModelInvocationException exception = new ModelInvocationException(ModelErrorTypeEnum.INVALID, null,
+                            "model vision unsupported", null, "当前模型不支持图片输入");
+                    this.handleChatError(exception, "抱歉，当前模型对话异常！", chatMsg, sessions, terminated, retryMsgId);
+                    return;
+                }
+                ResultData<List<ImageContent>> imageData = chatImageLoader.loadImageContents(chatMsgVO.getImageIds(), chatMsgVO.getSenderId());
+                if (imageData.getCode() != ResultData.OK) {
+                    ModelInvocationException exception = new ModelInvocationException(ModelErrorTypeEnum.INVALID, null,
+                            "chat image load fail", null, imageData.getMessage());
+                    this.handleChatError(exception, "抱歉，当前模型对话异常！", chatMsg, sessions, terminated, retryMsgId);
+                    return;
+                }
+                imageContents = imageData.getData();
+            }
             // 会话快照随流式回调传播，禁止在此链路添加publishOn/subscribeOn，否则回调线程丢失登录身份
             SessionSnapshot snapshot = SessionContextUtil.capture(ModelUsageSceneEnum.CHAT);
             StreamingChatModel streamingChatModel;
@@ -331,7 +388,7 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
                 this.handleChatError(e, "抱歉，当前模型对话异常！", chatMsg, sessions, terminated, retryMsgId);
                 return;
             }
-            List<ChatMessage> messages = this.buildModelContextMessages(chatMsgVO);
+            List<ChatMessage> messages = this.buildModelContextMessages(chatMsgVO, imageContents);
             Flux.<String> create(sink -> {
                 // subscribe在当前WS线程同步执行，第一轮onRequest在此触发，场景须就地入栈并在发起后出栈
                 ModelUsageSceneHolder.push(ModelUsageSceneEnum.CHAT);
@@ -488,6 +545,14 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
         retryVO.setMessage(questionMsg.getMessage());
         retryVO.setId(questionMsg.getId());
         retryVO.setRetryMsgId(failedMsg.getId());
+        ChatMsgAttQuery imageQuery = new ChatMsgAttQuery();
+        imageQuery.setMsgId(questionMsg.getId());
+        imageQuery.setMsgAttType(ChatMsgAttTypeEnum.USER_IMAGE.getValue());
+        List<ChatMsgAttResult> imageAttList = chatMsgAttDao.queryChatMsgAttList(imageQuery);
+        if (CollectionUtil.isNotEmpty(imageAttList)) {
+            List<Long> imageIds = imageAttList.stream().map(ChatMsgAttResult::getObjId).toList();
+            retryVO.setImageIds(imageIds);
+        }
         if (ObjectTypeEnum.AGENT.equals(objEnum)) {
             this.createAgentChatMsg(retryVO, sessions);
         } else {
@@ -628,11 +693,12 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
     }
 
     /**
-     * 构造模型对话的多轮上下文消息
+     * 构造模型对话的多轮上下文消息，历史仅文本，图片只进当前问题
      * @param chatMsgVO 聊天消息
+     * @param imageContents 当前问题图片内容，无图片为null
      * @return 上下文消息列表
      */
-    private List<ChatMessage> buildModelContextMessages(ChatMsgVO chatMsgVO) {
+    private List<ChatMessage> buildModelContextMessages(ChatMsgVO chatMsgVO, List<ImageContent> imageContents) {
         List<ChatMessage> messages = new ArrayList<>();
         ChatMsgQuery historyQuery = new ChatMsgQuery();
         historyQuery.setSpaceId(chatMsgVO.getSpaceId());
@@ -660,7 +726,15 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
             }
         }
         // 历史只提供上下文，本次提问必须作为最后一条消息，新会话首轮也不为空
-        messages.add(UserMessage.from(chatMsgVO.getMessage()));
+        if (CollectionUtil.isNotEmpty(imageContents)) {
+            List<Content> contents = new ArrayList<>();
+            TextContent textContent = TextContent.from(chatMsgVO.getMessage());
+            contents.add(textContent);
+            contents.addAll(imageContents);
+            messages.add(UserMessage.from(contents));
+        } else {
+            messages.add(UserMessage.from(chatMsgVO.getMessage()));
+        }
         return messages;
     }
 
@@ -700,12 +774,12 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
             return;
         }
         try {
-            List<ChatMsgAtt> list = this.dedupByDocId(refs).stream().map(ref -> {
+            List<ChatMsgAtt> list = this.dedupByObjId(refs).stream().map(ref -> {
                 ChatMsgAtt att = new ChatMsgAtt();
                 att.setMsgId(msgId);
                 att.setMsgAttType(ChatMsgAttTypeEnum.RAG_REFERENCE.getValue());
-                att.setDocId(ref.getDocId());
-                att.setDocName(ref.getDocName());
+                att.setObjId(ref.getObjId());
+                att.setObjName(ref.getObjName());
                 att.setCreatedBy(userId);
                 att.setUpdatedBy(userId);
                 return att;
@@ -735,9 +809,18 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
             attMap = attList.stream()
                     .collect(Collectors.groupingBy(ChatMsgAttResult::getMsgId))
                     .entrySet().stream()
-                    .collect(Collectors.toMap(Map.Entry::getKey, e -> this.dedupByDocId(e.getValue())));
+                    .collect(Collectors.toMap(Map.Entry::getKey, e -> this.dedupByObjId(e.getValue())));
         }
         Map<Long, List<ChatMsgAttResult>> finalAttMap = attMap;
+        ChatMsgAttQuery imageQuery = new ChatMsgAttQuery();
+        imageQuery.setMsgIds(msgIds);
+        imageQuery.setMsgAttType(ChatMsgAttTypeEnum.USER_IMAGE.getValue());
+        List<ChatMsgAttResult> imageList = chatMsgAttDao.queryChatMsgAttList(imageQuery);
+        Map<Long, List<ChatMsgAttResult>> imageMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(imageList)) {
+            imageMap = imageList.stream().collect(Collectors.groupingBy(ChatMsgAttResult::getMsgId));
+        }
+        Map<Long, List<ChatMsgAttResult>> finalImageMap = imageMap;
         list.forEach(item -> {
             Long senderId = item.getSenderId();
             item.setSenderName(super.getObjName(senderId));
@@ -756,23 +839,24 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
                 item.setReadStatusName("已读");
             }
             item.setReferences(finalAttMap.get(item.getId()));
+            item.setImages(finalImageMap.get(item.getId()));
         });
     }
 
     /**
-     * 根据docId去重参考文件列表
+     * 根据objId去重参考文件列表
      * @param list 参考文件列表
      * @return 去重后的列表
      */
-    private List<ChatMsgAttResult> dedupByDocId(List<ChatMsgAttResult> list) {
+    private List<ChatMsgAttResult> dedupByObjId(List<ChatMsgAttResult> list) {
         if (CollectionUtil.isEmpty(list)) {
             return list;
         }
         Set<Long> seen = new HashSet<>();
         List<ChatMsgAttResult> result = new ArrayList<>();
         for (ChatMsgAttResult item : list) {
-            Long docId = item.getDocId();
-            if (docId == null || seen.add(docId)) {
+            Long objId = item.getObjId();
+            if (objId == null || seen.add(objId)) {
                 result.add(item);
             }
         }
@@ -899,5 +983,47 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
     private String buildChatErrorMessage(Throwable throwable, String defaultMessage) {
         ModelInvocationException exception = ModelErrorClassifier.wrap(throwable);
         return ModelErrorClassifier.resolveUserMessage(exception, defaultMessage);
+    }
+
+    /**
+     * 保存用户图片附件
+     * @param msgId 聊天消息id
+     * @param imageIds 图片附件id列表
+     * @param userId 发送人id
+     */
+    private void saveUserImageAttList(Long msgId, List<Long> imageIds, Long userId) {
+        if (msgId == null || CollectionUtil.isEmpty(imageIds)) {
+            return;
+        }
+        try {
+            List<ChatMsgAtt> list = new ArrayList<>();
+            for (Long imageId : imageIds) {
+                ChatMsgAtt att = new ChatMsgAtt();
+                att.setMsgId(msgId);
+                att.setMsgAttType(ChatMsgAttTypeEnum.USER_IMAGE.getValue());
+                att.setObjId(imageId);
+                att.setCreatedBy(userId);
+                att.setUpdatedBy(userId);
+                list.add(att);
+            }
+            chatMsgAttDao.batchInsert(list);
+        } catch (Exception e) {
+            logger.error("saveUserImageAttList error, msgId={}", msgId, e);
+        }
+    }
+
+    /**
+     * 判断模型是否支持图片输入
+     * @param modelId 模型id
+     * @return 支持返回true
+     */
+    private boolean isVisionSupported(Long modelId) {
+        if (modelId == null) {
+            return false;
+        }
+        ModelQuery modelQuery = new ModelQuery();
+        modelQuery.setId(modelId);
+        ModelResult modelResult = modelDao.queryModel(modelQuery);
+        return modelResult != null && StatusEnum.NORMAL.getValue().equals(modelResult.getSupportVision());
     }
 }

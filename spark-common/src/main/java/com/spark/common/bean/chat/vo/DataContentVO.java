@@ -34,4 +34,9 @@ public class DataContentVO extends BaseVO {
      */
     private List<ChatMsgAttResult> references;
 
+    /**
+     * 用户图片附件id列表
+     */
+    private List<Long> imageIds;
+
 }

@@ -3,6 +3,8 @@ package com.spark.common.bean.kg.entity;
 import com.spark.common.bean.base.BaseEntity;
 import lombok.Data;
 
+import java.sql.Timestamp;
+
 /**
  * +++/\_/\
  * + ( °w° )=
@@ -55,5 +57,15 @@ public class KgGraph extends BaseEntity {
      * 状态（0-禁用 1-启用）
      */
     private Integer status;
+
+    /**
+     * 社区报告状态：1未生成 2生成中 3已生成 -1失败
+     */
+    private Integer communityStatus;
+
+    /**
+     * 社区报告生成时间
+     */
+    private Timestamp communityDt;
 
 }

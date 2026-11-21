@@ -50,6 +50,11 @@ public class Model extends BaseEntity {
     private Integer enableThinking;
 
     /**
+     * 是否支持图片输入：1支持 -1不支持
+     **/
+    private Integer supportVision;
+
+    /**
      * 温度参数：控制生成内容的随机性，范围 0.0-2.0
      **/
     private Double temperature;

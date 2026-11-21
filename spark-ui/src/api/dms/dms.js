@@ -19,6 +19,20 @@ export function uploadFileAPI(file, params = {}) {
 }
 
 /**
+ * 下载附件，返回二进制流
+ * @param {Object} params 下载参数 { id }
+ * @returns {Promise<Blob>}
+ */
+export function downloadAttachmentAPI(params) {
+    return request({
+        url: '/dms/attachment/download',
+        method: 'get',
+        params,
+        responseType: 'blob'
+    })
+}
+
+/**
  * 初始化分片上传会话
  * @param {Object} params 分片参数 { fileName, fileSize, totalChunks, prtId, docId }
  * @returns {Promise<AxiosResponse<any>>}

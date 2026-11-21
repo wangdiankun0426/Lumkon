@@ -184,6 +184,26 @@ public class ModelFactory {
     }
     
     /**
+     * 获取默认的支持图片输入的聊天模型
+     * 无可用视觉模型时返回null，由调用方兜底
+     * @return ChatModel 实例或null
+     */
+    public ChatModel getDefaultVisionChatModel() {
+        ModelQuery query = new ModelQuery();
+        query.setType(ModelTypeEnum.LANGUAGE.getType());
+        query.setSupportVision(StatusEnum.NORMAL.getValue());
+        query.setStatus(StatusEnum.NORMAL.getValue());
+        query.setPage(false);
+        List<ModelResult> modelList = modelDao.queryModelList(query);
+        if (CollectionUtil.isEmpty(modelList)) {
+            return null;
+        }
+        ModelResult defaultModel = this.selectDefaultModel(modelList);
+        Long modelId = defaultModel.getId();
+        return getChatModel(modelId);
+    }
+
+    /**
      * 获取默认的向量模型
      * @return EmbeddingModel 实例
      */

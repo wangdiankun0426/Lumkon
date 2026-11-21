@@ -3,6 +3,8 @@ package com.spark.common.bean.chat.vo;
 import com.spark.common.bean.base.BaseVO;
 import lombok.Data;
 
+import java.util.List;
+
 /**
  * +++/\_/\
  * + ( °w° )=
@@ -54,4 +56,9 @@ public class ChatMsgVO extends BaseVO {
      * 重试复用的失败消息id
      */
     private Long retryMsgId;
+
+    /**
+     * 用户图片附件id列表
+     */
+    private List<Long> imageIds;
 }

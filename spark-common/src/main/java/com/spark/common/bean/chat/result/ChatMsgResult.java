@@ -80,4 +80,9 @@ public class ChatMsgResult extends BaseResult {
      * RAG参考文档列表
      */
     private List<ChatMsgAttResult> references;
+
+    /**
+     * 用户图片列表
+     */
+    private List<ChatMsgAttResult> images;
 }

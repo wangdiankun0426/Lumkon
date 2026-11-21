@@ -4,14 +4,17 @@ import com.spark.common.bean.base.PageResult;
 import com.spark.common.bean.base.ResultData;
 import com.spark.common.bean.base.ScopeResolver;
 import com.spark.common.bean.base.SessionHolder;
+import com.spark.common.bean.base.SessionSnapshot;
 import com.spark.common.bean.kg.dto.KgEntityTypeSchema;
 import com.spark.common.bean.kg.dto.KgRelationTypeSchema;
 import com.spark.common.bean.kg.entity.KgEntity;
 import com.spark.common.bean.kg.entity.KgGraph;
 import com.spark.common.bean.kg.entity.KgRelation;
+import com.spark.common.bean.kg.query.KgCommunityQuery;
 import com.spark.common.bean.kg.query.KgEntityQuery;
 import com.spark.common.bean.kg.query.KgGraphQuery;
 import com.spark.common.bean.kg.query.KgRelationQuery;
+import com.spark.common.bean.kg.result.KgCommunityResult;
 import com.spark.common.bean.kg.result.KgEntityResult;
 import com.spark.common.bean.kg.result.KgGraphResult;
 import com.spark.common.bean.kg.result.KgRelationResult;
@@ -22,19 +25,23 @@ import com.spark.config.aspectj.annotation.DataScope;
 import com.spark.config.aspectj.annotation.LogPrint;
 import com.spark.config.aspectj.annotation.LogOperate;
 import com.spark.dao.dms.DocumentEventDao;
+import com.spark.dao.kg.KgCommunityDao;
 import com.spark.dao.kg.KgEntityDao;
 import com.spark.dao.kg.KgGraphDao;
 import com.spark.dao.kg.KgRelationDao;
 import com.spark.dao.llm.ModelDao;
 import com.spark.common.enums.DocumentEventStatusEnum;
 import com.spark.common.enums.ErrorCodeEnum;
+import com.spark.common.enums.KgCommunityStatusEnum;
 import com.spark.common.enums.ModelUsageSceneEnum;
 import com.spark.common.enums.ObjectTypeEnum;
 import com.spark.common.enums.OperateTypeEnum;
 import com.spark.common.enums.StatusEnum;
+import com.spark.kg.community.CommunityReportRunner;
 import com.spark.kg.service.IKgGraphService;
 import com.spark.llm.model.factory.ModelFactory;
 import com.spark.kg.retrieve.KgRetrieve;
+import com.spark.kg.store.KgCommunityVectorStore;
 import com.spark.kg.store.KgVectorStore;
 import com.spark.kg.store.KgGraphStore;
 import com.spark.manage.BaseService;
@@ -44,6 +51,7 @@ import com.spark.common.utils.CollectionUtil;
 import com.spark.common.utils.JsonUtil;
 import com.spark.common.utils.KgSchemaUtil;
 import com.spark.common.llm.ModelUsageSceneHolder;
+import com.spark.common.utils.SessionContextUtil;
 import com.spark.common.utils.StringUtil;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.input.Prompt;
@@ -92,6 +100,12 @@ public class KgGraphServiceImpl extends BaseService<KgGraphQuery, KgGraphResult>
     private KgVectorStore kgVectorStore;
     @Autowired
     private KgRetrieve kgRetrieve;
+    @Autowired
+    private KgCommunityDao kgCommunityDao;
+    @Autowired
+    private KgCommunityVectorStore kgCommunityVectorStore;
+    @Autowired
+    private CommunityReportRunner communityReportRunner;
 
     /**
      * 创建知识图谱
@@ -234,6 +248,23 @@ public class KgGraphServiceImpl extends BaseService<KgGraphQuery, KgGraphResult>
         } catch (Exception e) {
             logger.error("rebuildKgGraph entityVector error, graphId={}", graphId, e);
         }
+        // 同步清理社区报告并复位状态
+        try {
+            Long userId = SessionHolder.getCurrentUserId();
+            kgCommunityDao.deleteByGraphId(graphId, userId);
+            KgGraph statusGraph = new KgGraph();
+            statusGraph.setId(graphId);
+            Integer notGenerated = KgCommunityStatusEnum.NOT_GENERATED.getValue();
+            statusGraph.setCommunityStatus(notGenerated);
+            kgGraphDao.updateDBById(statusGraph);
+        } catch (Exception e) {
+            logger.error("rebuildKgGraph community error, graphId={}", graphId, e);
+        }
+        try {
+            kgCommunityVectorStore.deleteByGraphId(graphId);
+        } catch (Exception e) {
+            logger.error("rebuildKgGraph communityVector error, graphId={}", graphId, e);
+        }
         Integer documentType = ObjectTypeEnum.KG_GRAPH.getValue();
         Integer pendingStatus = DocumentEventStatusEnum.PENDING.getValue();
         Integer successStatus = DocumentEventStatusEnum.SUCCESS.getValue();
@@ -284,6 +315,19 @@ public class KgGraphServiceImpl extends BaseService<KgGraphQuery, KgGraphResult>
             kgVectorStore.deleteByGraphId(kgGraphVO.getId());
         } catch (Exception e) {
             logger.error("deleteKgGraph entityVector error, graphId={}", kgGraphVO.getId(), e);
+        }
+        // 同步清理社区报告与向量
+        try {
+            Long userId = SessionHolder.getCurrentUserId();
+            Long graphId = kgGraphVO.getId();
+            kgCommunityDao.deleteByGraphId(graphId, userId);
+        } catch (Exception e) {
+            logger.error("deleteKgGraph community error, graphId={}", kgGraphVO.getId(), e);
+        }
+        try {
+            kgCommunityVectorStore.deleteByGraphId(kgGraphVO.getId());
+        } catch (Exception e) {
+            logger.error("deleteKgGraph communityVector error, graphId={}", kgGraphVO.getId(), e);
         }
         result.setObjId(kgGraph.getId());
         result.setCode(ResultData.OK);
@@ -460,6 +504,96 @@ public class KgGraphServiceImpl extends BaseService<KgGraphQuery, KgGraphResult>
             return result;
         }
         result.setData(kgGraphStore.findShortestPath(fromEntityId, toEntityId));
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 触发生成图谱社区报告，异步执行
+     * @param kgGraphVO 图谱数据
+     * @return 触发结果
+     */
+    @Override
+    @LogOperate(operateType = OperateTypeEnum.KG_COMMUNITY_GENERATE)
+    public ResultData<Void> generateCommunityReport(KgGraphVO kgGraphVO) {
+        ResultData<Void> result = new ResultData<>();
+        if (kgGraphVO == null || kgGraphVO.getId() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        Long graphId = kgGraphVO.getId();
+        KgGraphQuery query = new KgGraphQuery();
+        query.setId(graphId);
+        super.scopeTenant(query);
+        KgGraphResult kgGraphResult = kgGraphDao.queryKgGraph(query);
+        if (kgGraphResult == null) {
+            result.setErrorCode(ErrorCodeEnum.KG_GRAPH_NOT_EXIST);
+            return result;
+        }
+        Integer runningStatus = KgCommunityStatusEnum.RUNNING.getValue();
+        if (runningStatus.equals(kgGraphResult.getCommunityStatus())) {
+            result.setErrorCode(ErrorCodeEnum.KG_COMMUNITY_RUNNING);
+            return result;
+        }
+        SessionSnapshot snapshot = SessionContextUtil.capture();
+        communityReportRunner.execute(graphId, kgGraphResult, snapshot);
+        result.setObjId(graphId);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 分页查询图谱社区报告，归属经图谱收口
+     * @param query 查询条件
+     * @return 分页结果
+     */
+    @Override
+    public ResultData<PageResult<KgCommunityResult>> pageCommunityList(KgCommunityQuery query) {
+        ResultData<PageResult<KgCommunityResult>> result = new ResultData<>();
+        if (query == null || query.getGraphId() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        boolean accessible = this.checkGraphAccess(query.getGraphId());
+        if (!accessible) {
+            result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+            return result;
+        }
+        int total = kgCommunityDao.queryKgCommunityCount(query);
+        PageResult<KgCommunityResult> pageResult = new PageResult<>();
+        pageResult.setTotal(total);
+        if (total > 0) {
+            List<KgCommunityResult> list = kgCommunityDao.queryKgCommunityList(query);
+            pageResult.setRows(list);
+        }
+        result.setData(pageResult);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 查询社区报告详情，归属经图谱收口
+     * @param query 查询条件
+     * @return 详情
+     */
+    @Override
+    public ResultData<KgCommunityResult> queryCommunityDetail(KgCommunityQuery query) {
+        ResultData<KgCommunityResult> result = new ResultData<>();
+        if (query == null || query.getId() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        KgCommunityResult communityResult = kgCommunityDao.queryKgCommunity(query);
+        if (communityResult == null) {
+            result.setErrorCode(ErrorCodeEnum.KG_COMMUNITY_NOT_EXIST);
+            return result;
+        }
+        boolean accessible = this.checkGraphAccess(communityResult.getGraphId());
+        if (!accessible) {
+            result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+            return result;
+        }
+        result.setData(communityResult);
         result.setCode(ResultData.OK);
         return result;
     }

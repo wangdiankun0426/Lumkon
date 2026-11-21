@@ -3,6 +3,8 @@ package com.spark.common.bean.kg.result;
 import com.spark.common.bean.base.BaseResult;
 import lombok.Data;
 
+import java.sql.Timestamp;
+
 /**
  * +++/\_/\
  * + ( °w° )=
@@ -70,4 +72,14 @@ public class KgGraphResult extends BaseResult {
      * 状态名称
      */
     private String statusName;
+
+    /**
+     * 社区报告状态：1未生成 2生成中 3已生成 -1失败
+     */
+    private Integer communityStatus;
+
+    /**
+     * 社区报告生成时间
+     */
+    private Timestamp communityDt;
 }

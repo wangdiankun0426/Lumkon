@@ -193,6 +193,11 @@ public class ChatWebSocketEndpoint {
         chatMsgVO.setReceiverId(receiverId);
         chatMsgVO.setSpaceId(chatMsg.getSpaceId());
         chatMsgVO.setModelId(chatMsg.getModelId());
+        ObjectTypeEnum objEnum = this.getObjEnum(receiverId);
+        // 图片输入仅开放AI对话，人人聊天忽略图片
+        if (objEnum == ObjectTypeEnum.AGENT || objEnum == ObjectTypeEnum.MODEL) {
+            chatMsgVO.setImageIds(dataContent.getImageIds());
+        }
         IChatMsgService chatMsgService = SpringUtil.getClass(IChatMsgService.class);
         ResultData<ChatMsg> createData = chatMsgService.createChatMsg(chatMsgVO);
         if (createData.getCode() != ResultData.OK) {
@@ -209,7 +214,6 @@ public class ChatWebSocketEndpoint {
         // 回推给发送者的其他终端，排除当前连接（当前端已本地插入，回推会重复）
         // 必须放在分支之前，保证AI场景下其他终端先看到提问再看到流式回答
         UserChannelRel.sendMessage(UserChannelRel.get(senderId), dataContent, session);
-        ObjectTypeEnum objEnum = this.getObjEnum(receiverId);
         if (objEnum == ObjectTypeEnum.USER) {
             // 普通用户消息，推送给接收者的全部在线连接
             List<Session> receiverSessions = UserChannelRel.get(receiverId);

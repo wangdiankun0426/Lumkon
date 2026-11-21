@@ -25,6 +25,7 @@ import com.spark.llm.memory.TokenBudgetChatMemory;
 import com.spark.llm.model.streaming.ContextStreamingChatModel;
 import com.spark.llm.model.factory.ModelFactory;
 import com.spark.llm.tools.SearchKnowledge;
+import com.spark.llm.tools.SearchCommunityReport;
 import com.spark.llm.tools.SearchKnowledgeGraph;
 import com.spark.llm.tools.SearchKnowledgeUnified;
 import com.spark.llm.tools.SkillTool;
@@ -34,6 +35,8 @@ import com.spark.common.utils.CollectionUtil;
 import com.spark.common.utils.StringUtil;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.data.message.ChatMessage;
+import dev.langchain4j.data.message.Content;
+import dev.langchain4j.data.message.TextContent;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.memory.ChatMemory;
 import dev.langchain4j.model.chat.ChatModel;
@@ -85,6 +88,8 @@ public class AgentFactory {
     private SearchKnowledgeGraph searchKnowledgeGraph;
     @Autowired
     private SearchKnowledgeUnified searchKnowledgeUnified;
+    @Autowired
+    private SearchCommunityReport searchCommunityReport;
     @Autowired
     private SkillTool skillTool;
     @Autowired
@@ -258,10 +263,7 @@ public class AgentFactory {
             if (!(message instanceof UserMessage userMessage)) {
                 continue;
             }
-            if (!userMessage.hasSingleText()) {
-                continue;
-            }
-            String text = userMessage.singleText();
+            String text = this.extractUserText(userMessage);
             if (question.equals(text)) {
                 matchIndex = i;
                 break;
@@ -327,6 +329,11 @@ public class AgentFactory {
                         continue;
                     }
                     toolObjects.add(searchKnowledgeGraph.forAgent(graphIds));
+                } else if (AgentToolEnum.SEARCH_COMMUNITY.getType().equals(tool)) {
+                    if (CollectionUtil.isNotEmpty(graphIds)) {
+                        SearchCommunityReport communityTool = searchCommunityReport.forAgent(graphIds);
+                        toolObjects.add(communityTool);
+                    }
                 } else {
                     logger.warn("unknown tools={}", tool);
                 }
@@ -581,5 +588,26 @@ public class AgentFactory {
             return new ArrayList<>();
         }
         return mcpClientManager.connectToServers(mcpList);
+    }
+
+    /**
+     * 提取用户消息文本，多模态消息拼接全部文本内容
+     * @param userMessage 用户消息
+     * @return 文本内容
+     */
+    private String extractUserText(UserMessage userMessage) {
+        if (userMessage.hasSingleText()) {
+            return userMessage.singleText();
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Content content : userMessage.contents()) {
+            if (content instanceof TextContent textContent) {
+                if (sb.length() > 0) {
+                    sb.append("\n");
+                }
+                sb.append(textContent.text());
+            }
+        }
+        return sb.toString();
     }
 }

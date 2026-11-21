@@ -26,16 +26,21 @@ import com.spark.dao.dms.DocumentEventDao;
 import com.spark.dao.kg.KgEntityDao;
 import com.spark.dao.kg.KgGraphDao;
 import com.spark.dao.kg.KgRelationDao;
+import com.spark.common.enums.DegradePointEnum;
 import com.spark.common.enums.DocumentEventStatusEnum;
 import com.spark.common.enums.KgSourceTypeEnum;
 import com.spark.common.enums.ModelUsageSceneEnum;
 import com.spark.common.enums.StatusEnum;
 import com.spark.llm.model.factory.ModelFactory;
+import com.spark.monitor.collect.DegradeMetricsCollector;
 import com.spark.kb.store.KbVectorStore;
 import com.spark.kg.store.KgVectorStore;
 import com.spark.kg.store.KgGraphStore;
 import com.spark.task.service.IDocumentTaskService;
 import dev.langchain4j.data.message.AiMessage;
+import dev.langchain4j.data.message.Content;
+import dev.langchain4j.data.message.ImageContent;
+import dev.langchain4j.data.message.TextContent;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
@@ -54,6 +59,9 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.locks.Lock;
@@ -107,6 +115,10 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
     private final Lock graphLock = new ReentrantLock();
     @Autowired
     private FileUtil fileUtil;
+    @Autowired
+    private OCRUtil ocrUtil;
+    @Autowired
+    private DegradeMetricsCollector degradeMetricsCollector;
 
     /**
      * 文档内容任务
@@ -145,7 +157,12 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
                     }
                     DocumentResult documentResult = docMap.get(docId);
                     String filePath = documentResult.getPath();
-                    String txtPath = fileUtil.convertToTxt(filePath);
+                    String txtPath;
+                    if (this.isImageFile(filePath)) {
+                        txtPath = this.describeImage(filePath);
+                    } else {
+                        txtPath = fileUtil.convertToTxt(filePath);
+                    }
                     DocumentEvent documentEvent = new DocumentEvent();
                     documentEvent.setId(documentEventResult.getId());
                     if (StringUtil.isBlank(txtPath)) {
@@ -1079,6 +1096,103 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
             return SessionContextUtil.system();
         }
         return SessionContextUtil.basic(document.getTenantId(), userId, document.getDeptId());
+    }
+
+    /**
+     * 判断文件是否为图片
+     * @param filePath 文件路径
+     * @return 是图片返回true
+     */
+    private boolean isImageFile(String filePath) {
+        String ext = fileUtil.getFileExt(filePath);
+        if (ext == null) {
+            return false;
+        }
+        String lowerExt = ext.toLowerCase();
+        return "jpg".equals(lowerExt) || "jpeg".equals(lowerExt) || "png".equals(lowerExt);
+    }
+
+    /**
+     * 图片内容解析，视觉模型描述在前拼接OCR原文，无视觉模型或调用异常回退OCR并记降级
+     * @param filePath 图片路径
+     * @return txt文件路径
+     */
+    private String describeImage(String filePath) {
+        if (StringUtil.isBlank(filePath)) {
+            return null;
+        }
+        String txtPath = fileUtil.generateTxtFile(filePath);
+        if (StringUtil.isBlank(txtPath)) {
+            return null;
+        }
+        String ocrContent = ocrUtil.readImgContent(filePath);
+        ChatModel visionModel = modelFactory.getDefaultVisionChatModel();
+        if (visionModel == null) {
+            logger.warn("describeImage no vision model, fallback to ocr, filePath={}", filePath);
+            degradeMetricsCollector.record(DegradePointEnum.IMAGE_DESCRIBE_FALLBACK, true);
+            TextUtil.writeToText(txtPath, ocrContent);
+            return txtPath;
+        }
+        String content;
+        try {
+            String description = this.chatDescribe(visionModel, filePath);
+            degradeMetricsCollector.record(DegradePointEnum.IMAGE_DESCRIBE_FALLBACK, false);
+            content = description;
+            if (StringUtil.isNotBlank(ocrContent)) {
+                content = description + "\n" + ocrContent;
+            }
+        } catch (Exception e) {
+            logger.error("describeImage vision error, fallback to ocr, filePath={}", filePath, e);
+            degradeMetricsCollector.record(DegradePointEnum.IMAGE_DESCRIBE_FALLBACK, true);
+            content = ocrContent;
+        }
+        TextUtil.writeToText(txtPath, content);
+        return txtPath;
+    }
+
+    /**
+     * 视觉模型同步描述图片，请求级 temperature=0 保证描述稳定
+     * @param chatModel 视觉模型
+     * @param filePath 图片路径
+     * @return 描述文本
+     */
+    private String chatDescribe(ChatModel chatModel, String filePath) throws IOException {
+        Path path = Path.of(filePath);
+        byte[] imageBytes = Files.readAllBytes(path);
+        String base64 = Base64.getEncoder().encodeToString(imageBytes);
+        String mimeType = this.resolveImageMimeType(filePath);
+        ImageContent imageContent = ImageContent.from(base64, mimeType);
+        Map<String, Object> variables = new HashMap<>();
+        Prompt prompt = com.spark.prompt.PromptTemplateLoader.create("prompts/image-describe.txt", variables);
+        String promptText = prompt.text();
+        TextContent textContent = TextContent.from(promptText);
+        List<Content> contents = new ArrayList<>();
+        contents.add(textContent);
+        contents.add(imageContent);
+        UserMessage userMessage = UserMessage.from(contents);
+        OpenAiChatRequestParameters parameters = OpenAiChatRequestParameters.builder().temperature(0.0).build();
+        ChatRequest request = ChatRequest.builder().messages(userMessage).parameters(parameters).build();
+        ModelUsageSceneHolder.push(ModelUsageSceneEnum.IMAGE_DESCRIBE);
+        try {
+            ChatResponse chatResponse = chatModel.chat(request);
+            AiMessage aiMessage = chatResponse.aiMessage();
+            return aiMessage.text();
+        } finally {
+            ModelUsageSceneHolder.pop();
+        }
+    }
+
+    /**
+     * 按图片后缀解析媒体类型
+     * @param filePath 图片路径
+     * @return 媒体类型
+     */
+    private String resolveImageMimeType(String filePath) {
+        String ext = fileUtil.getFileExt(filePath);
+        if ("png".equalsIgnoreCase(ext)) {
+            return "image/png";
+        }
+        return "image/jpeg";
     }
 
 }

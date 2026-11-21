@@ -2,7 +2,9 @@ package com.spark.web.rest.controller.kg;
 
 import com.spark.common.bean.base.PageResult;
 import com.spark.common.bean.base.ResultData;
+import com.spark.common.bean.kg.query.KgCommunityQuery;
 import com.spark.common.bean.kg.query.KgGraphQuery;
+import com.spark.common.bean.kg.result.KgCommunityResult;
 import com.spark.common.bean.kg.result.KgGraphResult;
 import com.spark.common.bean.kg.vo.KgGraphVO;
 import com.spark.kg.service.IKgGraphService;
@@ -119,5 +121,38 @@ public class KgGraphController {
     @GetMapping("visual/stats")
     public ResultData<Map<String, Object>> queryGraphStats(@RequestParam Long graphId) {
         return kgGraphService.queryGraphStats(graphId);
+    }
+
+    /**
+     * 触发生成图谱社区报告
+     * @param kgGraphVO 图谱参数
+     * @return 响应结果
+     */
+    @RequiresPermi("kg:community:generate")
+    @PostMapping("community/generate")
+    public ResultData<Void> generateCommunityReport(KgGraphVO kgGraphVO) {
+        return kgGraphService.generateCommunityReport(kgGraphVO);
+    }
+
+    /**
+     * 分页查询图谱社区报告
+     * @param query 查询参数
+     * @return 响应结果
+     */
+    @RequiresPermi("kg:community:query")
+    @GetMapping("community/pageList")
+    public ResultData<PageResult<KgCommunityResult>> pageCommunityList(KgCommunityQuery query) {
+        return kgGraphService.pageCommunityList(query);
+    }
+
+    /**
+     * 查询社区报告详情
+     * @param query 查询参数
+     * @return 响应结果
+     */
+    @RequiresPermi("kg:community:detail")
+    @GetMapping("community/detail")
+    public ResultData<KgCommunityResult> queryCommunityDetail(KgCommunityQuery query) {
+        return kgGraphService.queryCommunityDetail(query);
     }
 }

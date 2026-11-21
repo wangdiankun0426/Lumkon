@@ -662,4 +662,42 @@ public class KgGraphStore {
         return components;
     }
 
+    /**
+     * GDS Leiden 社区检测，投影覆盖全部图谱节点，按图谱 id 过滤归属本图的社区结果
+     * @param graphId 图谱 id
+     * @return 社区编号到实体 id 列表的映射
+     */
+    public Map<Integer, List<Long>> findCommunities(Long graphId) {
+        Map<Integer, List<Long>> communities = new HashMap<>();
+        if (graphId == null) {
+            return communities;
+        }
+        String projectionName = "kg-leiden-" + graphId;
+        try {
+            projectGraph(graphId, projectionName, true);
+            String cypher = "CALL gds.leiden.stream('" + projectionName + "') " +
+                    "YIELD nodeId, communityId " +
+                    "RETURN gds.util.asNode(nodeId).id AS entityId, " +
+                    "gds.util.asNode(nodeId).graphId AS nodeGraphId, communityId";
+            try (Session session = neo4jDriver.session()) {
+                Result result = session.run(cypher);
+                while (result.hasNext()) {
+                    Record record = result.next();
+                    long nodeGraphId = record.get("nodeGraphId").asLong(0);
+                    if (nodeGraphId != graphId) {
+                        continue;
+                    }
+                    Long entityId = record.get("entityId").asLong();
+                    int communityId = (int) record.get("communityId").asLong();
+                    communities.computeIfAbsent(communityId, k -> new ArrayList<>()).add(entityId);
+                }
+            }
+        } catch (Exception e) {
+            logger.error("findCommunities error, graphId={}", graphId, e);
+        } finally {
+            dropProjection(projectionName);
+        }
+        return communities;
+    }
+
 }

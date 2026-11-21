@@ -1,8 +1,11 @@
 package com.spark.llm;
 
+import dev.langchain4j.data.message.ImageContent;
 import dev.langchain4j.service.MemoryId;
 import dev.langchain4j.service.TokenStream;
 import dev.langchain4j.service.UserMessage;
+
+import java.util.List;
 
 /**
  * +++/\_/\
@@ -33,4 +36,13 @@ public interface IAgent {
      * @return TokenStream流式响应
      */
     TokenStream streamChat(@MemoryId Object memoryId, @UserMessage String userMessage);
+
+    /**
+     * 多模态流式对话，文本作为用户消息模板，图片列表合并进同一条用户消息
+     * @param memoryId 会话记忆id
+     * @param userMessage 用户消息文本
+     * @param images 用户图片内容列表
+     * @return TokenStream流式响应
+     */
+    TokenStream streamChatWithContents(@MemoryId Object memoryId, @UserMessage String userMessage, @UserMessage List<ImageContent> images);
 }

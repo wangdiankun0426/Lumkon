@@ -27,12 +27,12 @@ public class ChatMsgAtt extends BaseEntity {
     private Integer msgAttType;
 
     /**
-     * 文档id
+     * 关联对象id
      */
-    private Long docId;
+    private Long objId;
 
     /**
-     * 文档名称
+     * 关联对象名称
      */
-    private String docName;
+    private String objName;
 }

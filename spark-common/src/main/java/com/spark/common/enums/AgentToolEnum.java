@@ -13,6 +13,7 @@ public enum AgentToolEnum {
     UNKNOWN("unknow", "未知工具"),
     SEARCH_KB("search_kb", "检索知识库"),
     SEARCH_KG("search_kg", "检索知识图谱"),
+    SEARCH_COMMUNITY("search_community", "检索社区报告"),
     READ_SKILL("read_skill", "读取技能"),
     READ_SKILL_FILE("read_skill_file", "读取技能文件"),
     ;

@@ -34,4 +34,9 @@ public class ESIndexName {
      * 知识图谱实体向量索引名称
      */
     public static final String KG_ENTITY_VECTOR_INDEX_NAME = "spark-kg-entity-vector";
+
+    /**
+     * 知识图谱社区报告向量索引名称
+     */
+    public static final String KG_COMMUNITY_VECTOR_INDEX_NAME = "spark-kg-community-vector";
 }

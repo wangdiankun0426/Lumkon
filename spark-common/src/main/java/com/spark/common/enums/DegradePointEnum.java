@@ -44,6 +44,10 @@ public enum DegradePointEnum {
      * MCP连接失败跳过，分母为启用态服务器连接尝试数
      */
     MCP_CONNECT_SKIP("MCP_CONNECT_SKIP", "MCP连接失败跳过"),
+    /**
+     * 图片描述回退OCR，分母为图片文档内容解析数
+     */
+    IMAGE_DESCRIBE_FALLBACK("IMAGE_DESCRIBE_FALLBACK", "图片描述回退OCR"),
     ;
 
     private final String value;

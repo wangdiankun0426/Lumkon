@@ -27,6 +27,8 @@ public enum ModelUsageSceneEnum {
     KG_ENTITY_VECTOR("KG_ENTITY_VECTOR", "图谱实体向量化"),
     WORKFLOW_ITERATION("WORKFLOW_ITERATION", "工作流迭代节点"),
     WORKFLOW_TOOL("WORKFLOW_TOOL", "工作流工具调用"),
+    IMAGE_DESCRIBE("IMAGE_DESCRIBE", "图片描述"),
+    KG_COMMUNITY_REPORT("KG_COMMUNITY_REPORT", "社区报告生成"),
     OTHER("OTHER", "其他"),
     ;
 

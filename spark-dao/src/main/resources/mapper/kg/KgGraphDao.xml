@@ -3,6 +3,7 @@
 <mapper namespace="com.spark.dao.kg.KgGraphDao" >
     <sql id="allColumnList" >
         id , tenant_id, name , description , entity_types , relation_types , extract_model_id , chunk_size , overlap , status ,
+        community_status , community_dt ,
         dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt
     </sql>
 
@@ -84,6 +85,12 @@
         </if>
         <if test="status != null">
             , status = #{status}
+        </if>
+        <if test="communityStatus != null">
+            , community_status = #{communityStatus}
+        </if>
+        <if test="communityDt != null">
+            , community_dt = #{communityDt}
         </if>
         where id = #{id}
     </update>

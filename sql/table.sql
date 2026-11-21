@@ -337,6 +337,7 @@ CREATE TABLE `llm_model` (
     `type` int(5) NOT NULL COMMENT '模型类型',
     `name` varchar(50) NOT NULL COMMENT '模型名称',
     `enable_thinking` tinyint(3) NULL COMMENT '是否开启思考模式：1:开启，-1:不开启',
+    `support_vision` int(1) NOT NULL DEFAULT -1 COMMENT '是否支持图片输入：1支持 -1不支持',
     `temperature` decimal(3,2) NULL COMMENT '温度参数：控制生成内容的随机性，范围 0.0-2.0',
     `timeout_ms` int NULL DEFAULT 60000 COMMENT '模型调用超时毫秒',
     `max_retries` int NULL DEFAULT 3 COMMENT '额外重试次数',
@@ -585,8 +586,8 @@ CREATE TABLE `chat_msg_att` (
     `id` bigint(12) NOT NULL AUTO_INCREMENT COMMENT '主键',
     `msg_id` bigint(12) NOT NULL COMMENT '聊天消息id',
     `msg_att_type` int(2) NOT NULL COMMENT '消息附件类型',
-    `doc_id` bigint(12) NOT NULL COMMENT '文档id',
-    `doc_name` varchar(256) NOT NULL COMMENT '文档名称',
+    `obj_id` bigint(12) NULL COMMENT '关联对象id',
+    `obj_name` varchar(256) NULL COMMENT '关联对象名称',
 
     `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识：1:有效，-1：无效',
     `created_by` bigint(12) NOT NULL COMMENT '创建人id',
@@ -1034,6 +1035,8 @@ CREATE TABLE kg_graph (
       chunk_size INT(8) DEFAULT NULL COMMENT '块大小',
       overlap INT(8) DEFAULT NULL COMMENT '块重叠',
       status TINYINT(1) DEFAULT 1 COMMENT '状态',
+      community_status INT(1) NOT NULL DEFAULT 1 COMMENT '社区报告状态：1未生成 2生成中 3已生成 -1失败',
+      community_dt timestamp NULL DEFAULT NULL COMMENT '社区报告生成时间',
 
       dept_id BIGINT(20) DEFAULT NULL COMMENT '部门 id',
       delete_flag TINYINT(1) DEFAULT 1 COMMENT '删除标记位（1-有效 -1-删除）',
@@ -1084,6 +1087,24 @@ CREATE TABLE kg_relation (
      updated_dt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
      PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='知识图谱关系表';
+
+DROP TABLE IF EXISTS `kg_community`;
+CREATE TABLE kg_community (
+     id BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT '主键 id',
+     graph_id BIGINT(20) NOT NULL COMMENT '图谱 id',
+     community_id INT(8) NOT NULL COMMENT '社区编号',
+     title VARCHAR(128) NOT NULL COMMENT '社区主题名',
+     report TEXT DEFAULT NULL COMMENT '社区综述报告',
+     entity_count INT(8) DEFAULT NULL COMMENT '社区实体数量',
+
+     delete_flag TINYINT(1) DEFAULT 1 COMMENT '删除标记位（1-有效 -1-删除）',
+     created_by BIGINT(20) DEFAULT NULL COMMENT '创建人',
+     created_dt DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+     updated_by BIGINT(20) DEFAULT NULL COMMENT '修改人',
+     updated_dt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
+     PRIMARY KEY (id),
+     INDEX idx_kg_community_graph (graph_id, delete_flag)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='知识图谱社区报告表';
 
 DROP TABLE IF EXISTS `wf_template`;
 CREATE TABLE `wf_template` (

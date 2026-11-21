@@ -152,7 +152,7 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="知识图谱" prop="graphIds" v-if="form.tools.includes('search_kg')">
+        <el-form-item label="知识图谱" prop="graphIds" v-if="form.tools.includes('search_kg') || form.tools.includes('search_community')">
           <el-select
               v-model="form.graphIds"
               placeholder="请选择知识图谱，可多选"
@@ -247,7 +247,8 @@
             '语言模型为必填项，决定智能体对话时所使用的语言模型；',
             '系统提示词为必填项，用于约束智能体的角色与回答风格；',
             '对话记忆大小决定上下文轮数，值过大会增加 token 消耗，建议 10-20；',
-            '选择「检索知识库」工具后可配置关联知识库；选择「检索知识图谱」工具后可配置关联知识图谱；',
+            '选择「检索知识库」工具后可配置关联知识库；选择「检索知识图谱」或「检索社区报告」工具后可配置关联知识图谱；',
+            '「检索社区报告」用于综述、总览类全局性问题，需先在图谱详情中生成社区报告；',
             'MCP 服务与技能均可多选，技能需先在技能库中维护；',
             '工作流作为工具供智能体按需调用，仅已发布且启用的工作流可选，含人工审核节点的工作流不支持调用。'
           ]"
@@ -310,6 +311,7 @@ const formRules = {
 const toolOptions = [
   { label: '检索知识库', value: 'search_kb' },
   { label: '检索知识图谱', value: 'search_kg' },
+  { label: '检索社区报告', value: 'search_community' },
 ]
 
 // 语言模型 / 知识库 / 知识图谱 / MCP / 技能 / 工作流 选项
