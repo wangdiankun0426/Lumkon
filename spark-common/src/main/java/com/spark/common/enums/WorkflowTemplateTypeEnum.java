@@ -23,6 +23,7 @@ public enum WorkflowTemplateTypeEnum {
     KB_ARCHIVE("kbArchive", "知识库归档"),
     CODE_EXECUTE("codeExecute", "代码执行"),
     HUMAN_REVIEW("humanReview", "人工审核"),
+    ITERATION("iteration", "迭代"),
     ;
 
     private String value;

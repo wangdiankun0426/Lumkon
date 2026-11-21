@@ -161,6 +161,8 @@ const sceneOptions = [
   { value: 'RETRIEVE_VECTOR', label: '检索向量化' },
   { value: 'RETRIEVE_RERANK', label: '检索重排' },
   { value: 'KG_ENTITY_VECTOR', label: '图谱实体向量化' },
+  { value: 'WORKFLOW_ITERATION', label: '工作流迭代节点' },
+  { value: 'WORKFLOW_TOOL', label: '工作流工具调用' },
   { value: 'OTHER', label: '其他' }
 ]
 

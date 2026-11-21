@@ -210,6 +210,17 @@
                 :form="form"
                 @update="emitUpdate"
             />
+            <iteration-config
+                v-if="node.type === 'iteration'"
+                :form="form"
+                :workflow-id="workflowId"
+                @update="emitUpdate"
+            />
+            <end-event-config
+                v-if="node.type === 'endEvent'"
+                :form="form"
+                @update="emitUpdate"
+            />
             <el-empty
                 v-if="!hasConfigComponent(node.type)"
                 description="该节点无需配置"
@@ -335,6 +346,8 @@ import KbSearchConfig from './propertyPanel/KbSearchConfig.vue'
 import KgSearchConfig from './propertyPanel/KgSearchConfig.vue'
 import CodeExecuteConfig from './propertyPanel/CodeExecuteConfig.vue'
 import HumanReviewConfig from './propertyPanel/HumanReviewConfig.vue'
+import IterationConfig from './propertyPanel/IterationConfig.vue'
+import EndEventConfig from './propertyPanel/EndEventConfig.vue'
 
 const props = defineProps({
   node: { type: Object, default: null },
@@ -342,6 +355,7 @@ const props = defineProps({
   nodes: { type: Array, default: () => [] },
   sequences: { type: Array, default: () => [] },
   formFields: { type: Array, default: () => [] },
+  workflowId: { type: [String, Number], default: null },
 })
 const emit = defineEmits(['update', 'close', 'delete-node', 'delete-edge'])
 
@@ -354,11 +368,11 @@ const isEndpoint = computed(() =>
 )
 
 /** 无配置组件的网关与端点类型不渲染配置分节 */
-const NO_CONFIG_TYPES = ['startEvent', 'endEvent', 'exclusiveGateway', 'parallelGateway', 'placeholder', 'userTask']
+const NO_CONFIG_TYPES = ['startEvent', 'exclusiveGateway', 'parallelGateway', 'placeholder', 'userTask']
 
 const CONFIG_COMPONENT_TYPES = [
   'docParse', 'notify', 'kbArchive', 'llmTask', 'agentTask', 'kbSearch', 'kgSearch',
-  'codeExecute', 'humanReview'
+  'codeExecute', 'humanReview', 'iteration', 'endEvent'
 ]
 
 function needConfig(type) {
@@ -377,8 +391,9 @@ const retryTimeoutDefaults = {
   retryMaxInterval: 30000
 }
 
+// 结束节点仅做输出解析瞬时完成，不提供执行策略与异常处理
 const needRetryTimeout = (type) => {
-  return !NO_CONFIG_TYPES.includes(type) && type !== 'userTask'
+  return !NO_CONFIG_TYPES.includes(type) && type !== 'userTask' && type !== 'endEvent'
 }
 
 /** 底部解释面板文案，按节点类型聚合，末条统一句号收尾 */
@@ -390,6 +405,17 @@ const configTips = computed(() => {
   }
   if (props.node.type === 'agentTask') {
     tips.push('记忆ID不填时默认以节点ID作为记忆ID；');
+  }
+  if (props.node.type === 'iteration') {
+    tips.push('子工作流须已发布且不含人工审核节点，每项以文本输入同步执行；');
+    tips.push('迭代数组支持JSON数组变量或换行分隔文本，超出迭代上限的条目截断不执行；');
+    tips.push('迭代上限默认10，最大100；');
+    tips.push('单项失败时终止迭代按节点异常处理策略流转，跳过继续以空串占位并累计失败条数；');
+    tips.push('单项输出键取子工作流结束节点输出声明的键名，不填取子工作流汇总文本；');
+  }
+  if (props.node.type === 'endEvent') {
+    tips.push('输出声明定义工作流最终输出，键名供工具调用与迭代节点取用，值支持变量引用；');
+    tips.push('未声明输出时保持上游节点输出透传；');
   }
   if (needRetryTimeout(props.node.type)) {
     tips.push('超时时间为节点执行超时时间，默认5分钟（300000ms）；');

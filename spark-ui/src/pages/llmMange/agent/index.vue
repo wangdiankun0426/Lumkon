@@ -186,6 +186,23 @@
             />
           </el-select>
         </el-form-item>
+        <el-form-item label="工作流" prop="workflowIds">
+          <el-select
+              v-model="form.workflowIds"
+              placeholder="请选择工作流，可多选"
+              style="width: 100%"
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+          >
+            <el-option
+                v-for="item in workflowOptions"
+                :key="item.id"
+                :label="item.name"
+                :value="item.id"
+            />
+          </el-select>
+        </el-form-item>
         <el-form-item label="技能" prop="skills">
           <el-select
               v-model="form.skills"
@@ -231,7 +248,8 @@
             '系统提示词为必填项，用于约束智能体的角色与回答风格；',
             '对话记忆大小决定上下文轮数，值过大会增加 token 消耗，建议 10-20；',
             '选择「检索知识库」工具后可配置关联知识库；选择「检索知识图谱」工具后可配置关联知识图谱；',
-            'MCP 服务与技能均可多选，技能需先在技能库中维护。'
+            'MCP 服务与技能均可多选，技能需先在技能库中维护；',
+            '工作流作为工具供智能体按需调用，仅已发布且启用的工作流可选，含人工审核节点的工作流不支持调用。'
           ]"
       />
       <template #footer>
@@ -259,6 +277,7 @@ import { pageKnowledgeListAPI } from '@/api/kb/knowledge.js'
 import { pageGraphListAPI } from '@/api/kg/graph.js'
 import { pageMcpListAPI } from '@/api/llm/mcp.js'
 import { pageSkillListAPI } from '@/api/llm/skill.js'
+import { pageWorkflowListAPI } from '@/api/workflow/template.js'
 import { Search, Plus } from '@element-plus/icons-vue'
 import InfoCard from '@/components/InfoCard/index.vue'
 import FormTip from '@/components/FormTip/index.vue'
@@ -293,12 +312,13 @@ const toolOptions = [
   { label: '检索知识图谱', value: 'search_kg' },
 ]
 
-// 语言模型 / 知识库 / 知识图谱 / MCP / 技能 选项
+// 语言模型 / 知识库 / 知识图谱 / MCP / 技能 / 工作流 选项
 const modelOptions = ref([])
 const kbOptions = ref([])
 const graphOptions = ref([])
 const mcpOptions = ref([])
 const skillOptions = ref([])
+const workflowOptions = ref([])
 
 let searchTimer = null
 
@@ -309,6 +329,7 @@ onMounted(() => {
   loadGraphOptions()
   loadMcpOptions()
   loadSkillOptions()
+  loadWorkflowOptions()
 })
 
 onBeforeUnmount(() => {
@@ -346,6 +367,7 @@ function createEmptyForm() {
     graphIds: [],
     mcpIds: [],
     skills: [],
+    workflowIds: [],
     description: undefined,
     status: 1,
   }
@@ -456,6 +478,18 @@ function loadSkillOptions() {
 }
 
 /**
+ * 加载工作流选项列表，仅已发布且启用的工作流可作为工具
+ */
+function loadWorkflowOptions() {
+  pageWorkflowListAPI({ page: false }).then(res => {
+    if (res.code === 200 && res.data) {
+      const rows = res.data.rows || []
+      workflowOptions.value = rows.filter(w => w.status === 1 && w.revId)
+    }
+  })
+}
+
+/**
  * 打开新建表单
  */
 function handleOpenCreateForm() {
@@ -485,6 +519,7 @@ function handleOpenUpdateForm(agent) {
       graphIds: Array.isArray(d.graphIds) ? d.graphIds : (d.graphIds ? String(d.graphIds).split(',').map(id => Number(id)).filter(id => id) : []),
       mcpIds: Array.isArray(d.mcpIds) ? d.mcpIds : (d.mcpIds ? String(d.mcpIds).split(',').map(id => Number(id)).filter(id => id) : []),
       skills: Array.isArray(d.skills) ? d.skills : (d.skills ? String(d.skills).split(',').map(id => Number(id)).filter(id => id) : []),
+      workflowIds: Array.isArray(d.workflowIds) ? d.workflowIds : (d.workflowIds ? String(d.workflowIds).split(',').map(id => Number(id)).filter(id => id) : []),
       description: d.description,
       status: d.status,
     }
@@ -526,6 +561,7 @@ function handleSubmitForm() {
       graphIds: form.value.graphIds,
       mcpIds: form.value.mcpIds,
       skills: skillsStr,
+      workflowIds: form.value.workflowIds,
       description: form.value.description,
       status: form.value.status,
     }

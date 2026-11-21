@@ -55,6 +55,7 @@
           :nodes="nodes"
           :sequences="sequences"
           :form-fields="formFields"
+          :workflow-id="workflowId"
           @update="handleUpdateNode"
           @close="handleClosePanel"
           @delete-node="handleDeleteNode"
@@ -178,6 +179,8 @@ const validateText = computed(() => {
     return !sequences.value.some(e => e.source === n.id && e.branchType === 'fail');
   });
   if (missingFailEdge) return `节点「${missingFailEdge.name}」未标记失败分支出边`;
+  const badIteration = nodes.value.find(n => n.type === 'iteration' && (!n.config?.templateId || !n.config?.itemsVar));
+  if (badIteration) return `节点「${badIteration.name}」未配置子工作流或迭代数组`;
   return '校验通过';
 });
 

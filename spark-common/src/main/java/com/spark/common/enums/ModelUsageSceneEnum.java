@@ -25,6 +25,8 @@ public enum ModelUsageSceneEnum {
     RETRIEVE_VECTOR("RETRIEVE_VECTOR", "检索向量化"),
     RETRIEVE_RERANK("RETRIEVE_RERANK", "检索重排"),
     KG_ENTITY_VECTOR("KG_ENTITY_VECTOR", "图谱实体向量化"),
+    WORKFLOW_ITERATION("WORKFLOW_ITERATION", "工作流迭代节点"),
+    WORKFLOW_TOOL("WORKFLOW_TOOL", "工作流工具调用"),
     OTHER("OTHER", "其他"),
     ;
 

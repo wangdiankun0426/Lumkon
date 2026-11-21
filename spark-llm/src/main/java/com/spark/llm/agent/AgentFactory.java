@@ -28,6 +28,7 @@ import com.spark.llm.tools.SearchKnowledge;
 import com.spark.llm.tools.SearchKnowledgeGraph;
 import com.spark.llm.tools.SearchKnowledgeUnified;
 import com.spark.llm.tools.SkillTool;
+import com.spark.llm.tools.WorkflowTool;
 import com.spark.llm.trace.ModelTraceRecorder;
 import com.spark.common.utils.CollectionUtil;
 import com.spark.common.utils.StringUtil;
@@ -86,6 +87,8 @@ public class AgentFactory {
     private SearchKnowledgeUnified searchKnowledgeUnified;
     @Autowired
     private SkillTool skillTool;
+    @Autowired
+    private WorkflowTool workflowTool;
     @Autowired
     private SkillDao skillDao;
     @Autowired
@@ -187,6 +190,7 @@ public class AgentFactory {
         agent.setGraphIds(result.getGraphIds());
         agent.setMcpIds(result.getMcpIds());
         agent.setSkills(result.getSkills());
+        agent.setWorkflowIds(result.getWorkflowIds());
         return agent;
     }
     
@@ -341,12 +345,19 @@ public class AgentFactory {
         }
         String finalPrompt = prompt;
         builder.systemMessageProvider(sm -> finalPrompt);
-        if (CollectionUtil.isNotEmpty(toolObjects)) {
-            Map<ToolSpecification, ToolExecutor> toolMap = new HashMap<>();
-            for (Object toolObject : toolObjects) {
-                Map<ToolSpecification, ToolExecutor> singleToolMap = GuardedToolExecutor.fromToolObject(toolObject, agentToolGuard, maxToolCalls, modelTraceRecorder);
-                toolMap.putAll(singleToolMap);
-            }
+        Map<ToolSpecification, ToolExecutor> toolMap = new HashMap<>();
+        for (Object toolObject : toolObjects) {
+            Map<ToolSpecification, ToolExecutor> singleToolMap = GuardedToolExecutor.fromToolObject(toolObject, agentToolGuard, maxToolCalls, modelTraceRecorder);
+            toolMap.putAll(singleToolMap);
+        }
+        // 装配工作流工具，仅开启且已发布的模板生效
+        List<Long> workflowIds = this.parseWorkflowIds(agent.getWorkflowIds());
+        Map<ToolSpecification, ToolExecutor> workflowToolMap = workflowTool.forAgent(workflowIds);
+        for (Map.Entry<ToolSpecification, ToolExecutor> entry : workflowToolMap.entrySet()) {
+            GuardedToolExecutor guardedExecutor = new GuardedToolExecutor(entry.getValue(), agentToolGuard, maxToolCalls, modelTraceRecorder);
+            toolMap.put(entry.getKey(), guardedExecutor);
+        }
+        if (!toolMap.isEmpty()) {
             builder.tools(toolMap);
         }
         // 注入MCP工具
@@ -485,6 +496,30 @@ public class AgentFactory {
             }
         }
         return McpIds;
+    }
+
+    /**
+     * 解析工作流ID列表字符串为Long列表
+     * @param workflowIdsStr 工作流ID列表字符串（CSV格式）
+     * @return 工作流ID列表
+     */
+    public List<Long> parseWorkflowIds(String workflowIdsStr) {
+        List<Long> workflowIds = new ArrayList<>();
+        if (StringUtil.isBlank(workflowIdsStr)) {
+            return workflowIds;
+        }
+        String[] idArray = workflowIdsStr.split(",");
+        for (String id : idArray) {
+            String trimmed = id.trim();
+            if (StringUtil.isNotBlank(trimmed)) {
+                try {
+                    workflowIds.add(Long.parseLong(trimmed));
+                } catch (NumberFormatException e) {
+                    logger.warn("invalid workflow id, id={}", trimmed);
+                }
+            }
+        }
+        return workflowIds;
     }
 
     /**

@@ -488,6 +488,7 @@ CREATE TABLE `llm_agent` (
     `graph_ids` varchar(256) NULL COMMENT '知识图谱ID列表',
     `mcp_ids` varchar(256) NULL COMMENT 'MCP服务器ID列表',
     `skills` varchar(512) NULL COMMENT '技能ID列表',
+    `workflow_ids` varchar(256) NULL COMMENT '工作流ID列表',
     `status` int(1) NOT NULL DEFAULT 1 COMMENT '状态',
     `description` varchar(256)  NULL COMMENT '描述',
 

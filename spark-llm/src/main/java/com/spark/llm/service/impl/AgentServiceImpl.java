@@ -19,12 +19,15 @@ import com.spark.common.bean.llm.result.McpResult;
 import com.spark.common.bean.llm.result.ModelResult;
 import com.spark.common.bean.llm.result.SkillResult;
 import com.spark.common.bean.llm.vo.AgentVO;
+import com.spark.common.bean.workflow.query.WfTemplateQuery;
+import com.spark.common.bean.workflow.result.WfTemplateResult;
 import com.spark.dao.kb.KnowledgeDao;
 import com.spark.dao.kg.KgGraphDao;
 import com.spark.dao.llm.AgentDao;
 import com.spark.dao.llm.McpDao;
 import com.spark.dao.llm.ModelDao;
 import com.spark.dao.llm.SkillDao;
+import com.spark.dao.workflow.WfTemplateDao;
 import com.spark.common.enums.AgentToolEnum;
 import com.spark.common.enums.ErrorCodeEnum;
 import com.spark.common.enums.ObjectTypeEnum;
@@ -75,6 +78,8 @@ public class AgentServiceImpl extends BaseService<AgentQuery, AgentResult> imple
     private ModelDao modelDao;
     @Autowired
     private SkillDao skillDao;
+    @Autowired
+    private WfTemplateDao wfTemplateDao;
 
     /**
      * 创建智能体
@@ -453,7 +458,7 @@ public class AgentServiceImpl extends BaseService<AgentQuery, AgentResult> imple
     }
 
     /**
-     * 校验智能体绑定的知识库与知识图谱归属，跨租户引用一律拒绝
+     * 校验智能体绑定的知识库、知识图谱与工作流归属，跨租户引用一律拒绝
      * @param agentVO 智能体数据
      * @return 校验结果
      */
@@ -482,6 +487,19 @@ public class AgentServiceImpl extends BaseService<AgentQuery, AgentResult> imple
             super.scopeTenant(kgGraphQuery);
             List<KgGraphResult> kgGraphResults = kgGraphDao.queryKgGraphList(kgGraphQuery);
             if (CollectionUtil.isEmpty(kgGraphResults) || kgGraphResults.size() != graphIdSet.size()) {
+                result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+                return result;
+            }
+        }
+        List<Long> workflowIds = agentFactory.parseWorkflowIds(agentVO.getWorkflowIds());
+        if (CollectionUtil.isNotEmpty(workflowIds)) {
+            Set<Long> workflowIdSet = new HashSet<>(workflowIds);
+            WfTemplateQuery wfTemplateQuery = new WfTemplateQuery();
+            wfTemplateQuery.setPage(false);
+            wfTemplateQuery.setIds(new ArrayList<>(workflowIdSet));
+            super.scopeTenant(wfTemplateQuery);
+            List<WfTemplateResult> wfTemplateResults = wfTemplateDao.queryTemplateList(wfTemplateQuery);
+            if (CollectionUtil.isEmpty(wfTemplateResults) || wfTemplateResults.size() != workflowIdSet.size()) {
                 result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
                 return result;
             }

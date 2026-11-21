@@ -71,6 +71,11 @@ public class AgentResult extends BaseResult {
     private String skills;
 
     /**
+     * 工作流ID列表
+     **/
+    private String workflowIds;
+
+    /**
      * 描述
      **/
     private String description;

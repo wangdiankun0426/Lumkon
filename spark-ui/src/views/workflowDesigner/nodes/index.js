@@ -14,6 +14,7 @@ export const NODE_META = {
   startEvent: { name: '开始', icon: 'VideoPlay', color: '#52c41a', bgColor: '#f6ffed', group: 'flow', desc: '流程起点，接收表单输入' },
   endEvent: { name: '结束', icon: 'CircleClose', color: '#ff4d4f', bgColor: '#fff2f0', group: 'flow', desc: '流程终点，输出执行结果' },
   exclusiveGateway: { name: '条件分支', icon: 'Share', color: '#fa8c16', bgColor: '#fffbe6', group: 'flow', desc: '按条件分流，自动带两条分支' },
+  iteration: { name: '迭代', icon: 'Refresh', color: '#fa541c', bgColor: '#fff2e8', group: 'flow', desc: '逐项执行子工作流并聚合输出' },
   // AI 能力
   llmTask: { name: 'LLM模型', icon: 'Cpu', color: '#004fc5', bgColor: '#e8f0fd', group: 'ai', desc: '调用大模型生成内容' },
   agentTask: { name: 'Agent任务', icon: 'MagicStick', color: '#722ed1', bgColor: '#f9f0ff', group: 'ai', desc: '带工具与记忆的智能体' },
@@ -75,12 +76,18 @@ export const NODE_OUTPUTS = {
     { key: 'approved', label: '审核结果' },
     { key: 'comment', label: '审核意见' }
   ],
+  iteration: [
+    { key: 'results', label: '结果数组' },
+    { key: 'count', label: '迭代条数' },
+    { key: 'text', label: '汇总文本' },
+    { key: 'failedCount', label: '失败条数' }
+  ],
   notify: []
 }
 
 /**
  * 节点可供下游引用的输出变量
- * codeExecute 由 config.outputs 声明动态决定，llmTask 在固定 text 外叠加声明的响应键，其余类型查注册表
+ * codeExecute 与 endEvent 由 config.outputs 声明动态决定，llmTask 在固定 text 外叠加声明的响应键，其余类型查注册表
  * 配置默认值或失败分支策略时追加默认输出键与错误变量
  * @param node 节点数据
  * @returns {Array<{key: string, label: string, value: string}>} value 形如 #{node:节点id键名}#
@@ -92,7 +99,7 @@ export function getNodeOutputs(node) {
     .filter(item => item.key)
     .map(item => ({ key: item.key, label: item.name || item.key }))
   let entries
-  if (node.type === 'codeExecute') {
+  if (node.type === 'codeExecute' || node.type === 'endEvent') {
     entries = declared
   } else if (node.type === 'llmTask') {
     entries = [...(NODE_OUTPUTS.llmTask || []), ...declared]
@@ -137,6 +144,7 @@ const SUMMARY_BUILDERS = {
     return outputs.length ? `输出 ${outputs.length} 项结果` : '流程结果输出'
   },
   exclusiveGateway: () => '条件分支',
+  iteration: (node) => (getNodeConfig(node).templateId ? '子工作流已绑定' : '待选择子工作流'),
   parallelGateway: () => '并行分支',
   placeholder: () => '点击选择节点',
   userTask: () => '用户任务节点',

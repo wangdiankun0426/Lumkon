@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.spark.dao.llm.AgentDao" >
     <sql id="allColumnList" >
-        id , tenant_id, name , chat_model_id , sys_prompt , max_messages , max_tool_calls , tools , kb_ids , graph_ids , mcp_ids , skills , description , status , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt
+        id , tenant_id, name , chat_model_id , sys_prompt , max_messages , max_tool_calls , tools , kb_ids , graph_ids , mcp_ids , skills , workflow_ids , description , status , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt
     </sql>
 
     <sql id="searchCondition">
@@ -47,8 +47,8 @@
     </sql>
 
     <insert id="insert">
-        insert into llm_agent (id, tenant_id, name , chat_model_id , sys_prompt , max_messages , max_tool_calls , tools , kb_ids , graph_ids , mcp_ids , skills , description , status , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt)
-        values (#{id}, #{tenantId}, #{name} , #{chatModelId} , #{sysPrompt} , #{maxMessages} , #{maxToolCalls} , #{tools} , #{kbIds} , #{graphIds} , #{mcpIds} , #{skills} , #{description} , #{status} , #{deptId} , 1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
+        insert into llm_agent (id, tenant_id, name , chat_model_id , sys_prompt , max_messages , max_tool_calls , tools , kb_ids , graph_ids , mcp_ids , skills , workflow_ids , description , status , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt)
+        values (#{id}, #{tenantId}, #{name} , #{chatModelId} , #{sysPrompt} , #{maxMessages} , #{maxToolCalls} , #{tools} , #{kbIds} , #{graphIds} , #{mcpIds} , #{skills} , #{workflowIds} , #{description} , #{status} , #{deptId} , 1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
     </insert>
 
     <update id="deleteById">
@@ -102,6 +102,12 @@
         </if>
         <if test="skills == null">
             , skills = null
+        </if>
+        <if test="workflowIds != null">
+            , workflow_ids = #{workflowIds}
+        </if>
+        <if test="workflowIds == null">
+            , workflow_ids = null
         </if>
         <if test="description != null and description != ''">
             , description = #{description}
