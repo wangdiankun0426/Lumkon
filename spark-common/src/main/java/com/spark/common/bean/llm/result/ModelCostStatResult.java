@@ -48,6 +48,11 @@ public class ModelCostStatResult {
     private Long totalTokens;
 
     /**
+     * 缓存命中输入token总数
+     **/
+    private Long cachedTokens;
+
+    /**
      * 输入成本 元
      **/
     private BigDecimal inputCost;
@@ -61,5 +66,10 @@ public class ModelCostStatResult {
      * 总成本 元
      **/
     private BigDecimal totalCost;
+
+    /**
+     * 缓存节省成本 元
+     **/
+    private BigDecimal cacheSavedCost;
 
 }

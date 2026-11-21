@@ -74,11 +74,12 @@ public class ModelUsageRecorder {
      * @param inputTokens 输入token
      * @param outputTokens 输出token
      * @param totalTokens 总token
+     * @param cachedTokens 缓存命中输入token
      * @param retryCount 重试次数
      * @param fallbackFlag 是否经降级
      */
     public void record(ModelInfo modelInfo, UsageSnapshot snapshot, Integer inputTokens,
-                       Integer outputTokens, Integer totalTokens, int retryCount, boolean fallbackFlag) {
+                       Integer outputTokens, Integer totalTokens, Integer cachedTokens, int retryCount, boolean fallbackFlag) {
         if (modelInfo == null || modelInfo.getModelId() == null) {
             return;
         }
@@ -87,6 +88,7 @@ public class ModelUsageRecorder {
             usage.setInputTokens(inputTokens);
             usage.setOutputTokens(outputTokens);
             usage.setTotalTokens(this.normalizeTotal(inputTokens, outputTokens, totalTokens));
+            usage.setCachedTokens(cachedTokens);
             usage.setRetryCount(retryCount);
             usage.setFallbackFlag(fallbackFlag ? 1 : 0);
             usage.setRateLimitFlag(0);
@@ -253,6 +255,7 @@ public class ModelUsageRecorder {
                 }
                 usage.setInputPrice(model.getInputPrice());
                 usage.setOutputPrice(model.getOutputPrice());
+                usage.setCacheInputPrice(model.getCacheInputPrice());
             }
         } catch (Exception e) {
             logger.warn("fill usage price error, size={}", buffer.size(), e);

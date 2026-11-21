@@ -12,6 +12,7 @@ import dev.langchain4j.model.chat.listener.ChatModelErrorContext;
 import dev.langchain4j.model.chat.listener.ChatModelRequestContext;
 import dev.langchain4j.model.chat.listener.ChatModelResponseContext;
 import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.openai.OpenAiTokenUsage;
 import dev.langchain4j.model.output.TokenUsage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -134,7 +135,67 @@ public class ModelUsageChatListenerTest {
         listener.onResponse(responseContext);
         verify(traceRecorder).recordModelSpan(any(TraceSpanState.class), eq(actualModelInfo), anyLong(),
                 eq(10), eq(20), eq(2), eq(true), isNull());
-        verify(recorder).record(eq(actualModelInfo), any(), eq(10), eq(20), eq(30), eq(2), eq(true));
+        verify(recorder).record(eq(actualModelInfo), any(), eq(10), eq(20), eq(30), isNull(), eq(2), eq(true));
+    }
+
+    /**
+     * 验证OpenAI协议用量携带缓存命中token时随用量上报，输入输出token口径不变
+     */
+    @Test
+    void shouldExtractCachedTokensFromOpenAiUsage() {
+        ModelUsageRecorder recorder = mock(ModelUsageRecorder.class);
+        ModelInfo modelInfo = new ModelInfo(1L, "gpt-test", 2L, 1);
+        ModelUsageChatListener listener = new ModelUsageChatListener(recorder, modelInfo);
+        Map<Object, Object> attributes = new HashMap<>();
+        ChatModelRequestContext requestContext = mock(ChatModelRequestContext.class);
+        when(requestContext.attributes()).thenReturn(attributes);
+        listener.onRequest(requestContext);
+        ModelRetryContext retryContext = ModelRetryContext.current();
+        ModelRetryContext.unbind(retryContext);
+        OpenAiTokenUsage.InputTokensDetails inputTokensDetails = OpenAiTokenUsage.InputTokensDetails.builder()
+                .cachedTokens(60)
+                .build();
+        OpenAiTokenUsage tokenUsage = OpenAiTokenUsage.builder()
+                .inputTokenCount(100)
+                .outputTokenCount(20)
+                .totalTokenCount(120)
+                .inputTokensDetails(inputTokensDetails)
+                .build();
+        ChatModelResponseContext responseContext = mock(ChatModelResponseContext.class);
+        ChatResponse chatResponse = mock(ChatResponse.class);
+        when(responseContext.attributes()).thenReturn(attributes);
+        when(responseContext.chatResponse()).thenReturn(chatResponse);
+        when(chatResponse.tokenUsage()).thenReturn(tokenUsage);
+        listener.onResponse(responseContext);
+        verify(recorder).record(eq(modelInfo), any(), eq(100), eq(20), eq(120), eq(60), eq(0), eq(false));
+    }
+
+    /**
+     * 验证OpenAI协议用量未携带输入明细时缓存token上报为空，不影响其余token采集
+     */
+    @Test
+    void shouldKeepNullCachedTokensWithoutDetails() {
+        ModelUsageRecorder recorder = mock(ModelUsageRecorder.class);
+        ModelInfo modelInfo = new ModelInfo(1L, "gpt-test", 2L, 1);
+        ModelUsageChatListener listener = new ModelUsageChatListener(recorder, modelInfo);
+        Map<Object, Object> attributes = new HashMap<>();
+        ChatModelRequestContext requestContext = mock(ChatModelRequestContext.class);
+        when(requestContext.attributes()).thenReturn(attributes);
+        listener.onRequest(requestContext);
+        ModelRetryContext retryContext = ModelRetryContext.current();
+        ModelRetryContext.unbind(retryContext);
+        OpenAiTokenUsage tokenUsage = OpenAiTokenUsage.builder()
+                .inputTokenCount(10)
+                .outputTokenCount(20)
+                .totalTokenCount(30)
+                .build();
+        ChatModelResponseContext responseContext = mock(ChatModelResponseContext.class);
+        ChatResponse chatResponse = mock(ChatResponse.class);
+        when(responseContext.attributes()).thenReturn(attributes);
+        when(responseContext.chatResponse()).thenReturn(chatResponse);
+        when(chatResponse.tokenUsage()).thenReturn(tokenUsage);
+        listener.onResponse(responseContext);
+        verify(recorder).record(eq(modelInfo), any(), eq(10), eq(20), eq(30), isNull(), eq(0), eq(false));
     }
 
     /**
@@ -184,7 +245,7 @@ public class ModelUsageChatListenerTest {
         when(responseContext.chatResponse()).thenReturn(chatResponse);
         when(chatResponse.tokenUsage()).thenReturn(null);
         listener.onResponse(responseContext);
-        verify(recorder).record(eq(modelInfo), any(), isNull(), isNull(), isNull(), eq(0), eq(false));
+        verify(recorder).record(eq(modelInfo), any(), isNull(), isNull(), isNull(), isNull(), eq(0), eq(false));
         ChatModelErrorContext errorContext = mock(ChatModelErrorContext.class);
         when(errorContext.attributes()).thenReturn(attributes);
         assertDoesNotThrow(() -> listener.onError(errorContext));

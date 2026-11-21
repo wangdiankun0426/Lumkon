@@ -15,6 +15,7 @@ import dev.langchain4j.model.chat.listener.ChatModelErrorContext;
 import dev.langchain4j.model.chat.listener.ChatModelListener;
 import dev.langchain4j.model.chat.listener.ChatModelRequestContext;
 import dev.langchain4j.model.chat.listener.ChatModelResponseContext;
+import dev.langchain4j.model.openai.OpenAiTokenUsage;
 import dev.langchain4j.model.output.TokenUsage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -99,12 +100,13 @@ public class ModelUsageChatListener implements ChatModelListener {
             Integer inputTokens = tokenUsage == null ? null : tokenUsage.inputTokenCount();
             Integer outputTokens = tokenUsage == null ? null : tokenUsage.outputTokenCount();
             Integer totalTokens = tokenUsage == null ? null : tokenUsage.totalTokenCount();
+            Integer cachedTokens = this.resolveCachedTokens(tokenUsage);
             ModelRetryContext retryContext = this.resolveRetryContext(context.attributes().get(RETRY_CONTEXT_KEY));
             ModelInfo actualModelInfo = retryContext.getActualModelInfo();
             ModelInfo usageModelInfo = actualModelInfo == null ? modelInfo : actualModelInfo;
             int retryCount = retryContext.getRetryCount();
             boolean fallbackFlag = retryContext.isFallback();
-            recorder.record(usageModelInfo, snapshot, inputTokens, outputTokens, totalTokens, retryCount, fallbackFlag);
+            recorder.record(usageModelInfo, snapshot, inputTokens, outputTokens, totalTokens, cachedTokens, retryCount, fallbackFlag);
             if (traceRecorder != null) {
                 TraceSpanState traceState = this.resolveTraceState(context.attributes().get(TRACE_STATE_KEY));
                 if (traceState != null) {
@@ -174,5 +176,21 @@ public class ModelUsageChatListener implements ChatModelListener {
             return (TraceSpanState) value;
         }
         return null;
+    }
+
+    /**
+     * 提取缓存命中输入token，仅OpenAI协议用量携带，其余返回null
+     * @param tokenUsage token用量
+     * @return 缓存命中输入token
+     */
+    private Integer resolveCachedTokens(TokenUsage tokenUsage) {
+        if (!(tokenUsage instanceof OpenAiTokenUsage openAiTokenUsage)) {
+            return null;
+        }
+        OpenAiTokenUsage.InputTokensDetails inputTokensDetails = openAiTokenUsage.inputTokensDetails();
+        if (inputTokensDetails == null) {
+            return null;
+        }
+        return inputTokensDetails.cachedTokens();
     }
 }

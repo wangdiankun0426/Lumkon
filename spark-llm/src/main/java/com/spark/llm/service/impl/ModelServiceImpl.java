@@ -102,6 +102,11 @@ public class ModelServiceImpl extends BaseService<ModelQuery, ModelResult> imple
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
+        BigDecimal cacheInputPrice = modelVO.getCacheInputPrice();
+        if (!this.isPriceValid(cacheInputPrice)) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
         Integer weight = modelVO.getWeight();
         if (!this.isWeightValid(weight)) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
@@ -174,6 +179,11 @@ public class ModelServiceImpl extends BaseService<ModelQuery, ModelResult> imple
         }
         BigDecimal outputPrice = modelVO.getOutputPrice();
         if (!this.isPriceValid(outputPrice)) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        BigDecimal cacheInputPrice = modelVO.getCacheInputPrice();
+        if (!this.isPriceValid(cacheInputPrice)) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }

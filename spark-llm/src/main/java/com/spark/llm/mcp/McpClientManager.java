@@ -5,17 +5,20 @@ import com.spark.common.enums.DegradePointEnum;
 import com.spark.common.enums.McpTransportTypeEnum;
 import com.spark.common.enums.StatusEnum;
 import com.spark.common.utils.StringUtil;
+import com.spark.dao.llm.McpDao;
+import com.spark.llm.agent.AgentFactory;
 import com.spark.llm.security.LlmApiKeyCipher;
 import com.spark.monitor.collect.DegradeMetricsCollector;
 import dev.langchain4j.mcp.client.DefaultMcpClient;
 import dev.langchain4j.mcp.client.McpClient;
+import dev.langchain4j.mcp.client.McpClientListener;
 import dev.langchain4j.mcp.client.transport.McpTransport;
-import dev.langchain4j.mcp.client.transport.http.HttpMcpTransport;
 import dev.langchain4j.mcp.client.transport.http.StreamableHttpMcpTransport;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -42,6 +45,14 @@ public class McpClientManager {
     private LlmApiKeyCipher llmApiKeyCipher;
     @Autowired
     private DegradeMetricsCollector degradeMetricsCollector;
+    @Autowired
+    private McpDao mcpDao;
+    /**
+     * AgentFactory依赖本类，延迟注入解循环
+     */
+    @Lazy
+    @Autowired
+    private AgentFactory agentFactory;
     /**
      * MCP客户端缓存：key=服务器ID, value=MCP客户端
      */
@@ -67,7 +78,8 @@ public class McpClientManager {
         }
         try {
             logger.info("connectToServer serverId={}", serverId);
-            McpClient client = this.createClient(mcp);
+            McpHealthClientListener listener = new McpHealthClientListener(serverId, mcpDao, agentFactory);
+            McpClient client = this.createClient(mcp, listener);
             if (client == null) {
                 logger.error("connectToServer mcp transport config invalid, transport={}", mcp.getTransport());
                 return null;
@@ -161,7 +173,7 @@ public class McpClientManager {
         Long serverId = mcp.getId();
         McpClient client = null;
         try {
-            client = this.createClient(mcp);
+            client = this.createClient(mcp, null);
             if (client == null) {
                 return "MCP传输配置无效";
             }
@@ -191,20 +203,18 @@ public class McpClientManager {
     /**
      * 按传输类型创建新客户端，配置无效返回null
      * @param mcp MCP服务器配置
+     * @param listener 客户端监听器，探活临时连接传null避免健康双写
      * @return MCP客户端
      */
-    private McpClient createClient(Mcp mcp) {
+    private McpClient createClient(Mcp mcp, McpClientListener listener) {
         Integer transport = mcp.getTransport();
-        if (McpTransportTypeEnum.HTTP.getValue().equals(transport) || McpTransportTypeEnum.SSE.getValue().equals(transport)) {
+        if (McpTransportTypeEnum.HTTP.getValue().equals(transport)) {
             if (StringUtil.isBlank(mcp.getSecretKey())) {
                 logger.error("createClient mcp secret key is null");
                 return null;
             }
             String secretKey = llmApiKeyCipher.decrypt(mcp.getSecretKey());
-            if (McpTransportTypeEnum.SSE.getValue().equals(transport)) {
-                return this.createSseClient(mcp, secretKey);
-            }
-            return this.createHttpClient(mcp, secretKey);
+            return this.createHttpClient(mcp, secretKey, listener);
         }
         logger.error("createClient mcp transport type unsupported, transport={}", transport);
         return null;
@@ -214,49 +224,36 @@ public class McpClientManager {
      * 创建HTTP传输的MCP客户端
      * @param mcp MCP服务器配置
      * @param secretKey 解密后的独立密钥
+     * @param listener 客户端监听器
      * @return MCP客户端
      */
-    private McpClient createHttpClient(Mcp mcp, String secretKey) {
+    private McpClient createHttpClient(Mcp mcp, String secretKey, McpClientListener listener) {
         StreamableHttpMcpTransport transport = new StreamableHttpMcpTransport.Builder()
                 .url(mcp.getUrl())
                 .customHeaders(Map.of("Authorization", "Bearer " + secretKey))
                 .logRequests(false)
                 .logResponses(true)
                 .build();
-        return clientBuilder(mcp, transport).build();
-    }
-
-    /**
-     * 创建SSE传输的MCP客户端
-     * @param mcp MCP服务器配置
-     * @param secretKey 解密后的独立密钥
-     * @return MCP客户端
-     */
-    private McpClient createSseClient(Mcp mcp, String secretKey) {
-        long timeoutSeconds = mcp.getTimeout() != null ? mcp.getTimeout() : 30L;
-        Map<String, String> headers = Map.of("Authorization", "Bearer " + secretKey);
-        Duration timeout = Duration.ofSeconds(timeoutSeconds);
-        HttpMcpTransport transport = new HttpMcpTransport.Builder()
-                .sseUrl(mcp.getUrl())
-                .customHeaders(headers)
-                .timeout(timeout)
-                .logRequests(false)
-                .logResponses(false)
-                .build();
-        return clientBuilder(mcp, transport).build();
+        DefaultMcpClient.Builder builder = this.clientBuilder(mcp, transport, listener);
+        return builder.build();
     }
 
     /**
      * 构造MCP客户端构建器，应用连接与工具执行超时配置
      * @param mcp MCP服务器配置
      * @param transport 传输层
+     * @param listener 客户端监听器
      * @return 客户端构建器
      */
-    private DefaultMcpClient.Builder clientBuilder(Mcp mcp, McpTransport transport) {
+    private DefaultMcpClient.Builder clientBuilder(Mcp mcp, McpTransport transport, McpClientListener listener) {
         long timeoutSeconds = mcp.getTimeout() != null ? mcp.getTimeout() : 30L;
-        return new DefaultMcpClient.Builder()
+        DefaultMcpClient.Builder builder = new DefaultMcpClient.Builder()
                 .transport(transport)
                 .initializationTimeout(Duration.ofSeconds(timeoutSeconds))
                 .toolExecutionTimeout(Duration.ofSeconds(timeoutSeconds));
+        if (listener != null) {
+            builder.addListener(listener);
+        }
+        return builder;
     }
 }

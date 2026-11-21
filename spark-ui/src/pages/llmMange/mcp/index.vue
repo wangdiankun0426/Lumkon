@@ -83,7 +83,6 @@
         <el-form-item label="传输类型" prop="transport">
           <el-select v-model="mcpForm.transport" style="width: 100%">
             <el-option label="HTTP" :value="2" />
-            <el-option label="SSE" :value="3" />
           </el-select>
         </el-form-item>
         <el-form-item label="独立密钥" prop="secretKey" :required="!mcpForm.id">
@@ -135,7 +134,7 @@
       <form-tip
           :tips="[
             '名称为必填项，建议使用能体现服务用途的标识，便于后续识别；',
-            '传输类型支持 HTTP 与 SSE；',
+            '传输类型仅支持 HTTP；',
             '新增需填写独立密钥，编辑留空表示不更换，独立密钥不会回显；',
             '超时时间取值范围 1-600 秒，建议根据目标服务响应速度合理设置；',
             '状态默认启用，禁用后该 MCP 服务器不会被业务调用；',

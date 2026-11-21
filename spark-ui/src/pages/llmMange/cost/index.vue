@@ -120,6 +120,7 @@
             <el-table-column prop="inputTokens" label="输入Token" min-width="110" align="center"/>
             <el-table-column prop="outputTokens" label="输出Token" min-width="110" align="center"/>
             <el-table-column prop="totalTokens" label="总Token" min-width="110" align="center"/>
+            <el-table-column prop="cachedTokens" label="缓存Token" min-width="110" align="center"/>
             <el-table-column label="输入成本（元）" min-width="120" align="center">
               <template #default="scope">{{ formatMoney(scope.row.inputCost) }}</template>
             </el-table-column>
@@ -128,6 +129,9 @@
             </el-table-column>
             <el-table-column label="总成本（元）" min-width="120" align="center">
               <template #default="scope">{{ formatMoney(scope.row.totalCost) }}</template>
+            </el-table-column>
+            <el-table-column label="缓存节省（元）" min-width="120" align="center">
+              <template #default="scope">{{ formatMoney(scope.row.cacheSavedCost) }}</template>
             </el-table-column>
           </el-table>
         </div>
@@ -370,7 +374,7 @@ function loadStats() {
  * 当前维度账单导出CSV，BOM头防Excel中文乱码
  */
 function handleExportCsv() {
-  const header = [dimensionLabel.value, '调用次数', '输入Token', '输出Token', '总Token', '输入成本（元）', '输出成本（元）', '总成本（元）']
+  const header = [dimensionLabel.value, '调用次数', '输入Token', '输出Token', '总Token', '缓存Token', '输入成本（元）', '输出成本（元）', '总成本（元）', '缓存节省（元）']
   const lines = [header.map(escapeCsvField).join(',')]
   statList.value.forEach(row => {
     const fields = [
@@ -379,9 +383,11 @@ function handleExportCsv() {
       row.inputTokens || 0,
       row.outputTokens || 0,
       row.totalTokens || 0,
+      row.cachedTokens || 0,
       formatMoney(row.inputCost),
       formatMoney(row.outputCost),
-      formatMoney(row.totalCost)
+      formatMoney(row.totalCost),
+      formatMoney(row.cacheSavedCost)
     ]
     lines.push(fields.map(escapeCsvField).join(','))
   })

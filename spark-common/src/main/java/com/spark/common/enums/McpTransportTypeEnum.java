@@ -13,7 +13,6 @@ package com.spark.common.enums;
 public enum McpTransportTypeEnum {
     UNKNOWN(0, "未知"),
     HTTP(2, "HTTP"),
-    SSE(3, "SSE"),
     ;
     private Integer value;
     private String desc;

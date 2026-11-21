@@ -64,6 +64,11 @@ public class ModelUsage extends BaseEntity {
     private Integer totalTokens;
 
     /**
+     * 缓存命中输入token数
+     **/
+    private Integer cachedTokens;
+
+    /**
      * 重试次数
      **/
     private Integer retryCount;
@@ -87,5 +92,10 @@ public class ModelUsage extends BaseEntity {
      * 输出单价快照 元/百万token
      **/
     private BigDecimal outputPrice;
+
+    /**
+     * 缓存输入单价快照 元/百万token
+     **/
+    private BigDecimal cacheInputPrice;
 
 }

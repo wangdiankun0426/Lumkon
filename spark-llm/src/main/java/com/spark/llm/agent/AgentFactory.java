@@ -295,7 +295,7 @@ public class AgentFactory {
         AiServices<IAgent> builder = AiServices.builder(IAgent.class)
                 .chatModel(chatModel)
                 .streamingChatModel(streamingModel)
-                .maxSequentialToolsInvocations(maxToolCalls + 1)
+                .maxToolCallingRoundTrips(maxToolCalls + 1)
                 .toolExecutionErrorHandler(new AgentToolErrorHandler())
                 .chatMemoryProvider(memoryId -> this.createChatMemory(memoryId, contextLength, maxMessages));
         // 组装系统提示词，Agent自定义提示词优先，否则使用默认的工具优先提示词

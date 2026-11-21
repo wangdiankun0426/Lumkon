@@ -119,7 +119,7 @@ public class ModelFallbackTest {
         assertSame(fallbackResponse, response);
         verify(primary, times(2)).doChat(any(ChatRequest.class));
         verify(fallback, times(1)).doChat(any(ChatRequest.class));
-        verify(recorder).record(eq(fallbackInfo), any(), isNull(), isNull(), isNull(), eq(1), eq(true));
+        verify(recorder).record(eq(fallbackInfo), any(), isNull(), isNull(), isNull(), isNull(), eq(1), eq(true));
         assertNull(ModelRetryContext.current());
     }
 
@@ -142,7 +142,7 @@ public class ModelFallbackTest {
         ChatResponse response = model.chat(request);
         assertSame(primaryResponse, response);
         verify(fallback, never()).doChat(any(ChatRequest.class));
-        verify(recorder).record(eq(primaryInfo), any(), isNull(), isNull(), isNull(), eq(0), eq(false));
+        verify(recorder).record(eq(primaryInfo), any(), isNull(), isNull(), isNull(), isNull(), eq(0), eq(false));
     }
 
     /**
@@ -269,7 +269,7 @@ public class ModelFallbackTest {
         Response<List<Embedding>> response = model.embedAll(segments);
         assertSame(fallbackResponse, response);
         verify(primary, times(2)).embedAll(segments);
-        verify(recorder).record(eq(fallbackInfo), any(), isNull(), isNull(), isNull(), eq(1), eq(true));
+        verify(recorder).record(eq(fallbackInfo), any(), isNull(), isNull(), isNull(), isNull(), eq(1), eq(true));
     }
 
     /**
@@ -292,7 +292,7 @@ public class ModelFallbackTest {
         Response<List<Double>> response = model.scoreAll(segments, "query");
         assertSame(fallbackResponse, response);
         verify(primary, times(1)).scoreAll(segments, "query");
-        verify(recorder).record(eq(fallbackInfo), any(), isNull(), isNull(), isNull(), eq(0), eq(true));
+        verify(recorder).record(eq(fallbackInfo), any(), isNull(), isNull(), isNull(), isNull(), eq(0), eq(true));
     }
 
     /**

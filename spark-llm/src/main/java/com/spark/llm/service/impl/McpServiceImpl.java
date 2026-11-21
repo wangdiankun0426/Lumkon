@@ -337,7 +337,7 @@ public class McpServiceImpl extends BaseService<McpQuery, McpResult> implements 
      */
     private boolean validateTransport(McpVO mcpVO) {
         Integer transport = mcpVO.getTransport();
-        if (McpTransportTypeEnum.HTTP.getValue().equals(transport) || McpTransportTypeEnum.SSE.getValue().equals(transport)) {
+        if (McpTransportTypeEnum.HTTP.getValue().equals(transport)) {
             return StringUtil.isNotBlank(mcpVO.getUrl());
         }
         return false;

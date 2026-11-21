@@ -72,7 +72,7 @@ public class ScoringUsageWrapper implements ScoringModel {
             ModelInfo usageModelInfo = actualModelInfo == null ? modelInfo : actualModelInfo;
             int retryCount = retryContext.getRetryCount();
             boolean fallbackFlag = retryContext.isFallback();
-            recorder.record(usageModelInfo, snapshot, inputTokens, outputTokens, totalTokens, retryCount, fallbackFlag);
+            recorder.record(usageModelInfo, snapshot, inputTokens, outputTokens, totalTokens, null, retryCount, fallbackFlag);
         } catch (Exception e) {
             logger.warn("scoring usage report error, modelId={}", modelInfo.getModelId(), e);
         }

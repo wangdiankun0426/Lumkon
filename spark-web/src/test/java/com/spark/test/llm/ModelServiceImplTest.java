@@ -410,7 +410,7 @@ public class ModelServiceImplTest {
     }
 
     /**
-     * 验证创建负单价与修改达到上限单价均返回无效参数，不写数据库
+     * 验证创建负单价与修改达到上限单价均返回无效参数，缓存输入单价同口径守护，不写数据库
      */
     @Test
     void shouldRejectInvalidPrice() {
@@ -418,17 +418,26 @@ public class ModelServiceImplTest {
         createVO.setInputPrice(new BigDecimal("-0.01"));
         ResultData<Void> createResult = modelService.createModel(createVO);
         assertEquals(ErrorCodeEnum.INVALID_PARAM.getValue(), createResult.getCode());
+        ModelVO cacheCreateVO = new ModelVO();
+        cacheCreateVO.setCacheInputPrice(new BigDecimal("-0.01"));
+        ResultData<Void> cacheCreateResult = modelService.createModel(cacheCreateVO);
+        assertEquals(ErrorCodeEnum.INVALID_PARAM.getValue(), cacheCreateResult.getCode());
         ModelVO updateVO = new ModelVO();
         updateVO.setId(1L);
         updateVO.setOutputPrice(new BigDecimal("1000000"));
         ResultData<Void> updateResult = modelService.updateModel(updateVO);
         assertEquals(ErrorCodeEnum.INVALID_PARAM.getValue(), updateResult.getCode());
+        ModelVO cacheUpdateVO = new ModelVO();
+        cacheUpdateVO.setId(1L);
+        cacheUpdateVO.setCacheInputPrice(new BigDecimal("1000000"));
+        ResultData<Void> cacheUpdateResult = modelService.updateModel(cacheUpdateVO);
+        assertEquals(ErrorCodeEnum.INVALID_PARAM.getValue(), cacheUpdateResult.getCode());
         verify(modelDao, never()).insertDB(any());
         verify(modelDao, never()).updateDBById(any());
     }
 
     /**
-     * 验证创建模型保存输入输出单价，DAO收到原始价格值
+     * 验证创建模型保存输入输出与缓存输入单价，DAO收到原始价格值
      */
     @Test
     void shouldSavePriceOnCreate() {
@@ -436,6 +445,7 @@ public class ModelServiceImplTest {
         ModelVO modelVO = new ModelVO();
         modelVO.setInputPrice(new BigDecimal("2.5000"));
         modelVO.setOutputPrice(new BigDecimal("7.5000"));
+        modelVO.setCacheInputPrice(new BigDecimal("0.5000"));
         ResultData<Void> result = modelService.createModel(modelVO);
         assertEquals(ResultData.OK, result.getCode());
         ArgumentCaptor<Model> modelCaptor = ArgumentCaptor.forClass(Model.class);
@@ -443,8 +453,10 @@ public class ModelServiceImplTest {
         Model savedModel = modelCaptor.getValue();
         BigDecimal inputPrice = savedModel.getInputPrice();
         BigDecimal outputPrice = savedModel.getOutputPrice();
+        BigDecimal cacheInputPrice = savedModel.getCacheInputPrice();
         assertEquals(0, inputPrice.compareTo(new BigDecimal("2.5")));
         assertEquals(0, outputPrice.compareTo(new BigDecimal("7.5")));
+        assertEquals(0, cacheInputPrice.compareTo(new BigDecimal("0.5")));
     }
 
     /**
@@ -463,6 +475,7 @@ public class ModelServiceImplTest {
         Model savedModel = modelCaptor.getValue();
         assertNull(savedModel.getInputPrice());
         assertNull(savedModel.getOutputPrice());
+        assertNull(savedModel.getCacheInputPrice());
     }
 
     /**

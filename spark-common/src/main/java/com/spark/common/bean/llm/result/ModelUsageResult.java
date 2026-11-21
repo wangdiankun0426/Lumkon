@@ -82,6 +82,11 @@ public class ModelUsageResult extends BaseResult {
     private Integer totalTokens;
 
     /**
+     * 缓存命中输入token数
+     **/
+    private Integer cachedTokens;
+
+    /**
      * 重试次数
      **/
     private Integer retryCount;

@@ -195,6 +195,9 @@ public class RetryAfterHttpClient extends HttpClient {
         }
         Object body = response.body();
         String message = body instanceof String ? (String) body : null;
+        if (body instanceof byte[] responseBytes) {
+            message = new String(responseBytes, StandardCharsets.UTF_8);
+        }
         IOException readError = null;
         if (body instanceof InputStream inputStream) {
             try {

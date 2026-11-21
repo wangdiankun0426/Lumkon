@@ -24,7 +24,7 @@ public class Mcp extends BaseEntity {
     private String name;
 
     /**
-     * 传输类型：2:HTTP，3:SSE
+     * 传输类型：2:HTTP
      **/
     private Integer transport;
 

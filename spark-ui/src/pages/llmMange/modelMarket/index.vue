@@ -428,6 +428,16 @@
               style="width: 100%"
           />
         </el-form-item>
+        <el-form-item label="缓存输入单价（元/百万Token）" prop="cacheInputPrice">
+          <el-input-number
+              v-model="modelForm.cacheInputPrice"
+              :min="0"
+              :step="0.1"
+              :precision="4"
+              placeholder="如 0.4000，留空按输入单价计"
+              style="width: 100%"
+          />
+        </el-form-item>
         <el-form-item label="状态" prop="status">
           <el-switch
               v-model="modelForm.status"
@@ -480,6 +490,7 @@
             '额外重试次数为 0 表示关闭重试，流式响应首输出后不再重试；',
             '上下文窗口用于对话记忆的 token 预算截断，未配置时按条数窗口保留记忆；',
             '输入/输出单价按元/百万Token计费，用量落库时快照当时单价，历史账单不受后续改价影响；',
+            '缓存输入单价用于命中供应商上下文缓存的输入Token折扣计价，留空时该部分按输入单价计；',
             '默认权重用于同类型默认模型的选取，健康模型中权重最高者优先；',
             '停用的模型不会出现在知识库、智能体等功能的模型可选列表中。'
           ]"
@@ -858,6 +869,9 @@ const modelFormRules = {
   outputPrice: [
     { type: 'number', min: 0, message: '输出单价不能为负数', trigger: 'blur' }
   ],
+  cacheInputPrice: [
+    { type: 'number', min: 0, message: '缓存输入单价不能为负数', trigger: 'blur' }
+  ],
   weight: [
     { required: true, message: '请输入默认权重', trigger: 'blur' },
     { type: 'number', min: 0, max: 9999, message: '默认权重范围为 0-9999', trigger: 'blur' }
@@ -881,6 +895,7 @@ function createEmptyModelForm() {
     contextLength: undefined,
     inputPrice: undefined,
     outputPrice: undefined,
+    cacheInputPrice: undefined,
     fallbackModelIds: [],
     status: 1,
     weight: 100,
@@ -951,6 +966,7 @@ function handleOpenUpdateModel(model) {
       contextLength: d.contextLength,
       inputPrice: d.inputPrice,
       outputPrice: d.outputPrice,
+      cacheInputPrice: d.cacheInputPrice,
       fallbackModelIds: d.fallbackModelIds ? d.fallbackModelIds.split(',').map(Number) : [],
       status: d.status,
       weight: d.weight ?? 100,
@@ -996,6 +1012,7 @@ function handleSubmitModelForm() {
       contextLength: modelForm.value.contextLength,
       inputPrice: modelForm.value.inputPrice,
       outputPrice: modelForm.value.outputPrice,
+      cacheInputPrice: modelForm.value.cacheInputPrice,
       fallbackModelIds: modelForm.value.fallbackModelIds.join(','),
       status: modelForm.value.status,
       weight: modelForm.value.weight,

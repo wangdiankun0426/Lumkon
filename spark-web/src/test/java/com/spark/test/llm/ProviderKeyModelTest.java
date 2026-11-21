@@ -100,7 +100,7 @@ public class ProviderKeyModelTest {
         assertEquals("test-model", secondRequest.parameters().modelName());
         assertEquals(request.messages(), firstRequest.messages());
         assertEquals(request.messages(), secondRequest.messages());
-        verify(recorder).record(eq(modelInfo), any(), isNull(), isNull(), isNull(), eq(1), eq(false));
+        verify(recorder).record(eq(modelInfo), any(), isNull(), isNull(), isNull(), isNull(), eq(1), eq(false));
         verifyNoMoreInteractions(recorder);
     }
 
@@ -197,7 +197,7 @@ public class ProviderKeyModelTest {
         secondHandler.onCompleteResponse(response);
         verify(handler).onPartialResponse("ok");
         verify(handler).onCompleteResponse(response);
-        verify(recorder).record(eq(modelInfo), any(), isNull(), isNull(), isNull(), eq(1), eq(false));
+        verify(recorder).record(eq(modelInfo), any(), isNull(), isNull(), isNull(), isNull(), eq(1), eq(false));
         verifyNoMoreInteractions(recorder);
         firstHandler.onPartialResponse("old");
         verify(handler, never()).onPartialResponse("old");

@@ -207,7 +207,7 @@ public class McpServiceImplTest {
     }
 
     /**
-     * 验证创建STDIO等不支持的传输类型MCP返回无效参数，仅支持HTTP与SSE，不写数据库
+     * 验证创建STDIO等不支持的传输类型MCP返回无效参数，仅支持HTTP，不写数据库
      */
     @Test
     void shouldRejectUnsupportedTransportOnCreate() {
@@ -219,40 +219,19 @@ public class McpServiceImplTest {
     }
 
     /**
-     * 验证创建SSE类型MCP与HTTP同样要求url与密钥，合法时密钥加密落库
+     * 验证创建已移除的SSE传输类型MCP返回无效参数，升级后仅支持HTTP，不写数据库
      */
     @Test
-    void shouldCreateSseMcpWithUrlAndSecret() {
-        when(llmApiKeyCipher.encrypt("mcp-secret-abcd")).thenReturn("v1:mcp-encrypted");
-        when(mcpDao.insertDB(any(Mcp.class))).thenAnswer(invocation -> {
-            Mcp mcp = invocation.getArgument(0);
-            mcp.setId(23L);
-            return 1;
-        });
+    void shouldRejectSseTransportOnCreate() {
         McpVO mcpVO = this.createValidMcpVO();
-        mcpVO.setTransport(McpTransportTypeEnum.SSE.getValue());
-        ResultData<Void> result = mcpService.createMcp(mcpVO);
-        assertEquals(ResultData.OK, result.getCode());
-        ArgumentCaptor<Mcp> mcpCaptor = ArgumentCaptor.forClass(Mcp.class);
-        verify(mcpDao).insertDB(mcpCaptor.capture());
-        assertEquals("v1:mcp-encrypted", mcpCaptor.getValue().getSecretKey());
-    }
-
-    /**
-     * 验证创建SSE类型MCP缺少url时返回无效参数，不写数据库
-     */
-    @Test
-    void shouldRejectSseCreateWithoutUrl() {
-        McpVO mcpVO = this.createValidMcpVO();
-        mcpVO.setTransport(McpTransportTypeEnum.SSE.getValue());
-        mcpVO.setUrl(null);
+        mcpVO.setTransport(3);
         ResultData<Void> result = mcpService.createMcp(mcpVO);
         assertEquals(ErrorCodeEnum.INVALID_PARAM.getValue(), result.getCode());
         verify(mcpDao, never()).insertDB(any());
     }
 
     /**
-     * 验证把HTTP类型MCP改为STDIO等不支持的传输类型时返回无效参数，仅支持HTTP与SSE，不写数据库
+     * 验证把HTTP类型MCP改为STDIO等不支持的传输类型时返回无效参数，仅支持HTTP，不写数据库
      */
     @Test
     void shouldRejectUpdateToUnsupportedTransport() {

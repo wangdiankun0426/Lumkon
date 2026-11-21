@@ -90,6 +90,11 @@ public class ModelResult extends BaseResult {
     private BigDecimal outputPrice;
 
     /**
+     * 缓存输入单价 元/百万token
+     **/
+    private BigDecimal cacheInputPrice;
+
+    /**
      * 状态：1:已开启，-1:已关闭
      **/
     private Integer status;

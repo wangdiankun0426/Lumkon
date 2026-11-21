@@ -4,8 +4,8 @@
 
     <sql id="allColumnList">
         id , tenant_id , user_id , model_id , model_name , provider_id , type , scene ,
-        input_tokens , output_tokens , total_tokens , retry_count , fallback_flag , rate_limit_flag ,
-        input_price , output_price ,
+        input_tokens , output_tokens , total_tokens , cached_tokens , retry_count , fallback_flag , rate_limit_flag ,
+        input_price , output_price , cache_input_price ,
         dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt
     </sql>
 
@@ -58,15 +58,15 @@
     <insert id="insertBatch">
         insert into llm_model_usage
         (tenant_id , user_id , model_id , model_name , provider_id , type , scene ,
-         input_tokens , output_tokens , total_tokens , retry_count , fallback_flag , rate_limit_flag ,
-         input_price , output_price ,
+         input_tokens , output_tokens , total_tokens , cached_tokens , retry_count , fallback_flag , rate_limit_flag ,
+         input_price , output_price , cache_input_price ,
          dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt)
         values
         <foreach collection="list" item="item" separator=",">
             (#{item.tenantId} , #{item.userId} , #{item.modelId} , #{item.modelName} , #{item.providerId} ,
-             #{item.type} , #{item.scene} , #{item.inputTokens} , #{item.outputTokens} , #{item.totalTokens} ,
+             #{item.type} , #{item.scene} , #{item.inputTokens} , #{item.outputTokens} , #{item.totalTokens} , #{item.cachedTokens} ,
              #{item.retryCount} , #{item.fallbackFlag} , #{item.rateLimitFlag} ,
-             #{item.inputPrice} , #{item.outputPrice} ,
+             #{item.inputPrice} , #{item.outputPrice} , #{item.cacheInputPrice} ,
              #{item.deptId} , 1 , #{item.createdBy} , now() , #{item.updatedBy} , now())
         </foreach>
     </insert>
@@ -140,9 +140,12 @@
     <select id="queryCostSummary" resultType="com.spark.common.bean.llm.result.ModelCostSummaryResult">
         select count(1) as callCount ,
                ifnull(sum(total_tokens), 0) as totalTokens ,
-               round(ifnull(sum(input_tokens * ifnull(input_price, 0)), 0) / 1000000, 4) as inputCost ,
+               round(ifnull(sum((input_tokens - ifnull(cached_tokens, 0)) * ifnull(input_price, 0)
+                   + ifnull(cached_tokens, 0) * ifnull(cache_input_price, ifnull(input_price, 0))), 0) / 1000000, 4) as inputCost ,
                round(ifnull(sum(output_tokens * ifnull(output_price, 0)), 0) / 1000000, 4) as outputCost ,
-               round((ifnull(sum(input_tokens * ifnull(input_price, 0)), 0) + ifnull(sum(output_tokens * ifnull(output_price, 0)), 0)) / 1000000, 4) as totalCost
+               round((ifnull(sum((input_tokens - ifnull(cached_tokens, 0)) * ifnull(input_price, 0)
+                   + ifnull(cached_tokens, 0) * ifnull(cache_input_price, ifnull(input_price, 0))), 0)
+                   + ifnull(sum(output_tokens * ifnull(output_price, 0)), 0)) / 1000000, 4) as totalCost
         from llm_model_usage
         where 1 = 1
         <include refid="searchCondition"/>
@@ -151,9 +154,12 @@
     <select id="queryCostTrend" resultType="com.spark.common.bean.llm.result.ModelCostTrendResult">
         select date_format(created_dt, '%Y-%m-%d') as dt ,
                count(1) as callCount ,
-               round(ifnull(sum(input_tokens * ifnull(input_price, 0)), 0) / 1000000, 4) as inputCost ,
+               round(ifnull(sum((input_tokens - ifnull(cached_tokens, 0)) * ifnull(input_price, 0)
+                   + ifnull(cached_tokens, 0) * ifnull(cache_input_price, ifnull(input_price, 0))), 0) / 1000000, 4) as inputCost ,
                round(ifnull(sum(output_tokens * ifnull(output_price, 0)), 0) / 1000000, 4) as outputCost ,
-               round((ifnull(sum(input_tokens * ifnull(input_price, 0)), 0) + ifnull(sum(output_tokens * ifnull(output_price, 0)), 0)) / 1000000, 4) as totalCost
+               round((ifnull(sum((input_tokens - ifnull(cached_tokens, 0)) * ifnull(input_price, 0)
+                   + ifnull(cached_tokens, 0) * ifnull(cache_input_price, ifnull(input_price, 0))), 0)
+                   + ifnull(sum(output_tokens * ifnull(output_price, 0)), 0)) / 1000000, 4) as totalCost
         from llm_model_usage
         where 1 = 1
         <include refid="searchCondition"/>
@@ -179,9 +185,14 @@
                ifnull(sum(input_tokens), 0) as inputTokens ,
                ifnull(sum(output_tokens), 0) as outputTokens ,
                ifnull(sum(total_tokens), 0) as totalTokens ,
-               round(ifnull(sum(input_tokens * ifnull(input_price, 0)), 0) / 1000000, 4) as inputCost ,
+               ifnull(sum(cached_tokens), 0) as cachedTokens ,
+               round(ifnull(sum((input_tokens - ifnull(cached_tokens, 0)) * ifnull(input_price, 0)
+                   + ifnull(cached_tokens, 0) * ifnull(cache_input_price, ifnull(input_price, 0))), 0) / 1000000, 4) as inputCost ,
                round(ifnull(sum(output_tokens * ifnull(output_price, 0)), 0) / 1000000, 4) as outputCost ,
-               round((ifnull(sum(input_tokens * ifnull(input_price, 0)), 0) + ifnull(sum(output_tokens * ifnull(output_price, 0)), 0)) / 1000000, 4) as totalCost
+               round((ifnull(sum((input_tokens - ifnull(cached_tokens, 0)) * ifnull(input_price, 0)
+                   + ifnull(cached_tokens, 0) * ifnull(cache_input_price, ifnull(input_price, 0))), 0)
+                   + ifnull(sum(output_tokens * ifnull(output_price, 0)), 0)) / 1000000, 4) as totalCost ,
+               round(ifnull(sum(ifnull(cached_tokens, 0) * (ifnull(input_price, 0) - ifnull(cache_input_price, ifnull(input_price, 0)))), 0) / 1000000, 4) as cacheSavedCost
         from llm_model_usage
         where 1 = 1
         <include refid="searchCondition"/>

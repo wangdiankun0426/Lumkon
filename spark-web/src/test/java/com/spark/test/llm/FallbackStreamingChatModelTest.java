@@ -117,7 +117,7 @@ public class FallbackStreamingChatModelTest {
         model.chat(request, handler);
         verify(handler).onPartialResponse("ok");
         verify(handler).onCompleteResponse(fallbackResponse);
-        verify(recorder).record(eq(fallbackInfo), any(), isNull(), isNull(), isNull(), eq(0), eq(true));
+        verify(recorder).record(eq(fallbackInfo), any(), isNull(), isNull(), isNull(), isNull(), eq(0), eq(true));
         ArgumentCaptor<StreamingChatResponseHandler> primaryHandlerCaptor = ArgumentCaptor.forClass(
                 StreamingChatResponseHandler.class);
         verify(primary).doChat(any(ChatRequest.class), primaryHandlerCaptor.capture());

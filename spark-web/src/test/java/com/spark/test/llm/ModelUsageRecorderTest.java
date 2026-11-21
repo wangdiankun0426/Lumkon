@@ -50,7 +50,7 @@ public class ModelUsageRecorderTest {
     }
 
     /**
-     * 验证落库前按模型补当时单价快照，同模型多条用量只查一次价格
+     * 验证落库前按模型补当时单价与缓存单价快照，同模型多条用量只查一次价格
      */
     @Test
     void shouldFillPriceSnapshotOnFlush() {
@@ -58,12 +58,13 @@ public class ModelUsageRecorderTest {
         modelResult.setId(1L);
         modelResult.setInputPrice(new BigDecimal("2.0000"));
         modelResult.setOutputPrice(new BigDecimal("6.0000"));
+        modelResult.setCacheInputPrice(new BigDecimal("0.4000"));
         List<ModelResult> modelList = List.of(modelResult);
         when(modelDao.queryModelList(any(ModelQuery.class))).thenReturn(modelList);
         ModelInfo modelInfo = new ModelInfo(1L, "gpt-test", 2L, 1);
         UsageSnapshot snapshot = new UsageSnapshot(103L, 201L, 301L, "CHAT");
-        recorder.record(modelInfo, snapshot, 10, 20, 30, 0, false);
-        recorder.record(modelInfo, snapshot, 11, 21, 32, 0, false);
+        recorder.record(modelInfo, snapshot, 10, 20, 30, null, 0, false);
+        recorder.record(modelInfo, snapshot, 11, 21, 32, null, 0, false);
         recorder.flush();
         ArgumentCaptor<ModelQuery> queryCaptor = ArgumentCaptor.forClass(ModelQuery.class);
         verify(modelDao).queryModelList(queryCaptor.capture());
@@ -77,9 +78,30 @@ public class ModelUsageRecorderTest {
         for (ModelUsage usage : usageList) {
             BigDecimal inputPrice = usage.getInputPrice();
             BigDecimal outputPrice = usage.getOutputPrice();
+            BigDecimal cacheInputPrice = usage.getCacheInputPrice();
             assertEquals(0, inputPrice.compareTo(new BigDecimal("2")));
             assertEquals(0, outputPrice.compareTo(new BigDecimal("6")));
+            assertEquals(0, cacheInputPrice.compareTo(new BigDecimal("0.4")));
         }
+    }
+
+    /**
+     * 验证缓存命中token随用量落库，未携带缓存用量的记录该列为空
+     */
+    @Test
+    void shouldPersistCachedTokens() {
+        when(modelDao.queryModelList(any(ModelQuery.class))).thenReturn(List.of());
+        ModelInfo modelInfo = new ModelInfo(1L, "gpt-test", 2L, 1);
+        UsageSnapshot snapshot = new UsageSnapshot(103L, 201L, 301L, "CHAT");
+        recorder.record(modelInfo, snapshot, 100, 20, 120, 60, 0, false);
+        recorder.record(modelInfo, snapshot, 10, 20, 30, null, 0, false);
+        recorder.flush();
+        ArgumentCaptor<List<ModelUsage>> usageCaptor = ArgumentCaptor.forClass(List.class);
+        verify(modelUsageDao).insertBatch(usageCaptor.capture());
+        List<ModelUsage> usageList = usageCaptor.getValue();
+        assertEquals(2, usageList.size());
+        assertEquals(60, usageList.get(0).getCachedTokens());
+        assertNull(usageList.get(1).getCachedTokens());
     }
 
     /**
@@ -90,7 +112,7 @@ public class ModelUsageRecorderTest {
         when(modelDao.queryModelList(any(ModelQuery.class))).thenReturn(List.of());
         ModelInfo modelInfo = new ModelInfo(9L, "deleted-model", 2L, 1);
         UsageSnapshot snapshot = new UsageSnapshot(103L, 201L, 301L, "CHAT");
-        recorder.record(modelInfo, snapshot, 10, 20, 30, 0, false);
+        recorder.record(modelInfo, snapshot, 10, 20, 30, null, 0, false);
         recorder.flush();
         ArgumentCaptor<List<ModelUsage>> usageCaptor = ArgumentCaptor.forClass(List.class);
         verify(modelUsageDao).insertBatch(usageCaptor.capture());
@@ -98,6 +120,7 @@ public class ModelUsageRecorderTest {
         ModelUsage usage = usageList.get(0);
         assertNull(usage.getInputPrice());
         assertNull(usage.getOutputPrice());
+        assertNull(usage.getCacheInputPrice());
     }
 
     /**
@@ -108,7 +131,7 @@ public class ModelUsageRecorderTest {
         when(modelDao.queryModelList(any(ModelQuery.class))).thenThrow(new RuntimeException("db down"));
         ModelInfo modelInfo = new ModelInfo(1L, "gpt-test", 2L, 1);
         UsageSnapshot snapshot = new UsageSnapshot(103L, 201L, 301L, "CHAT");
-        recorder.record(modelInfo, snapshot, 10, 20, 30, 0, false);
+        recorder.record(modelInfo, snapshot, 10, 20, 30, null, 0, false);
         recorder.flush();
         ArgumentCaptor<List<ModelUsage>> usageCaptor = ArgumentCaptor.forClass(List.class);
         verify(modelUsageDao).insertBatch(usageCaptor.capture());
