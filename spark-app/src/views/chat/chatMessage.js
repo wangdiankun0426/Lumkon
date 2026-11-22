@@ -108,10 +108,12 @@ export function useChatHistory(spaceId, filter) {
 
   /**
    * 滚动到底部
+   * 先清掉scroll-into-view锚点，它的优先级高于scroll-top，残留会让滚动停在历史定位处
    * 小程序 scroll-top 相同值不会再次滚动，用两个极大值交替触发；
    * 延迟设置：scroll-view 是原生组件，nextTick 时内容高度尚未更新，立即设置会被收敛到旧的最大值导致滚不到底
    */
   function scrollToBottom() {
+    scrollIntoView.value = ''
     scrollToggle = !scrollToggle
     nextTick(() => {
       setTimeout(() => {

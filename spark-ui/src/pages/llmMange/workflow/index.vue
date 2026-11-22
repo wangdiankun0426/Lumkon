@@ -17,10 +17,10 @@
             style="width: 300px"
         />
         <el-button v-hasPermi="['workflow:def:create']" type="primary" @click="handleOpenCreateForm">
-          <el-icon><Plus /></el-icon>新增WorkFlow
+          <el-icon><Plus /></el-icon>新增工作流
         </el-button>
         <el-button v-hasPermi="['workflow:def:create']" @click="handleTriggerImport">
-          <el-icon><Upload /></el-icon>导入
+          <el-icon><Upload /></el-icon>导入工作流
         </el-button>
         <el-button
             @click="formTemplateVisible = true"
@@ -331,7 +331,7 @@ function handleOpenDesigner(item) {
  */
 function handleOpenCreateForm() {
   form.value = createEmptyForm();
-  formTitle.value = '新增 WorkFlow';
+  formTitle.value = '新增工作流';
   formVisible.value = true;
 }
 

@@ -31,8 +31,8 @@
       <div v-if="historyLoading" class="record-loading">正在加载历史消息...</div>
       <div class="chat-list">
         <div
-            v-for="(chatMsg, idx) in chatHisMsgs"
-            :key="idx"
+            v-for="chatMsg in chatHisMsgs"
+            :key="chatMsg.id"
             class="chat-item"
             :class="{ 'chat-item-self': chatMsg.senderId === userInfo.id }"
         >
@@ -61,6 +61,16 @@
               :class="[chatMsg.senderId === userInfo.id ? 'chat-bubble-user' : 'chat-bubble-agent',
                        { 'chat-bubble-sticker': parseSticker(chatMsg.message) }]"
           >
+            <div v-if="chatMsg.images && chatMsg.images.length" class="chat-images">
+              <template v-for="img in chatMsg.images" :key="img.objId">
+                <img
+                    v-if="resolveImageUrl(img)"
+                    class="chat-image"
+                    :src="resolveImageUrl(img)"
+                    alt="图片消息"
+                />
+              </template>
+            </div>
             <!-- 消息内容统一走Markdown，贴纸消息渲染为大表情 -->
             <span v-if="parseSticker(chatMsg.message)" class="chat-sticker">{{ parseSticker(chatMsg.message) }}</span>
             <v-md-preview
@@ -80,10 +90,10 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useStore } from 'vuex'
 import { MagicStick, Cpu } from '@element-plus/icons-vue'
-import { useChatHistory } from '@/components/Chat/chatMessage.js'
+import { useChatHistory, useChatImages } from '@/components/Chat/chatMessage.js'
 import { parseSticker } from '@/components/Chat/emojiData.js'
 import UserAvatar from '@/components/UserAvatar/index.vue'
 import LlmReferences from '@/components/Chat/llmReferences.vue'
@@ -106,6 +116,7 @@ const visible = computed({
 })
 
 const scrollbarRef = ref(null)
+const { resolveImageUrl, dispose: disposeImageUrls } = useChatImages()
 // 检索时间范围 [开始时间, 结束时间]
 const dateRange = ref(null)
 
@@ -166,6 +177,8 @@ function loadChatRecords() {
   resetHistory()
   loadMore().then(scrollToBottom)
 }
+
+onBeforeUnmount(() => disposeImageUrls())
 </script>
 
 <style scoped lang="scss">
@@ -286,6 +299,20 @@ function loadChatRecords() {
   line-height: $line-height-base;
   user-select: text;
   white-space: pre-line;
+}
+
+.chat-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-xs;
+  margin-bottom: $spacing-xs;
+}
+
+.chat-image {
+  max-width: 180px;
+  max-height: 180px;
+  border-radius: $border-radius-sm;
+  object-fit: cover;
 }
 
 .chat-bubble-sticker {

@@ -1,5 +1,6 @@
 import { ref, nextTick } from 'vue'
 import { getNoReadMsgListAPI, pageMsgListAPI } from '@/api/chat/msg.js'
+import { downloadAttachmentAPI } from '@/api/dms/dms.js'
 
 // 每页加载的历史消息条数
 const PAGE_SIZE = 20
@@ -135,6 +136,56 @@ export function useChatHistory(spaceId, scrollbarRef, filter) {
   }
 
   return { list, loading, hasMore, loadUnread, loadMore, onScroll, isScrollable, scrollToBottom, reset }
+}
+
+/**
+ * 聊天图片地址解析
+ * 乐观消息自带本地objectURL，历史消息按附件id下载后缓存，供聊天框与聊天记录共用
+ * @returns 图片地址解析与缓存释放方法
+ */
+export function useChatImages() {
+  const imageUrlCache = ref({})
+  const pendingImageIds = new Set()
+
+  /**
+   * 解析消息图片地址，历史图片首次解析时异步拉取附件
+   * @param img 消息图片附件
+   * @returns 图片地址，附件未就绪时为空串
+   */
+  function resolveImageUrl(img) {
+    if (img.url) {
+      return img.url
+    }
+    const objId = img.objId
+    if (imageUrlCache.value[objId]) {
+      return imageUrlCache.value[objId]
+    }
+    if (!pendingImageIds.has(objId)) {
+      pendingImageIds.add(objId)
+      downloadAttachmentAPI({ id: objId }).then(blob => {
+        // 系统下载统一返回octet-stream且失败时为空流，按大小判断能否渲染
+        if (blob && blob.size > 0) {
+          imageUrlCache.value[objId] = URL.createObjectURL(blob)
+        } else {
+          pendingImageIds.delete(objId)
+        }
+      }).catch(() => {
+        pendingImageIds.delete(objId)
+      })
+    }
+    return ''
+  }
+
+  /**
+   * 释放已缓存的图片地址
+   */
+  function dispose() {
+    Object.values(imageUrlCache.value).forEach(url => URL.revokeObjectURL(url))
+    imageUrlCache.value = {}
+    pendingImageIds.clear()
+  }
+
+  return { resolveImageUrl, dispose }
 }
 
 /**

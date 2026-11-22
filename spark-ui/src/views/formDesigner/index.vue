@@ -42,12 +42,11 @@
   <el-dialog
       v-model="viewFormVisible"
       title="表单预览"
-      :width="designer.formConfig.width"
   >
-    <form-view
-        :form="previewForm"
-        :key="formKey"
-    />
+    <!-- 每次预览重建滚动容器，组件动作重新执行且滚动位置回到顶部 -->
+    <div class="form-preview-box" :key="formKey">
+      <form-view :form="previewForm" />
+    </div>
   </el-dialog>
   <!--表单JSON：可复制到其他表单应用，也可粘贴其他表单的JSON后应用到当前表单-->
   <el-drawer
@@ -88,7 +87,6 @@ const revId = route.params.revId;
 const designer = ref({
   widgetList: [],
   formConfig: {
-    width: 600,
     position: "right",
     size: "default",
   },
@@ -145,7 +143,6 @@ function handleClearWidget() {
   designer.value = {
     widgetList: [],
     formConfig: {
-      width: 600,
       position: "right",
       size: "default",
     },
@@ -292,6 +289,8 @@ function handleApplyJson() {
   padding: 0 10px;
   .el-main {
     background-color: transparent;
+    min-height: 0;
+    overflow: hidden;
   }
   .el-header {
     padding: 5px 10px 0;
@@ -318,6 +317,14 @@ function handleApplyJson() {
   width: 20%;
   min-width: 300px;
   max-width: 340px;
+}
+.form-preview-box {
+  box-sizing: border-box;
+  height: min(60vh, calc(100vh - 240px));
+  padding-right: $spacing-sm;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
 }
 .json-box {
   height: 100%;

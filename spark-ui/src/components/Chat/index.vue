@@ -244,9 +244,9 @@ import { ElMessage } from 'element-plus'
 import { MagicStick, Cpu, ChatDotRound, CopyDocument, Loading, ArrowRight, Clock, MoreFilled, Connection, RefreshRight, Picture, Close } from '@element-plus/icons-vue'
 import { createChatSpaceAPI } from '@/api/chat/space.js'
 import { retryMsgAPI } from '@/api/chat/msg.js'
-import { uploadFileAPI, downloadAttachmentAPI } from '@/api/dms/dms.js'
+import { uploadFileAPI } from '@/api/dms/dms.js'
 import { getCurrentDate } from '@/utils/dateUtil.js'
-import { useChatHistory } from '@/components/Chat/chatMessage.js'
+import { useChatHistory, useChatImages } from '@/components/Chat/chatMessage.js'
 import { parseSticker, buildStickerMessage } from '@/components/Chat/emojiData.js'
 import UserAvatar from '@/components/UserAvatar/index.vue'
 import ChatMsgRecord from '@/components/Chat/chatMsgRecord.vue'
@@ -309,9 +309,7 @@ const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png']
 const selectedImages = ref([])
 const imageUploading = ref(false)
 const imageInputRef = ref(null)
-// 历史图片按附件id缓存objectURL，避免重复拉取
-const imageUrlCache = ref({})
-const pendingImageIds = new Set()
+const { resolveImageUrl, dispose: disposeImageUrls } = useChatImages()
 
 // 消息列表与历史分页加载
 const {
@@ -377,7 +375,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   destroyed = true
   clearSelectedImages()
-  Object.values(imageUrlCache.value).forEach(url => URL.revokeObjectURL(url))
+  disposeImageUrls()
   if (websocket.value) {
     // 先清空回调再 close，避免异步 close 事件触发时 websocket.value 已为 null
     websocket.value.onclose = null
@@ -466,35 +464,6 @@ function removeSelectedImage(img) {
 function clearSelectedImages() {
   selectedImages.value.forEach(img => URL.revokeObjectURL(img.url))
   selectedImages.value = []
-}
-
-/**
- * 解析消息图片地址：本地乐观消息直接用objectURL，历史消息按附件id拉取并缓存
- * @param img 消息图片附件
- * @returns 图片地址
- */
-function resolveImageUrl(img) {
-  if (img.url) {
-    return img.url
-  }
-  const objId = img.objId
-  if (imageUrlCache.value[objId]) {
-    return imageUrlCache.value[objId]
-  }
-  if (!pendingImageIds.has(objId)) {
-    pendingImageIds.add(objId)
-    downloadAttachmentAPI({ id: objId }).then(blob => {
-      // 系统下载统一返回octet-stream且失败时为空流，按大小判断能否渲染
-      if (blob && blob.size > 0) {
-        imageUrlCache.value[objId] = URL.createObjectURL(blob)
-      } else {
-        pendingImageIds.delete(objId)
-      }
-    }).catch(() => {
-      pendingImageIds.delete(objId)
-    })
-  }
-  return ''
 }
 
 /**
@@ -946,6 +915,9 @@ function handleReply(chatMsg, references) {
     if (chatMsg.message) {
       reply.message = chatMsg.message
     }
+    if (chatMsg.images && chatMsg.images.length) {
+      reply.images = chatMsg.images
+    }
     if (retryingReply.value === reply) {
       retryingReply.value = null
     }
@@ -999,6 +971,10 @@ function adoptSelfMsg(chatMsg) {
 function setOnmessageMessage(event) {
   const parse = JSON.parse(event.data)
   const chatMsg = parse.chatMsg
+  // 实时帧只携带imageIds，历史列表才由后端补images，这里补齐供气泡渲染
+  if (parse.imageIds && parse.imageIds.length && !chatMsg.images) {
+    chatMsg.images = parse.imageIds.map(objId => ({ objId }))
+  }
   // 自己账号发出的消息由其他端广播而来，不需要签收与已读
   const selfMsg = chatMsg.senderId === userInfo.value.id
   // 带id的是落库后的完整消息，推送到当前端即表示已送达，用户是否正在看这个会话不影响签收

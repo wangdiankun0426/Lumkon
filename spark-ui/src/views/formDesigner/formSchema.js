@@ -95,6 +95,8 @@ export function buildFormTemplate(form) {
         formConfig: JSON.parse(JSON.stringify(form.formConfig)),
         widgetList: JSON.parse(JSON.stringify(form.widgetList)),
     }
+    // 宽度由引用方容器决定，历史模板遗留的width不再落库
+    delete template.formConfig.width
     template.widgetList.forEach(widget => {
         widget.config.value = null
         widget.config.showValue = null

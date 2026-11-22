@@ -1193,6 +1193,11 @@ function handleProviderCommand(command, provider) {
   cursor: pointer;
   transition: $transition-fast;
 
+  &:focus,
+  &:focus-visible {
+    outline: none;
+  }
+
   &:hover {
     background-color: $color-primary-light;
     color: $color-primary;

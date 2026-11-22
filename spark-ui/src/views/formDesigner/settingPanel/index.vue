@@ -23,14 +23,6 @@
         <span>表单设置</span>
       </template>
       <el-form v-if="formConfig" label-width="auto">
-        <el-form-item label="宽度" label-position="right">
-          <el-input-number
-              v-model="formConfig.width"
-              :min="600"
-              :max="1600"
-              controls-position="right"
-          />
-        </el-form-item>
         <el-form-item label="对齐方式" label-position="right">
           <el-radio-group v-model="formConfig.position">
             <el-radio-button value="left" label="left">靠左</el-radio-button>

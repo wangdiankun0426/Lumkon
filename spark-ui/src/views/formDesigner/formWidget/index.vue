@@ -216,9 +216,10 @@ function resetWidgetDrag() {
 </script>
 <style scoped lang="scss">
 .form-widget-box {
+  box-sizing: border-box;
   padding: 16px 24px;
   height: 100%;
-  overflow-y : auto;
+  overflow-y: auto;
   overflow-x: hidden;
   // 星星点点网格颜色取主题令牌，亮暗主题自动切换
   background-color: $app-canvas-bg;

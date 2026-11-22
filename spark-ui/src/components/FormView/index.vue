@@ -3,7 +3,6 @@
       class="form-inline"
       :label-position="props.form.formConfig.position"
       :size="props.form.formConfig.size"
-      :style="{ width: props.form.formConfig.width + 'px' }"
       :disabled="disabled"
   >
     <el-row :gutter="24">
@@ -67,7 +66,6 @@ onBeforeUnmount(() => {
 </script>
 <style scoped lang="scss">
 .form-inline {
-  max-width: 100%;
-  margin: 0 auto;
+  width: 100%;
 }
 </style>

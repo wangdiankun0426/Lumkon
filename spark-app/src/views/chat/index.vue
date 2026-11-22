@@ -927,6 +927,9 @@ function handleReply(chatMsg) {
     if (chatMsg.message) {
       reply.message = chatMsg.message
     }
+    if (chatMsg.images && chatMsg.images.length) {
+      reply.images = chatMsg.images
+    }
     if (retryingReply.value === reply) {
       retryingReply.value = null
     }
@@ -992,6 +995,10 @@ function setOnmessageMessage(event) {
     return
   }
   const chatMsg = parse.chatMsg
+  // 实时帧只携带imageIds，历史列表才由后端补images，这里补齐供气泡渲染
+  if (parse.imageIds && parse.imageIds.length && !chatMsg.images) {
+    chatMsg.images = parse.imageIds.map(objId => ({ objId }))
+  }
   // 自己账号发出的消息由其他端广播而来，不需要签收与已读
   const selfMsg = chatMsg.senderId === userInfo.value.id
   // 带id的是落库后的完整消息，推送到当前端即表示已送达，用户是否正在看这个会话不影响签收
