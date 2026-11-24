@@ -1,5 +1,8 @@
 package com.spark.web.rest.controller.manage.auth;
 
+import com.spark.common.bean.audit.result.OnlineSessionResult;
+import com.spark.common.bean.base.BaseQuery;
+import com.spark.common.bean.base.PageResult;
 import com.spark.common.bean.sys.entity.Session;
 import com.spark.common.bean.sys.result.UserResult;
 import com.spark.common.bean.sys.vo.LoginVO;
@@ -11,6 +14,7 @@ import com.spark.web.rest.controller.BaseController;
 import com.spark.config.aspectj.annotation.RequiresPermi;
 import com.spark.manage.auth.ILoginValidateService;
 import com.spark.manage.auth.ILoginService;
+import com.spark.manage.auth.IOnlineSessionService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,6 +40,8 @@ public class LoginController extends BaseController {
     private ILoginValidateService loginValidateService;
     @Autowired
     private IEncryptKeyService encryptKeyService;
+    @Autowired
+    private IOnlineSessionService onlineSessionService;
 
     /**
      * 加密密钥
@@ -82,7 +88,12 @@ public class LoginController extends BaseController {
      */
     @PostMapping("login")
     public ResultData<Session> login(HttpServletRequest request, LoginVO loginVO) {
-        loginVO.setIpaddress(super.getIpAddress(request));
+        if (loginVO == null) {
+            loginVO = new LoginVO();
+        }
+        loginVO.setTenantId(null);
+        String ipAddress = super.getIpAddress(request);
+        loginVO.setIpaddress(ipAddress);
         return loginService.login(loginVO);
     }
 
@@ -93,6 +104,17 @@ public class LoginController extends BaseController {
     @PostMapping("logout")
     public ResultData<Void> logout() {
         return loginService.logout();
+    }
+
+    /**
+     * 查询在线会话
+     * @param query 分页参数
+     * @return 在线会话分页
+     */
+    @RequiresPermi("log:login:query")
+    @GetMapping("session/pageList")
+    public ResultData<PageResult<OnlineSessionResult>> pageOnlineSessionList(BaseQuery query) {
+        return onlineSessionService.queryOnlineSessionList(query);
     }
 
     /**

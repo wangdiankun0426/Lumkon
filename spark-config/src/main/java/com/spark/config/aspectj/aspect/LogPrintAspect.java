@@ -1,5 +1,8 @@
 package com.spark.config.aspectj.aspect;
 
+import com.spark.common.bean.base.ResultData;
+import com.spark.common.bean.sys.entity.Session;
+import com.spark.common.bean.sys.vo.LoginVO;
 import com.spark.common.constant.AspectOrder;
 import com.spark.config.aspectj.annotation.LogIgnore;
 import com.spark.common.utils.JsonUtil;
@@ -90,13 +93,26 @@ public class LogPrintAspect {
             String returnVal = null;
             try {
                 if (result != null) {
-                    returnVal = JsonUtil.toString(result);
+                    Object safeResult = this.sanitizeReturnValue(result);
+                    returnVal = JsonUtil.toString(safeResult);
                 }
             } catch (Exception e) {
                 returnVal = "[序列化失败]";
             }
             logger.info("className={} methodName={} cost={}ms, result={}", className, methodName, cost, returnVal);
         }
+    }
+
+    /**
+     * 净化返回值，登录会话替换为占位符防token泄漏
+     * @param result 返回值
+     * @return 净化后返回值
+     */
+    private Object sanitizeReturnValue(Object result) {
+        if (result instanceof ResultData<?> resultData && resultData.getData() instanceof Session) {
+            return "[Session]";
+        }
+        return result;
     }
 
     /**
@@ -107,6 +123,9 @@ public class LogPrintAspect {
     private Object sanitizeArg(Object arg) {
         if (arg == null) {
             return null;
+        }
+        if (arg instanceof LoginVO) {
+            return "[LoginVO]";
         }
         // Spring MultipartFile
         if (arg instanceof MultipartFile file) {

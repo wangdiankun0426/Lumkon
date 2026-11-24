@@ -28,7 +28,7 @@ public class WeChatUtil {
     private static final String BASE_URL = "https://api.weixin.qq.com";
     private final RestTemplate restTemplate = new RestTemplate();
     @Autowired
-    private WeChatConfig weChatConfig;
+    private WeChatProperties weChatProperties;
 
     /**
      * 微信登录code换openid
@@ -36,13 +36,13 @@ public class WeChatUtil {
      * @return 登录会话
      */
     public WeChatSessionRes code2Session(String jsCode) {
-        if (StringUtil.isBlank(jsCode) || StringUtil.isBlank(weChatConfig.getAppId()) || StringUtil.isBlank(weChatConfig.getAppSecret())) {
+        if (StringUtil.isBlank(jsCode) || StringUtil.isBlank(weChatProperties.getAppId()) || StringUtil.isBlank(weChatProperties.getAppSecret())) {
             logger.warn("code2Session skip, invalid param, appId or appSecret not configured");
             return null;
         }
         String url = BASE_URL + "/sns/jscode2session?appid={appid}&secret={secret}&js_code={js_code}&grant_type=authorization_code";
         // 微信接口返回的Content-Type为text/plain，直接映射POJO会因无匹配converter抛UnknownContentTypeException，先取原始字符串再解析
-        String responseText = restTemplate.getForObject(url, String.class, weChatConfig.getAppId(), weChatConfig.getAppSecret(), jsCode);
+        String responseText = restTemplate.getForObject(url, String.class, weChatProperties.getAppId(), weChatProperties.getAppSecret(), jsCode);
         logger.info("code2Session responseText={}", responseText);
         if (StringUtil.isBlank(responseText)) {
             logger.error("code2Session error, response is blank");

@@ -1,5 +1,6 @@
 package com.spark.manage.sys.impl;
 
+import com.spark.common.audit.AuditDiffContext;
 import com.spark.common.bean.base.BaseAssert;
 import com.spark.common.bean.base.BaseException;
 import com.spark.common.bean.sys.query.DepartmentQuery;
@@ -31,6 +32,7 @@ import com.spark.common.bean.base.ResultData;
 import com.spark.common.bean.base.SessionHolder;
 import com.spark.dao.sys.*;
 import com.spark.manage.auth.IEncryptKeyService;
+import com.spark.manage.audit.AuditOperationRecorder;
 import com.spark.manage.sys.IDepartmentService;
 import com.spark.manage.sys.ITenantConfigService;
 import com.spark.manage.sys.ITenantUserService;
@@ -54,7 +56,9 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -80,6 +84,8 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
     private DepartmentDao departmentDao;
     @Autowired
     private RoleUserDao roleUserDao;
+    @Autowired
+    private AuditOperationRecorder auditOperationRecorder;
     @Autowired
     private IDepartmentService departmentService;
     @Autowired
@@ -205,6 +211,11 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
             result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
             return result;
         }
+        Map<String, Object> beforeSnapshot = this.buildUserSnapshot(userId);
+        AuditDiffContext.captureBefore(beforeSnapshot);
+        String beforeName = String.valueOf(beforeSnapshot.get("name"));
+        String resourceId = String.valueOf(userId);
+        AuditDiffContext.captureResource("USER", resourceId, beforeName);
         // 更新主表数据
         User user = new User();
         user.setId(userId);
@@ -236,6 +247,12 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
         // 添加角色
         result = this.addUserRole(userVO, SessionHolder.getCurrentTenantId());
         BaseAssert.assertTrue(result);
+        Map<String, Object> afterSnapshot = this.buildUserSnapshot(userId);
+        AuditDiffContext.captureAfter(afterSnapshot);
+        boolean auditSaved = auditOperationRecorder.recordSuccess(OperateTypeEnum.USER_UPDATE, userId);
+        if (!auditSaved) {
+            throw new BaseException(ErrorCodeEnum.UPDATE_DATA_FAIL);
+        }
         result.setObjId(userId);
         result.setCode(ResultData.OK);
         return result;
@@ -315,6 +332,7 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
      */
     @Override
     @LogOperate(operateType = OperateTypeEnum.USER_UPDATE_PASSWORD)
+    @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> updatePassword(UserVO userVO) {
         ResultData<Void> result  = new ResultData<>();
         if (StringUtil.isBlank(userVO.getOldPassword()) || StringUtil.isBlank(userVO.getNewPassword())) {
@@ -364,6 +382,11 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
             return result;
         }
         String newMd5 = EncryptUtil.md5(newDes);
+        Map<String, Object> beforeSnapshot = Map.of("password", "受保护值");
+        AuditDiffContext.captureBefore(beforeSnapshot);
+        String resourceId = String.valueOf(userId);
+        String userName = userResult.getName();
+        AuditDiffContext.captureResource("USER", resourceId, userName);
         User user = new User();
         user.setId(userId);
         user.setPassword(newMd5);
@@ -371,6 +394,12 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
         if (count < 1) {
             result.setErrorCode(ErrorCodeEnum.UPDATE_DATA_FAIL);
             return result;
+        }
+        Map<String, Object> afterSnapshot = Map.of("password", "已变更");
+        AuditDiffContext.captureAfter(afterSnapshot);
+        boolean auditSaved = auditOperationRecorder.recordSuccess(OperateTypeEnum.USER_UPDATE_PASSWORD, userId);
+        if (!auditSaved) {
+            throw new BaseException(ErrorCodeEnum.UPDATE_DATA_FAIL);
         }
         result.setObjId(userId);
         result.setCode(ResultData.OK);
@@ -636,6 +665,55 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
         }
         super.supplyCreatedByName(list);
         super.supplyUpdatedByName(list);
+    }
+
+    /**
+     * 构建用户审计差异快照，联系方式脱敏角色id排序
+     * @param userId 用户id
+     * @return 快照键值对，用户不存在返回空Map
+     */
+    private Map<String, Object> buildUserSnapshot(Long userId) {
+        UserQuery userQuery = new UserQuery();
+        userQuery.setId(userId);
+        userQuery.setTenantId(SessionHolder.getCurrentTenantId());
+        UserResult user = userDao.queryUser(userQuery);
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        if (user == null) {
+            return snapshot;
+        }
+        snapshot.put("name", user.getName());
+        snapshot.put("loginName", user.getLoginName());
+        snapshot.put("phone", this.maskContact(user.getPhone()));
+        snapshot.put("email", this.maskContact(user.getEmail()));
+        snapshot.put("sex", user.getSex());
+        snapshot.put("status", user.getStatus());
+        snapshot.put("deptId", user.getDeptId());
+        snapshot.put("wecomId", user.getWecomId());
+        RoleUserQuery roleUserQuery = new RoleUserQuery();
+        roleUserQuery.setTenantId(SessionHolder.getCurrentTenantId());
+        roleUserQuery.setUserId(userId);
+        roleUserQuery.setPage(false);
+        List<RoleUserResult> roleUsers = roleUserDao.queryRoleUserList(roleUserQuery);
+        if (roleUsers == null) {
+            roleUsers = List.of();
+        }
+        List<Long> roleIds = roleUsers.stream().map(RoleUserResult::getRoleId).sorted().toList();
+        snapshot.put("roleIds", roleIds);
+        return snapshot;
+    }
+
+    /**
+     * 脱敏联系方式，保留首尾各两位
+     * @param value 原联系方式
+     * @return 脱敏后文本
+     */
+    private String maskContact(String value) {
+        if (StringUtil.isBlank(value) || value.length() <= 2) {
+            return value;
+        }
+        String prefix = value.substring(0, 2);
+        String suffix = value.substring(value.length() - 2);
+        return prefix + "***" + suffix;
     }
 
     /**

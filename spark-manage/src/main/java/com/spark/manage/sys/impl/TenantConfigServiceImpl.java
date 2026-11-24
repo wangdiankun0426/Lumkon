@@ -1,5 +1,6 @@
 package com.spark.manage.sys.impl;
 
+import com.spark.common.audit.AuditDiffContext;
 import com.spark.config.aspectj.annotation.LogPrint;
 import com.spark.config.aspectj.annotation.LogOperate;
 import com.spark.common.bean.base.BaseException;
@@ -19,6 +20,7 @@ import com.spark.common.utils.CollectionUtil;
 import com.spark.common.utils.StringUtil;
 import com.spark.dao.sys.TenantConfigDao;
 import com.spark.manage.BaseService;
+import com.spark.manage.audit.AuditOperationRecorder;
 import com.spark.manage.sys.ITenantConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,8 +29,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -48,6 +52,8 @@ public class TenantConfigServiceImpl extends BaseService<TenantConfigQuery, Tena
     private final static Logger logger = LoggerFactory.getLogger(TenantConfigServiceImpl.class);
     @Autowired
     private TenantConfigDao tenantConfigDao;
+    @Autowired
+    private AuditOperationRecorder auditOperationRecorder;
     /**
      * 租户配置map缓存，配置写入时立即失效对应租户
      */
@@ -114,6 +120,7 @@ public class TenantConfigServiceImpl extends BaseService<TenantConfigQuery, Tena
      */
     @Override
     @LogOperate(operateType = OperateTypeEnum.TENANT_CONFIG_UPDATE)
+    @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> updateTenantConfig(TenantConfigVO tenantConfigVO) {
         ResultData<Void> result = new ResultData<>();
         if (!SessionHolder.isSysAdmin() && !SessionHolder.isOrgAdmin()) {
@@ -139,6 +146,13 @@ public class TenantConfigServiceImpl extends BaseService<TenantConfigQuery, Tena
             result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
             return result;
         }
+        Map<String, Object> beforeSnapshot = this.buildConfigSnapshot(existConfig, false);
+        AuditDiffContext.captureBefore(beforeSnapshot);
+        Long configId = tenantConfigVO.getId();
+        String configName = existConfig == null ? null : existConfig.getName();
+        String resourceId = String.valueOf(configId);
+        AuditDiffContext.captureResource("TENANT_CONFIG", resourceId, configName);
+        boolean valueChanged = existConfig != null && !Objects.equals(existConfig.getValue(), tenantConfigVO.getValue());
         TenantConfig tenantConfig = new TenantConfig();
         BeanUtil.copyProperties(tenantConfigVO, tenantConfig);
         // 组织管理员禁止迁移配置租户
@@ -154,7 +168,14 @@ public class TenantConfigServiceImpl extends BaseService<TenantConfigQuery, Tena
             this.invalidateConfigCache(existConfig.getTenantId());
         }
         this.invalidateConfigCache(tenantConfig.getTenantId());
-        result.setObjId(tenantConfigVO.getId());
+        TenantConfigResult afterConfig = tenantConfigDao.queryTenantConfig(existQuery);
+        Map<String, Object> afterSnapshot = this.buildConfigSnapshot(afterConfig, valueChanged);
+        AuditDiffContext.captureAfter(afterSnapshot);
+        boolean auditSaved = auditOperationRecorder.recordSuccess(OperateTypeEnum.TENANT_CONFIG_UPDATE, configId);
+        if (!auditSaved) {
+            throw new BaseException(ErrorCodeEnum.UPDATE_DATA_FAIL);
+        }
+        result.setObjId(configId);
         result.setCode(ResultData.OK);
         return result;
     }
@@ -402,6 +423,23 @@ public class TenantConfigServiceImpl extends BaseService<TenantConfigQuery, Tena
         return tenantConfigList.stream()
                 .filter(v -> StringUtil.isNotBlank(v.getKey()) && StringUtil.isNotBlank(v.getValue()))
                 .collect(Collectors.toMap(TenantConfigResult::getKey, TenantConfigResult::getValue, (v1, v2) -> v2));
+    }
+
+    /**
+     * 构建配置审计差异快照，配置值不落明文
+     * @param config 租户配置
+     * @param valueChanged 值是否变更
+     * @return 快照键值对，配置不存在返回空Map
+     */
+    private Map<String, Object> buildConfigSnapshot(TenantConfigResult config, boolean valueChanged) {
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        if (config == null) {
+            return snapshot;
+        }
+        snapshot.put("key", config.getKey());
+        snapshot.put("name", config.getName());
+        snapshot.put("value", valueChanged ? "已变更" : "受保护值");
+        return snapshot;
     }
 
     /**

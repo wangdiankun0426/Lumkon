@@ -25,7 +25,7 @@ import java.util.Properties;
 public class EmailService {
     private final static Logger logger = LoggerFactory.getLogger(EmailService.class);
     @Autowired
-    private EmailConfig emailConfig;
+    private EmailProperties emailProperties;
 
     /**
      * 发送登录验证码
@@ -40,13 +40,13 @@ public class EmailService {
         }
         try {
             Properties props = new Properties();
-            props.put("mail.smtp.auth", emailConfig.isEnableAuth());
-            props.put("mail.smtp.host", emailConfig.getHost());
+            props.put("mail.smtp.auth", emailProperties.isEnableAuth());
+            props.put("mail.smtp.host", emailProperties.getHost());
             // 构建授权信息，用于进行SMTP进行身份验证
             Authenticator authenticator = new Authenticator() {
                 @Override
                 protected PasswordAuthentication getPasswordAuthentication() {
-                    return new PasswordAuthentication(emailConfig.getUser(), emailConfig.getPassword());
+                    return new PasswordAuthentication(emailProperties.getUser(), emailProperties.getPassword());
                 }
             };
             // 使用环境属性和授权信息，创建邮件会话
@@ -54,7 +54,7 @@ public class EmailService {
             // 创建邮件消息
             MimeMessage message = new MimeMessage(mailSession);
             // 设置发件人
-            InternetAddress form = new InternetAddress(emailConfig.getUser(), "星火云应用平台");
+            InternetAddress form = new InternetAddress(emailProperties.getUser(), "星火云应用平台");
             message.setFrom(form);
             // 设置收件人
             InternetAddress toAddress = new InternetAddress(email);
@@ -75,6 +75,6 @@ public class EmailService {
     }
 
 //    public static void main(String[] args) {
-//        EmailConfig.sendLoginValidate("1234", "1261413959@qq.com");
+//        EmailProperties.sendLoginValidate("1234", "1261413959@qq.com");
 //    }
 }

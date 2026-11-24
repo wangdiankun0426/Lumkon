@@ -18,6 +18,7 @@ public class TraceLogUtil {
     public static final String USER_ID_KEY = "UserId";
     public static final String TENANT_ID_KEY = "TenantId";
     public static final String LOGIN_PLATFORM_KEY = "LoginPlatform";
+    public static final String SOURCE_IP_KEY = "SourceIp";
 
     /**
      * 构造trackId
@@ -91,5 +92,35 @@ public class TraceLogUtil {
 
     public static void removeLoginPlatform() {
         MDC.remove(LOGIN_PLATFORM_KEY);
+    }
+
+    /**
+     * 缓存来源IP
+     * @param sourceIp 来源IP
+     */
+    public static void cacheSourceIp(String sourceIp) {
+        if (StringUtil.isBlank(sourceIp)) {
+            return;
+        }
+        MDC.put(SOURCE_IP_KEY, sourceIp);
+    }
+
+    /**
+     * 查询来源IP
+     * @return 来源IP
+     */
+    public static String getSourceIp() {
+        return MDC.get(SOURCE_IP_KEY);
+    }
+
+    /**
+     * 清理链路相关上下文
+     */
+    public static void clear() {
+        MDC.remove(TRACK_ID_KEY);
+        MDC.remove(USER_ID_KEY);
+        MDC.remove(TENANT_ID_KEY);
+        MDC.remove(LOGIN_PLATFORM_KEY);
+        MDC.remove(SOURCE_IP_KEY);
     }
 }

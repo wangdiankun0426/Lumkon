@@ -22,22 +22,22 @@ public class MqQueueKey {
     public final static String SYS_MSG_KEY = "sysMsg_key";
 
     /**
-     * 登录日志队列
+     * 审计事件队列
      */
-    public final static String LOGIN_LOG = "loginLog";
+    public final static String AUDIT_EVENT = "auditEvent";
 
     /**
-     * 登录日志路由
+     * 审计事件路由
      */
-    public final static String LOGIN_LOG_KEY = "loginLog_key";
+    public final static String AUDIT_EVENT_KEY = "auditEvent_key";
 
     /**
-     * 操作日志队列
+     * 死信交换机
      */
-    public final static String OPERATE_LOG = "operateLog";
+    public final static String SPARK_DLX = "sparkDlx";
 
     /**
-     * 操作日志路由
+     * 死信队列
      */
-    public final static String OPERATE_LOG_KEY = "operateLog_key";
+    public final static String SPARK_DEAD = "sparkDead";
 }

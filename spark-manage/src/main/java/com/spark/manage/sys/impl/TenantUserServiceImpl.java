@@ -31,6 +31,7 @@ import com.spark.common.utils.CollectionUtil;
 import com.spark.config.redis.RedisService;
 import com.spark.dao.sys.*;
 import com.spark.manage.BaseService;
+import com.spark.manage.auth.IOnlineSessionService;
 import com.spark.manage.sys.IPermissionService;
 import com.spark.manage.sys.ITenantUserService;
 import org.slf4j.Logger;
@@ -68,6 +69,8 @@ public class TenantUserServiceImpl extends BaseService<TenantUserQuery, TenantUs
     private DepartmentDao departmentDao;
     @Autowired
     private IPermissionService permissionService;
+    @Autowired
+    private IOnlineSessionService onlineSessionService;
 
     /**
      * 添加用户到租户
@@ -312,10 +315,17 @@ public class TenantUserServiceImpl extends BaseService<TenantUserQuery, TenantUs
             result.setErrorCode(ErrorCodeEnum.UPDATE_DATA_FAIL);
             return result;
         }
+        Long oldTenantId = SessionHolder.getCurrentTenantId();
+        String sessionId = SessionHolder.getCurrentSessionId();
         boolean bo = this.resetCacheUserLoginInfo(tenantUserResult);
         if (!bo) {
             logger.error("reset cache user info fail");
             return result;
+        }
+        ResultData<Void> untrackResult = onlineSessionService.untrack(oldTenantId, sessionId);
+        boolean untracked = untrackResult.getCode() == ResultData.OK;
+        if (!untracked) {
+            logger.error("switch tenant old session index remove failed, tenantId={}", oldTenantId);
         }
         result.setObjId(tenantId);
         result.setCode(ResultData.OK);
@@ -402,7 +412,19 @@ public class TenantUserServiceImpl extends BaseService<TenantUserQuery, TenantUs
             session.setDeptIds(StringUtil.join(departmentList.stream().map(DepartmentResult::getId).toList(), ","));
         }
         String sessionIdKey = ObjectCacheKey.LOGIN_SESSION + sessionId;
-        return redisService.setStr(sessionIdKey, JsonUtil.toString(session), 60*60);
+        long loginTime = System.currentTimeMillis();
+        session.setLoginTime(loginTime);
+        String sessionJson = JsonUtil.toString(session);
+        boolean cached = redisService.setStr(sessionIdKey, sessionJson, 60 * 60);
+        if (!cached) {
+            return false;
+        }
+        ResultData<Void> trackResult = onlineSessionService.track(session);
+        boolean tracked = trackResult.getCode() == ResultData.OK;
+        if (!tracked) {
+            logger.error("switch tenant session index update failed, tenantId={}", tenantId);
+        }
+        return true;
     }
 
     /**

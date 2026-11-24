@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.spark.dao.audit.AuditExportTaskDao" >
+    <sql id="allColumnList">
+        id, export_id, tenant_id, applicant_id, category, filter_json, status, row_count,
+        file_name, file_path, file_size, error_message, claim_owner, claim_until, retry_count,
+        finished_dt, expire_dt, delete_flag, created_by, created_dt, updated_by, updated_dt
+    </sql>
+
+    <sql id="searchCondition">
+        and tenant_id = #{tenantId}
+        and applicant_id = #{applicantId}
+        <if test="category != null and category != ''">and category = #{category}</if>
+        <if test="status != null and status != ''">and status = #{status}</if>
+        <if test="deleteFlag != null">and delete_flag = #{deleteFlag}</if>
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into audit_export_task (
+            export_id, tenant_id, applicant_id, category, filter_json, status, retry_count,
+            delete_flag, created_by, created_dt, updated_by, updated_dt
+        ) values (
+            #{exportId}, #{tenantId}, #{applicantId}, #{category}, #{filterJson}, #{status}, #{retryCount},
+            1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt}
+        )
+    </insert>
+
+    <update id="updateById">
+        update audit_export_task set updated_dt = #{updatedDt}, updated_by = #{updatedBy}
+        <if test="status != null">, status = #{status}</if>
+        <if test="rowCount != null">, row_count = #{rowCount}</if>
+        <if test="fileName != null">, file_name = #{fileName}</if>
+        <if test="filePath != null">, file_path = #{filePath}</if>
+        <if test="fileSize != null">, file_size = #{fileSize}</if>
+        <if test="errorMessage != null">, error_message = #{errorMessage}</if>
+        <if test="finishedDt != null">, finished_dt = #{finishedDt}</if>
+        <if test="expireDt != null">, expire_dt = #{expireDt}</if>
+        where id = #{id}
+    </update>
+
+    <update id="deleteById">
+        update audit_export_task set delete_flag = -1, updated_by = #{updatedBy}, updated_dt = #{updatedDt}
+        where id = #{id}
+    </update>
+
+    <select id="queryTaskCount" resultType="java.lang.Integer">
+        select count(1) from audit_export_task
+        where 1 = 1
+        <include refid="searchCondition"/>
+    </select>
+
+    <select id="queryTaskList" resultType="com.spark.common.bean.audit.result.AuditExportTaskResult">
+        select <include refid="allColumnList"/>
+        from audit_export_task
+        where 1 = 1
+        <include refid="searchCondition"/>
+        order by id desc
+        <if test="page == true">limit #{startRow}, #{pageSize}</if>
+    </select>
+
+    <select id="queryByExportId" resultType="com.spark.common.bean.audit.entity.AuditExportTask">
+        select <include refid="allColumnList"/>
+        from audit_export_task
+        where export_id = #{exportId}
+        and tenant_id = #{tenantId}
+        and delete_flag = 1
+        limit 1
+    </select>
+
+    <select id="queryClaimableList" resultType="com.spark.common.bean.audit.entity.AuditExportTask">
+        select <include refid="allColumnList"/>
+        from audit_export_task
+        where delete_flag = 1
+        and (
+            status = 'PENDING'
+            or (status = 'RUNNING' and claim_until <![CDATA[<]]> #{now})
+        )
+        order by id
+        limit #{limit}
+    </select>
+
+    <update id="claim">
+        update audit_export_task
+        set status = 'RUNNING', claim_owner = #{claimOwner}, claim_until = #{claimUntil},
+        error_message = null, updated_dt = #{now}
+        where id = #{id}
+        and delete_flag = 1
+        and (
+            status = 'PENDING'
+            or (status = 'RUNNING' and claim_until <![CDATA[<]]> #{now})
+        )
+    </update>
+
+    <update id="markSuccess">
+        update audit_export_task
+        set status = 'SUCCESS', row_count = #{rowCount}, file_name = #{fileName}, file_path = #{filePath},
+        file_size = #{fileSize}, finished_dt = #{finishedDt}, expire_dt = #{expireDt},
+        claim_owner = null, claim_until = null, error_message = null, updated_dt = #{finishedDt}
+        where id = #{id}
+        and status = 'RUNNING'
+        and claim_owner = #{claimOwner}
+    </update>
+
+    <update id="markRetry">
+        update audit_export_task
+        set status = 'PENDING', retry_count = #{retryCount}, error_message = #{errorMessage},
+        claim_owner = null, claim_until = null, updated_dt = utc_timestamp(3)
+        where id = #{id}
+        and status = 'RUNNING'
+        and claim_owner = #{claimOwner}
+    </update>
+
+    <update id="markFailed">
+        update audit_export_task
+        set status = 'FAILED', retry_count = #{retryCount}, error_message = #{errorMessage},
+        claim_owner = null, claim_until = null, finished_dt = utc_timestamp(3), updated_dt = utc_timestamp(3)
+        where id = #{id}
+        and status = 'RUNNING'
+        and claim_owner = #{claimOwner}
+    </update>
+
+    <select id="queryExpiredList" resultType="com.spark.common.bean.audit.entity.AuditExportTask">
+        select <include refid="allColumnList"/>
+        from audit_export_task
+        where status = 'SUCCESS'
+        and expire_dt <![CDATA[<]]> #{now}
+        and delete_flag = 1
+        order by id
+        limit #{limit}
+    </select>
+
+    <update id="markExpired">
+        update audit_export_task
+        set status = 'EXPIRED', updated_dt = utc_timestamp(3)
+        where id = #{id}
+        and status = 'SUCCESS'
+    </update>
+</mapper>

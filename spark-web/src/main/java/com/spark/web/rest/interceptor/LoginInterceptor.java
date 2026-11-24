@@ -10,6 +10,7 @@ import com.spark.config.redis.RedisService;
 import com.spark.common.utils.JsonUtil;
 import com.spark.common.utils.StringUtil;
 import com.spark.common.utils.TraceLogUtil;
+import com.spark.manage.auth.IOnlineSessionService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
@@ -37,6 +38,8 @@ public class LoginInterceptor implements HandlerInterceptor {
     private final static Logger logger = LoggerFactory.getLogger(LoginInterceptor.class);
     @Autowired
     private RedisService redisService;
+    @Autowired
+    private IOnlineSessionService onlineSessionService;
 
     /**
      * 重写预处理方法
@@ -96,7 +99,8 @@ public class LoginInterceptor implements HandlerInterceptor {
             TraceLogUtil.cacheTenantId(session.getTenantId());
             TraceLogUtil.cacheLoginPlatform(LoginPlatformEnum.indexOf(session.getLoginPlatform()).getDesc());
             // 延迟缓存时间
-            redisService.expire(sessionIdKey, 60*60);
+            redisService.expire(sessionIdKey, 60 * 60);
+            onlineSessionService.track(session);
         } catch (Exception e) {
             // 初始化后续步骤异常时必须清理，容器线程复用会把上个身份残留给后续请求或WS帧
             SessionHolder.clearLocalSession();

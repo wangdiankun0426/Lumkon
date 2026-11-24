@@ -11,6 +11,7 @@ import com.spark.common.enums.AccountTypeEnum;
 import com.spark.common.enums.ErrorCodeEnum;
 import com.spark.common.enums.TenantConfigEnum;
 import com.spark.dao.sys.TenantConfigDao;
+import com.spark.manage.audit.AuditOperationRecorder;
 import com.spark.manage.sys.impl.TenantConfigServiceImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,6 +50,9 @@ public class TenantConfigServiceImplTest {
         tenantConfigService = new TenantConfigServiceImpl();
         tenantConfigDao = mock(TenantConfigDao.class);
         ReflectionTestUtils.setField(tenantConfigService, "tenantConfigDao", tenantConfigDao);
+        AuditOperationRecorder operationRecorder = mock(AuditOperationRecorder.class);
+        when(operationRecorder.recordSuccess(any(), any())).thenReturn(true);
+        ReflectionTestUtils.setField(tenantConfigService, "auditOperationRecorder", operationRecorder);
         Session session = new Session();
         session.setUserId(101L);
         session.setTenantId(0L);

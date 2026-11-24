@@ -326,7 +326,7 @@ html.dark .app-theme-toggle {
   width: $sidebar-width;
   display: flex;
   flex-direction: column;
-  padding: 10px 8px 12px;
+  padding: 0 8px 12px;
   box-sizing: border-box;
   height: calc(100vh - #{$nav-height});
   background: $shell-sidebar-bg;
@@ -503,7 +503,7 @@ html.dark .app-theme-toggle {
   top: 0;
   z-index: 2;
   flex: none;
-  padding-bottom: 8px;
+  padding: 6px 0 8px;
   display: flex;
   justify-content: center;
   background: $shell-sidebar-bg;

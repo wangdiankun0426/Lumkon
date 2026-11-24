@@ -66,6 +66,11 @@ public class LoginVO extends BaseVO {
     private Long userId;
 
     /**
+     * 用户名称
+     */
+    private String userName;
+
+    /**
      * 邮箱
      */
     private String email;

@@ -23,6 +23,11 @@ public class Session {
     private String sessionId;
 
     /**
+     * 登录时间毫秒
+     */
+    private Long loginTime;
+
+    /**
      * 用户id
      */
     private Long userId;

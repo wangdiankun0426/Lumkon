@@ -256,41 +256,6 @@ CREATE TABLE `sys_message_user` (
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='消息用户表';
 
-DROP TABLE IF EXISTS `log_login`;
-CREATE TABLE `log_login` (
-    `id` bigint(12) NOT NULL AUTO_INCREMENT COMMENT '主键',
-    `tenant_id` bigint(12) NOT NULL COMMENT '租户id',
-    `ipaddress` varchar(36) NOT NULL default '未知' COMMENT 'ip地址',
-    `login_type` int(2) NOT NULL default 1 COMMENT '登录类型',
-    `login_platform` int(2) NOT NULL default 1 COMMENT '登录平台',
-    `session_id` varchar(36) NOT NULL default '' COMMENT 'sessionID',
-
-    `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识：1:有效，-1：无效',
-    `created_by` bigint(12) NOT NULL COMMENT '创建人id',
-    `created_dt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    `updated_by` bigint(12) DEFAULT NULL COMMENT '修改人id',
-    `updated_dt` timestamp NULL DEFAULT NULL COMMENT '修改时间',
-    PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='登录日志';
-
-DROP TABLE IF EXISTS `log_operate`;
-CREATE TABLE `log_operate` (
-    `id` bigint(12) NOT NULL AUTO_INCREMENT COMMENT '主键',
-    `tenant_id` bigint(12) NOT NULL COMMENT '租户id',
-    `type` int(5) NOT NULL COMMENT '操作类型',
-    `obj_id` bigint(12) NOT NULL COMMENT '操作对象id',
-    `code` int(5) NULL COMMENT '操作状态码',
-    `consume` int(5) NULL COMMENT '耗时',
-    `remark` varchar(1024) NULL COMMENT '备注',
-
-    `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识：1:有效，-1：无效',
-    `created_by` bigint(12) NOT NULL COMMENT '创建人id',
-    `created_dt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    `updated_by` bigint(12) DEFAULT NULL COMMENT '修改人id',
-    `updated_dt` timestamp NULL DEFAULT NULL COMMENT '修改时间',
-    PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='操作日志';
-
 DROP TABLE IF EXISTS `llm_provider`;
 CREATE TABLE `llm_provider` (
     `id` bigint(12) NOT NULL AUTO_INCREMENT COMMENT '主键',
@@ -1427,6 +1392,93 @@ CREATE TABLE `monitor_redis_snapshot` (
     PRIMARY KEY (`id`),
     KEY `idx_snapshot` (`snapshot_dt`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Redis监控快照';
+
+DROP TABLE IF EXISTS `audit_event`;
+CREATE TABLE `audit_event` (
+    `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `event_id` varchar(36) NOT NULL COMMENT '事件唯一标识',
+    `tenant_id` bigint(12) NOT NULL DEFAULT 0 COMMENT '租户id',
+    `category` varchar(16) NOT NULL COMMENT '事件分类',
+    `action` varchar(64) NOT NULL COMMENT '事件动作',
+    `event_time` datetime(3) NOT NULL COMMENT '事件发生时间',
+    `duration_ms` bigint(20) DEFAULT NULL COMMENT '操作耗时毫秒',
+    `actor_id` bigint(12) DEFAULT NULL COMMENT '操作者id',
+    `actor_name` varchar(64) DEFAULT NULL COMMENT '操作者名称',
+    `attempt_account` varchar(128) DEFAULT NULL COMMENT '脱敏尝试账号',
+    `resource_type` varchar(64) DEFAULT NULL COMMENT '资源类型',
+    `resource_id` varchar(64) DEFAULT NULL COMMENT '资源id',
+    `resource_name` varchar(255) DEFAULT NULL COMMENT '资源名称',
+    `result` varchar(16) NOT NULL COMMENT '事件结果',
+    `fail_reason` varchar(255) DEFAULT NULL COMMENT '失败原因',
+    `before_value` json DEFAULT NULL COMMENT '变更前字段值',
+    `after_value` json DEFAULT NULL COMMENT '变更后字段值',
+    `source_ip` varchar(64) DEFAULT NULL COMMENT '来源ip',
+    `trace_id` varchar(64) DEFAULT NULL COMMENT '链路标识',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_event_id` (`event_id`),
+    KEY `idx_tenant_category_time` (`tenant_id`,`category`,`event_time`,`id`),
+    KEY `idx_tenant_action_time` (`tenant_id`,`action`,`event_time`,`id`),
+    KEY `idx_actor_time` (`tenant_id`,`actor_id`,`event_time`,`id`),
+    KEY `idx_tenant_trace` (`tenant_id`,`trace_id`),
+    KEY `idx_event_time` (`event_time`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='审计事件表';
+
+DROP TABLE IF EXISTS `audit_event_outbox`;
+CREATE TABLE `audit_event_outbox` (
+    `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `event_id` varchar(36) NOT NULL COMMENT '事件唯一标识',
+    `tenant_id` bigint(12) NOT NULL DEFAULT 0 COMMENT '租户id',
+    `payload` text NOT NULL COMMENT '事件内容',
+    `status` varchar(16) NOT NULL DEFAULT 'NEW' COMMENT '发布状态',
+    `claim_owner` varchar(64) DEFAULT NULL COMMENT '任务抢占节点',
+    `claim_until` datetime(3) DEFAULT NULL COMMENT '抢占截止时间',
+    `retry_count` int(11) NOT NULL DEFAULT 0 COMMENT '重试次数',
+    `next_retry_time` datetime(3) NOT NULL COMMENT '下次重试时间',
+    `last_error` varchar(512) DEFAULT NULL COMMENT '最后错误',
+    `published_time` datetime(3) DEFAULT NULL COMMENT '发布时间',
+
+    `delete_flag` tinyint(3) NOT NULL DEFAULT 1 COMMENT '删除标识',
+    `created_by` bigint(12) DEFAULT NULL COMMENT '创建人id',
+    `created_dt` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    `updated_by` bigint(12) DEFAULT NULL COMMENT '修改人id',
+    `updated_dt` datetime(3) DEFAULT NULL COMMENT '修改时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_outbox_event_id` (`event_id`),
+    KEY `idx_outbox_retry` (`status`,`next_retry_time`,`id`),
+    KEY `idx_outbox_claim` (`status`,`claim_until`),
+    KEY `idx_outbox_published` (`status`,`published_time`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='审计事件发件箱';
+
+DROP TABLE IF EXISTS `audit_export_task`;
+CREATE TABLE `audit_export_task` (
+    `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `export_id` varchar(36) NOT NULL COMMENT '导出任务唯一标识',
+    `tenant_id` bigint(12) NOT NULL COMMENT '租户id',
+    `applicant_id` bigint(12) NOT NULL COMMENT '申请人id',
+    `category` varchar(16) NOT NULL COMMENT '审计分类',
+    `filter_json` text NOT NULL COMMENT '筛选条件快照',
+    `status` varchar(16) NOT NULL DEFAULT 'PENDING' COMMENT '任务状态',
+    `row_count` int(11) DEFAULT NULL COMMENT '导出记录数',
+    `file_name` varchar(255) DEFAULT NULL COMMENT '文件名称',
+    `file_path` varchar(512) DEFAULT NULL COMMENT '文件路径',
+    `file_size` bigint(20) DEFAULT NULL COMMENT '文件大小',
+    `error_message` varchar(512) DEFAULT NULL COMMENT '失败原因',
+    `claim_owner` varchar(64) DEFAULT NULL COMMENT '任务抢占节点',
+    `claim_until` datetime(3) DEFAULT NULL COMMENT '抢占截止时间',
+    `retry_count` int(11) NOT NULL DEFAULT 0 COMMENT '重试次数',
+    `finished_dt` datetime(3) DEFAULT NULL COMMENT '完成时间',
+    `expire_dt` datetime(3) DEFAULT NULL COMMENT '过期时间',
+    `delete_flag` tinyint(3) NOT NULL DEFAULT 1 COMMENT '删除标识',
+    `created_by` bigint(12) DEFAULT NULL COMMENT '创建人id',
+    `created_dt` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    `updated_by` bigint(12) DEFAULT NULL COMMENT '修改人id',
+    `updated_dt` datetime(3) DEFAULT NULL COMMENT '修改时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_export_id` (`export_id`),
+    KEY `idx_export_applicant` (`tenant_id`,`applicant_id`,`created_dt`,`id`),
+    KEY `idx_export_claim` (`status`,`claim_until`,`id`),
+    KEY `idx_export_expire` (`status`,`expire_dt`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='审计导出任务表';
 
 DROP TABLE IF EXISTS `monitor_mq_snapshot`;
 CREATE TABLE `monitor_mq_snapshot` (

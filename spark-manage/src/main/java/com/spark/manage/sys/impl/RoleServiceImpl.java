@@ -1,5 +1,6 @@
 package com.spark.manage.sys.impl;
 
+import com.spark.common.audit.AuditDiffContext;
 import com.spark.config.aspectj.annotation.LogPrint;
 import com.spark.config.aspectj.annotation.LogOperate;
 import com.spark.common.bean.sys.entity.Role;
@@ -17,6 +18,7 @@ import com.spark.common.enums.DataScopeEnum;
 import com.spark.common.enums.OperateTypeEnum;
 import com.spark.common.enums.ErrorCodeEnum;
 import com.spark.common.enums.ObjectTypeEnum;
+import com.spark.manage.audit.AuditOperationRecorder;
 import com.spark.manage.sys.IRoleService;
 import com.spark.manage.BaseService;
 import com.spark.common.utils.CollectionUtil;
@@ -25,7 +27,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * +++/\_/\
@@ -45,6 +49,8 @@ public class RoleServiceImpl extends BaseService<RoleQuery, RoleResult> implemen
     private RoleMenuDao roleMenuDao;
     @Autowired
     private RoleDeptDao roleDeptDao;
+    @Autowired
+    private AuditOperationRecorder auditOperationRecorder;
 
     /**
      * 创建角色
@@ -163,6 +169,11 @@ public class RoleServiceImpl extends BaseService<RoleQuery, RoleResult> implemen
             result.setErrorCode(ErrorCodeEnum.ROLE_SAME_NAME_EXIST);
             return result;
         }
+        Map<String, Object> beforeSnapshot = this.buildRoleSnapshot(roleId, tenantId);
+        AuditDiffContext.captureBefore(beforeSnapshot);
+        String beforeName = String.valueOf(beforeSnapshot.get("name"));
+        String resourceId = String.valueOf(roleId);
+        AuditDiffContext.captureResource("ROLE", resourceId, beforeName);
         Role role = new Role();
         role.setId(roleId);
         role.setName(roleVO.getName());
@@ -175,6 +186,12 @@ public class RoleServiceImpl extends BaseService<RoleQuery, RoleResult> implemen
             throw new BaseException(ErrorCodeEnum.UPDATE_DATA_FAIL);
         }
         this.saveRoleRelations(roleId, tenantId, roleVO);
+        Map<String, Object> afterSnapshot = this.buildRoleSnapshot(roleId, tenantId);
+        AuditDiffContext.captureAfter(afterSnapshot);
+        boolean auditSaved = auditOperationRecorder.recordSuccess(OperateTypeEnum.ROLE_UPDATE, roleId);
+        if (!auditSaved) {
+            throw new BaseException(ErrorCodeEnum.UPDATE_DATA_FAIL);
+        }
         result.setObjId(roleId);
         result.setCode(ResultData.OK);
         return result;
@@ -284,6 +301,34 @@ public class RoleServiceImpl extends BaseService<RoleQuery, RoleResult> implemen
                 }
             }
         }
+    }
+
+    /**
+     * 构建角色审计差异快照，菜单与部门id排序保证可比
+     * @param roleId 角色id
+     * @param tenantId 租户id
+     * @return 快照键值对，角色不存在返回空Map
+     */
+    private Map<String, Object> buildRoleSnapshot(Long roleId, Long tenantId) {
+        RoleQuery roleQuery = new RoleQuery();
+        roleQuery.setId(roleId);
+        roleQuery.setTenantId(tenantId);
+        RoleResult roleResult = roleDao.queryRole(roleQuery);
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        if (roleResult == null) {
+            return snapshot;
+        }
+        snapshot.put("name", roleResult.getName());
+        snapshot.put("dataScope", roleResult.getDataScope());
+        snapshot.put("status", roleResult.getStatus());
+        snapshot.put("menuCheckStrictly", roleResult.getMenuCheckStrictly());
+        List<Long> menuIds = roleMenuDao.queryMenuIdsByRoleId(roleId);
+        List<Long> deptIds = roleDeptDao.queryDeptIdsByRoleId(roleId);
+        List<Long> sortedMenuIds = menuIds == null ? List.of() : menuIds.stream().sorted().toList();
+        List<Long> sortedDeptIds = deptIds == null ? List.of() : deptIds.stream().sorted().toList();
+        snapshot.put("menuIds", sortedMenuIds);
+        snapshot.put("deptIds", sortedDeptIds);
+        return snapshot;
     }
 
     /**

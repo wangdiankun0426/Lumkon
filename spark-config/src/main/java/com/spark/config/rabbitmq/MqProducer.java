@@ -1,9 +1,11 @@
 package com.spark.config.rabbitmq;
 
 import com.spark.common.constant.MqQueueKey;
+import com.spark.common.utils.StringUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.amqp.core.AmqpTemplate;
+import org.springframework.amqp.rabbit.connection.CorrelationData;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -21,7 +23,7 @@ import org.springframework.stereotype.Component;
 public class MqProducer {
     private final static Logger logger = LoggerFactory.getLogger(MqProducer.class);
     @Autowired
-    private AmqpTemplate amqpTemplate;
+    private RabbitTemplate amqpTemplate;
 
     /**
      * 发送[系统通知]消息
@@ -32,19 +34,19 @@ public class MqProducer {
     }
 
     /**
-     * 发送[登录日志]消息
-     * @param msg 消息内容
+     * 发送审计事件并返回确认上下文
+     * @param message 消息内容
+     * @param eventId 事件标识
+     * @return 确认上下文
      */
-    public void sendLoginLogMq(String msg) {
-        this.sendMq(MqQueueKey.LOGIN_LOG_KEY, msg);
-    }
-
-    /**
-     * 发送[操作日志]消息
-     * @param msg 消息内容
-     */
-    public void sendOperateLogMq(String msg) {
-        this.sendMq(MqQueueKey.OPERATE_LOG_KEY, msg);
+    public CorrelationData sendAuditEventMq(String message, String eventId) {
+        if (StringUtil.isBlank(message) || StringUtil.isBlank(eventId)) {
+            logger.warn("audit event publish skip, invalid param, eventId={}", eventId);
+            return null;
+        }
+        CorrelationData correlationData = new CorrelationData(eventId);
+        amqpTemplate.convertAndSend("spark_exchange", MqQueueKey.AUDIT_EVENT_KEY, message, correlationData);
+        return correlationData;
     }
 
     /**

@@ -1,8 +1,14 @@
 package com.spark.config.aspectj.aspect;
 
+import com.spark.common.audit.AuditEventFactory;
+import com.spark.common.audit.IAuditRecorder;
+import com.spark.common.bean.audit.entity.AuditEvent;
 import com.spark.common.bean.base.BaseException;
 import com.spark.common.bean.base.SessionHolder;
 import com.spark.common.constant.AspectOrder;
+import com.spark.common.enums.AuditActionEnum;
+import com.spark.common.enums.AuditCategoryEnum;
+import com.spark.common.enums.AuditResultEnum;
 import com.spark.common.enums.ErrorCodeEnum;
 import com.spark.common.utils.CollectionUtil;
 import com.spark.common.utils.StringUtil;
@@ -15,6 +21,7 @@ import org.aspectj.lang.annotation.Pointcut;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
@@ -40,6 +47,8 @@ public class RequiresPermiAspect {
      * 站点管理员通配权限串
      */
     private static final String ALL_PERMISSION = "*:*:*";
+    @Autowired
+    private IAuditRecorder auditRecorder;
 
     /**
      * 切点
@@ -75,7 +84,30 @@ public class RequiresPermiAspect {
             return;
         }
         logger.warn("permission denied, userId={}, perms={}", userId, perms);
+        this.recordDenied(perms);
         throw new BaseException(ErrorCodeEnum.NO_PERMISSION);
+    }
+
+    /**
+     * 记录权限拒绝审计事件
+     * @param perms 目标权限串
+     */
+    private void recordDenied(String perms) {
+        String action = AuditActionEnum.ACCESS_DENIED.getAction();
+        AuditEvent event = AuditEventFactory.create(AuditCategoryEnum.OPERATE, action, AuditResultEnum.DENIED);
+        if (event == null) {
+            return;
+        }
+        event.setResourceType("PERMISSION");
+        event.setResourceId(perms);
+        event.setResourceName(perms);
+        String failReason = ErrorCodeEnum.NO_PERMISSION.getDesc();
+        event.setFailReason(failReason);
+        boolean recorded = auditRecorder.record(event);
+        if (!recorded) {
+            String eventId = event.getEventId();
+            logger.error("permission denied audit record failed, eventId={}", eventId);
+        }
     }
 
     /**

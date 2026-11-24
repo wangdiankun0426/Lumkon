@@ -1,7 +1,7 @@
 package com.spark.manage.auth.impl;
 
 import com.spark.common.bean.base.BaseAssert;
-import com.spark.common.bean.log.entity.LogLogin;
+import com.spark.common.bean.base.BaseException;
 import com.spark.common.bean.sys.entity.User;
 import com.spark.common.bean.sys.entity.UserProfile;
 import com.spark.common.bean.sys.query.DepartmentQuery;
@@ -28,10 +28,12 @@ import com.spark.common.bean.sys.vo.RouterVO;
 import com.spark.common.bean.base.ResultData;
 import com.spark.common.bean.base.SessionHolder;
 import com.spark.dao.sys.*;
+import com.spark.manage.auth.AuthAuditRecorder;
 import com.spark.manage.auth.ILoginService;
 import com.spark.config.redis.RedisService;
 import com.spark.manage.auth.ILoginValidateService;
 import com.spark.manage.auth.IEncryptKeyService;
+import com.spark.manage.auth.IOnlineSessionService;
 import com.spark.config.wecom.WeComUtil;
 import com.spark.config.wechat.WeChatUtil;
 import com.spark.manage.sys.ITenantConfigService;
@@ -91,6 +93,10 @@ public class LoginServiceImpl implements ILoginService {
     private ITenantConfigService tenantConfigService;
     @Autowired
     private IPermissionService permissionService;
+    @Autowired
+    private AuthAuditRecorder authAuditRecorder;
+    @Autowired
+    private IOnlineSessionService onlineSessionService;
 
     /**
      * 登录
@@ -100,60 +106,22 @@ public class LoginServiceImpl implements ILoginService {
     @Override
     public ResultData<Session> login(LoginVO loginVO) {
         ResultData<Session> result = new ResultData<>();
-        // 检查登录类型参数
-        ResultData<Void> checkResult = this.checkLoginTypeParam(loginVO);
-        if (checkResult.getCode() != ResultData.OK) {
-            result.setCode(checkResult.getCode());
-            result.setMessage(checkResult.getMessage());
-            return result;
-        }
-        // 验证登录类型
-        ResultData<UserResult> validateLoginTypeResult = this.validateLoginType(loginVO);
-        if (validateLoginTypeResult.getCode() != ResultData.OK) {
-            result.setCode(validateLoginTypeResult.getCode());
-            result.setMessage(validateLoginTypeResult.getMessage());
-            return result;
-        }
-        UserResult userResult = validateLoginTypeResult.getData();
-        // 停用账号禁止登录
-        if (!StatusEnum.NORMAL.getValue().equals(userResult.getStatus())) {
-            result.setErrorCode(ErrorCodeEnum.USER_DISABLED);
-            return result;
-        }
-        // 验证用户租户
-        ResultData<Void> validateUserTenantData = this.validateUserTenant(userResult);
-        if (validateUserTenantData.getCode() != ResultData.OK) {
-            result.setCode(validateUserTenantData.getCode());
-            result.setMessage(validateUserTenantData.getMessage());
-            return result;
-        }
-        // 缓存用户登录信息
-        Session session = new Session();
-        boolean bo = this.cacheUserLoginInfo(userResult, session, loginVO.getLoginPlatform());
-        if (!bo) {
-            return result;
-        }
-        loginVO.setSessionId(session.getSessionId());
-        loginVO.setUserId(userResult.getId());
-        loginVO.setTenantId(userResult.getCurrentTenantId());
         try {
-            TraceLogUtil.cacheTrackUserId(loginVO.getUserId());
-            TraceLogUtil.cacheTenantId(loginVO.getTenantId());
-            TraceLogUtil.cacheLoginPlatform(LoginPlatformEnum.indexOf(loginVO.getLoginPlatform()).getDesc());
-            TraceLogUtil.generateTrackId(UUID.randomUUID().toString().replaceAll("-",""));
-            // 记录登录日志
-            this.recordLoginLog(loginVO);
-            // 发送登录通知
-            this.sendLoginMessage(userResult);
+            result = this.executeLogin(loginVO);
+            return result;
+        } catch (BaseException exception) {
+            Integer code = exception.getCode();
+            int resultCode = code == null ? ErrorCodeEnum.SYSTEM_ERROR.getValue() : code;
+            String message = exception.getMessage();
+            result.setCode(resultCode);
+            result.setMessage(message);
+            throw exception;
+        } catch (RuntimeException exception) {
+            result.setErrorCode(ErrorCodeEnum.SYSTEM_ERROR);
+            throw exception;
         } finally {
-            TraceLogUtil.removeTrackId();
-            TraceLogUtil.removeUserId();
-            TraceLogUtil.removeTenantId();
-            TraceLogUtil.removeLoginPlatform();
+            authAuditRecorder.recordLogin(loginVO, result);
         }
-        result.setData(session);
-        result.setCode(ResultData.OK);
-        return result;
     }
 
     /**
@@ -164,17 +132,37 @@ public class LoginServiceImpl implements ILoginService {
     public ResultData<Void> logout() {
         ResultData<Void> result = new ResultData<>();
         String sessionId = SessionHolder.getCurrentSessionId();
-        if (StringUtil.isBlank(sessionId)) {
-            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+        try {
+            if (StringUtil.isBlank(sessionId)) {
+                result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+                return result;
+            }
+            String sessionIdKey = ObjectCacheKey.LOGIN_SESSION + sessionId;
+            boolean deleted = redisService.del(sessionIdKey);
+            if (!deleted) {
+                result.setErrorCode(ErrorCodeEnum.SYSTEM_ERROR);
+                return result;
+            }
+            Long tenantId = SessionHolder.getCurrentTenantId();
+            ResultData<Void> untrackResult = onlineSessionService.untrack(tenantId, sessionId);
+            boolean untracked = untrackResult.getCode() == ResultData.OK;
+            if (!untracked) {
+                logger.error("logout session index remove failed, tenantId={}", tenantId);
+            }
+            result.setCode(ResultData.OK);
             return result;
+        } catch (BaseException exception) {
+            Integer code = exception.getCode();
+            int resultCode = code == null ? ErrorCodeEnum.SYSTEM_ERROR.getValue() : code;
+            result.setCode(resultCode);
+            result.setMessage(exception.getMessage());
+            throw exception;
+        } catch (RuntimeException exception) {
+            result.setErrorCode(ErrorCodeEnum.SYSTEM_ERROR);
+            throw exception;
+        } finally {
+            authAuditRecorder.recordLogout(result);
         }
-        String sessionIdKey = ObjectCacheKey.LOGIN_SESSION + sessionId;
-        boolean bo = redisService.del(sessionIdKey);
-        if (!bo) {
-            return result;
-        }
-        result.setCode(ResultData.OK);
-        return result;
     }
 
     /**
@@ -185,36 +173,57 @@ public class LoginServiceImpl implements ILoginService {
     @Override
     public ResultData<Void> forceLogout(LoginVO loginVO) {
         ResultData<Void> result = new ResultData<>();
-        if (loginVO == null || StringUtil.isBlank(loginVO.getSessionId())) {
-            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
-            return result;
-        }
-        String sessionIdKey = ObjectCacheKey.LOGIN_SESSION + loginVO.getSessionId();
-        // 组织管理员仅允许强制退出本租户的在线会话，会话无法解析时拒绝
-        if (!SessionHolder.isSysAdmin()) {
+        String sessionId = loginVO == null ? null : loginVO.getSessionId();
+        Session targetSession = null;
+        try {
+            if (StringUtil.isBlank(sessionId)) {
+                result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+                return result;
+            }
+            String sessionIdKey = ObjectCacheKey.LOGIN_SESSION + sessionId;
             String sessionJson = redisService.getValue(sessionIdKey);
             if (StringUtil.isBlank(sessionJson)) {
-                result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+                result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
                 return result;
             }
-            Session session = JsonUtil.toObject(sessionJson, Session.class);
-            if (session == null) {
-                result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+            targetSession = JsonUtil.toObject(sessionJson, Session.class);
+            if (targetSession == null) {
+                result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
                 return result;
             }
-            Long currentTenantId = SessionHolder.getCurrentTenantId();
-            Long sessionTenantId = session.getTenantId();
-            if (!Objects.equals(currentTenantId, sessionTenantId)) {
-                result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+            if (!SessionHolder.isSysAdmin()) {
+                Long currentTenantId = SessionHolder.getCurrentTenantId();
+                Long sessionTenantId = targetSession.getTenantId();
+                if (!Objects.equals(currentTenantId, sessionTenantId)) {
+                    result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+                    return result;
+                }
+            }
+            boolean deleted = redisService.del(sessionIdKey);
+            if (!deleted) {
+                result.setErrorCode(ErrorCodeEnum.SYSTEM_ERROR);
                 return result;
             }
-        }
-        boolean bo = redisService.del(sessionIdKey);
-        if (!bo)  {
+            Long targetTenantId = targetSession.getTenantId();
+            ResultData<Void> untrackResult = onlineSessionService.untrack(targetTenantId, sessionId);
+            boolean untracked = untrackResult.getCode() == ResultData.OK;
+            if (!untracked) {
+                logger.error("force logout session index remove failed, tenantId={}", targetTenantId);
+            }
+            result.setCode(ResultData.OK);
             return result;
+        } catch (BaseException exception) {
+            Integer code = exception.getCode();
+            int resultCode = code == null ? ErrorCodeEnum.SYSTEM_ERROR.getValue() : code;
+            result.setCode(resultCode);
+            result.setMessage(exception.getMessage());
+            throw exception;
+        } catch (RuntimeException exception) {
+            result.setErrorCode(ErrorCodeEnum.SYSTEM_ERROR);
+            throw exception;
+        } finally {
+            authAuditRecorder.recordForceLogout(targetSession, result);
         }
-        result.setCode(ResultData.OK);
-        return result;
     }
 
     /**
@@ -242,6 +251,70 @@ public class LoginServiceImpl implements ILoginService {
         List<RouterVO> routers = routerResult.getData();
         userResult.setRouters(routers);
         result.setData(userResult);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 执行登录校验并创建会话
+     * @param loginVO 登录参数
+     * @return 会话结果
+     */
+    private ResultData<Session> executeLogin(LoginVO loginVO) {
+        ResultData<Session> result = new ResultData<>();
+        ResultData<Void> checkResult = this.checkLoginTypeParam(loginVO);
+        if (checkResult.getCode() != ResultData.OK) {
+            result.setCode(checkResult.getCode());
+            result.setMessage(checkResult.getMessage());
+            return result;
+        }
+        ResultData<UserResult> validateLoginTypeResult = this.validateLoginType(loginVO);
+        if (validateLoginTypeResult.getCode() != ResultData.OK) {
+            result.setCode(validateLoginTypeResult.getCode());
+            result.setMessage(validateLoginTypeResult.getMessage());
+            return result;
+        }
+        UserResult userResult = validateLoginTypeResult.getData();
+        Long userId = userResult.getId();
+        String userName = userResult.getName();
+        Long currentTenantId = userResult.getCurrentTenantId();
+        loginVO.setUserId(userId);
+        loginVO.setUserName(userName);
+        loginVO.setTenantId(currentTenantId);
+        if (!StatusEnum.NORMAL.getValue().equals(userResult.getStatus())) {
+            result.setErrorCode(ErrorCodeEnum.USER_DISABLED);
+            return result;
+        }
+        ResultData<Void> validateUserTenantData = this.validateUserTenant(userResult);
+        if (validateUserTenantData.getCode() != ResultData.OK) {
+            result.setCode(validateUserTenantData.getCode());
+            result.setMessage(validateUserTenantData.getMessage());
+            return result;
+        }
+        currentTenantId = userResult.getCurrentTenantId();
+        loginVO.setTenantId(currentTenantId);
+        Session session = new Session();
+        Integer loginPlatform = loginVO.getLoginPlatform();
+        boolean cached = this.cacheUserLoginInfo(userResult, session, loginPlatform);
+        if (!cached) {
+            result.setErrorCode(ErrorCodeEnum.SYSTEM_ERROR);
+            return result;
+        }
+        String sessionId = session.getSessionId();
+        loginVO.setSessionId(sessionId);
+        try {
+            TraceLogUtil.cacheTrackUserId(userId);
+            TraceLogUtil.cacheTenantId(currentTenantId);
+            LoginPlatformEnum platformEnum = LoginPlatformEnum.indexOf(loginPlatform);
+            String platformDesc = platformEnum.getDesc();
+            TraceLogUtil.cacheLoginPlatform(platformDesc);
+            this.sendLoginMessageSafely(userResult);
+        } finally {
+            TraceLogUtil.removeUserId();
+            TraceLogUtil.removeTenantId();
+            TraceLogUtil.removeLoginPlatform();
+        }
+        result.setData(session);
         result.setCode(ResultData.OK);
         return result;
     }
@@ -479,23 +552,32 @@ public class LoginServiceImpl implements ILoginService {
             session.setDeptIds(StringUtil.join(departmentList.stream().map(DepartmentResult::getId).toList(), ","));
         }
         String sessionIdKey = ObjectCacheKey.LOGIN_SESSION + sessionId;
-        return redisService.setStr(sessionIdKey, JsonUtil.toString(session), 60*60);
+        long loginTime = System.currentTimeMillis();
+        session.setLoginTime(loginTime);
+        String sessionJson = JsonUtil.toString(session);
+        boolean cached = redisService.setStr(sessionIdKey, sessionJson, 60 * 60);
+        if (!cached) {
+            return false;
+        }
+        ResultData<Void> trackResult = onlineSessionService.track(session);
+        boolean tracked = trackResult.getCode() == ResultData.OK;
+        if (!tracked) {
+            logger.error("login session index update failed, tenantId={}", tenantId);
+        }
+        return true;
     }
 
     /**
-     * 记录登录日志
-     * @param loginVO 登录参数
+     * 发送登录消息，异常仅记录日志不影响登录
+     * @param userResult 登录用户
      */
-    private void recordLoginLog(LoginVO loginVO) {
-        LogLogin logLogin = new LogLogin();
-        logLogin.setIpaddress(loginVO.getIpaddress());
-        logLogin.setSessionId(loginVO.getSessionId());
-        logLogin.setLoginPlatform(loginVO.getLoginPlatform());
-        logLogin.setLoginType(loginVO.getLoginType());
-        logLogin.setCreatedBy(loginVO.getUserId());
-        logLogin.setUpdatedBy(loginVO.getUserId());
-        logLogin.setTenantId(loginVO.getTenantId());
-        mqProducer.sendLoginLogMq(JsonUtil.toString(logLogin));
+    private void sendLoginMessageSafely(UserResult userResult) {
+        try {
+            this.sendLoginMessage(userResult);
+        } catch (RuntimeException exception) {
+            String errorMessage = exception.getMessage();
+            logger.error("login message publish failed, errMsg={}", errorMessage, exception);
+        }
     }
 
     /**

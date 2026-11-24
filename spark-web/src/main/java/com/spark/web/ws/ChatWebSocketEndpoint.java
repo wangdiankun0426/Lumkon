@@ -14,6 +14,7 @@ import com.spark.common.enums.MsgActionEnum;
 import com.spark.common.utils.JsonUtil;
 import com.spark.common.utils.StringUtil;
 import com.spark.config.redis.RedisService;
+import com.spark.manage.auth.IOnlineSessionService;
 import com.spark.web.ws.config.WsAuthConfig;
 import jakarta.websocket.*;
 import jakarta.websocket.server.ServerEndpoint;
@@ -332,6 +333,17 @@ public class ChatWebSocketEndpoint {
             return false;
         }
         redisService.expire(sessionKey, SESSION_EXPIRE_SECONDS);
+        com.spark.common.bean.sys.entity.Session currentLoginSession = JsonUtil.toObject(sessionJson, com.spark.common.bean.sys.entity.Session.class);
+        if (currentLoginSession == null || currentLoginSession.getSessionVersion() == null
+                || currentLoginSession.getSessionVersion() != ObjectCacheKey.SESSION_VERSION) {
+            logger.warn("ws session version invalid, userId={}", this.loginSession.getUserId());
+            UserChannelRel.removeBySession(session);
+            this.closeUnauthorized(session);
+            return false;
+        }
+        this.loginSession = currentLoginSession;
+        IOnlineSessionService onlineSessionService = SpringUtil.getClass(IOnlineSessionService.class);
+        onlineSessionService.track(currentLoginSession);
         this.lastValidateTime = now;
         return true;
     }

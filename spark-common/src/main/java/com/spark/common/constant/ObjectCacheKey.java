@@ -26,6 +26,11 @@ public class ObjectCacheKey {
     public final static String LOGIN_SESSION = "l_s_";
 
     /**
+     * 租户在线会话索引前缀
+     */
+    public final static String TENANT_LOGIN_SESSION = "t_l_s_";
+
+    /**
      * 登录会话结构版本，旧版本会话强制重登
      */
     public final static int SESSION_VERSION = 1;

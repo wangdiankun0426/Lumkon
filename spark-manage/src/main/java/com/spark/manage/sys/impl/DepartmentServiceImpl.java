@@ -1,5 +1,6 @@
 package com.spark.manage.sys.impl;
 
+import com.spark.common.audit.AuditDiffContext;
 import com.spark.config.aspectj.annotation.LogPrint;
 import com.spark.config.aspectj.annotation.LogOperate;
 import com.spark.common.bean.sys.result.UserResult;
@@ -22,6 +23,7 @@ import com.spark.common.enums.ErrorCodeEnum;
 import com.spark.common.enums.ObjectTypeEnum;
 import com.spark.common.enums.StatusEnum;
 import com.spark.manage.BaseService;
+import com.spark.manage.audit.AuditOperationRecorder;
 import com.spark.manage.sys.IDepartmentService;
 import com.spark.config.redis.RedisService;
 import com.spark.common.utils.CollectionUtil;
@@ -36,6 +38,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -62,6 +65,8 @@ public class DepartmentServiceImpl extends BaseService<DepartmentQuery, Departme
     private RedisService redisService;
     @Autowired
     private UserDao userDao;
+    @Autowired
+    private AuditOperationRecorder auditOperationRecorder;
 
     /**
      * 创建部门
@@ -155,6 +160,11 @@ public class DepartmentServiceImpl extends BaseService<DepartmentQuery, Departme
             result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
             return result;
         }
+        Map<String, Object> beforeSnapshot = this.buildDepartmentSnapshot(deptId);
+        AuditDiffContext.captureBefore(beforeSnapshot);
+        String beforeName = String.valueOf(beforeSnapshot.get("name"));
+        String resourceId = String.valueOf(deptId);
+        AuditDiffContext.captureResource("DEPARTMENT", resourceId, beforeName);
         Department department = new Department();
         department.setId(deptId);
         department.setName(departmentVO.getName());
@@ -177,6 +187,12 @@ public class DepartmentServiceImpl extends BaseService<DepartmentQuery, Departme
             throw new BaseException(ErrorCodeEnum.UPDATE_DATA_FAIL);
         }
         this.upsertDepartmentProfile(departmentVO.getId(), departmentVO.getWecomId());
+        Map<String, Object> afterSnapshot = this.buildDepartmentSnapshot(deptId);
+        AuditDiffContext.captureAfter(afterSnapshot);
+        boolean auditSaved = auditOperationRecorder.recordSuccess(OperateTypeEnum.DEPT_UPDATE, deptId);
+        if (!auditSaved) {
+            throw new BaseException(ErrorCodeEnum.UPDATE_DATA_FAIL);
+        }
         result.setObjId(departmentVO.getId());
         result.setCode(ResultData.OK);
         return result;
@@ -410,6 +426,31 @@ public class DepartmentServiceImpl extends BaseService<DepartmentQuery, Departme
         }
         result.setCode(ResultData.OK);
         return result;
+    }
+
+    /**
+     * 构建部门审计差异快照
+     * @param deptId 部门id
+     * @return 快照键值对，部门不存在返回空Map
+     */
+    private Map<String, Object> buildDepartmentSnapshot(Long deptId) {
+        DepartmentQuery query = new DepartmentQuery();
+        query.setId(deptId);
+        query.setTenantId(SessionHolder.getCurrentTenantId());
+        DepartmentResult department = departmentDao.queryDepartment(query);
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        if (department == null) {
+            return snapshot;
+        }
+        snapshot.put("name", department.getName());
+        snapshot.put("prtId", department.getPrtId());
+        snapshot.put("headerId", department.getHeaderId());
+        snapshot.put("deptNum", department.getDeptNum());
+        snapshot.put("status", department.getStatus());
+        snapshot.put("orderNum", department.getOrderNum());
+        snapshot.put("code", department.getCode());
+        snapshot.put("wecomId", department.getWecomId());
+        return snapshot;
     }
 
     /**

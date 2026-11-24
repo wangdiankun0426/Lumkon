@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 public class AlibabaShortMsgService {
     private static final Logger logger = LoggerFactory.getLogger(AlibabaShortMsgService.class);
     @Autowired
-    private AlibabaShortMsgConfig alibabaShortMsgConfig;
+    private AlibabaShortMsgProperties alibabaShortMsgProperties;
     private com.aliyun.dysmsapi20170525.Client client;
 
     /**
@@ -31,8 +31,8 @@ public class AlibabaShortMsgService {
     public boolean sendLoginValidate(String phone, String code) {
         if (client == null) {
             Config config = new Config();
-            config.accessKeyId = alibabaShortMsgConfig.getAccessKeyId();
-            config.accessKeySecret = alibabaShortMsgConfig.getAccessKeySecret();
+            config.accessKeyId = alibabaShortMsgProperties.getAccessKeyId();
+            config.accessKeySecret = alibabaShortMsgProperties.getAccessKeySecret();
             try {
                 client =  new com.aliyun.dysmsapi20170525.Client(config);
             } catch (Exception e) {
@@ -42,8 +42,8 @@ public class AlibabaShortMsgService {
         // 发送短信
         SendSmsRequest sendReq = new SendSmsRequest()
                 .setPhoneNumbers(phone)
-                .setSignName(alibabaShortMsgConfig.getSignName())
-                .setTemplateCode(alibabaShortMsgConfig.getTemplateCode())
+                .setSignName(alibabaShortMsgProperties.getSignName())
+                .setTemplateCode(alibabaShortMsgProperties.getTemplateCode())
                 .setTemplateParam("{code:"+code+"}");
         SendSmsResponse sendResp = null;
         try {

@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -218,6 +220,101 @@ public class RedisService {
         } catch (Exception e) {
             logger.error("expire error", e);
             return false;
+        }
+    }
+
+    /**
+     * 向Set添加成员
+     * @param key 键
+     * @param member 成员
+     * @return 是否成功
+     */
+    public boolean sAdd(String key, String member) {
+        if (StringUtil.isBlank(key) || StringUtil.isBlank(member)) {
+            return false;
+        }
+        try {
+            redisTemplate.opsForSet().add(key, member);
+            return true;
+        } catch (Exception exception) {
+            String errorMessage = exception.getMessage();
+            logger.error("redis set add failed, errMsg={}", errorMessage, exception);
+            return false;
+        }
+    }
+
+    /**
+     * 从Set移除成员
+     * @param key 键
+     * @param member 成员
+     * @return 是否成功
+     */
+    public boolean sRem(String key, String member) {
+        if (StringUtil.isBlank(key) || StringUtil.isBlank(member)) {
+            return false;
+        }
+        try {
+            redisTemplate.opsForSet().remove(key, member);
+            return true;
+        } catch (Exception exception) {
+            String errorMessage = exception.getMessage();
+            logger.error("redis set remove failed, errMsg={}", errorMessage, exception);
+            return false;
+        }
+    }
+
+    /**
+     * 获取Set全部成员
+     * @param key 键
+     * @return 成员集合
+     */
+    public Set<String> sMembers(String key) {
+        if (StringUtil.isBlank(key)) {
+            return Set.of();
+        }
+        try {
+            Set<Object> members = redisTemplate.opsForSet().members(key);
+            if (members == null || members.isEmpty()) {
+                return Set.of();
+            }
+            Set<String> result = new HashSet<>();
+            for (Object member : members) {
+                String value = String.valueOf(member);
+                result.add(value);
+            }
+            return result;
+        } catch (Exception exception) {
+            String errorMessage = exception.getMessage();
+            logger.error("redis set members failed, errMsg={}", errorMessage, exception);
+            return null;
+        }
+    }
+
+    /**
+     * 批量读取字符串值
+     * @param keys 键列表
+     * @return 值列表
+     */
+    public List<String> mGet(List<String> keys) {
+        if (keys == null || keys.isEmpty()) {
+            return List.of();
+        }
+        try {
+            List<Object> keyObjects = new ArrayList<>(keys);
+            List<Object> values = redisTemplate.opsForValue().multiGet(keyObjects);
+            if (values == null) {
+                return List.of();
+            }
+            List<String> result = new ArrayList<>();
+            for (Object value : values) {
+                String text = value == null ? null : String.valueOf(value);
+                result.add(text);
+            }
+            return result;
+        } catch (Exception exception) {
+            String errorMessage = exception.getMessage();
+            logger.error("redis multi get failed, errMsg={}", errorMessage, exception);
+            return null;
         }
     }
 

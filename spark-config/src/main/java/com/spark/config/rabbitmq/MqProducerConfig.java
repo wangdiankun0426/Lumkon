@@ -2,6 +2,7 @@ package com.spark.config.rabbitmq;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.context.annotation.Bean;
@@ -28,8 +29,17 @@ public class MqProducerConfig {
         // 设置 ReturnCallback：消息是否成功路由到 Queue（当 mandatory=true 时）
         rabbitTemplate.setReturnsCallback(returned -> {
             // 通常是因为 routingKey 错误或没有绑定队列
-            logger.error("mq message not routed to queue, returned, exchange={}, routingKey={}, message={}, replyCode={}, replyText={}", returned.getExchange(), returned.getRoutingKey(), new String(returned.getMessage().getBody()), returned.getReplyCode(), returned.getReplyText());
+            logger.error("mq message not routed to queue, returned, exchange={}, routingKey={}, replyCode={}, replyText={}", returned.getExchange(), returned.getRoutingKey(), returned.getReplyCode(), returned.getReplyText());
         });
         return rabbitTemplate;
+    }
+
+    /**
+     * 创建平台直连交换机
+     * @return 直连交换机
+     */
+    @Bean
+    public DirectExchange sparkExchange() {
+        return new DirectExchange("spark_exchange", true, false);
     }
 }

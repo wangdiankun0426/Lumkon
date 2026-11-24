@@ -6,7 +6,7 @@ import com.spark.common.bean.sys.query.MessageQuery;
 import com.spark.common.bean.sys.result.MessageCountResult;
 import com.spark.common.bean.sys.result.MessageResult;
 import com.spark.common.bean.sys.vo.MessageVO;
-import com.spark.manage.sys.IMessageService;
+import com.spark.common.sys.IMessageService;
 import com.spark.config.aspectj.annotation.RequiresPermi;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;

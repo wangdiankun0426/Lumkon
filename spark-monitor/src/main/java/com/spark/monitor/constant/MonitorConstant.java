@@ -79,8 +79,8 @@ public class MonitorConstant {
 
     static {
         QUEUE_LABEL_MAP.put(MqQueueKey.SYS_MSG, "系统消息队列");
-        QUEUE_LABEL_MAP.put(MqQueueKey.LOGIN_LOG, "登录日志队列");
-        QUEUE_LABEL_MAP.put(MqQueueKey.OPERATE_LOG, "操作日志队列");
+        QUEUE_LABEL_MAP.put(MqQueueKey.AUDIT_EVENT, "审计事件队列");
+        QUEUE_LABEL_MAP.put(MqQueueKey.SPARK_DEAD, "死信队列");
     }
 
     private MonitorConstant() {

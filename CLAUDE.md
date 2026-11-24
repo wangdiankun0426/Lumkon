@@ -29,8 +29,8 @@
 |--------|---------------|
 | `spark-common` | 基础类、枚举、常量、工具类。`bean/base` 下定义 `BaseEntity/BaseQuery/BaseResult/BaseVO/BaseTree/BaseAssert/BaseContext/BaseException/PageResult/ResultData/SessionHolder`；各业务域 bean（entity/query/result/vo）按 `bean/{module}/` 组织 |
 | `spark-dao` | DAO 接口 + MyBatis Mapper XML。`BaseDao<T extends BaseEntity>` 提供 `insertDB/updateDBById/deleteDBById` 默认方法（自动填充审计字段）；各域 DAO 按 `dao/{module}/` 组织，Mapper XML 在 `resources/mapper/{module}/` |
-| `spark-config` | 全局配置：`datasource`(Druid)、`redis`、`rabbitmq`、`aspecj`(AOP/操作日志切面)、`async`(异步)、`schedule`(定时)、`captcha`(验证码)、`email`(邮件)、`shortMsg`(短信)、`wecom`(企业微信) |
-| `spark-manage` | 核心基础服务层：`BaseService`（分页/数据权限/创建人名补全等通用能力）、系统管理（`system`：用户/部门/角色/消息/通知；`log`：登录日志/操作日志；`auth`：登录认证）、`si` 企业微信组织架构同步、MQ 消费者 `MqConsumer` |
+| `spark-config` | 全局配置：`datasource`(Druid)、`redis`、`rabbitmq`(MQ 生产者 `MqProducer`/消费者 `MqConsumer`)、`aspecj`(AOP/操作日志切面)、`async`(异步)、`schedule`(定时)、`captcha`(验证码)、`email`(邮件)、`shortMsg`(短信)、`wecom`(企业微信) |
+| `spark-manage` | 核心基础服务层：`BaseService`（分页/数据权限/创建人名补全等通用能力）、系统管理（`system`：用户/部门/角色/消息/通知；`log`：登录日志/操作日志；`auth`：登录认证）、`si` 企业微信组织架构同步 |
 | `spark-web` | 接入层：`controller/{module}/` 各域 Controller、`filter`、`interceptor`、`exception` 全局异常处理、提示资源（prompts）、启动入口 `SparkApplication` |
 | `spark-chat` | 即时通讯（WebSocket）：会话空间/消息/用户关系 |
 | `spark-flow` | 工作流引擎（Flowable）：流程模板/版本/节点/实例/审批人/讨论/消息，`BaseFlowService` + `FlowableService` 封装流程启停、审批、消息推送 |

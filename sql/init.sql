@@ -42,7 +42,7 @@ INSERT INTO `task_template_param` (`id`,`template_id`, `name`, `code`, `type`, `
 INSERT INTO `task_template_param` (`id`,`template_id`, `name`, `code`, `type`, `delete_flag`, `created_by`, `created_dt`, `updated_by`, `updated_dt`) VALUES (2,1, '所属知识库ID', 'kbId', 2, 1, 101, now(), 101, now());
 
 -- 菜单全量种子
--- 5 模块 + 13 分组 + 44 菜单 + 207 按钮
+-- 5 模块 + 13 分组 + 44 菜单 + 209 按钮
 
 INSERT INTO `sys_menu` (`name`, `parent_code`, `code`, `type`, `perms`, `path`, `component`, `icon`, `order_num`, `visible`, `status`, `platform`, `delete_flag`, `created_by`, `created_dt`)
 VALUES
@@ -65,11 +65,11 @@ VALUES
 ('流程', 'module.bus', 'group.bus.flow', 2, NULL, NULL, NULL, NULL, 1, 1, 1, 0, 1, 101, now()),
 -- 组织管理分组目录
 ('数据', 'module.org', 'group.org.data', 2, NULL, NULL, NULL, NULL, 1, 1, 1, 3, 1, 101, now()),
-('监控', 'module.org', 'group.org.monitor', 2, NULL, NULL, NULL, NULL, 2, 1, 1, 3, 1, 101, now()),
+('安全与审计', 'module.org', 'group.org.monitor', 2, NULL, NULL, NULL, NULL, 2, 1, 1, 3, 1, 101, now()),
 ('配置', 'module.org', 'group.org.config', 2, NULL, NULL, NULL, NULL, 3, 1, 1, 3, 1, 101, now()),
 -- 站点管理分组目录
 ('数据', 'module.site', 'group.site.data', 2, NULL, NULL, NULL, NULL, 1, 1, 1, 1, 1, 101, now()),
-('监控', 'module.site', 'group.site.monitor', 2, NULL, NULL, NULL, NULL, 2, 1, 1, 1, 1, 101, now()),
+('运行监控', 'module.site', 'group.site.monitor', 2, NULL, NULL, NULL, NULL, 2, 1, 1, 1, 1, 101, now()),
 -- AI管理菜单
 ('模型市场', 'group.llm.basic', 'menu.llm.modelMarket', 3, NULL, '/llm/modelMarket', 'pages/llmMange/modelMarket/index', 'modelMarket', 1, 1, 1, 0, 1, 101, now()),
 ('技能库', 'group.llm.basic', 'menu.llm.skill', 3, NULL, '/llm/skill', 'pages/llmMange/skill/index', 'skill', 2, 1, 1, 0, 1, 101, now()),
@@ -96,8 +96,8 @@ VALUES
 ('部门管理', 'group.org.data', 'menu.org.sys.dept', 3, NULL, '/org/sys/dept', 'pages/orgMange/sys/dept', 'OfficeBuilding', 2, 1, 1, 3, 1, 101, now()),
 ('角色管理', 'group.org.data', 'menu.org.sys.role', 3, NULL, '/org/sys/role', 'pages/orgMange/sys/role', 'role', 3, 1, 1, 3, 1, 101, now()),
 ('消息管理', 'group.org.data', 'menu.org.sys.message', 3, NULL, '/org/sys/message', 'pages/orgMange/sys/message', 'Bell', 4, 1, 1, 3, 1, 101, now()),
-('登录日志', 'group.org.monitor', 'menu.org.log.login', 3, NULL, '/org/log/login', 'pages/orgMange/log/login', 'Key', 1, 1, 1, 3, 1, 101, now()),
-('操作日志', 'group.org.monitor', 'menu.org.log.operate', 3, NULL, '/org/log/operate', 'pages/orgMange/log/operate', 'Document', 2, 1, 1, 3, 1, 101, now()),
+('认证审计', 'group.org.monitor', 'menu.org.log.login', 3, NULL, '/org/log/login', 'pages/orgMange/log/login', 'Key', 1, 1, 1, 3, 1, 101, now()),
+('操作审计', 'group.org.monitor', 'menu.org.log.operate', 3, NULL, '/org/log/operate', 'pages/orgMange/log/operate', 'Document', 2, 1, 1, 3, 1, 101, now()),
 ('系统配置', 'group.org.config', 'menu.org.sys.config', 3, NULL, '/org/sys/config', 'pages/orgMange/sys/config', 'SetUp', 1, 1, 1, 3, 1, 101, now()),
 -- 站点管理菜单
 ('租户管理', 'group.site.data', 'menu.site.sys.tenant', 3, NULL, '/site/sys/tenant', 'pages/siteManage/sys/tenant', 'User', 1, 1, 1, 1, 1, 101, now()),
@@ -157,9 +157,11 @@ VALUES
 ('菜单新增', 'menu.site.sys.menu', 'menu.site.sys.menu.f.menu.create', 4, 'sys:menu:create', NULL, NULL, NULL, 2, 1, 1, 1, 1, 101, now()),
 ('菜单修改', 'menu.site.sys.menu', 'menu.site.sys.menu.f.menu.update', 4, 'sys:menu:update', NULL, NULL, NULL, 3, 1, 1, 1, 1, 101, now()),
 ('菜单删除', 'menu.site.sys.menu', 'menu.site.sys.menu.f.menu.delete', 4, 'sys:menu:delete', NULL, NULL, NULL, 4, 1, 1, 1, 1, 101, now()),
-('登录日志查询', 'menu.org.log.login', 'menu.org.log.login.f.login.query', 4, 'log:login:query', NULL, NULL, NULL, 1, 1, 1, 3, 1, 101, now()),
+('认证审计查询', 'menu.org.log.login', 'menu.org.log.login.f.login.query', 4, 'log:login:query', NULL, NULL, NULL, 1, 1, 1, 3, 1, 101, now()),
 ('强制退出', 'menu.org.log.login', 'menu.org.log.login.f.login.forceLogout', 4, 'log:login:forceLogout', NULL, NULL, NULL, 2, 1, 1, 3, 1, 101, now()),
-('操作日志查询', 'menu.org.log.operate', 'menu.org.log.operate.f.operate.query', 4, 'log:operate:query', NULL, NULL, NULL, 1, 1, 1, 3, 1, 101, now()),
+('认证审计导出', 'menu.org.log.login', 'menu.org.audit.auth.export', 4, 'audit:auth:export', NULL, NULL, NULL, 3, 1, 1, 3, 1, 101, now()),
+('操作审计查询', 'menu.org.log.operate', 'menu.org.log.operate.f.operate.query', 4, 'log:operate:query', NULL, NULL, NULL, 1, 1, 1, 3, 1, 101, now()),
+('操作审计导出', 'menu.org.log.operate', 'menu.org.audit.operate.export', 4, 'audit:operate:export', NULL, NULL, NULL, 2, 1, 1, 3, 1, 101, now()),
 -- AI管理按钮
 ('智能体查询', 'menu.llm.agent', 'menu.llm.agent.f.agent.query', 4, 'llm:agent:query', NULL, NULL, NULL, 1, 1, 1, 0, 1, 101, now()),
 ('智能体详情', 'menu.llm.agent', 'menu.llm.agent.f.agent.detail', 4, 'llm:agent:detail', NULL, NULL, NULL, 2, 1, 1, 0, 1, 101, now()),
