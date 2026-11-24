@@ -1,6 +1,7 @@
 package com.spark.form.util;
 
 import com.spark.common.bean.base.ResultData;
+import com.spark.common.bean.form.dto.FormFieldDefinition;
 import com.spark.common.bean.form.entity.FormObjValue;
 import com.spark.common.bean.form.vo.FormFieldVO;
 import com.spark.common.enums.ErrorCodeEnum;
@@ -82,6 +83,62 @@ public final class FormSchemaUtil {
             fieldList.add(field);
         }
         result.setData(fieldList);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 提取表单字段对外定义
+     * @param formJson 表单Schema
+     * @return 字段定义列表
+     */
+    public static ResultData<List<FormFieldDefinition>> analyzeFieldDefinitions(String formJson) {
+        ResultData<List<FormFieldDefinition>> result = new ResultData<>();
+        ResultData<Map<String, Object>> schemaResult = parseSchema(formJson);
+        if (schemaResult.getCode() != ResultData.OK) {
+            int code = schemaResult.getCode();
+            String message = schemaResult.getMessage();
+            result.setCode(code);
+            result.setMessage(message);
+            return result;
+        }
+        Map<String, Object> schema = schemaResult.getData();
+        List<Map<String, Object>> widgetList = getWidgetList(schema);
+        Set<String> dynamicHiddenCodes = findEventTargetCodes(widgetList, "set-hidden");
+        Set<String> dynamicRequiredCodes = findEventTargetCodes(widgetList, "set-required");
+        List<FormFieldDefinition> definitions = new ArrayList<>();
+        for (Map<String, Object> widget : widgetList) {
+            Map<String, Object> config = JsonUtil.getMap(widget, "config");
+            String code = MapUtil.getStringVal(config, "code");
+            boolean hidden = MapUtil.getBooleanVal(config, "hidden", false);
+            boolean dynamicHidden = dynamicHiddenCodes.contains(code);
+            if (hidden && !dynamicHidden) {
+                continue;
+            }
+            boolean required = MapUtil.getBooleanVal(config, "required", false);
+            boolean dynamicRequired = dynamicRequiredCodes.contains(code);
+            FormFieldDefinition definition = new FormFieldDefinition();
+            definition.setCode(code);
+            String label = MapUtil.getStringVal(config, "label");
+            definition.setLabel(label);
+            String type = MapUtil.getStringVal(widget, "type");
+            definition.setType(type);
+            definition.setRequired(required && !dynamicHidden && !dynamicRequired);
+            String description = buildFieldDescription(type, config, label);
+            definition.setDescription(description);
+            if ("radio".equals(type) || "select".equals(type)) {
+                List<String> optionValues = new ArrayList<>();
+                List<Map<String, Object>> options = JsonUtil.getMapList(config, "options");
+                for (Map<String, Object> option : options) {
+                    Object optionValue = option.get("value");
+                    String optionValueText = String.valueOf(optionValue);
+                    optionValues.add(optionValueText);
+                }
+                definition.setOptionValues(optionValues);
+            }
+            definitions.add(definition);
+        }
+        result.setData(definitions);
         result.setCode(ResultData.OK);
         return result;
     }
@@ -499,6 +556,35 @@ public final class FormSchemaUtil {
             }
         }
         return codes;
+    }
+
+    /**
+     * 构建字段对外说明
+     * @param type 字段类型
+     * @param config 字段配置
+     * @param label 字段标题
+     * @return 字段说明
+     */
+    private static String buildFieldDescription(String type, Map<String, Object> config, String label) {
+        StringBuilder description = new StringBuilder(label);
+        if ("date".equals(type)) {
+            String dateType = MapUtil.getStringVal(config, "dateType");
+            if ("datetime".equals(dateType)) {
+                description.append("，格式为yyyy-MM-dd HH:mm:ss");
+            } else {
+                description.append("，格式为yyyy-MM-dd");
+            }
+        }
+        if ("radio".equals(type) || "select".equals(type)) {
+            description.append("，可选值");
+            List<Map<String, Object>> options = JsonUtil.getMapList(config, "options");
+            for (Map<String, Object> option : options) {
+                Object optionLabel = option.get("label");
+                Object optionValue = option.get("value");
+                description.append("：").append(optionLabel).append("=").append(optionValue);
+            }
+        }
+        return description.toString();
     }
 
     /**

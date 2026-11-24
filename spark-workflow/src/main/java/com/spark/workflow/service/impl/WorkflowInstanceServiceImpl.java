@@ -19,8 +19,10 @@ import com.spark.common.bean.workflow.result.WfTemplateVersionResult;
 import com.spark.common.bean.workflow.vo.WfReviewVO;
 import com.spark.common.bean.workflow.vo.WfRunVO;
 import com.spark.common.bean.form.entity.FormObjValue;
+import com.spark.common.bean.form.query.FormObjQuery;
 import com.spark.common.bean.form.query.FormObjValueQuery;
 import com.spark.common.bean.form.query.FormQuery;
+import com.spark.common.bean.form.result.FormObjResult;
 import com.spark.common.bean.form.result.FormObjValueResult;
 import com.spark.common.bean.form.result.FormResult;
 import com.spark.common.bean.form.vo.FormObjValueVO;
@@ -34,9 +36,11 @@ import com.spark.dao.workflow.WfTemplateDao;
 import com.spark.dao.workflow.WfTemplateVersionDao;
 import com.spark.common.enums.ErrorCodeEnum;
 import com.spark.common.enums.ObjectTypeEnum;
+import com.spark.common.enums.StatusEnum;
 import com.spark.common.enums.WorkflowInstanceStatusEnum;
 import com.spark.common.enums.WorkflowNodeStatusEnum;
 import com.spark.common.enums.WorkflowTemplateTypeEnum;
+import com.spark.common.enums.WorkflowTriggerTypeEnum;
 import com.spark.form.service.IFormObjValueService;
 import com.spark.form.service.IFormService;
 import com.spark.manage.BaseService;
@@ -187,17 +191,47 @@ public class WorkflowInstanceServiceImpl extends BaseService<WfInstanceQuery, Wf
     @Override
     public ResultData<WfInstance> runWorkflow(WfRunVO runVO) {
         ResultData<WfInstance> result = new ResultData<>();
-        if (runVO == null || runVO.getTemplateId() == null || runVO.getFormId() == null) {
+        if (runVO == null || runVO.getTemplateId() == null) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
         Long templateId = runVO.getTemplateId();
+        List<Long> callChain = runVO.getCallChain();
+        if (callChain == null) {
+            callChain = new ArrayList<>();
+        }
+        if (callChain.contains(templateId)) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            result.setMessage("检测到工作流循环调用");
+            return result;
+        }
+        if (callChain.size() >= 8) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            result.setMessage("工作流嵌套层级超过限制");
+            return result;
+        }
+        List<Long> nextCallChain = new ArrayList<>(callChain);
+        nextCallChain.add(templateId);
+        String requestKey = runVO.getRequestKey();
+        if (StringUtil.isNotBlank(requestKey)) {
+            WfInstance existing = this.queryExistingRun(templateId, requestKey);
+            if (existing != null) {
+                result.setData(existing);
+                result.setCode(ResultData.OK);
+                return result;
+            }
+        }
         WfTemplateQuery templateQuery = new WfTemplateQuery();
         templateQuery.setId(templateId);
         super.scopeTenant(templateQuery);
         WfTemplateResult template = templateDao.queryTemplate(templateQuery);
         if (template == null) {
             result.setErrorCode(ErrorCodeEnum.WORKFLOW_NOT_FOUND);
+            return result;
+        }
+        if (!StatusEnum.NORMAL.getValue().equals(template.getStatus())) {
+            result.setErrorCode(ErrorCodeEnum.WORKFLOW_NOT_FOUND);
+            result.setMessage("工作流已停用");
             return result;
         }
         if (template.getRevId() == null) {
@@ -218,58 +252,79 @@ public class WorkflowInstanceServiceImpl extends BaseService<WfInstanceQuery, Wf
         }
         Long formId = template.getFormId();
         Long requestFormId = runVO.getFormId();
-        if (!Objects.equals(formId, requestFormId)) {
+        if (requestFormId != null && !Objects.equals(formId, requestFormId)) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             result.setMessage("工作流与输入表单绑定关系不一致");
             return result;
         }
-        FormQuery formQuery = new FormQuery();
-        formQuery.setId(formId);
-        ResultData<FormResult> formDetailResult = formService.queryFormDetail(formQuery);
-        if (formDetailResult.getCode() != ResultData.OK) {
-            int errorCode = formDetailResult.getCode();
-            String errorMessage = formDetailResult.getMessage();
-            result.setCode(errorCode);
-            result.setMessage(errorMessage);
-            return result;
-        }
-        FormResult formResult = formDetailResult.getData();
-        Long formRevId = formResult.getRevId();
-        if (formRevId == null) {
-            result.setErrorCode(ErrorCodeEnum.FORM_VERSION_NOT_EXIST);
-            return result;
-        }
-        Long requestFormRevId = runVO.getFormRevId();
-        if (requestFormRevId != null && !Objects.equals(requestFormRevId, formRevId)) {
+        List<FormObjValue> originalValues = runVO.getValues();
+        if (formId == null && CollectionUtil.isNotEmpty(originalValues)) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
-            result.setMessage("输入表单版本已更新，请刷新后重试");
+            result.setMessage("无表单工作流不接受结构化字段值");
             return result;
+        }
+        String inputText = runVO.getInputText();
+        if (formId == null && StringUtil.isBlank(inputText)) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            result.setMessage("工作流输入文本不能为空");
+            return result;
+        }
+        Long formRevId = null;
+        if (formId != null) {
+            FormQuery formQuery = new FormQuery();
+            formQuery.setId(formId);
+            ResultData<FormResult> formDetailResult = formService.queryFormDetail(formQuery);
+            if (formDetailResult.getCode() != ResultData.OK) {
+                int errorCode = formDetailResult.getCode();
+                String errorMessage = formDetailResult.getMessage();
+                result.setCode(errorCode);
+                result.setMessage(errorMessage);
+                return result;
+            }
+            FormResult formResult = formDetailResult.getData();
+            formRevId = formResult.getRevId();
+            if (formRevId == null) {
+                result.setErrorCode(ErrorCodeEnum.FORM_VERSION_NOT_EXIST);
+                return result;
+            }
+            Long requestFormRevId = runVO.getFormRevId();
+            if (requestFormRevId != null && !Objects.equals(requestFormRevId, formRevId)) {
+                result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+                result.setMessage("输入表单版本已更新，请刷新后重试");
+                return result;
+            }
         }
         Long instanceId = super.genObjectId(ObjectTypeEnum.WORKFLOW_INSTANCE);
-        FormObjValueVO formObjValueVO = new FormObjValueVO();
-        formObjValueVO.setObjId(instanceId);
-        formObjValueVO.setFormId(formId);
-        formObjValueVO.setFormRevId(formRevId);
-        List<FormObjValue> originalValues = runVO.getValues();
-        formObjValueVO.setValues(originalValues);
-        ResultData<Void> saveFormData = formObjValueService.saveFormObjValues(formObjValueVO);
-        if (saveFormData.getCode() != ResultData.OK) {
-            result.setCode(saveFormData.getCode());
-            result.setMessage(saveFormData.getMessage());
-            return result;
-        }
-        List<FormObjValue> values = formObjValueVO.getValues();
         Map<String, String> valueMap = new HashMap<>();
         Map<String, String> showValueMap = new HashMap<>();
         Map<String, String> valueTypeMap = new HashMap<>();
-        for (FormObjValue value : values) {
-            String code = value.getCode();
-            String fieldValue = value.getValue();
-            String showValue = value.getShowValue();
-            String fieldType = value.getType();
-            valueMap.put(code, fieldValue);
-            showValueMap.put(code, showValue);
-            valueTypeMap.put(code, fieldType);
+        boolean formSaved = false;
+        if (formId != null) {
+            FormObjValueVO formObjValueVO = new FormObjValueVO();
+            formObjValueVO.setObjId(instanceId);
+            formObjValueVO.setFormId(formId);
+            formObjValueVO.setFormRevId(formRevId);
+            formObjValueVO.setValues(originalValues);
+            ResultData<Void> saveFormData = formObjValueService.saveFormObjValues(formObjValueVO);
+            if (saveFormData.getCode() != ResultData.OK) {
+                result.setCode(saveFormData.getCode());
+                result.setMessage(saveFormData.getMessage());
+                return result;
+            }
+            formSaved = true;
+            List<FormObjValue> values = formObjValueVO.getValues();
+            for (FormObjValue value : values) {
+                String code = value.getCode();
+                String fieldValue = value.getValue();
+                String showValue = value.getShowValue();
+                String fieldType = value.getType();
+                valueMap.put(code, fieldValue);
+                showValueMap.put(code, showValue);
+                valueTypeMap.put(code, fieldType);
+            }
+        }
+        if (StringUtil.isNotBlank(inputText) && !valueMap.containsKey("input")) {
+            valueMap.put("input", inputText);
         }
         WfInstance instance = new WfInstance();
         instance.setId(instanceId);
@@ -277,15 +332,38 @@ public class WorkflowInstanceServiceImpl extends BaseService<WfInstanceQuery, Wf
         instance.setRevId(template.getRevId());
         instance.setRevNum(template.getRevNum());
         instance.setStatus(WorkflowInstanceStatusEnum.RUNNING.getValue());
+        Integer triggerType = runVO.getTriggerType();
+        if (triggerType == null) {
+            triggerType = WorkflowTriggerTypeEnum.FORM.getValue();
+        }
+        instance.setTriggerType(triggerType);
+        Long triggerId = runVO.getTriggerId();
+        instance.setTriggerId(triggerId);
+        instance.setRequestKey(requestKey);
+        String callChainText = JsonUtil.toString(nextCallChain);
+        instance.setCallChain(callChainText);
+        instance.setInputText(inputText);
         int count;
         try {
             count = instanceDao.insertDB(instance);
         } catch (RuntimeException e) {
-            this.compensateRunWorkflowForm(instanceId);
+            if (formSaved) {
+                this.compensateRunWorkflowForm(instanceId);
+            }
+            if (StringUtil.isNotBlank(requestKey)) {
+                WfInstance existing = this.queryExistingRun(templateId, requestKey);
+                if (existing != null) {
+                    result.setData(existing);
+                    result.setCode(ResultData.OK);
+                    return result;
+                }
+            }
             throw e;
         }
         if (count < 1) {
-            this.compensateRunWorkflowForm(instanceId);
+            if (formSaved) {
+                this.compensateRunWorkflowForm(instanceId);
+            }
             logger.error("runWorkflow error, insert instance fail, instanceId={}", instanceId);
             result.setErrorCode(ErrorCodeEnum.INSERT_DATA_FAIL);
             return result;
@@ -295,6 +373,7 @@ public class WorkflowInstanceServiceImpl extends BaseService<WfInstanceQuery, Wf
         context.put("valueMap", valueMap);
         context.put("showValueMap", showValueMap);
         context.put("valueTypeMap", valueTypeMap);
+        context.put("callChain", nextCallChain);
         String templateName = template.getName();
         context.put("templateName", templateName);
         String dagJson = versionResult.getDagJson();
@@ -592,6 +671,29 @@ public class WorkflowInstanceServiceImpl extends BaseService<WfInstanceQuery, Wf
     protected Long queryMaxId() { return instanceDao.queryInstanceMaxId(); }
 
     /**
+     * 按幂等请求键查询已创建实例
+     * @param templateId 工作流模板id
+     * @param requestKey 幂等请求键
+     * @return 已创建实例
+     */
+    private WfInstance queryExistingRun(Long templateId, String requestKey) {
+        if (templateId == null || StringUtil.isBlank(requestKey)) {
+            return null;
+        }
+        WfInstanceQuery instanceQuery = new WfInstanceQuery();
+        instanceQuery.setTemplateId(templateId);
+        instanceQuery.setRequestKey(requestKey);
+        super.scopeTenant(instanceQuery);
+        WfInstanceResult instanceResult = instanceDao.queryInstance(instanceQuery);
+        if (instanceResult == null) {
+            return null;
+        }
+        WfInstance instance = new WfInstance();
+        BeanUtil.copyProperties(instanceResult, instance);
+        return instance;
+    }
+
+    /**
      * 审核前准备恢复执行上下文
      * @param instance 实例查询结果
      * @return 恢复执行上下文
@@ -622,21 +724,31 @@ public class WorkflowInstanceServiceImpl extends BaseService<WfInstanceQuery, Wf
             result.setErrorCode(ErrorCodeEnum.WORKFLOW_DAG_INVALID);
             return result;
         }
-        FormObjValueQuery valueQuery = new FormObjValueQuery();
-        valueQuery.setObjId(instanceId);
-        valueQuery.setPage(false);
-        ResultData<List<FormObjValueResult>> valueResult = formObjValueService.queryFormObjValueList(valueQuery);
-        if (valueResult.getCode() != ResultData.OK) {
-            int errorCode = valueResult.getCode();
-            String errorMessage = valueResult.getMessage();
-            result.setCode(errorCode);
-            result.setMessage(errorMessage);
-            return result;
+        FormObjQuery formObjQuery = new FormObjQuery();
+        formObjQuery.setObjId(instanceId);
+        FormObjResult formObj = formObjDao.queryFormObj(formObjQuery);
+        List<FormObjValueResult> formValues = new ArrayList<>();
+        if (formObj != null) {
+            FormObjValueQuery valueQuery = new FormObjValueQuery();
+            valueQuery.setObjId(instanceId);
+            valueQuery.setPage(false);
+            ResultData<List<FormObjValueResult>> valueResult = formObjValueService.queryFormObjValueList(valueQuery);
+            if (valueResult.getCode() != ResultData.OK) {
+                int errorCode = valueResult.getCode();
+                String errorMessage = valueResult.getMessage();
+                result.setCode(errorCode);
+                result.setMessage(errorMessage);
+                return result;
+            }
+            formValues = valueResult.getData();
         }
         Map<String, String> valueMap = new HashMap<>();
         Map<String, String> showValueMap = new HashMap<>();
         Map<String, String> valueTypeMap = new HashMap<>();
-        List<FormObjValueResult> formValues = valueResult.getData();
+        String inputText = instance.getInputText();
+        if (StringUtil.isNotBlank(inputText)) {
+            valueMap.put("input", inputText);
+        }
         if (formValues != null) {
             for (FormObjValueResult formValue : formValues) {
                 String code = formValue.getCode();
@@ -666,6 +778,13 @@ public class WorkflowInstanceServiceImpl extends BaseService<WfInstanceQuery, Wf
         context.put("valueMap", valueMap);
         context.put("showValueMap", showValueMap);
         context.put("valueTypeMap", valueTypeMap);
+        String callChainText = instance.getCallChain();
+        List<Long> callChain = JsonUtil.toList(callChainText, Long.class);
+        if (callChain == null) {
+            callChain = new ArrayList<>();
+            callChain.add(templateId);
+        }
+        context.put("callChain", callChain);
         String templateName = instance.getTemplateName();
         context.put("templateName", templateName);
         String dagJson = versionResult.getDagJson();

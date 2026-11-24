@@ -39,4 +39,9 @@ public class DataContentVO extends BaseVO {
      */
     private List<Long> imageIds;
 
+    /**
+     * 工作流实例附件列表
+     */
+    private List<ChatMsgAttResult> workflowInstances;
+
 }

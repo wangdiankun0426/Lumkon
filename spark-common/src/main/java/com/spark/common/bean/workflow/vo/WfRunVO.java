@@ -38,4 +38,29 @@ public class WfRunVO extends BaseVO {
      * 表单值
      */
     private List<FormObjValue> values;
+
+    /**
+     * 原始需求文本
+     */
+    private String inputText;
+
+    /**
+     * 触发类型
+     */
+    private Integer triggerType;
+
+    /**
+     * 触发来源id
+     */
+    private Long triggerId;
+
+    /**
+     * 幂等请求键
+     */
+    private String requestKey;
+
+    /**
+     * 父级工作流调用链
+     */
+    private List<Long> callChain;
 }

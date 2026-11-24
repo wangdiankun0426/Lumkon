@@ -1,6 +1,7 @@
 package com.spark.workflow.engine;
 
 import com.spark.common.utils.SessionContextUtil;
+import com.spark.common.workflow.WorkflowCallStackHolder;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -73,7 +74,9 @@ public class TimeoutStrategy {
         long effectiveTimeout = (timeoutMs == null || timeoutMs <= 0) ? DEFAULT_TIMEOUT_MS : timeoutMs;
 
         // 提交点捕获workflow线程的登录会话，节点线程恢复，队列满回退调用线程时不污染原会话
-        Future<T> future = executor.submit(SessionContextUtil.wrap(action));
+        Callable<T> contextAction = SessionContextUtil.wrap(action);
+        Callable<T> workflowAction = WorkflowCallStackHolder.wrap(contextAction);
+        Future<T> future = executor.submit(workflowAction);
         try {
             return future.get(effectiveTimeout, TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {

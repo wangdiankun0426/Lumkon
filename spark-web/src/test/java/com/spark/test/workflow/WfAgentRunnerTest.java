@@ -1,0 +1,273 @@
+package com.spark.test.workflow;
+
+import com.spark.common.bean.base.ResultData;
+import com.spark.common.bean.base.SessionHolder;
+import com.spark.common.bean.form.entity.FormObjValue;
+import com.spark.common.bean.form.query.FormQuery;
+import com.spark.common.bean.workflow.dto.WfAgentRunRequest;
+import com.spark.common.bean.workflow.dto.WfAgentToolDefinition;
+import com.spark.common.bean.workflow.dto.WfAgentToolField;
+import com.spark.common.bean.workflow.dto.WfSyncResult;
+import com.spark.common.bean.workflow.entity.WfInstance;
+import com.spark.common.bean.workflow.query.WfTemplateQuery;
+import com.spark.common.bean.workflow.result.WfTemplateResult;
+import com.spark.common.bean.workflow.vo.WfRunVO;
+import com.spark.common.enums.AccountTypeEnum;
+import com.spark.common.enums.ErrorCodeEnum;
+import com.spark.common.enums.StatusEnum;
+import com.spark.common.enums.WorkflowInstanceStatusEnum;
+import com.spark.common.enums.WorkflowTriggerTypeEnum;
+import com.spark.common.workflow.IWfSyncRunner;
+import com.spark.dao.workflow.WfTemplateDao;
+import com.spark.form.service.IFormService;
+import com.spark.workflow.engine.WfAgentRunner;
+import com.spark.workflow.service.IWorkflowInstanceService;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.doReturn;
+
+/**
+ * +++/\_/\
+ * + ( °w° )=
+ * +++)   (  //
+ * + (__ __)//
+ *
+ * @author wangdiankun
+ * @since 2026-11-24 12:00:00
+ * 智能体工作流定义装配、结构化运行与有限等待测试
+ */
+public class WfAgentRunnerTest {
+    private static final String FORM_JSON = "{\"formConfig\":{},\"widgetList\":["
+            + "{\"type\":\"input\",\"config\":{\"code\":\"question\",\"label\":\"问题\",\"required\":true}},"
+            + "{\"type\":\"number\",\"config\":{\"code\":\"amount\",\"label\":\"金额\",\"required\":true}},"
+            + "{\"type\":\"select\",\"config\":{\"code\":\"category\",\"label\":\"类别\",\"options\":[{\"label\":\"差旅\",\"value\":\"travel\"}]}}]}";
+    private WfAgentRunner runner;
+    private WfTemplateDao templateDao;
+    private IFormService formService;
+    private IWorkflowInstanceService instanceService;
+    private IWfSyncRunner syncRunner;
+
+    @BeforeEach
+    void setUp() {
+        runner = new WfAgentRunner();
+        templateDao = mock(WfTemplateDao.class);
+        formService = mock(IFormService.class);
+        instanceService = mock(IWorkflowInstanceService.class);
+        syncRunner = mock(IWfSyncRunner.class);
+        ReflectionTestUtils.setField(runner, "templateDao", templateDao);
+        ReflectionTestUtils.setField(runner, "formService", formService);
+        ReflectionTestUtils.setField(runner, "instanceService", instanceService);
+        ReflectionTestUtils.setField(runner, "syncRunner", syncRunner);
+        ReflectionTestUtils.setField(runner, "maxWaitMs", 0L);
+        SessionHolder.setCurrentUserId(20L);
+        SessionHolder.setCurrentTenantId(103L);
+        Integer accountType = AccountTypeEnum.COMMON.getValue();
+        SessionHolder.setAccountType(accountType);
+    }
+
+    @AfterEach
+    void tearDown() {
+        SessionHolder.clearLocalSession();
+    }
+
+    /**
+     * 验证绑定已发布表单时工具定义包含数值、枚举及必填信息，模板查询限定本租户启用状态
+     */
+    @Test
+    void shouldBuildStructuredToolDefinition() {
+        WfTemplateResult template = this.buildTemplate();
+        template.setFormId(77L);
+        List<WfTemplateResult> templates = List.of(template);
+        WfTemplateDao stubbedDao = doReturn(templates).when(templateDao);
+        WfTemplateQuery anyTemplateQuery = any(WfTemplateQuery.class);
+        stubbedDao.queryTemplateList(anyTemplateQuery);
+        ResultData<String> formResult = new ResultData<>();
+        formResult.setData(FORM_JSON);
+        formResult.setCode(ResultData.OK);
+        IFormService stubbedFormService = doReturn(formResult).when(formService);
+        FormQuery anyFormQuery = any(FormQuery.class);
+        stubbedFormService.queryFormJson(anyFormQuery);
+        List<Long> templateIds = List.of(9L);
+        ResultData<List<WfAgentToolDefinition>> result = runner.queryAgentToolList(templateIds);
+        int resultCode = result.getCode();
+        assertEquals(ResultData.OK, resultCode);
+        List<WfAgentToolDefinition> definitions = result.getData();
+        WfAgentToolDefinition definition = definitions.get(0);
+        boolean formBound = definition.isFormBound();
+        assertTrue(formBound);
+        List<WfAgentToolField> fields = definition.getFields();
+        int fieldCount = fields.size();
+        assertEquals(3, fieldCount);
+        WfAgentToolField amount = fields.get(1);
+        String amountType = amount.getType();
+        assertEquals("number", amountType);
+        boolean amountRequired = amount.isRequired();
+        assertTrue(amountRequired);
+        WfAgentToolField category = fields.get(2);
+        List<String> expectedOptions = List.of("travel");
+        List<String> actualOptions = category.getOptionValues();
+        assertEquals(expectedOptions, actualOptions);
+        ArgumentCaptor<WfTemplateQuery> queryCaptor = ArgumentCaptor.forClass(WfTemplateQuery.class);
+        WfTemplateDao verifiedDao = verify(templateDao);
+        WfTemplateQuery capturedQuery = queryCaptor.capture();
+        verifiedDao.queryTemplateList(capturedQuery);
+        WfTemplateQuery query = queryCaptor.getValue();
+        Long tenantId = query.getTenantId();
+        assertEquals(103L, tenantId);
+        Integer expectedStatus = StatusEnum.NORMAL.getValue();
+        Integer actualStatus = query.getStatus();
+        assertEquals(expectedStatus, actualStatus);
+    }
+
+    /**
+     * 验证结构化参数转换为表单值并异步启动，人工审核暂停作为正常终态立即返回且携带来源与幂等键
+     */
+    @Test
+    void shouldRunAgentAndReturnPaused() {
+        this.stubRunStart();
+        Integer pausedStatus = WorkflowInstanceStatusEnum.PAUSED.getValue();
+        WfSyncResult syncResult = this.buildSyncResult(pausedStatus);
+        ResultData<WfSyncResult> queryResult = new ResultData<>();
+        queryResult.setData(syncResult);
+        queryResult.setCode(ResultData.OK);
+        doReturn(queryResult).when(syncRunner).querySyncResult(100L);
+        WfAgentRunRequest request = new WfAgentRunRequest();
+        request.setTemplateId(9L);
+        request.setInputText("报销申请");
+        Map<String, Object> requestValues = Map.of("amount", 5, "category", "travel");
+        request.setValues(requestValues);
+        request.setTriggerId(789L);
+        request.setRequestKey("request-1");
+        ResultData<WfSyncResult> result = runner.runAgent(request);
+        int resultCode = result.getCode();
+        assertEquals(ResultData.OK, resultCode);
+        WfSyncResult actualResult = result.getData();
+        Integer actualStatus = actualResult.getStatus();
+        assertEquals(pausedStatus, actualStatus);
+        ArgumentCaptor<WfRunVO> runCaptor = ArgumentCaptor.forClass(WfRunVO.class);
+        IWorkflowInstanceService verifiedService = verify(instanceService);
+        WfRunVO capturedRunVO = runCaptor.capture();
+        verifiedService.runWorkflow(capturedRunVO);
+        WfRunVO runVO = runCaptor.getValue();
+        String inputText = runVO.getInputText();
+        assertEquals("报销申请", inputText);
+        Integer expectedTriggerType = WorkflowTriggerTypeEnum.AGENT.getValue();
+        Integer actualTriggerType = runVO.getTriggerType();
+        assertEquals(expectedTriggerType, actualTriggerType);
+        Long triggerId = runVO.getTriggerId();
+        assertEquals(789L, triggerId);
+        String requestKey = runVO.getRequestKey();
+        assertEquals("request-1", requestKey);
+        List<FormObjValue> values = runVO.getValues();
+        int valueCount = values.size();
+        assertEquals(2, valueCount);
+    }
+
+    /**
+     * 验证有限等待窗口为0时运行中实例立即返回成功响应，状态仍为运行中且不取消实例
+     */
+    @Test
+    void shouldReturnRunningWhenWaitWindowEnds() {
+        this.stubRunStart();
+        Integer runningStatus = WorkflowInstanceStatusEnum.RUNNING.getValue();
+        WfSyncResult syncResult = this.buildSyncResult(runningStatus);
+        ResultData<WfSyncResult> queryResult = new ResultData<>();
+        queryResult.setData(syncResult);
+        queryResult.setCode(ResultData.OK);
+        doReturn(queryResult).when(syncRunner).querySyncResult(100L);
+        WfAgentRunRequest request = new WfAgentRunRequest();
+        request.setTemplateId(9L);
+        request.setInputText("长任务");
+        ResultData<WfSyncResult> result = runner.runAgent(request);
+        int resultCode = result.getCode();
+        assertEquals(ResultData.OK, resultCode);
+        WfSyncResult actualResult = result.getData();
+        Long actualInstanceId = actualResult.getInstanceId();
+        assertEquals(100L, actualInstanceId);
+        Integer actualStatus = actualResult.getStatus();
+        assertEquals(runningStatus, actualStatus);
+    }
+
+    /**
+     * 验证运行入口检测到循环调用时原样返回错误，不再查询实例状态或重复执行
+     */
+    @Test
+    void shouldPropagateCycleRejection() {
+        ResultData<WfInstance> runResult = new ResultData<>();
+        runResult.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+        runResult.setMessage("检测到工作流循环调用");
+        IWorkflowInstanceService stubbedService = doReturn(runResult).when(instanceService);
+        WfRunVO anyRunVO = any(WfRunVO.class);
+        stubbedService.runWorkflow(anyRunVO);
+        WfAgentRunRequest request = new WfAgentRunRequest();
+        request.setTemplateId(9L);
+        request.setInputText("循环任务");
+        List<Long> callChain = List.of(9L);
+        request.setCallChain(callChain);
+        ResultData<WfSyncResult> result = runner.runAgent(request);
+        Integer invalidParamCode = ErrorCodeEnum.INVALID_PARAM.getValue();
+        int expectedCode = invalidParamCode.intValue();
+        int actualCode = result.getCode();
+        assertEquals(expectedCode, actualCode);
+        String actualMessage = result.getMessage();
+        assertEquals("检测到工作流循环调用", actualMessage);
+        verifyNoInteractions(syncRunner);
+    }
+
+    /**
+     * 打桩异步启动成功并返回固定实例id
+     */
+    private void stubRunStart() {
+        WfInstance instance = new WfInstance();
+        instance.setId(100L);
+        ResultData<WfInstance> runResult = new ResultData<>();
+        runResult.setData(instance);
+        runResult.setCode(ResultData.OK);
+        IWorkflowInstanceService stubbedService = doReturn(runResult).when(instanceService);
+        WfRunVO anyRunVO = any(WfRunVO.class);
+        stubbedService.runWorkflow(anyRunVO);
+    }
+
+    /**
+     * 构造已发布启用模板
+     * @return 模板结果
+     */
+    private WfTemplateResult buildTemplate() {
+        WfTemplateResult template = new WfTemplateResult();
+        template.setId(9L);
+        template.setName("报销流");
+        Integer normalStatus = StatusEnum.NORMAL.getValue();
+        template.setStatus(normalStatus);
+        template.setRevId(55L);
+        return template;
+    }
+
+    /**
+     * 构造实例执行状态
+     * @param status 实例状态
+     * @return 执行结果
+     */
+    private WfSyncResult buildSyncResult(Integer status) {
+        WfSyncResult syncResult = new WfSyncResult();
+        syncResult.setInstanceId(100L);
+        syncResult.setTemplateName("报销流");
+        syncResult.setStatus(status);
+        WorkflowInstanceStatusEnum statusEnum = WorkflowInstanceStatusEnum.indexOf(status);
+        String statusName = statusEnum.getDesc();
+        syncResult.setStatusName(statusName);
+        return syncResult;
+    }
+}

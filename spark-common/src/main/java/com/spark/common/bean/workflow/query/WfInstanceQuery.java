@@ -26,4 +26,9 @@ public class WfInstanceQuery extends BaseQuery {
      */
     private Integer status;
 
+    /**
+     * 幂等请求键
+     */
+    private String requestKey;
+
 }

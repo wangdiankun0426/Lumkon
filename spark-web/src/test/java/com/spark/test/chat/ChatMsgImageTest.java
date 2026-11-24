@@ -31,6 +31,7 @@ import com.spark.llm.agent.guard.AgentToolGuard;
 import com.spark.llm.image.ChatImageLoader;
 import com.spark.llm.model.factory.ModelFactory;
 import com.spark.llm.tools.SearchKnowledge;
+import com.spark.llm.tools.WorkflowExecutionRegistry;
 import com.spark.web.ws.ChatWebSocketEndpoint;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.Content;
@@ -154,6 +155,7 @@ public class ChatMsgImageTest {
         ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ReflectionTestUtils.setField(service, "agentToolGuard", new AgentToolGuard());
+        ReflectionTestUtils.setField(service, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
         ChatMsgVO chatMsgVO = this.createImageVo(113L);
         ChatSpaceResult participant = this.createParticipant(113L);
         when(chatSpaceService.queryParticipantSpace(10L, 20L)).thenReturn(participant);
@@ -197,6 +199,7 @@ public class ChatMsgImageTest {
         ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ReflectionTestUtils.setField(service, "agentToolGuard", new AgentToolGuard());
+        ReflectionTestUtils.setField(service, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
         ChatMsgVO chatMsgVO = this.createImageVo(113L);
         ChatSpaceResult participant = this.createParticipant(113L);
         when(chatSpaceService.queryParticipantSpace(10L, 20L)).thenReturn(participant);
@@ -332,6 +335,7 @@ public class ChatMsgImageTest {
         ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ReflectionTestUtils.setField(service, "agentToolGuard", new AgentToolGuard());
+        ReflectionTestUtils.setField(service, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
         ChatMsgResult failedMsg = this.createFailedMsg();
         when(chatMsgDao.queryChatMsg(any(ChatMsgQuery.class))).thenReturn(failedMsg);
         ChatMsgResult questionMsg = this.createQuestionMsg();

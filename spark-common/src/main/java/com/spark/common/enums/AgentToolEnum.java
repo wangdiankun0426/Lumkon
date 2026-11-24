@@ -51,6 +51,9 @@ public enum AgentToolEnum {
      */
     public static String descOf(String type) {
         AgentToolEnum item = indexOf(type);
+        if (UNKNOWN == item && type != null && type.startsWith("wf_")) {
+            return "工作流";
+        }
         return UNKNOWN == item ? type : item.getDesc();
     }
 }

@@ -82,6 +82,10 @@
                 v-if="targetType === 'agent' && chatMsg.references && chatMsg.references.length"
                 :references="chatMsg.references"
             />
+            <workflow-instance-list
+                v-if="targetType === 'agent' && chatMsg.workflowInstances && chatMsg.workflowInstances.length"
+                :instances="chatMsg.workflowInstances"
+            />
           </div>
         </div>
       </div>
@@ -97,6 +101,7 @@ import { useChatHistory, useChatImages } from '@/components/Chat/chatMessage.js'
 import { parseSticker } from '@/components/Chat/emojiData.js'
 import UserAvatar from '@/components/UserAvatar/index.vue'
 import LlmReferences from '@/components/Chat/llmReferences.vue'
+import WorkflowInstanceList from '@/components/Chat/workflowInstanceList.vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },

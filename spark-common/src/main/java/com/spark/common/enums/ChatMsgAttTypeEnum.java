@@ -14,6 +14,10 @@ public enum ChatMsgAttTypeEnum {
     UNKNOWN(0, "未知类型"),
     RAG_REFERENCE(1, "rag引用文件"),
     USER_IMAGE(2, "用户图片"),
+    /**
+     * 工作流实例
+     */
+    WORKFLOW_INSTANCE(3, "工作流实例"),
     ;
 
     private Integer value;

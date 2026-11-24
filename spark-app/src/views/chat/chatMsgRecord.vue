@@ -78,6 +78,10 @@
                   :content="renderMarkdown(item.msg.message)"
                   :tag-style="mdTagStyle"
               ></up-parse>
+              <WorkflowInstanceList
+                  v-if="item.msg.workflowInstances && item.msg.workflowInstances.length"
+                  :instances="item.msg.workflowInstances"
+              />
             </view>
           </view>
         </view>
@@ -110,6 +114,7 @@ import { useTheme } from "@/utils/useTheme"
 import { getOnFillColor, getSearchIconColor } from "@/utils/themeUtil"
 import UserAvatar from "@/components/UserAvatar/index.vue"
 import PageHeader from "@/components/PageHeader/index.vue"
+import WorkflowInstanceList from "@/components/WorkflowInstanceList/index.vue"
 
 const store = useStore()
 const userInfo = computed(() => store.getters["user/getUserInfo"] || {})

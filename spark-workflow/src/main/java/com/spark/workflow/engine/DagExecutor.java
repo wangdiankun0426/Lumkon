@@ -21,6 +21,7 @@ import com.spark.common.utils.JsonUtil;
 import com.spark.common.utils.MapUtil;
 import com.spark.common.utils.StringUtil;
 import com.spark.common.utils.TraceLogUtil;
+import com.spark.common.workflow.WorkflowCallStackHolder;
 import com.spark.dao.workflow.WfInstanceDao;
 import com.spark.dao.workflow.WfInstanceNodeDao;
 import com.spark.llm.model.error.ModelErrorClassifier;
@@ -250,6 +251,9 @@ public class DagExecutor {
         }
         // 工作流实例使用确定性链路追踪id，挂起重放复用同一条trace
         TraceLogUtil.generateTrackId("wf" + instanceId);
+        List<Long> previousCallChain = WorkflowCallStackHolder.getCallChain();
+        List<Long> callChain = (List<Long>) context.getOrDefault("callChain", new ArrayList<Long>());
+        WorkflowCallStackHolder.setCallChain(callChain);
         try {
             while (!queue.isEmpty()) {
                 String nodeId = queue.poll();
@@ -468,6 +472,7 @@ public class DagExecutor {
             long totalDuration = System.currentTimeMillis() - startTime;
             this.updateInstance(instanceId, WorkflowInstanceStatusEnum.FAILED.getValue(), e.getMessage(), totalDuration);
         } finally {
+            WorkflowCallStackHolder.setCallChain(previousCallChain);
             TraceLogUtil.removeTrackId();
         }
     }

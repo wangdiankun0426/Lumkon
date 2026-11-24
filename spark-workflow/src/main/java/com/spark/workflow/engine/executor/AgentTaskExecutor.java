@@ -6,6 +6,7 @@ import com.spark.common.enums.WorkflowTemplateTypeEnum;
 import com.spark.llm.IAgent;
 import com.spark.llm.agent.AgentFactory;
 import com.spark.llm.agent.guard.AgentToolGuard;
+import com.spark.llm.tools.WorkflowExecutionRegistry;
 import com.spark.manage.BaseService;
 import com.spark.common.utils.JsonUtil;
 import com.spark.common.utils.MapUtil;
@@ -36,6 +37,8 @@ public class AgentTaskExecutor extends BaseService implements IWfNodeExecutor {
     private AgentFactory agentFactory;
     @Autowired
     private AgentToolGuard agentToolGuard;
+    @Autowired
+    private WorkflowExecutionRegistry workflowExecutionRegistry;
 
     /**
      * 节点类型
@@ -86,6 +89,7 @@ public class AgentTaskExecutor extends BaseService implements IWfNodeExecutor {
                 throw new IllegalArgumentException("Agent构建失败: " + agentId);
             }
             agentToolGuard.reset(effectiveMemoryId);
+            workflowExecutionRegistry.startTurn(effectiveMemoryId, null);
             String response = agent.chat(effectiveMemoryId, task);
             if (StringUtil.isBlank(response)) {
                 response = "";
@@ -109,6 +113,7 @@ public class AgentTaskExecutor extends BaseService implements IWfNodeExecutor {
             throw new RuntimeException("Agent执行失败: " + e.getMessage(), e);
         } finally {
             agentToolGuard.reset(effectiveMemoryId);
+            workflowExecutionRegistry.clearTurn(effectiveMemoryId);
             ModelUsageSceneHolder.pop();
         }
         return output;

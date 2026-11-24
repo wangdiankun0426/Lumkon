@@ -104,7 +104,7 @@
       <form-tip
           :tips="[
             '名称为必填项，用于在工作流列表中标识与检索；',
-            '输入表单决定启动该工作流时需要用户填写的字段，请选择与该流程业务匹配的表单；',
+            '输入表单为可选项，绑定后智能体按字段定义提取结构化参数，无表单时使用原始文本输入；',
             '描述建议写清该工作流的业务用途与适用场景，便于他人识别；',
             '停用的工作流不会出现在可启动列表中，已启动的实例不受影响；',
             '导入 YAML 会新建模板，默认停用且不绑定输入表单，请审查流程后手动启用。'
@@ -163,8 +163,7 @@ const formTitle = ref('');
 const formRef = ref(null);
 const form = ref(createEmptyForm());
 const formRules = {
-  name: [{ required: true, trigger: 'blur', message: '请输入工作流名称' }],
-  formId: [{ required: true, trigger: 'blur', message: '请选择输入表单' }]
+  name: [{ required: true, trigger: 'blur', message: '请输入工作流名称' }]
 };
 
 const formOptions = ref([]);
@@ -301,7 +300,7 @@ function handleImportFile(event) {
     const dsl = reader.result;
     importWorkflowAPI({ dsl }).then(res => {
       if (res.code === 200) {
-        ElMessage.success('导入成功，模板默认停用，请检查流程并选择输入表单后启用');
+        ElMessage.success('导入成功，模板默认停用，请检查流程并按需选择输入表单后启用');
         loadList();
       }
     });

@@ -131,6 +131,10 @@
                     ></up-parse>
                   </view>
                 </template>
+                <WorkflowInstanceList
+                    v-if="targetType === 'agent' && chatMsg.workflowInstances && chatMsg.workflowInstances.length"
+                    :instances="chatMsg.workflowInstances"
+                />
                 <!-- 失败重试 -->
                 <view v-if="canRetry(chatMsg)" class="chat-error-actions" @click="handleRetry(chatMsg)">
                   <up-icon name="reload" size="14" :color="retryIconColor"></up-icon>
@@ -222,6 +226,7 @@ import { useTheme } from "@/utils/useTheme"
 import { getOnFillColor, getHeaderIconColor, getWarningColor, getTertiaryColor, getErrorColor, getSecondaryColor } from "@/utils/themeUtil"
 import UserAvatar from "@/components/UserAvatar/index.vue"
 import EmojiPicker from "@/views/chat/emojiPicker.vue"
+import WorkflowInstanceList from "@/components/WorkflowInstanceList/index.vue"
 
 const { proxy } = getCurrentInstance()
 const store = useStore()
@@ -818,11 +823,13 @@ function handleRetry(chatMsg) {
   const snapshot = {
     id: chatMsg.id,
     message: chatMsg.message,
-    errorType: chatMsg.errorType
+    errorType: chatMsg.errorType,
+    workflowInstances: chatMsg.workflowInstances
   }
   chatMsg.id = undefined
   chatMsg.message = ''
   chatMsg.errorType = null
+  chatMsg.workflowInstances = null
   chatMsg.thinkingPending = true
   chatMsg.thinkingContent = ''
   chatMsg.thinkingDone = false
@@ -837,6 +844,7 @@ function handleRetry(chatMsg) {
     chatMsg.id = snapshot.id
     chatMsg.message = snapshot.message
     chatMsg.errorType = snapshot.errorType
+    chatMsg.workflowInstances = snapshot.workflowInstances
     chatMsg.thinkingPending = false
     chatMsg.thinkingDone = true
   }
@@ -879,6 +887,7 @@ function createReply(chatMsg, pending) {
     thinkingCollapsed: false,
     message: '',
     references: null,
+    workflowInstances: null,
     errorType: chatMsg.errorType || null
   }
   chatMessageList.value.push(reply)
@@ -929,6 +938,9 @@ function handleReply(chatMsg) {
     }
     if (chatMsg.images && chatMsg.images.length) {
       reply.images = chatMsg.images
+    }
+    if (chatMsg.workflowInstances && chatMsg.workflowInstances.length) {
+      reply.workflowInstances = chatMsg.workflowInstances
     }
     if (retryingReply.value === reply) {
       retryingReply.value = null
@@ -998,6 +1010,9 @@ function setOnmessageMessage(event) {
   // 实时帧只携带imageIds，历史列表才由后端补images，这里补齐供气泡渲染
   if (parse.imageIds && parse.imageIds.length && !chatMsg.images) {
     chatMsg.images = parse.imageIds.map(objId => ({ objId }))
+  }
+  if (parse.workflowInstances && parse.workflowInstances.length) {
+    chatMsg.workflowInstances = parse.workflowInstances
   }
   // 自己账号发出的消息由其他端广播而来，不需要签收与已读
   const selfMsg = chatMsg.senderId === userInfo.value.id

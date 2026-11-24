@@ -58,16 +58,22 @@
           </div>
           <el-scrollbar class="wf-form-body">
             <form-view
-                v-if="formJson && formJson.widgetList && formJson.widgetList.length"
+                v-if="hasFormWidgets"
                 :form="formJson"
             />
-            <el-empty v-else description="此工作流无输入参数" :image-size="60" />
+            <el-input
+                v-else
+                v-model="inputText"
+                type="textarea"
+                :rows="8"
+                placeholder="请输入工作流任务内容"
+            />
           </el-scrollbar>
           <div class="wf-footer">
             <el-button
                 type="primary"
                 :loading="running"
-                :disabled="!formJson"
+                :disabled="!hasFormWidgets && !inputText.trim()"
                 class="wf-run-btn"
                 @click="handleRun"
             >
@@ -129,9 +135,13 @@ const currentWorkflow = ref({})
 const formJson = ref(null)
 const formId = ref(null)
 const formRevId = ref(null)
+const inputText = ref('')
 const running = ref(false)
 const resultVisible = ref(false)
 const resultInstanceId = ref(null)
+const hasFormWidgets = computed(() => {
+  return !!(formJson.value && formJson.value.widgetList && formJson.value.widgetList.length)
+})
 
 /** 流程图预览：弹窗开关 / 加载态 / 当前版本的节点与连线 */
 const previewVisible = ref(false)
@@ -183,6 +193,7 @@ function handleSelect(item) {
   formJson.value = null
   formId.value = null
   formRevId.value = null
+  inputText.value = ''
   currentRevId.value = null
   dagNodes.value = []
   dagSequences.value = []
@@ -267,19 +278,26 @@ async function handleRun() {
   if (!currentWorkflow.value.id) {
     return
   }
-  const validation = validateFormValues(formJson.value, '运行')
-  if (!validation.valid) {
-    ElMessage.warning(validation.message)
+  let values = []
+  if (hasFormWidgets.value) {
+    const validation = validateFormValues(formJson.value, '运行')
+    if (!validation.valid) {
+      ElMessage.warning(validation.message)
+      return
+    }
+    values = collectFormValues(formJson.value)
+  } else if (!inputText.value.trim()) {
+    ElMessage.warning('请输入工作流任务内容')
     return
   }
-  const values = collectFormValues(formJson.value)
   running.value = true
   try {
     const res = await runWorkflowAPI({
       templateId: currentWorkflow.value.id,
       formId: formId.value,
       formRevId: formRevId.value,
-      values
+      values,
+      inputText: inputText.value || undefined
     })
     if (res.code !== 200 || !res.data || !res.data.id) {
       return

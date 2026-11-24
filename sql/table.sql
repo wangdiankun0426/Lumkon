@@ -1083,7 +1083,7 @@ CREATE TABLE `wf_template` (
     `status` int(2) NOT NULL DEFAULT -1 COMMENT '状态',
     `rev_id` bigint(12) NULL COMMENT '当前生效版本ID',
     `rev_num` varchar(12) NULL COMMENT '当前生效版本号',
-    `form_id` bigint(12) NOT NULL COMMENT '表单ID',
+    `form_id` bigint(12) NULL COMMENT '表单ID',
 
     `dept_id` bigint(12) NOT NULL COMMENT '所属部门',
     `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识：1有效/-1无效',
@@ -1122,6 +1122,11 @@ CREATE TABLE `wf_instance` (
     `error_msg` varchar(1024) NULL COMMENT '错误信息',
     `finished_dt` timestamp NULL COMMENT '结束时间',
     `duration_ms` bigint(12) NULL COMMENT '总耗时',
+    `trigger_type` int(2) NULL COMMENT '触发类型',
+    `trigger_id` bigint(12) NULL COMMENT '触发来源id',
+    `request_key` varchar(128) NULL COMMENT '幂等请求键',
+    `call_chain` varchar(512) NULL COMMENT '工作流调用链',
+    `input_text` text NULL COMMENT '原始需求文本',
 
     `dept_id` bigint(12) NOT NULL COMMENT '所属部门',
     `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识',
@@ -1129,7 +1134,8 @@ CREATE TABLE `wf_instance` (
     `created_dt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `updated_by` bigint(12) DEFAULT NULL COMMENT '修改人id',
     `updated_dt` timestamp NULL DEFAULT CURRENT_TIMESTAMP COMMENT '修改时间',
-    PRIMARY KEY (`id`)
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_wf_instance_request_key` (`request_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='工作流实例表';
 
 DROP TABLE IF EXISTS `wf_instance_node`;

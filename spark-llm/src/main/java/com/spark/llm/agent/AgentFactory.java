@@ -350,8 +350,6 @@ public class AgentFactory {
                 toolObjects.add(skillTool.forAgent(enabledSkillIds));
             }
         }
-        String finalPrompt = prompt;
-        builder.systemMessageProvider(sm -> finalPrompt);
         Map<ToolSpecification, ToolExecutor> toolMap = new HashMap<>();
         for (Object toolObject : toolObjects) {
             Map<ToolSpecification, ToolExecutor> singleToolMap = GuardedToolExecutor.fromToolObject(toolObject, agentToolGuard, maxToolCalls, modelTraceRecorder);
@@ -364,6 +362,11 @@ public class AgentFactory {
             GuardedToolExecutor guardedExecutor = new GuardedToolExecutor(entry.getValue(), agentToolGuard, maxToolCalls, modelTraceRecorder);
             toolMap.put(entry.getKey(), guardedExecutor);
         }
+        if (!workflowToolMap.isEmpty()) {
+            prompt = prompt + "\n\n工作流工具调用规则：只有用户意图与工作流描述明确匹配时才调用；缺少必填参数必须先追问，不得猜测；返回运行中或等待人工审核时不得宣称已完成；已返回实例id后不得重复提交相同任务。";
+        }
+        String finalPrompt = prompt;
+        builder.systemMessageProvider(sm -> finalPrompt);
         if (!toolMap.isEmpty()) {
             builder.tools(toolMap);
         }

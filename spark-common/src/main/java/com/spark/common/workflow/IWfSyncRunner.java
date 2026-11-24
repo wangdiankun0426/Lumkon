@@ -23,4 +23,11 @@ public interface IWfSyncRunner {
      * @return 同步执行结果
      */
     ResultData<WfSyncResult> runSync(Long templateId, String inputText);
+
+    /**
+     * 查询工作流实例执行结果
+     * @param instanceId 实例id
+     * @return 工作流执行结果
+     */
+    ResultData<WfSyncResult> querySyncResult(Long instanceId);
 }

@@ -85,4 +85,9 @@ public class ChatMsgResult extends BaseResult {
      * 用户图片列表
      */
     private List<ChatMsgAttResult> images;
+
+    /**
+     * 工作流实例附件列表
+     */
+    private List<ChatMsgAttResult> workflowInstances;
 }

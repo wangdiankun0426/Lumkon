@@ -14,6 +14,7 @@ import com.spark.common.bean.chat.result.ChatMsgResult;
 import com.spark.common.bean.chat.result.ChatSpaceResult;
 import com.spark.common.bean.chat.vo.ChatMsgVO;
 import com.spark.common.bean.chat.vo.DataContentVO;
+import com.spark.common.bean.workflow.dto.WfSyncResult;
 import com.spark.common.bean.llm.query.AgentQuery;
 import com.spark.common.bean.llm.query.ModelQuery;
 import com.spark.common.bean.llm.result.AgentResult;
@@ -25,6 +26,7 @@ import com.spark.llm.IAgent;
 import com.spark.llm.agent.AgentFactory;
 import com.spark.llm.agent.guard.AgentToolGuard;
 import com.spark.llm.tools.SearchKnowledge;
+import com.spark.llm.tools.WorkflowExecutionRegistry;
 import com.spark.dao.chat.ChatMsgAttDao;
 import com.spark.dao.chat.ChatMsgDao;
 import com.spark.dao.chat.ChatSpaceDao;
@@ -107,6 +109,8 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
     private AgentToolGuard agentToolGuard;
     @Autowired
     private ChatImageLoader chatImageLoader;
+    @Autowired
+    private WorkflowExecutionRegistry workflowExecutionRegistry;
 
     /**
      * 创建聊天消息
@@ -233,6 +237,9 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
             // 第一轮onRequest在当前WS线程同步触发，场景须在此入栈；回调线程的第二轮与工具调用由快照承载
             ModelUsageSceneHolder.push(ModelUsageSceneEnum.AGENT_CHAT);
             agentToolGuard.reset(chatMsgVO.getSpaceId());
+            Long spaceId = chatMsgVO.getSpaceId();
+            Long sourceMessageId = chatMsgVO.getId();
+            workflowExecutionRegistry.startTurn(spaceId, sourceMessageId);
             if (retryMsgId != null) {
                 // 重试先回滚失败轮次记忆，避免问题与工具残留重复进入上下文
                 agentFactory.rollbackFailedTurn(chatMsgVO.getSpaceId(), question);
@@ -267,6 +274,10 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
                         String toolResult = toolExecution.result();
                         String briefResult = (toolResult != null && toolResult.length() > 200) ? toolResult.substring(0, 200) + "..." : toolResult;
                         String response = "工具 " + AgentToolEnum.descOf(toolName) + " 返回结果：" + briefResult+"\n";
+                        if (toolName != null && toolName.startsWith("wf_")) {
+                            String workflowResult = workflowExecutionRegistry.describeResult(toolResult);
+                            response = workflowResult + "\n";
+                        }
                         chatMsg.setMessage(response);
                         DataContentVO dataContent = new DataContentVO();
                         dataContent.setAction(MsgActionEnum.THINKING.getValue());
@@ -299,14 +310,23 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
                             if (CollectionUtil.isNotEmpty(attList)) {
                                 this.saveChatMsgAttList(chatMsg.getId(), attList, chatMsgVO.getSenderId());
                             }
+                            Long memoryId = chatMsgVO.getSpaceId();
+                            Long msgId = chatMsg.getId();
+                            List<WfSyncResult> workflowExecutions = workflowExecutionRegistry.getExecutions(memoryId);
+                            List<ChatMsgAttResult> workflowInstances = this.saveWorkflowInstanceAttList(msgId, workflowExecutions);
                             chatMsg.setMessage(answer);
                             DataContentVO dataContent = new DataContentVO();
                             dataContent.setChatMsg(chatMsg);
                             if (CollectionUtil.isNotEmpty(attList)) {
                                 dataContent.setReferences(attList);
                             }
+                            if (CollectionUtil.isNotEmpty(workflowInstances)) {
+                                dataContent.setWorkflowInstances(workflowInstances);
+                            }
                             UserChannelRel.sendMessage(sessions, dataContent, null);
                         }
+                        Long clearMemoryId = chatMsgVO.getSpaceId();
+                        workflowExecutionRegistry.clearTurn(clearMemoryId);
                         searchKnowledge.clearReferences(chatMsgVO.getSpaceId());
                         logger.info("llm chat completed, spaceId={}", chatMsgVO.getSpaceId());
                     })
@@ -821,6 +841,29 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
             imageMap = imageList.stream().collect(Collectors.groupingBy(ChatMsgAttResult::getMsgId));
         }
         Map<Long, List<ChatMsgAttResult>> finalImageMap = imageMap;
+        ChatMsgAttQuery workflowQuery = new ChatMsgAttQuery();
+        workflowQuery.setMsgIds(msgIds);
+        Integer workflowAttType = ChatMsgAttTypeEnum.WORKFLOW_INSTANCE.getValue();
+        workflowQuery.setMsgAttType(workflowAttType);
+        List<ChatMsgAttResult> workflowList = chatMsgAttDao.queryChatMsgAttList(workflowQuery);
+        Map<Long, List<ChatMsgAttResult>> workflowMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(workflowList)) {
+            for (ChatMsgAttResult workflow : workflowList) {
+                Long msgId = workflow.getMsgId();
+                List<ChatMsgAttResult> msgWorkflowList = workflowMap.get(msgId);
+                if (msgWorkflowList == null) {
+                    msgWorkflowList = new ArrayList<>();
+                    workflowMap.put(msgId, msgWorkflowList);
+                }
+                msgWorkflowList.add(workflow);
+            }
+            for (Map.Entry<Long, List<ChatMsgAttResult>> entry : workflowMap.entrySet()) {
+                List<ChatMsgAttResult> msgWorkflowList = entry.getValue();
+                List<ChatMsgAttResult> dedupList = this.dedupByObjId(msgWorkflowList);
+                entry.setValue(dedupList);
+            }
+        }
+        Map<Long, List<ChatMsgAttResult>> finalWorkflowMap = workflowMap;
         list.forEach(item -> {
             Long senderId = item.getSenderId();
             item.setSenderName(super.getObjName(senderId));
@@ -840,6 +883,9 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
             }
             item.setReferences(finalAttMap.get(item.getId()));
             item.setImages(finalImageMap.get(item.getId()));
+            Long msgId = item.getId();
+            List<ChatMsgAttResult> workflowInstances = finalWorkflowMap.get(msgId);
+            item.setWorkflowInstances(workflowInstances);
         });
     }
 
@@ -884,6 +930,47 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
     }
 
     /**
+     * 保存工作流实例附件并返回实时消息数据
+     * @param msgId 聊天消息id
+     * @param executions 工作流执行结果
+     * @return 工作流实例附件列表
+     */
+    private List<ChatMsgAttResult> saveWorkflowInstanceAttList(Long msgId, List<WfSyncResult> executions) {
+        List<ChatMsgAttResult> results = new ArrayList<>();
+        if (msgId == null || CollectionUtil.isEmpty(executions)) {
+            return results;
+        }
+        Set<Long> instanceIds = new HashSet<>();
+        try {
+            for (WfSyncResult execution : executions) {
+                Long instanceId = execution.getInstanceId();
+                if (instanceId == null || !instanceIds.add(instanceId)) {
+                    continue;
+                }
+                ChatMsgAtt att = new ChatMsgAtt();
+                att.setMsgId(msgId);
+                Integer msgAttType = ChatMsgAttTypeEnum.WORKFLOW_INSTANCE.getValue();
+                att.setMsgAttType(msgAttType);
+                att.setObjId(instanceId);
+                String templateName = execution.getTemplateName();
+                att.setObjName(templateName);
+                chatMsgAttDao.insertDB(att);
+                ChatMsgAttResult attResult = new ChatMsgAttResult();
+                Long attId = att.getId();
+                attResult.setId(attId);
+                attResult.setMsgId(msgId);
+                attResult.setMsgAttType(msgAttType);
+                attResult.setObjId(instanceId);
+                attResult.setObjName(templateName);
+                results.add(attResult);
+            }
+        } catch (RuntimeException e) {
+            logger.error("saveWorkflowInstanceAttList error, msgId={}", msgId, e);
+        }
+        return results;
+    }
+
+    /**
      * 校验发送方是会话参与人且接收方与会话对方一致
      * @param chatMsgVO 消息参数
      * @return 校验通过返回true
@@ -924,6 +1011,8 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
         boolean handled = this.handleChatError(throwable, "抱歉，当前Agent对话异常！", chatMsg, sessions, terminated, retryMsgId);
         if (handled) {
             agentToolGuard.reset(chatMsg.getSpaceId());
+            Long spaceId = chatMsg.getSpaceId();
+            workflowExecutionRegistry.clearTurn(spaceId);
             searchKnowledge.clearReferences(chatMsg.getSpaceId());
         }
     }

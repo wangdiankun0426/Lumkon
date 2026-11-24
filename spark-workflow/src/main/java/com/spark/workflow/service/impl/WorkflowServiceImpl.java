@@ -132,7 +132,7 @@ public class WorkflowServiceImpl extends BaseService<WfTemplateQuery, WfTemplate
     @LogOperate(operateType = OperateTypeEnum.WORKFLOW_UPDATE)
     public ResultData<Void> updateWorkflow(WfTemplateVO templateVO) {
         ResultData<Void> result = new ResultData<>();
-        if (templateVO == null || templateVO.getId() == null || templateVO.getFormId() == null) {
+        if (templateVO == null || templateVO.getId() == null) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }

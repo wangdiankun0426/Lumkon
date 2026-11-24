@@ -6,6 +6,7 @@ import com.spark.llm.IAgent;
 import com.spark.llm.agent.AgentFactory;
 import com.spark.llm.agent.guard.AgentToolGuard;
 import com.spark.llm.agent.guard.AgentToolLimitException;
+import com.spark.llm.tools.WorkflowExecutionRegistry;
 import com.spark.workflow.engine.executor.AgentTaskExecutor;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -44,6 +45,7 @@ public class AgentTaskExecutorTest {
         IAgent agent = mock(IAgent.class);
         ReflectionTestUtils.setField(executor, "agentFactory", agentFactory);
         ReflectionTestUtils.setField(executor, "agentToolGuard", agentToolGuard);
+        ReflectionTestUtils.setField(executor, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
         when(agentFactory.build(1L)).thenReturn(agent);
         when(agent.chat("node1", "执行任务")).thenReturn("done");
         Map<String, Object> config = new HashMap<>();
@@ -67,6 +69,7 @@ public class AgentTaskExecutorTest {
         IAgent agent = mock(IAgent.class);
         ReflectionTestUtils.setField(executor, "agentFactory", agentFactory);
         ReflectionTestUtils.setField(executor, "agentToolGuard", agentToolGuard);
+        ReflectionTestUtils.setField(executor, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
         when(agentFactory.build(1L)).thenReturn(agent);
         when(agent.chat("mem-1", "执行任务")).thenReturn("done");
         Map<String, Object> config = new HashMap<>();
@@ -89,6 +92,7 @@ public class AgentTaskExecutorTest {
         IAgent agent = mock(IAgent.class);
         ReflectionTestUtils.setField(executor, "agentFactory", agentFactory);
         ReflectionTestUtils.setField(executor, "agentToolGuard", agentToolGuard);
+        ReflectionTestUtils.setField(executor, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
         when(agentFactory.build(1L)).thenReturn(agent);
         AgentToolLimitException limitException = AgentToolLimitException.totalLimit(20);
         when(agent.chat("node1", "执行任务")).thenThrow(limitException);

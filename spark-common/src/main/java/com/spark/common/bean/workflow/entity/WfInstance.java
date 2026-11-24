@@ -53,4 +53,29 @@ public class WfInstance extends BaseEntity {
      */
     private Long durationMs;
 
+    /**
+     * 触发类型
+     */
+    private Integer triggerType;
+
+    /**
+     * 触发来源id
+     */
+    private Long triggerId;
+
+    /**
+     * 幂等请求键
+     */
+    private String requestKey;
+
+    /**
+     * 工作流调用链
+     */
+    private String callChain;
+
+    /**
+     * 原始需求文本
+     */
+    private String inputText;
+
 }

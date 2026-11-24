@@ -23,9 +23,19 @@ public class WfSyncResult {
     private Long instanceId;
 
     /**
+     * 工作流模板名称
+     */
+    private String templateName;
+
+    /**
      * 实例状态
      */
     private Integer status;
+
+    /**
+     * 实例状态名称
+     */
+    private String statusName;
 
     /**
      * 错误信息

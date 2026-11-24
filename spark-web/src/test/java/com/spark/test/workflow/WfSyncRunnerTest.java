@@ -22,6 +22,7 @@ import com.spark.common.enums.StatusEnum;
 import com.spark.common.enums.WorkflowInstanceStatusEnum;
 import com.spark.common.enums.WorkflowNodeStatusEnum;
 import com.spark.common.utils.TraceLogUtil;
+import com.spark.common.workflow.WorkflowCallStackHolder;
 import com.spark.config.redis.RedisService;
 import com.spark.dao.workflow.WfInstanceDao;
 import com.spark.dao.workflow.WfInstanceNodeDao;
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.verification.VerificationMode;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.ArrayList;
@@ -105,6 +107,7 @@ public class WfSyncRunnerTest {
     void tearDown() {
         SessionHolder.clearLocalSession();
         TraceLogUtil.removeTrackId();
+        WorkflowCallStackHolder.clear();
     }
 
     /**
@@ -170,6 +173,28 @@ public class WfSyncRunnerTest {
         assertEquals(ErrorCodeEnum.WORKFLOW_NODE_EXEC_FAILED.getValue().intValue(), result.getCode());
         assertTrue(result.getMessage().contains("人工审核"));
         verify(instanceDao, never()).insertDB(any(WfInstance.class));
+    }
+
+    /**
+     * 验证迭代调用链已经包含目标模板时拒绝递归执行且不创建子实例
+     */
+    @Test
+    void shouldRejectRecursiveSyncRun() {
+        WfTemplateResult template = this.buildTemplate();
+        this.stubTemplate(template, DAG_JSON);
+        List<Long> callChain = List.of(1L, 9L);
+        WorkflowCallStackHolder.setCallChain(callChain);
+        ResultData<WfSyncResult> result = runner.runSync(9L, "任务文本");
+        Integer nodeExecFailedCode = ErrorCodeEnum.WORKFLOW_NODE_EXEC_FAILED.getValue();
+        int expectedCode = nodeExecFailedCode.intValue();
+        int actualCode = result.getCode();
+        assertEquals(expectedCode, actualCode);
+        String message = result.getMessage();
+        assertEquals("检测到工作流循环调用", message);
+        VerificationMode neverMode = never();
+        WfInstanceDao neverInstanceDao = verify(instanceDao, neverMode);
+        WfInstance newInstance = any(WfInstance.class);
+        neverInstanceDao.insertDB(newInstance);
     }
 
     /**

@@ -12,7 +12,13 @@
           :form="formJson"
           v-if="formJson && formJson.widgetList && formJson.widgetList.length > 0"
       />
-      <el-empty v-else description="此工作流无输入参数" :image-size="60" />
+      <el-input
+          v-else
+          v-model="inputText"
+          type="textarea"
+          :rows="8"
+          placeholder="请输入工作流任务内容"
+      />
 
       <!--运行按钮和结果-->
       <div style="margin-top:16px">
@@ -105,6 +111,7 @@ const visible = computed({
 const formJson = ref(null);
 const formId = ref(null);
 const formRevId = ref(null);
+const inputText = ref('');
 const running = ref(false);
 const runStatus = ref(null);
 const runDetail = ref(null);
@@ -130,6 +137,7 @@ watch(() => props.workflow, async (w) => {
   formJson.value = null;
   formId.value = null;
   formRevId.value = null;
+  inputText.value = '';
   runStatus.value = null;
   runDetail.value = null;
   nodes.value = [];
@@ -147,13 +155,19 @@ watch(() => props.workflow, async (w) => {
 });
 
 async function handleRun() {
-  // 必填校验并收集表单值作为运行输入参数
-  const validation = validateFormValues(formJson.value, '运行');
-  if (!validation.valid) {
-    ElMessage.warning(validation.message);
+  let values = [];
+  const hasFormWidgets = formJson.value && formJson.value.widgetList && formJson.value.widgetList.length > 0;
+  if (hasFormWidgets) {
+    const validation = validateFormValues(formJson.value, '运行');
+    if (!validation.valid) {
+      ElMessage.warning(validation.message);
+      return;
+    }
+    values = collectFormValues(formJson.value);
+  } else if (!inputText.value.trim()) {
+    ElMessage.warning('请输入工作流任务内容');
     return;
   }
-  const values = collectFormValues(formJson.value);
 
   running.value = true;
   runStatus.value = null;
@@ -165,7 +179,8 @@ async function handleRun() {
       templateId: props.workflow.id,
       formId: formId.value,
       formRevId: formRevId.value,
-      values
+      values,
+      inputText: inputText.value || undefined
     });
     if (res.code === 200 && res.data?.id) {
       // 轮询查询运行结果

@@ -14,8 +14,14 @@ import org.springframework.amqp.core.MessageProperties;
  *
  * @author wangdiankun
  * @since 2025/10/23 13:14
+ * mq消息发送前处理器，将链路追踪信息写入消息头
  */
 public class MqMessagePost implements MessagePostProcessor {
+    /**
+     * 发送前将链路追踪信息写入消息头
+     * @param message mq消息
+     * @return 处理后的消息
+     */
     @Override
     public Message postProcessMessage(Message message) throws AmqpException {
         MessageProperties messageProperties = message.getMessageProperties();

@@ -28,6 +28,7 @@ import com.spark.llm.model.error.ModelInvocationException;
 import com.spark.llm.model.error.ModelTimeoutException;
 import com.spark.llm.model.factory.ModelFactory;
 import com.spark.llm.tools.SearchKnowledge;
+import com.spark.llm.tools.WorkflowExecutionRegistry;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.UserMessage;
@@ -149,6 +150,7 @@ public class ChatMsgServiceImplTest {
         ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ReflectionTestUtils.setField(service, "agentToolGuard", new AgentToolGuard());
+        ReflectionTestUtils.setField(service, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
         ChatMsgVO chatMsgVO = this.createChatMsgVO();
         ChatSpaceResult participant = new ChatSpaceResult();
         participant.setReceiverId(30L);
@@ -231,6 +233,7 @@ public class ChatMsgServiceImplTest {
         ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ReflectionTestUtils.setField(service, "agentToolGuard", agentToolGuard);
+        ReflectionTestUtils.setField(service, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
         ChatMsgVO chatMsgVO = this.createChatMsgVO();
         ChatSpaceResult participant = new ChatSpaceResult();
         participant.setReceiverId(30L);
@@ -283,6 +286,7 @@ public class ChatMsgServiceImplTest {
         ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ReflectionTestUtils.setField(service, "agentToolGuard", agentToolGuard);
+        ReflectionTestUtils.setField(service, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
         ChatMsgVO chatMsgVO = this.createChatMsgVO();
         ChatSpaceResult participant = new ChatSpaceResult();
         participant.setReceiverId(30L);
@@ -337,6 +341,7 @@ public class ChatMsgServiceImplTest {
         ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ReflectionTestUtils.setField(service, "agentToolGuard", new AgentToolGuard());
+        ReflectionTestUtils.setField(service, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
         ChatMsgVO chatMsgVO = this.createChatMsgVO();
         ChatSpaceResult participant = new ChatSpaceResult();
         participant.setReceiverId(30L);
@@ -635,6 +640,7 @@ public class ChatMsgServiceImplTest {
         ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ReflectionTestUtils.setField(service, "agentToolGuard", new AgentToolGuard());
+        ReflectionTestUtils.setField(service, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
         ChatMsgAttDao chatMsgAttDao = mock(ChatMsgAttDao.class);
         ReflectionTestUtils.setField(service, "chatMsgAttDao", chatMsgAttDao);
         ChatMsgResult failedMsg = this.createFailedMsg("SERVER");
@@ -726,6 +732,7 @@ public class ChatMsgServiceImplTest {
         ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ReflectionTestUtils.setField(service, "agentToolGuard", new AgentToolGuard());
+        ReflectionTestUtils.setField(service, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
         ChatMsgAttDao chatMsgAttDao = mock(ChatMsgAttDao.class);
         ReflectionTestUtils.setField(service, "chatMsgAttDao", chatMsgAttDao);
         ChatMsgResult failedMsg = this.createFailedMsg("SERVER");

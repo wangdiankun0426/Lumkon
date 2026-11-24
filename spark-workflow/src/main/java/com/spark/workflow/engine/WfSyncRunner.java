@@ -21,12 +21,14 @@ import com.spark.common.enums.StatusEnum;
 import com.spark.common.enums.WorkflowInstanceStatusEnum;
 import com.spark.common.enums.WorkflowNodeStatusEnum;
 import com.spark.common.enums.WorkflowTemplateTypeEnum;
+import com.spark.common.enums.WorkflowTriggerTypeEnum;
 import com.spark.common.utils.CollectionUtil;
 import com.spark.common.utils.JsonUtil;
 import com.spark.common.utils.MapUtil;
 import com.spark.common.utils.StringUtil;
 import com.spark.common.utils.TraceLogUtil;
 import com.spark.common.workflow.IWfSyncRunner;
+import com.spark.common.workflow.WorkflowCallStackHolder;
 import com.spark.dao.workflow.WfInstanceDao;
 import com.spark.dao.workflow.WfInstanceNodeDao;
 import com.spark.dao.workflow.WfTemplateDao;
@@ -89,6 +91,19 @@ public class WfSyncRunner extends BaseService implements IWfSyncRunner {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
+        List<Long> callChain = WorkflowCallStackHolder.getCallChain();
+        if (callChain.contains(templateId)) {
+            result.setErrorCode(ErrorCodeEnum.WORKFLOW_NODE_EXEC_FAILED);
+            result.setMessage("检测到工作流循环调用");
+            return result;
+        }
+        if (callChain.size() >= 8) {
+            result.setErrorCode(ErrorCodeEnum.WORKFLOW_NODE_EXEC_FAILED);
+            result.setMessage("工作流嵌套层级超过限制");
+            return result;
+        }
+        List<Long> nextCallChain = new ArrayList<>(callChain);
+        nextCallChain.add(templateId);
         WfTemplateQuery templateQuery = new WfTemplateQuery();
         templateQuery.setId(templateId);
         super.scopeTenant(templateQuery);
@@ -128,6 +143,11 @@ public class WfSyncRunner extends BaseService implements IWfSyncRunner {
         instance.setRevId(template.getRevId());
         instance.setRevNum(template.getRevNum());
         instance.setStatus(WorkflowInstanceStatusEnum.RUNNING.getValue());
+        Integer triggerType = WorkflowTriggerTypeEnum.ITERATION.getValue();
+        instance.setTriggerType(triggerType);
+        String callChainText = JsonUtil.toString(nextCallChain);
+        instance.setCallChain(callChainText);
+        instance.setInputText(inputText);
         int count = instanceDao.insertDB(instance);
         if (count < 1) {
             result.setErrorCode(ErrorCodeEnum.INSERT_DATA_FAIL);
@@ -139,6 +159,7 @@ public class WfSyncRunner extends BaseService implements IWfSyncRunner {
         context.put("showValueMap", new HashMap<>());
         context.put("valueTypeMap", new HashMap<>());
         context.put("templateName", template.getName());
+        context.put("callChain", nextCallChain);
         // 子执行会重置链路id，执行后恢复父链路避免工具与迭代调用断链
         String parentTrackId = TraceLogUtil.getTrackId();
         try {
@@ -156,8 +177,44 @@ public class WfSyncRunner extends BaseService implements IWfSyncRunner {
                 TraceLogUtil.removeTrackId();
             }
         }
+        ResultData<WfSyncResult> queryResult = this.querySyncResult(instanceId);
+        if (queryResult.getCode() != ResultData.OK) {
+            int errorCode = queryResult.getCode();
+            String errorMessage = queryResult.getMessage();
+            result.setCode(errorCode);
+            result.setMessage(errorMessage);
+            return result;
+        }
+        WfSyncResult syncResult = queryResult.getData();
+        result.setData(syncResult);
+        Integer syncStatus = syncResult.getStatus();
+        if (!WorkflowInstanceStatusEnum.SUCCESS.getValue().equals(syncStatus)) {
+            String errorMsg = syncResult.getErrorMsg();
+            result.setErrorCode(ErrorCodeEnum.WORKFLOW_NODE_EXEC_FAILED);
+            boolean errorMsgBlank = StringUtil.isBlank(errorMsg);
+            result.setMessage(errorMsgBlank ? "工作流执行未成功" : errorMsg);
+            return result;
+        }
+        result.setData(syncResult);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 查询工作流实例执行结果
+     * @param instanceId 实例id
+     * @return 工作流执行结果
+     */
+    @Override
+    public ResultData<WfSyncResult> querySyncResult(Long instanceId) {
+        ResultData<WfSyncResult> result = new ResultData<>();
+        if (instanceId == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
         WfInstanceQuery instanceQuery = new WfInstanceQuery();
         instanceQuery.setId(instanceId);
+        super.scopeTenant(instanceQuery);
         WfInstanceResult instanceResult = instanceDao.queryInstance(instanceQuery);
         if (instanceResult == null) {
             result.setErrorCode(ErrorCodeEnum.WORKFLOW_RUN_NOT_FOUND);
@@ -165,19 +222,20 @@ public class WfSyncRunner extends BaseService implements IWfSyncRunner {
         }
         WfSyncResult syncResult = new WfSyncResult();
         syncResult.setInstanceId(instanceId);
+        String templateName = instanceResult.getTemplateName();
+        syncResult.setTemplateName(templateName);
         syncResult.setStatus(instanceResult.getStatus());
+        Integer instanceStatus = instanceResult.getStatus();
+        String statusName = WorkflowInstanceStatusEnum.indexOf(instanceStatus).getDesc();
+        syncResult.setStatusName(statusName);
         syncResult.setErrorMsg(instanceResult.getErrorMsg());
-        result.setData(syncResult);
-        if (!WorkflowInstanceStatusEnum.SUCCESS.getValue().equals(instanceResult.getStatus())) {
-            String errorMsg = instanceResult.getErrorMsg();
-            result.setErrorCode(ErrorCodeEnum.WORKFLOW_NODE_EXEC_FAILED);
-            result.setMessage(StringUtil.isBlank(errorMsg) ? "工作流执行未成功" : errorMsg);
-            return result;
+        if (WorkflowInstanceStatusEnum.SUCCESS.getValue().equals(instanceStatus)) {
+            Map<String, String> outputs = this.collectEndOutputs(instanceId);
+            syncResult.setOutputs(outputs);
+            String text = this.buildText(outputs);
+            syncResult.setText(text);
         }
-        Map<String, String> outputs = this.collectEndOutputs(instanceId);
-        syncResult.setOutputs(outputs);
-        String text = this.buildText(outputs);
-        syncResult.setText(text);
+        result.setData(syncResult);
         result.setCode(ResultData.OK);
         return result;
     }
