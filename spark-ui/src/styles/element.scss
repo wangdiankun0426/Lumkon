@@ -905,6 +905,11 @@ html.theme-light {
     color: $app-text-placeholder;
     font-size: 12.5px;
   }
+
+  // EP空块内联宽度取含边框的offsetWidth，比滚动视口宽出边框量导致空态悬浮出现横向滚动条
+  .el-table__empty-block {
+    width: 100% !important;
+  }
 }
 
 .el-table--border {

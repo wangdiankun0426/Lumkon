@@ -160,9 +160,6 @@ public class AuditRecorderImpl implements IAuditRecorder {
      * @param event 审计事件
      */
     private void sanitize(AuditEvent event) {
-        String actorName = event.getActorName();
-        actorName = this.truncate(actorName, 64);
-        event.setActorName(actorName);
         String attemptAccount = event.getAttemptAccount();
         attemptAccount = this.truncate(attemptAccount, 128);
         event.setAttemptAccount(attemptAccount);

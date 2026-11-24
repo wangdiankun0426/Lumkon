@@ -67,6 +67,7 @@ description: Spark 项目前端 Web（spark-ui，Vue3 PC 端）编码规范。�
 19. 变量/函数/参数等标识符使用 `snake_case` 或首字母大写 —— 统一首字母小写驼峰（组件名 PascalCase 除外）
 20. 使用 `// ===== 标题 =====`、`// ==== 标题 ====` 等装饰性分隔线注释 —— 分组标题直接写普通 `// 标题`
 21. 在表单控件旁写内联说明文案（`el-text` 小注、灰色 tips div、淡彩提示块等），或手写 `el-alert` + `.form-tip` 解释面板 —— 字段解释统一收口到抽屉/面板底部的公共组件 `@/components/FormTip/index.vue`，用法见 `references/templates.md` 的「表单解释面板」
+22. 人员检索条件用用户名输入框直填 —— 名称 LIKE 查询增加数据库压力，一律用 `@/components/SelectUser/index.vue` 选择用户后按 id 精确过滤，后端查询条件同步用 `actorId`/`userId` 等 id 等值条件，禁止保留名称模糊查询入口
 
 ## 5. 必须项
 
@@ -113,6 +114,7 @@ description: Spark 项目前端 Web（spark-ui，Vue3 PC 端）编码规范。�
 | 文档类型 | `@/utils/documentUtil.js` | `getDocumentCategory`、文件后缀映射 |
 | 身份与权限判定 | `@/utils/permissionUtil.js` | `isSysAdmin()`/`isOrgAdmin()`/`checkPermi(perm)`，仅体验校验 |
 | 操作权限指令 | `@/directive/hasPermi.js` | `v-hasPermi` 无权限移除元素，权限串与后端按钮种子一致 |
+| 用户选择器 | `@/components/SelectUser/index.vue` | 单选绑单个 ID、多选绑 ID 数组，下拉分页滚动加载 + 名称搜索；人员检索条件一律用它按 id 过滤，禁止用户名输入框 |
 | 设计 token | `@/styles/variables.scss` | SCSS 侧唯一变量入口：编译期参数（颜色字面值、圆角、阴影、间距、过渡、侧栏宽度）+ 全部运行时主题变量的同名 `$` 映射（`$app-*` / `$ds-*` / `$shell-*` / `$dsk-*` / `$el-*`），消费层只准引用本文件 |
 | 主题变量 | `@/styles/theme.scss` | `--app-*` / `--shell-*` / `--nav-*` / `--sidebar-*` 的唯一定义处，亮/暗两套与公共主题底座（`html.dark` / `html.theme-light`）；客户端外壳令牌 `--dsk-*` 定义在 `html.desktop-shell` 下，值映射自 Web 主题变量；只放定义不放消费 |
 | 退出登录 | `@/utils/useLogout.js#useLogout()` | Web 导航栏与客户端顶栏、账号卡共用的登出确认流程 |

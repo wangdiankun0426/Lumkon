@@ -55,12 +55,9 @@ public class AuthAuditRecorder {
             String successResult = AuditResultEnum.SUCCESS.name();
             event.setResult(successResult);
             Long actorId = loginVO.getUserId();
-            String actorName = loginVO.getUserName();
             event.setActorId(actorId);
-            event.setActorName(actorName);
         } else {
             event.setActorId(null);
-            event.setActorName(null);
         }
         auditRecorder.record(event);
     }

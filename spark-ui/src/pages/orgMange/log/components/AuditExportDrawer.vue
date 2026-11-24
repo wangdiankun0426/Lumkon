@@ -1,9 +1,9 @@
 <template>
-  <el-drawer v-model="drawerVisible" title="审计导出" size="68%">
+  <el-drawer v-model="drawerVisible" direction="ltr" title="审计导出" size="68%">
     <div class="export-toolbar">
       <el-button type="primary" :loading="submitting" @click="submitExport">创建CSV导出</el-button>
     </div>
-    <el-table v-loading="loading" :data="records">
+    <el-table v-loading="loading" :data="records" height="calc(100vh - 240px)">
       <el-table-column label="提交时间" width="180">
         <template #default="scope">{{ formatDate(scope.row.createdDt) }}</template>
       </el-table-column>

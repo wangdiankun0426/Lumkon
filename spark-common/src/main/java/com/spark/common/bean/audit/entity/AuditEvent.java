@@ -49,11 +49,6 @@ public class AuditEvent extends BaseEntity {
     private Long actorId;
 
     /**
-     * 操作人名称
-     */
-    private String actorName;
-
-    /**
      * 登录尝试账号
      */
     private String attemptAccount;

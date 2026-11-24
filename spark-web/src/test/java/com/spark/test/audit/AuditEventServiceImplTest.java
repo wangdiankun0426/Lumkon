@@ -8,11 +8,14 @@ import com.spark.common.bean.base.PageResult;
 import com.spark.common.bean.base.ResultData;
 import com.spark.common.bean.base.SessionHolder;
 import com.spark.common.bean.sys.entity.Session;
+import com.spark.common.bean.sys.query.UserQuery;
+import com.spark.common.bean.sys.result.UserResult;
 import com.spark.common.enums.AccountTypeEnum;
 import com.spark.common.enums.AuditCategoryEnum;
 import com.spark.common.enums.ErrorCodeEnum;
 import com.spark.common.enums.RoleTypeEnum;
 import com.spark.dao.audit.AuditEventDao;
+import com.spark.dao.sys.UserDao;
 import com.spark.manage.audit.impl.AuditEventServiceImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +29,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -46,13 +50,16 @@ class AuditEventServiceImplTest {
 
     private static final Instant NOW = Instant.parse("2026-11-23T05:00:00Z");
     private AuditEventDao auditEventDao;
+    private UserDao userDao;
     private AuditEventServiceImpl auditEventService;
 
     @BeforeEach
     void setUp() {
         auditEventDao = mock(AuditEventDao.class);
+        userDao = mock(UserDao.class);
         auditEventService = new AuditEventServiceImpl();
         ReflectionTestUtils.setField(auditEventService, "auditEventDao", auditEventDao);
+        ReflectionTestUtils.setField(auditEventService, "userDao", userDao);
         Session session = new Session();
         session.setTenantId(103L);
         session.setUserId(201L);
@@ -90,6 +97,94 @@ class AuditEventServiceImplTest {
         assertEquals("认证审计", first.getCategoryName());
         assertEquals("登录成功", first.getActionName());
         assertEquals("成功", first.getResultName());
+    }
+
+    /**
+     * 验证非系统管理员会话缺失租户时分页直接拒绝且不访问DAO，防止空租户绕过过滤泄露全租户数据
+     */
+    @Test
+    void shouldRejectPageWhenSessionTenantMissing() {
+        SessionHolder.clearLocalSession();
+        Session session = new Session();
+        session.setUserId(201L);
+        session.setAccountType(AccountTypeEnum.COMMON.getValue());
+        session.setRoleType(RoleTypeEnum.ORG_ADMIN.getValue());
+        SessionHolder.initLocalSession(session);
+        AuditEventQuery query = this.createQuery();
+        ResultData<PageResult<AuditEventResult>> result = auditEventService.pageEventList(AuditCategoryEnum.AUTH, query);
+        assertEquals(ErrorCodeEnum.NO_PERMISSION.getValue(), result.getCode());
+        verifyNoInteractions(auditEventDao);
+    }
+
+    /**
+     * 验证非系统管理员请求携带他租户id时被强制覆盖为当前会话租户
+     */
+    @Test
+    void shouldOverrideForeignTenantId() {
+        AuditEventQuery query = this.createQuery();
+        query.setTenantId(999L);
+        when(auditEventDao.queryEventCount(any(AuditEventQuery.class))).thenReturn(0);
+        when(auditEventDao.queryEventList(any(AuditEventQuery.class))).thenReturn(List.of());
+        ResultData<PageResult<AuditEventResult>> result = auditEventService.pageEventList(AuditCategoryEnum.AUTH, query);
+        assertEquals(ResultData.OK, result.getCode());
+        assertEquals(103L, query.getTenantId());
+    }
+
+    /**
+     * 验证系统管理员分页豁免租户收口，会话无租户时仍可查询且不写入租户条件
+     */
+    @Test
+    void shouldPageForSysAdminWithoutTenant() {
+        SessionHolder.clearLocalSession();
+        Session session = new Session();
+        session.setUserId(101L);
+        session.setAccountType(AccountTypeEnum.SITE_ADMIN.getValue());
+        SessionHolder.initLocalSession(session);
+        AuditEventQuery query = this.createQuery();
+        when(auditEventDao.queryEventCount(any(AuditEventQuery.class))).thenReturn(0);
+        when(auditEventDao.queryEventList(any(AuditEventQuery.class))).thenReturn(List.of());
+        ResultData<PageResult<AuditEventResult>> result = auditEventService.pageEventList(AuditCategoryEnum.AUTH, query);
+        assertEquals(ResultData.OK, result.getCode());
+        assertNull(query.getTenantId());
+    }
+
+    /**
+     * 验证列表操作人名称不落库，按操作人id实时批量查询用户表补齐
+     */
+    @Test
+    void shouldSupplyActorNamesFromUserTable() {
+        AuditEventQuery query = this.createQuery();
+        AuditEventResult row = new AuditEventResult();
+        row.setEventId("event-1");
+        row.setCategory("OPERATE");
+        row.setAction("ROLE_UPDATE");
+        row.setResult("SUCCESS");
+        row.setActorId(201L);
+        when(auditEventDao.queryEventCount(any(AuditEventQuery.class))).thenReturn(1);
+        when(auditEventDao.queryEventList(any(AuditEventQuery.class))).thenReturn(List.of(row));
+        UserResult user = new UserResult();
+        user.setId(201L);
+        user.setName("张三");
+        when(userDao.queryUserList(any(UserQuery.class))).thenReturn(List.of(user));
+        ResultData<PageResult<AuditEventResult>> result = auditEventService.pageEventList(AuditCategoryEnum.OPERATE, query);
+        assertEquals(ResultData.OK, result.getCode());
+        AuditEventResult first = result.getData().getRows().get(0);
+        assertEquals("张三", first.getActorName());
+    }
+
+    /**
+     * 验证操作审计按操作人id精确过滤，条件透传不被分页收口改写
+     */
+    @Test
+    void shouldKeepActorIdFilter() {
+        AuditEventQuery query = this.createQuery();
+        query.setActorId(201L);
+        when(auditEventDao.queryEventCount(any(AuditEventQuery.class))).thenReturn(0);
+        when(auditEventDao.queryEventList(any(AuditEventQuery.class))).thenReturn(List.of());
+        ResultData<PageResult<AuditEventResult>> result = auditEventService.pageEventList(AuditCategoryEnum.OPERATE, query);
+        assertEquals(ResultData.OK, result.getCode());
+        assertEquals(201L, query.getActorId());
+        assertEquals("OPERATE", query.getCategory());
     }
 
     /**
@@ -137,13 +232,19 @@ class AuditEventServiceImplTest {
         AuditEvent event = this.createEvent(1L, NOW);
         event.setCategory("OPERATE");
         event.setAction("ROLE_UPDATE");
+        event.setActorId(201L);
         event.setBeforeValue("{\"name\":\"旧角色\"}");
         event.setAfterValue("{\"name\":\"新角色\"}");
         when(auditEventDao.queryByEventId("event-1", 103L)).thenReturn(event);
+        UserResult user = new UserResult();
+        user.setId(201L);
+        user.setName("张三");
+        when(userDao.queryUser(any(UserQuery.class))).thenReturn(user);
         ResultData<AuditEventResult> result = auditEventService.queryEventDetail(AuditCategoryEnum.OPERATE, "event-1");
         AuditEventResult detail = result.getData();
         assertEquals(ResultData.OK, result.getCode());
         assertEquals("修改角色", detail.getActionName());
+        assertEquals("张三", detail.getActorName());
         assertEquals("旧角色", detail.getBeforeValue().get("name"));
         assertEquals("新角色", detail.getAfterValue().get("name"));
     }

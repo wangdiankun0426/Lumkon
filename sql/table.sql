@@ -1403,7 +1403,6 @@ CREATE TABLE `audit_event` (
     `event_time` datetime(3) NOT NULL COMMENT '事件发生时间',
     `duration_ms` bigint(20) DEFAULT NULL COMMENT '操作耗时毫秒',
     `actor_id` bigint(12) DEFAULT NULL COMMENT '操作者id',
-    `actor_name` varchar(64) DEFAULT NULL COMMENT '操作者名称',
     `attempt_account` varchar(128) DEFAULT NULL COMMENT '脱敏尝试账号',
     `resource_type` varchar(64) DEFAULT NULL COMMENT '资源类型',
     `resource_id` varchar(64) DEFAULT NULL COMMENT '资源id',

@@ -30,9 +30,14 @@
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12" :md="4">
-            <el-form-item :label="isAuth ? '尝试账号' : '操作者'">
-              <el-input v-model="filters.actorKeyword" clearable :placeholder="isAuth ? '输入脱敏账号' : '输入操作者名称'" />
+          <el-col v-if="isAuth" :xs="24" :sm="12" :md="4">
+            <el-form-item label="尝试账号">
+              <el-input v-model="filters.attemptAccount" clearable placeholder="输入脱敏账号" />
+            </el-form-item>
+          </el-col>
+          <el-col v-else :xs="24" :sm="12" :md="4">
+            <el-form-item label="操作者">
+              <select-user v-model="filters.actorId" placeholder="选择操作者" style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="4">
@@ -52,14 +57,15 @@
           </el-col>
         </el-row>
       </el-form>
-      <div class="filter-actions">
-        <el-button type="primary" @click="search"><el-icon><Search /></el-icon>查询</el-button>
-        <el-button @click="resetFilters"><el-icon><Refresh /></el-icon>重置</el-button>
-        <el-button v-if="isAuth" @click="onlineVisible = true"><el-icon><User /></el-icon>在线会话</el-button>
-        <el-button v-hasPermi="[exportPermission]" @click="openExport"><el-icon><Download /></el-icon>导出</el-button>
-      </div>
     </el-card>
-    <el-table v-loading="loading" :data="records" row-key="eventId" highlight-current-row>
+    <!--操作按钮-->
+    <div class="audit-actions">
+      <el-button v-if="isAuth" @click="onlineVisible = true"><el-icon><User /></el-icon>在线会话</el-button>
+      <el-button v-hasPermi="[exportPermission]" @click="openExport"><el-icon><Download /></el-icon>导出</el-button>
+      <el-button type="warning" class="audit-actions-right" @click="resetFilters"><el-icon><Refresh /></el-icon>重置</el-button>
+      <el-button type="info" class="audit-actions-right" @click="search"><el-icon><Search /></el-icon>查询</el-button>
+    </div>
+    <el-table v-loading="loading" :data="records" row-key="eventId" highlight-current-row height="calc(100vh - 294px)">
       <el-table-column label="发生时间" width="180" fixed="left">
         <template #default="scope">{{ formatDate(scope.row.eventTime) }}</template>
       </el-table-column>
@@ -103,6 +109,7 @@ import {formatDate} from '@/utils/dateUtil.js'
 import AuditEventDetail from '@/pages/orgMange/log/components/AuditEventDetail.vue'
 import OnlineSessionDrawer from '@/pages/orgMange/log/components/OnlineSessionDrawer.vue'
 import AuditExportDrawer from '@/pages/orgMange/log/components/AuditExportDrawer.vue'
+import SelectUser from '@/components/SelectUser/index.vue'
 
 const props = defineProps({
   scope: {type: String, required: true}
@@ -133,7 +140,7 @@ onMounted(() => {
  * @returns {object} 筛选项
  */
 function createEmptyFilters() {
-  return {action: undefined, result: undefined, actorKeyword: undefined, sourceIp: undefined, resourceName: undefined, traceId: undefined}
+  return {action: undefined, result: undefined, attemptAccount: undefined, actorId: undefined, sourceIp: undefined, resourceName: undefined, traceId: undefined}
 }
 
 /**
@@ -187,9 +194,9 @@ function buildEventQuery() {
     traceId: filters.traceId
   }
   if (isAuth.value) {
-    eventQuery.attemptAccount = filters.actorKeyword
+    eventQuery.attemptAccount = filters.attemptAccount
   } else {
-    eventQuery.actorName = filters.actorKeyword
+    eventQuery.actorId = filters.actorId
   }
   return eventQuery
 }
@@ -261,9 +268,12 @@ function resultTagType(result) {
   margin-bottom: $spacing-sm;
 }
 
-.filter-actions {
-  display: flex;
-  gap: $spacing-sm;
+.audit-actions {
+  margin-bottom: $spacing-sm;
+}
+
+.audit-actions-right {
+  float: right;
 }
 
 :deep(.el-date-editor.el-input__wrapper) {

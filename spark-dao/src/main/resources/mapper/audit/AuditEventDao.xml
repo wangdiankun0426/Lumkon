@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.spark.dao.audit.AuditEventDao" >
     <sql id="listColumnList">
-        id, event_id, tenant_id, category, action, event_time, duration_ms, actor_id, actor_name,
+        id, event_id, tenant_id, category, action, event_time, duration_ms, actor_id,
         attempt_account, resource_type, resource_id, resource_name, result, fail_reason, source_ip, trace_id
     </sql>
 
@@ -29,8 +29,8 @@
         <if test="result != null and result != ''">
             and result = #{result}
         </if>
-        <if test="actorName != null and actorName != ''">
-            and actor_name like concat(#{actorName}, '%')
+        <if test="actorId != null">
+            and actor_id = #{actorId}
         </if>
         <if test="attemptAccount != null and attemptAccount != ''">
             and attempt_account = #{attemptAccount}
@@ -48,11 +48,11 @@
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         insert into audit_event (
-            event_id, tenant_id, category, action, event_time, duration_ms, actor_id, actor_name,
+            event_id, tenant_id, category, action, event_time, duration_ms, actor_id,
             attempt_account, resource_type, resource_id, resource_name, result, fail_reason,
             before_value, after_value, source_ip, trace_id
         ) values (
-            #{eventId}, #{tenantId}, #{category}, #{action}, #{eventTime}, #{durationMs}, #{actorId}, #{actorName},
+            #{eventId}, #{tenantId}, #{category}, #{action}, #{eventTime}, #{durationMs}, #{actorId},
             #{attemptAccount}, #{resourceType}, #{resourceId}, #{resourceName}, #{result}, #{failReason},
             #{beforeValue}, #{afterValue}, #{sourceIp}, #{traceId}
         )

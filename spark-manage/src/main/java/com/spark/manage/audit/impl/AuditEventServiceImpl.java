@@ -8,6 +8,8 @@ import com.spark.common.bean.audit.result.AuditEventResult;
 import com.spark.common.bean.base.PageResult;
 import com.spark.common.bean.base.ResultData;
 import com.spark.common.bean.base.SessionHolder;
+import com.spark.common.bean.sys.query.UserQuery;
+import com.spark.common.bean.sys.result.UserResult;
 import com.spark.common.enums.AuditActionEnum;
 import com.spark.common.enums.AuditCategoryEnum;
 import com.spark.common.enums.AuditResultEnum;
@@ -18,6 +20,7 @@ import com.spark.common.utils.CollectionUtil;
 import com.spark.common.utils.JsonUtil;
 import com.spark.common.utils.StringUtil;
 import com.spark.dao.audit.AuditEventDao;
+import com.spark.dao.sys.UserDao;
 import com.spark.manage.BaseService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
@@ -26,6 +29,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -63,6 +67,8 @@ public class AuditEventServiceImpl extends BaseService<AuditEventQuery, AuditEve
     private static final int CLEAN_BATCH_SIZE = 1000;
     @Autowired
     private AuditEventDao auditEventDao;
+    @Autowired
+    private UserDao userDao;
 
     /**
      * 幂等保存审计事件
@@ -119,6 +125,14 @@ public class AuditEventServiceImpl extends BaseService<AuditEventQuery, AuditEve
         if (!this.validQuery(query)) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
+        }
+        // 非系统管理员会话租户缺失直接拒绝，防止空租户绕过过滤条件泄露全租户数据
+        if (!SessionHolder.isSysAdmin()) {
+            Long tenantId = SessionHolder.getCurrentTenantId();
+            if (tenantId == null) {
+                result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+                return result;
+            }
         }
         String categoryName = category.name();
         query.setCategory(categoryName);
@@ -250,6 +264,7 @@ public class AuditEventServiceImpl extends BaseService<AuditEventQuery, AuditEve
             String resultName = this.getResultName(eventResultValue);
             eventResult.setResultName(resultName);
         }
+        this.supplyActorNames(list);
     }
 
     /**
@@ -322,6 +337,7 @@ public class AuditEventServiceImpl extends BaseService<AuditEventQuery, AuditEve
         String afterValue = event.getAfterValue();
         Map<String, Object> afterMap = this.parseJsonMap(afterValue);
         result.setAfterValue(afterMap);
+        this.supplyActorName(result);
         return result;
     }
 
@@ -387,5 +403,59 @@ public class AuditEventServiceImpl extends BaseService<AuditEventQuery, AuditEve
             return null;
         }
         return JsonUtil.toMap(value);
+    }
+
+    /**
+     * 按操作人id批量实时补齐操作人名称
+     * @param list 事件列表
+     */
+    private void supplyActorNames(List<AuditEventResult> list) {
+        List<Long> actorIds = new ArrayList<>();
+        for (AuditEventResult eventResult : list) {
+            Long actorId = eventResult.getActorId();
+            if (actorId != null && !actorIds.contains(actorId)) {
+                actorIds.add(actorId);
+            }
+        }
+        if (actorIds.isEmpty()) {
+            return;
+        }
+        UserQuery userQuery = new UserQuery();
+        userQuery.setIds(actorIds);
+        userQuery.setPage(false);
+        List<UserResult> users = userDao.queryUserList(userQuery);
+        if (CollectionUtil.isEmpty(users)) {
+            return;
+        }
+        Map<Long, String> userNameMap = new HashMap<>();
+        for (UserResult user : users) {
+            Long userId = user.getId();
+            String userName = user.getName();
+            userNameMap.put(userId, userName);
+        }
+        for (AuditEventResult eventResult : list) {
+            Long actorId = eventResult.getActorId();
+            String actorName = userNameMap.get(actorId);
+            eventResult.setActorName(actorName);
+        }
+    }
+
+    /**
+     * 按操作人id实时补齐单个事件操作人名称
+     * @param eventResult 事件详情
+     */
+    private void supplyActorName(AuditEventResult eventResult) {
+        Long actorId = eventResult.getActorId();
+        if (actorId == null) {
+            return;
+        }
+        UserQuery userQuery = new UserQuery();
+        userQuery.setId(actorId);
+        UserResult user = userDao.queryUser(userQuery);
+        if (user == null) {
+            return;
+        }
+        String userName = user.getName();
+        eventResult.setActorName(userName);
     }
 }

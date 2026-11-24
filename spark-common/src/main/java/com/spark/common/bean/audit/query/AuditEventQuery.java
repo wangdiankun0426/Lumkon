@@ -43,9 +43,9 @@ public class AuditEventQuery extends BaseQuery {
     private String result;
 
     /**
-     * 操作人名称
+     * 操作人id
      */
-    private String actorName;
+    private Long actorId;
 
     /**
      * 登录尝试账号

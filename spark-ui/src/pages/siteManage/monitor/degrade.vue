@@ -29,7 +29,7 @@
           </div>
         </template>
         <div class="table-fill">
-          <el-table :data="pagedPointStats" size="small" height="360">
+          <el-table :data="pagedPointStats" size="small" height="calc(100vh - 800px)">
             <el-table-column prop="pointName" label="降级点" min-width="220" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.pointName || scope.row.point }}</template>
             </el-table-column>

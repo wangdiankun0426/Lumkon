@@ -65,14 +65,13 @@ class AuthAuditRecorderTest {
     }
 
     /**
-     * 验证登录成功事件记录用户快照且不携带原始会话凭证
+     * 验证登录成功事件只记录操作人id，名称查询时实时补齐且不携带原始会话凭证
      */
     @Test
     void shouldRecordSuccessfulLoginWithActor() {
         LoginVO loginVO = new LoginVO();
         loginVO.setTenantId(103L);
         loginVO.setUserId(201L);
-        loginVO.setUserName("演示用户");
         loginVO.setSessionId("raw-session-id");
         ResultData<Void> result = new ResultData<>();
         result.setCode(ResultData.OK);
@@ -83,7 +82,6 @@ class AuthAuditRecorderTest {
         String payload = JsonUtil.toString(event);
         assertEquals("auth.login.success", event.getAction());
         assertEquals(201L, event.getActorId());
-        assertEquals("演示用户", event.getActorName());
         assertFalse(payload.contains("raw-session-id"));
     }
 

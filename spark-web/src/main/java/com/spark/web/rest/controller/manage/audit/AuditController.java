@@ -10,8 +10,6 @@ import com.spark.common.bean.audit.result.AuditExportTaskResult;
 import com.spark.common.bean.base.PageResult;
 import com.spark.common.bean.base.ResultData;
 import com.spark.common.enums.AuditCategoryEnum;
-import com.spark.common.enums.ErrorCodeEnum;
-import com.spark.common.utils.StringUtil;
 import com.spark.config.aspectj.annotation.RequiresPermi;
 import com.spark.manage.audit.IAuditExportService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,9 +53,6 @@ public class AuditController {
     @RequiresPermi("log:login:query")
     @GetMapping("auth/pageList")
     public ResultData<PageResult<AuditEventResult>> pageAuditAuthList(AuditEventQuery query) {
-        if (query == null) {
-            return this.invalidParam();
-        }
         return auditEventService.pageEventList(AuditCategoryEnum.AUTH, query);
     }
 
@@ -69,9 +64,6 @@ public class AuditController {
     @RequiresPermi("log:operate:query")
     @GetMapping("operate/pageList")
     public ResultData<PageResult<AuditEventResult>> pageAuditOperateList(AuditEventQuery query) {
-        if (query == null) {
-            return this.invalidParam();
-        }
         return auditEventService.pageEventList(AuditCategoryEnum.OPERATE, query);
     }
 
@@ -83,9 +75,6 @@ public class AuditController {
     @RequiresPermi("log:login:query")
     @GetMapping("auth/detail")
     public ResultData<AuditEventResult> queryAuditAuthDetail(String eventId) {
-        if (StringUtil.isBlank(eventId)) {
-            return this.invalidParam();
-        }
         return auditEventService.queryEventDetail(AuditCategoryEnum.AUTH, eventId);
     }
 
@@ -97,9 +86,6 @@ public class AuditController {
     @RequiresPermi("log:operate:query")
     @GetMapping("operate/detail")
     public ResultData<AuditEventResult> queryAuditOperateDetail(String eventId) {
-        if (StringUtil.isBlank(eventId)) {
-            return this.invalidParam();
-        }
         return auditEventService.queryEventDetail(AuditCategoryEnum.OPERATE, eventId);
     }
 
@@ -131,9 +117,6 @@ public class AuditController {
     @RequiresPermi("audit:auth:export")
     @PostMapping("auth/export")
     public ResultData<String> createAuditAuthExport(AuditEventQuery query) {
-        if (query == null) {
-            return this.invalidParam();
-        }
         return auditExportService.createExport(AuditCategoryEnum.AUTH, query);
     }
 
@@ -145,9 +128,6 @@ public class AuditController {
     @RequiresPermi("audit:operate:export")
     @PostMapping("operate/export")
     public ResultData<String> createAuditOperateExport(AuditEventQuery query) {
-        if (query == null) {
-            return this.invalidParam();
-        }
         return auditExportService.createExport(AuditCategoryEnum.OPERATE, query);
     }
 
@@ -181,9 +161,6 @@ public class AuditController {
     @RequiresPermi("audit:auth:export")
     @GetMapping("auth/export/download")
     public ResponseEntity<?> downloadAuditAuthExport(String exportId) {
-        if (StringUtil.isBlank(exportId)) {
-            return this.invalidDownload();
-        }
         return this.download(AuditCategoryEnum.AUTH, exportId);
     }
 
@@ -195,9 +172,6 @@ public class AuditController {
     @RequiresPermi("audit:operate:export")
     @GetMapping("operate/export/download")
     public ResponseEntity<?> downloadAuditOperateExport(String exportId) {
-        if (StringUtil.isBlank(exportId)) {
-            return this.invalidDownload();
-        }
         return this.download(AuditCategoryEnum.OPERATE, exportId);
     }
 
@@ -225,26 +199,5 @@ public class AuditController {
         }
         Resource resource = file.getResource();
         return new ResponseEntity<>(resource, headers, HttpStatus.OK);
-    }
-
-    /**
-     * 构造参数非法结果
-     * @param <T> 数据类型
-     * @return 参数非法结果
-     */
-    private <T> ResultData<T> invalidParam() {
-        ResultData<T> result = new ResultData<>();
-        result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
-        return result;
-    }
-
-    /**
-     * 构造下载参数非法响应
-     * @return 参数非法响应
-     */
-    private ResponseEntity<?> invalidDownload() {
-        ResultData<AuditExportFileResult> result = new ResultData<>();
-        result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(result);
     }
 }

@@ -1,5 +1,5 @@
 <template>
-  <el-drawer v-model="drawerVisible" title="审计事件详情" size="50%">
+  <el-drawer v-model="drawerVisible" direction="ltr" title="审计事件详情" size="50%">
     <div v-loading="loading">
       <template v-if="eventData">
         <section class="detail-section">
