@@ -24,10 +24,10 @@ import com.spark.llm.memory.RedisChatMemory;
 import com.spark.llm.memory.TokenBudgetChatMemory;
 import com.spark.llm.model.streaming.ContextStreamingChatModel;
 import com.spark.llm.model.factory.ModelFactory;
-import com.spark.llm.tools.SearchKnowledge;
-import com.spark.llm.tools.SearchCommunityReport;
-import com.spark.llm.tools.SearchKnowledgeGraph;
-import com.spark.llm.tools.SearchKnowledgeUnified;
+import com.spark.llm.tools.KnowledgeSearchTool;
+import com.spark.llm.tools.CommunityReportTool;
+import com.spark.llm.tools.KnowledgeGraphSearchTool;
+import com.spark.llm.tools.UnifiedSearchTool;
 import com.spark.llm.tools.SkillTool;
 import com.spark.llm.tools.WorkflowTool;
 import com.spark.llm.trace.ModelTraceRecorder;
@@ -83,13 +83,13 @@ public class AgentFactory {
     @Autowired
     private ModelDao modelDao;
     @Autowired
-    private SearchKnowledge searchKnowledge;
+    private KnowledgeSearchTool knowledgeSearchTool;
     @Autowired
-    private SearchKnowledgeGraph searchKnowledgeGraph;
+    private KnowledgeGraphSearchTool knowledgeGraphSearchTool;
     @Autowired
-    private SearchKnowledgeUnified searchKnowledgeUnified;
+    private UnifiedSearchTool unifiedSearchTool;
     @Autowired
-    private SearchCommunityReport searchCommunityReport;
+    private CommunityReportTool communityReportTool;
     @Autowired
     private SkillTool skillTool;
     @Autowired
@@ -315,7 +315,7 @@ public class AgentFactory {
                     && CollectionUtil.isNotEmpty(kbIds)
                     && CollectionUtil.isNotEmpty(graphIds);
             if (unified) {
-                SearchKnowledgeUnified unifiedTool = searchKnowledgeUnified.forAgent(kbIds, graphIds);
+                UnifiedSearchTool unifiedTool = unifiedSearchTool.forAgent(kbIds, graphIds);
                 toolObjects.add(unifiedTool);
             }
             for (String tool : toolList) {
@@ -323,15 +323,15 @@ public class AgentFactory {
                     if (unified) {
                         continue;
                     }
-                    toolObjects.add(searchKnowledge.forAgent(kbIds));
+                    toolObjects.add(knowledgeSearchTool.forAgent(kbIds));
                 } else if (AgentToolEnum.SEARCH_KG.getType().equals(tool)) {
                     if (unified) {
                         continue;
                     }
-                    toolObjects.add(searchKnowledgeGraph.forAgent(graphIds));
+                    toolObjects.add(knowledgeGraphSearchTool.forAgent(graphIds));
                 } else if (AgentToolEnum.SEARCH_COMMUNITY.getType().equals(tool)) {
                     if (CollectionUtil.isNotEmpty(graphIds)) {
-                        SearchCommunityReport communityTool = searchCommunityReport.forAgent(graphIds);
+                        CommunityReportTool communityTool = communityReportTool.forAgent(graphIds);
                         toolObjects.add(communityTool);
                     }
                 } else {

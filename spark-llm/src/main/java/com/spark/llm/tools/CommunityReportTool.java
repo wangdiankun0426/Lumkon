@@ -24,8 +24,8 @@ import java.util.List;
  * 社区报告检索工具，按 Agent 绑定的知识图谱语义召回社区综述报告
  */
 @Component
-public class SearchCommunityReport {
-    private static final Logger logger = LoggerFactory.getLogger(SearchCommunityReport.class);
+public class CommunityReportTool {
+    private static final Logger logger = LoggerFactory.getLogger(CommunityReportTool.class);
     @Autowired
     private IKgCommunityRetriever kgCommunityRetrieve;
     private List<Long> graphIds;
@@ -35,8 +35,8 @@ public class SearchCommunityReport {
      * @param graphIds 知识图谱 ID 列表
      * @return 绑定 graphIds 的工具实例
      */
-    public SearchCommunityReport forAgent(List<Long> graphIds) {
-        SearchCommunityReport tool = new SearchCommunityReport();
+    public CommunityReportTool forAgent(List<Long> graphIds) {
+        CommunityReportTool tool = new CommunityReportTool();
         tool.kgCommunityRetrieve = this.kgCommunityRetrieve;
         tool.graphIds = graphIds;
         return tool;

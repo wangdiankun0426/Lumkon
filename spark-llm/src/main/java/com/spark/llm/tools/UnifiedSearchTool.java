@@ -30,8 +30,8 @@ import java.util.List;
  * 知识库与知识图谱统一检索工具，图谱三元组前置文档块跟随
  */
 @Component
-public class SearchKnowledgeUnified {
-    private static final Logger logger = LoggerFactory.getLogger(SearchKnowledgeUnified.class);
+public class UnifiedSearchTool {
+    private static final Logger logger = LoggerFactory.getLogger(UnifiedSearchTool.class);
     @Autowired
     private IKbRetriever kbRetrieve;
     @Autowired
@@ -39,7 +39,7 @@ public class SearchKnowledgeUnified {
     @Autowired
     private KnowledgeDao knowledgeDao;
     @Autowired
-    private SearchKnowledge searchKnowledge;
+    private KnowledgeSearchTool knowledgeSearchTool;
     private List<Long> kbIds;
     private List<Long> graphIds;
 
@@ -49,12 +49,12 @@ public class SearchKnowledgeUnified {
      * @param graphIds 知识图谱ID列表
      * @return 绑定两路ID的工具实例
      */
-    public SearchKnowledgeUnified forAgent(List<Long> kbIds, List<Long> graphIds) {
-        SearchKnowledgeUnified tool = new SearchKnowledgeUnified();
+    public UnifiedSearchTool forAgent(List<Long> kbIds, List<Long> graphIds) {
+        UnifiedSearchTool tool = new UnifiedSearchTool();
         tool.kbRetrieve = this.kbRetrieve;
         tool.kgRetrieve = this.kgRetrieve;
         tool.knowledgeDao = this.knowledgeDao;
-        tool.searchKnowledge = this.searchKnowledge;
+        tool.knowledgeSearchTool = this.knowledgeSearchTool;
         tool.kbIds = kbIds;
         tool.graphIds = graphIds;
         return tool;
@@ -100,7 +100,7 @@ public class SearchKnowledgeUnified {
                 }
                 List<Long> references = kbRetrieval.getReferences();
                 if (CollectionUtil.isNotEmpty(references)) {
-                    searchKnowledge.putReferences(memoryId, references);
+                    knowledgeSearchTool.putReferences(memoryId, references);
                 }
             }
             boolean hasTriplets = CollectionUtil.isNotEmpty(triplets);

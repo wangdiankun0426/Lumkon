@@ -6,8 +6,8 @@ import com.spark.common.bean.llm.result.RetrieveResult;
 import com.spark.common.kb.IKbRetriever;
 import com.spark.common.kg.IKgRetriever;
 import com.spark.dao.kb.KnowledgeDao;
-import com.spark.llm.tools.SearchKnowledge;
-import com.spark.llm.tools.SearchKnowledgeUnified;
+import com.spark.llm.tools.KnowledgeSearchTool;
+import com.spark.llm.tools.UnifiedSearchTool;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -36,25 +36,25 @@ import static org.mockito.Mockito.when;
  * @since 2026-11-21 12:00:00
  * 知识库与知识图谱统一检索工具测试
  */
-public class SearchKnowledgeUnifiedTest {
+public class UnifiedSearchToolTest {
     private static final String MEMORY_ID = "space-1";
     private IKbRetriever kbRetrieve;
     private IKgRetriever kgRetrieve;
     private KnowledgeDao knowledgeDao;
-    private SearchKnowledge searchKnowledge;
-    private SearchKnowledgeUnified tool;
+    private KnowledgeSearchTool knowledgeSearchTool;
+    private UnifiedSearchTool tool;
 
     @BeforeEach
     void setUp() {
         kbRetrieve = mock(IKbRetriever.class);
         kgRetrieve = mock(IKgRetriever.class);
         knowledgeDao = mock(KnowledgeDao.class);
-        searchKnowledge = mock(SearchKnowledge.class);
-        SearchKnowledgeUnified singleton = new SearchKnowledgeUnified();
+        knowledgeSearchTool = mock(KnowledgeSearchTool.class);
+        UnifiedSearchTool singleton = new UnifiedSearchTool();
         ReflectionTestUtils.setField(singleton, "kbRetrieve", kbRetrieve);
         ReflectionTestUtils.setField(singleton, "kgRetrieve", kgRetrieve);
         ReflectionTestUtils.setField(singleton, "knowledgeDao", knowledgeDao);
-        ReflectionTestUtils.setField(singleton, "searchKnowledge", searchKnowledge);
+        ReflectionTestUtils.setField(singleton, "knowledgeSearchTool", knowledgeSearchTool);
         List<Long> kbIds = List.of(10001L);
         List<Long> graphIds = List.of(10016L);
         tool = singleton.forAgent(kbIds, graphIds);
@@ -77,7 +77,7 @@ public class SearchKnowledgeUnifiedTest {
         assertTrue(kbIndex > graphIndex);
         assertTrue(answer.contains("文档内容"));
         assertTrue(answer.endsWith("【检索结束。请基于以上内容回答，不要再次调用本工具】"));
-        verify(searchKnowledge).putReferences(MEMORY_ID, references);
+        verify(knowledgeSearchTool).putReferences(MEMORY_ID, references);
     }
 
     /**
@@ -103,7 +103,7 @@ public class SearchKnowledgeUnifiedTest {
         String answer = tool.searchUnified(MEMORY_ID, "问题");
         assertTrue(answer.contains("【知识图谱关系，共 1 条】"));
         assertFalse(answer.contains("知识库内容"));
-        verify(searchKnowledge, never()).putReferences(any(), anyList());
+        verify(knowledgeSearchTool, never()).putReferences(any(), anyList());
     }
 
     /**
@@ -126,7 +126,7 @@ public class SearchKnowledgeUnifiedTest {
         assertEquals("检索异常:memoryId为空", nullMemoryAnswer);
         String blankQueryAnswer = tool.searchUnified(MEMORY_ID, " ");
         assertEquals("检索异常:搜索关键词不能为空", blankQueryAnswer);
-        SearchKnowledgeUnified unbound = tool.forAgent(new ArrayList<>(), new ArrayList<>());
+        UnifiedSearchTool unbound = tool.forAgent(new ArrayList<>(), new ArrayList<>());
         String unboundAnswer = unbound.searchUnified(MEMORY_ID, "问题");
         assertEquals("检索异常:当前Agent未同时关联知识库与知识图谱", unboundAnswer);
     }

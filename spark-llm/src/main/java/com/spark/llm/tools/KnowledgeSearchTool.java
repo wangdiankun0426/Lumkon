@@ -35,8 +35,8 @@ import java.util.stream.Collectors;
  * 知识库检索工具（Small-to-Big），按Agent绑定的知识库检索
  */
 @Component
-public class SearchKnowledge {
-    private static final Logger logger = LoggerFactory.getLogger(SearchKnowledge.class);
+public class KnowledgeSearchTool {
+    private static final Logger logger = LoggerFactory.getLogger(KnowledgeSearchTool.class);
     @Autowired
     private IKbRetriever kbRetrieve;
     @Autowired
@@ -56,8 +56,8 @@ public class SearchKnowledge {
      * @param kbIds 知识库ID列表
      * @return 绑定kbIds的工具实例
      */
-    public SearchKnowledge forAgent(List<Long> kbIds) {
-        SearchKnowledge tool = new SearchKnowledge();
+    public KnowledgeSearchTool forAgent(List<Long> kbIds) {
+        KnowledgeSearchTool tool = new KnowledgeSearchTool();
         tool.kbRetrieve = this.kbRetrieve;
         tool.knowledgeDao = this.knowledgeDao;
         tool.documentDao = this.documentDao;

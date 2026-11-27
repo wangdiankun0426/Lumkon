@@ -24,8 +24,8 @@ import java.util.List;
  * 知识图谱检索工具，按 Agent 绑定的知识图谱检索三元组
  */
 @Component
-public class SearchKnowledgeGraph {
-    private static final Logger logger = LoggerFactory.getLogger(SearchKnowledgeGraph.class);
+public class KnowledgeGraphSearchTool {
+    private static final Logger logger = LoggerFactory.getLogger(KnowledgeGraphSearchTool.class);
     @Autowired
     private IKgRetriever kgRetrieve;
     private List<Long> graphIds;
@@ -35,8 +35,8 @@ public class SearchKnowledgeGraph {
      * @param graphIds 知识图谱 ID 列表
      * @return 绑定 graphIds 的工具实例
      */
-    public SearchKnowledgeGraph forAgent(List<Long> graphIds) {
-        SearchKnowledgeGraph tool = new SearchKnowledgeGraph();
+    public KnowledgeGraphSearchTool forAgent(List<Long> graphIds) {
+        KnowledgeGraphSearchTool tool = new KnowledgeGraphSearchTool();
         tool.kgRetrieve = this.kgRetrieve;
         tool.graphIds = graphIds;
         return tool;

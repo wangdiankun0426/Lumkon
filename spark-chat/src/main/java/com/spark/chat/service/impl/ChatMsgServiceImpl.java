@@ -25,7 +25,7 @@ import com.spark.dao.llm.ModelDao;
 import com.spark.llm.IAgent;
 import com.spark.llm.agent.AgentFactory;
 import com.spark.llm.agent.guard.AgentToolGuard;
-import com.spark.llm.tools.SearchKnowledge;
+import com.spark.llm.tools.KnowledgeSearchTool;
 import com.spark.llm.tools.WorkflowExecutionRegistry;
 import com.spark.dao.chat.ChatMsgAttDao;
 import com.spark.dao.chat.ChatMsgDao;
@@ -100,7 +100,7 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
     @Autowired
     private ModelDao modelDao;
     @Autowired
-    private SearchKnowledge searchKnowledge;
+    private KnowledgeSearchTool knowledgeSearchTool;
     @Autowired
     private ChatMsgAttDao chatMsgAttDao;
     @Autowired
@@ -306,7 +306,7 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
                         int count = this.saveReplyMsg(chatMsg, retryMsgId);
                         if (count > 0) {
                             // 保存RAG参考文档
-                            List<ChatMsgAttResult> attList = searchKnowledge.getReferences(chatMsgVO.getSpaceId());
+                            List<ChatMsgAttResult> attList = knowledgeSearchTool.getReferences(chatMsgVO.getSpaceId());
                             if (CollectionUtil.isNotEmpty(attList)) {
                                 this.saveChatMsgAttList(chatMsg.getId(), attList, chatMsgVO.getSenderId());
                             }
@@ -327,7 +327,7 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
                         }
                         Long clearMemoryId = chatMsgVO.getSpaceId();
                         workflowExecutionRegistry.clearTurn(clearMemoryId);
-                        searchKnowledge.clearReferences(chatMsgVO.getSpaceId());
+                        knowledgeSearchTool.clearReferences(chatMsgVO.getSpaceId());
                         logger.info("llm chat completed, spaceId={}", chatMsgVO.getSpaceId());
                     })
                     .onError(throwable -> this.handleAgentChatError(throwable, chatMsg, sessions, terminated, retryMsgId))
@@ -1013,7 +1013,7 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
             agentToolGuard.reset(chatMsg.getSpaceId());
             Long spaceId = chatMsg.getSpaceId();
             workflowExecutionRegistry.clearTurn(spaceId);
-            searchKnowledge.clearReferences(chatMsg.getSpaceId());
+            knowledgeSearchTool.clearReferences(chatMsg.getSpaceId());
         }
     }
 

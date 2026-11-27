@@ -27,7 +27,7 @@ import com.spark.llm.agent.guard.AgentToolLimitException;
 import com.spark.llm.model.error.ModelInvocationException;
 import com.spark.llm.model.error.ModelTimeoutException;
 import com.spark.llm.model.factory.ModelFactory;
-import com.spark.llm.tools.SearchKnowledge;
+import com.spark.llm.tools.KnowledgeSearchTool;
 import com.spark.llm.tools.WorkflowExecutionRegistry;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
@@ -142,12 +142,12 @@ public class ChatMsgServiceImplTest {
         ChatMsgDao chatMsgDao = mock(ChatMsgDao.class);
         AgentFactory agentFactory = mock(AgentFactory.class);
         AgentDao agentDao = mock(AgentDao.class);
-        SearchKnowledge searchKnowledge = mock(SearchKnowledge.class);
+        KnowledgeSearchTool knowledgeSearchTool = mock(KnowledgeSearchTool.class);
         IChatSpaceService chatSpaceService = mock(IChatSpaceService.class);
         ReflectionTestUtils.setField(service, "chatMsgDao", chatMsgDao);
         ReflectionTestUtils.setField(service, "agentFactory", agentFactory);
         ReflectionTestUtils.setField(service, "agentDao", agentDao);
-        ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
+        ReflectionTestUtils.setField(service, "knowledgeSearchTool", knowledgeSearchTool);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ReflectionTestUtils.setField(service, "agentToolGuard", new AgentToolGuard());
         ReflectionTestUtils.setField(service, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
@@ -171,7 +171,7 @@ public class ChatMsgServiceImplTest {
         verify(chatMsgDao).insertDB(messageCaptor.capture());
         assertEquals(ModelErrorTypeEnum.RATE_LIMIT.getUserMessage(), messageCaptor.getValue().getMessage());
         assertEquals(ModelErrorTypeEnum.RATE_LIMIT.name(), messageCaptor.getValue().getErrorType());
-        verify(searchKnowledge).clearReferences(10L);
+        verify(knowledgeSearchTool).clearReferences(10L);
         verify(basicRemote).sendText(anyString());
     }
 
@@ -184,12 +184,12 @@ public class ChatMsgServiceImplTest {
         ChatMsgDao chatMsgDao = mock(ChatMsgDao.class);
         ModelFactory modelFactory = mock(ModelFactory.class);
         ModelDao modelDao = mock(ModelDao.class);
-        SearchKnowledge searchKnowledge = mock(SearchKnowledge.class);
+        KnowledgeSearchTool knowledgeSearchTool = mock(KnowledgeSearchTool.class);
         IChatSpaceService chatSpaceService = mock(IChatSpaceService.class);
         ReflectionTestUtils.setField(service, "chatMsgDao", chatMsgDao);
         ReflectionTestUtils.setField(service, "modelFactory", modelFactory);
         ReflectionTestUtils.setField(service, "modelDao", modelDao);
-        ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
+        ReflectionTestUtils.setField(service, "knowledgeSearchTool", knowledgeSearchTool);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ChatMsgVO chatMsgVO = this.createChatMsgVO();
         ChatSpaceResult participant = new ChatSpaceResult();
@@ -211,7 +211,7 @@ public class ChatMsgServiceImplTest {
         verify(chatMsgDao).insertDB(messageCaptor.capture());
         assertEquals(ModelErrorTypeEnum.AUTH.getUserMessage(), messageCaptor.getValue().getMessage());
         assertEquals(ModelErrorTypeEnum.AUTH.name(), messageCaptor.getValue().getErrorType());
-        verify(searchKnowledge, never()).clearReferences(any());
+        verify(knowledgeSearchTool, never()).clearReferences(any());
         verify(basicRemote).sendText(anyString());
     }
 
@@ -224,13 +224,13 @@ public class ChatMsgServiceImplTest {
         ChatMsgDao chatMsgDao = mock(ChatMsgDao.class);
         AgentFactory agentFactory = mock(AgentFactory.class);
         AgentDao agentDao = mock(AgentDao.class);
-        SearchKnowledge searchKnowledge = mock(SearchKnowledge.class);
+        KnowledgeSearchTool knowledgeSearchTool = mock(KnowledgeSearchTool.class);
         IChatSpaceService chatSpaceService = mock(IChatSpaceService.class);
         AgentToolGuard agentToolGuard = mock(AgentToolGuard.class);
         ReflectionTestUtils.setField(service, "chatMsgDao", chatMsgDao);
         ReflectionTestUtils.setField(service, "agentFactory", agentFactory);
         ReflectionTestUtils.setField(service, "agentDao", agentDao);
-        ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
+        ReflectionTestUtils.setField(service, "knowledgeSearchTool", knowledgeSearchTool);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ReflectionTestUtils.setField(service, "agentToolGuard", agentToolGuard);
         ReflectionTestUtils.setField(service, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
@@ -277,13 +277,13 @@ public class ChatMsgServiceImplTest {
         ChatMsgDao chatMsgDao = mock(ChatMsgDao.class);
         AgentFactory agentFactory = mock(AgentFactory.class);
         AgentDao agentDao = mock(AgentDao.class);
-        SearchKnowledge searchKnowledge = mock(SearchKnowledge.class);
+        KnowledgeSearchTool knowledgeSearchTool = mock(KnowledgeSearchTool.class);
         IChatSpaceService chatSpaceService = mock(IChatSpaceService.class);
         AgentToolGuard agentToolGuard = mock(AgentToolGuard.class);
         ReflectionTestUtils.setField(service, "chatMsgDao", chatMsgDao);
         ReflectionTestUtils.setField(service, "agentFactory", agentFactory);
         ReflectionTestUtils.setField(service, "agentDao", agentDao);
-        ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
+        ReflectionTestUtils.setField(service, "knowledgeSearchTool", knowledgeSearchTool);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ReflectionTestUtils.setField(service, "agentToolGuard", agentToolGuard);
         ReflectionTestUtils.setField(service, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
@@ -333,12 +333,12 @@ public class ChatMsgServiceImplTest {
         ChatMsgDao chatMsgDao = mock(ChatMsgDao.class);
         AgentFactory agentFactory = mock(AgentFactory.class);
         AgentDao agentDao = mock(AgentDao.class);
-        SearchKnowledge searchKnowledge = mock(SearchKnowledge.class);
+        KnowledgeSearchTool knowledgeSearchTool = mock(KnowledgeSearchTool.class);
         IChatSpaceService chatSpaceService = mock(IChatSpaceService.class);
         ReflectionTestUtils.setField(service, "chatMsgDao", chatMsgDao);
         ReflectionTestUtils.setField(service, "agentFactory", agentFactory);
         ReflectionTestUtils.setField(service, "agentDao", agentDao);
-        ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
+        ReflectionTestUtils.setField(service, "knowledgeSearchTool", knowledgeSearchTool);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ReflectionTestUtils.setField(service, "agentToolGuard", new AgentToolGuard());
         ReflectionTestUtils.setField(service, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
@@ -392,12 +392,12 @@ public class ChatMsgServiceImplTest {
         ChatMsgDao chatMsgDao = mock(ChatMsgDao.class);
         ModelFactory modelFactory = mock(ModelFactory.class);
         ModelDao modelDao = mock(ModelDao.class);
-        SearchKnowledge searchKnowledge = mock(SearchKnowledge.class);
+        KnowledgeSearchTool knowledgeSearchTool = mock(KnowledgeSearchTool.class);
         IChatSpaceService chatSpaceService = mock(IChatSpaceService.class);
         ReflectionTestUtils.setField(service, "chatMsgDao", chatMsgDao);
         ReflectionTestUtils.setField(service, "modelFactory", modelFactory);
         ReflectionTestUtils.setField(service, "modelDao", modelDao);
-        ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
+        ReflectionTestUtils.setField(service, "knowledgeSearchTool", knowledgeSearchTool);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ChatMsgVO chatMsgVO = this.createChatMsgVO();
         ChatSpaceResult participant = new ChatSpaceResult();
@@ -632,12 +632,12 @@ public class ChatMsgServiceImplTest {
         ChatMsgDao chatMsgDao = mock(ChatMsgDao.class);
         AgentFactory agentFactory = mock(AgentFactory.class);
         AgentDao agentDao = mock(AgentDao.class);
-        SearchKnowledge searchKnowledge = mock(SearchKnowledge.class);
+        KnowledgeSearchTool knowledgeSearchTool = mock(KnowledgeSearchTool.class);
         IChatSpaceService chatSpaceService = mock(IChatSpaceService.class);
         ReflectionTestUtils.setField(service, "chatMsgDao", chatMsgDao);
         ReflectionTestUtils.setField(service, "agentFactory", agentFactory);
         ReflectionTestUtils.setField(service, "agentDao", agentDao);
-        ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
+        ReflectionTestUtils.setField(service, "knowledgeSearchTool", knowledgeSearchTool);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ReflectionTestUtils.setField(service, "agentToolGuard", new AgentToolGuard());
         ReflectionTestUtils.setField(service, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
@@ -724,12 +724,12 @@ public class ChatMsgServiceImplTest {
         ChatMsgDao chatMsgDao = mock(ChatMsgDao.class);
         AgentFactory agentFactory = mock(AgentFactory.class);
         AgentDao agentDao = mock(AgentDao.class);
-        SearchKnowledge searchKnowledge = mock(SearchKnowledge.class);
+        KnowledgeSearchTool knowledgeSearchTool = mock(KnowledgeSearchTool.class);
         IChatSpaceService chatSpaceService = mock(IChatSpaceService.class);
         ReflectionTestUtils.setField(service, "chatMsgDao", chatMsgDao);
         ReflectionTestUtils.setField(service, "agentFactory", agentFactory);
         ReflectionTestUtils.setField(service, "agentDao", agentDao);
-        ReflectionTestUtils.setField(service, "searchKnowledge", searchKnowledge);
+        ReflectionTestUtils.setField(service, "knowledgeSearchTool", knowledgeSearchTool);
         ReflectionTestUtils.setField(service, "chatSpaceService", chatSpaceService);
         ReflectionTestUtils.setField(service, "agentToolGuard", new AgentToolGuard());
         ReflectionTestUtils.setField(service, "workflowExecutionRegistry", new WorkflowExecutionRegistry());
