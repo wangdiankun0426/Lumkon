@@ -32,7 +32,7 @@
 - 主题切换按钮的图标表示「**点一下会变成什么**」：浅色时显示月亮、深色时显示太阳，tooltip / 提示文案（深色模式 / 浅色模式）必须与图标同义。`src/pages/login/login.vue` 与 `src/navigation/index.vue` 两处保持一致，改一处必须同步另一处。
 - 底纹可用低密度点阵营造科技氛围：点距约 26px、点径约 1.2px、alpha 8%–18%，不干扰内容阅读。
 - **`background:` 简写会重置 `background-image`**；已有底纹时改背景色必须用 `background-color:`。
-- Element Plus 2.3.12 **没有 `--el-border-color-dashed`**；用未定义的 `var()` 会让整条 `border` 简写在计算期失效并退化为无边框。虚线用 `--el-border-color-darker` 等已定义变量。
+- Element Plus 2.14 **没有 `--el-border-color-dashed`**；用未定义的 `var()` 会让整条 `border` 简写在计算期失效并退化为无边框。虚线用 `--el-border-color-darker` 等已定义变量。
 
 ### 1.4 交付前自查
 

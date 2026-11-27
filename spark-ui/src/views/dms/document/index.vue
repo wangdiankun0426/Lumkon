@@ -56,7 +56,7 @@
             <DocumentIcon :ext="scope.row.ext" />
             <el-link
                 class="document-name-link"
-                :underline="false"
+                underline="never"
                 @click="handlePreviewDocument(scope.row)"
             >
               {{ scope.row.name }}
@@ -207,7 +207,7 @@
       </div>
       <div>
         <el-pagination
-            small
+            size="small"
             :current-page="metadataQuery.pageNo"
             :page-size="metadataQuery.pageSize"
             :page-sizes="pageMetadataSizes"

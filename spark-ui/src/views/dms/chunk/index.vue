@@ -51,7 +51,7 @@
         </div>
         <div class="chunk-pane__pager">
           <el-pagination
-              small
+              size="small"
               :current-page="chunkQuery.pageNo"
               :page-size="chunkQuery.pageSize"
               :page-sizes="chunkPageSizes"
@@ -98,7 +98,7 @@
         </div>
         <div v-if="selectedChunkIndex" class="chunk-pane__pager">
           <el-pagination
-              small
+              size="small"
               :current-page="chunkQAQuery.pageNo"
               :page-size="chunkQAQuery.pageSize"
               :page-sizes="chunkQAPageSizes"

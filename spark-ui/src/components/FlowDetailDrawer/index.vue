@@ -64,7 +64,7 @@
                 <el-col :span="8">
                   <el-form-item label="紧急程度" prop="level" :rules="levelRules">
                     <el-radio-group v-model="instanceLevel">
-                      <el-radio v-for="item in levelOptions" :key="item.value" :label="item.value">{{ item.label }}</el-radio>
+                      <el-radio v-for="item in levelOptions" :key="item.value" :value="item.value">{{ item.label }}</el-radio>
                     </el-radio-group>
                   </el-form-item>
                 </el-col>

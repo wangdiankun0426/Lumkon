@@ -14,7 +14,7 @@
       <el-radio
           v-for="option in props.widget.config.options"
           :key="option.value"
-          :label="option.value"
+          :value="option.value"
           :disabled="props.widget.config.disabled"
       >
         {{ option.label }}

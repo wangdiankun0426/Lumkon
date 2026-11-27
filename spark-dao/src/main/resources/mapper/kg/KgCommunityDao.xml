@@ -2,8 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.spark.dao.kg.KgCommunityDao" >
     <sql id="allColumnList" >
-        id , graph_id , community_id , title , report , entity_count ,
-        delete_flag , created_by , created_dt , updated_by , updated_dt
+        id , graph_id , community_id , title , report , entity_count , delete_flag , created_by , created_dt , updated_by , updated_dt
     </sql>
 
     <sql id="searchCondition">
@@ -29,10 +28,8 @@
     </sql>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        insert into kg_community (graph_id , community_id , title , report , entity_count ,
-                                  delete_flag , created_by , created_dt , updated_by , updated_dt)
-        values (#{graphId} , #{communityId} , #{title} , #{report} , #{entityCount} ,
-                1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
+        insert into kg_community (graph_id , community_id , title , report , entity_count , delete_flag , created_by , created_dt , updated_by , updated_dt)
+        values (#{graphId} , #{communityId} , #{title} , #{report} , #{entityCount} , 1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
     </insert>
 
     <update id="updateById">

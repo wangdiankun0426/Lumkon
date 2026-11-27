@@ -270,6 +270,7 @@
         </div>
       </el-form>
       <form-tip
+          class="schema-form-tip"
           :tips="[
             '名称为必填项，用于在知识图谱列表中标识与检索；',
             '抽取模型用于从文档中识别实体与它们之间的关系，建议选择语言类型模型；',
@@ -760,5 +761,9 @@ function handleResolve(item) {
 .schema-add-btn {
   margin-top: $spacing-sm;
   width: 100%;
+}
+
+.schema-form-tip {
+  margin-top: $spacing-md;
 }
 </style>

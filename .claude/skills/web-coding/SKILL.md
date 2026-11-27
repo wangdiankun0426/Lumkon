@@ -16,8 +16,9 @@ description: Spark 项目前端 Web（spark-ui，Vue3 PC 端）编码规范。�
 ## 2. 项目背景
 
 - **类型**：Vue 3 PC 端星火云应用平台前端（含首页、AI 应用、知识库、知识图谱、流程中心、表单/流程设计器、后台管理）。
-- **技术栈**：Vue `^3.3.4` + Vite `^4.4.5` + Element Plus `^2.3.12` + Vuex `^4.1.0` + Vue Router `^4.2.5`。
-- **其他依赖**：axios `^1.6.7`、echarts `^5.5.0`、@kangc/v-md-editor、@vue-office/*、pdfjs-dist、@fullcalendar/*。
+- **技术栈**：Vue `^3.5` + Vite `^8` + Element Plus `^2.14` + Vuex `^4.1.0` + Vue Router `^5.5`。
+- **其他依赖**：axios、echarts `^6`、@kangc/v-md-editor、@vue-office/*、pdfjs-dist `^6`、highlight.js；日历组件 @fullcalendar 已随依赖升级移除。
+- **升级后约定**：导航守卫用返回值放行或跳转，禁止声明 `next` 形参；`el-pagination` 尺寸写 `size="small"`，`small` 布尔属性已废弃；pdf.js worker 以 `?url` 导入赋给 `GlobalWorkerOptions.workerSrc`，禁用 `?worker`。
 - **后端代理**：vite dev server 将 `/api` 代理到 `http://127.0.0.1:8000` 并去掉 `/api` 前缀。
 - **响应约定**：后端返回 `{ code, message, data }`；`code===200` 成功，`code===601` 跳转 `/login`。
 - **运行时变量**：后端基址 `process.env.BASE_HTTP_API`（由 Vite 注入 `.env` 的 `VITE_HTTP_BASE_API`）；加密密钥 `import.meta.env.VITE_ENCRYPT_PRIVATE_KEY`。

@@ -294,9 +294,9 @@
           <el-form label-position="top">
             <el-form-item label="失败时">
               <el-radio-group v-model="form.config.errorStrategy" @change="handleStrategyChange">
-                <el-radio label="none">终止</el-radio>
-                <el-radio label="defaultValue">默认值</el-radio>
-                <el-radio label="failBranch">失败分支</el-radio>
+                <el-radio value="none">终止</el-radio>
+                <el-radio value="defaultValue">默认值</el-radio>
+                <el-radio value="failBranch">失败分支</el-radio>
               </el-radio-group>
             </el-form-item>
             <el-form-item v-if="form.config.errorStrategy === 'defaultValue'" label="默认输出">

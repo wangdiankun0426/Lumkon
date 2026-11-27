@@ -45,7 +45,7 @@
       <div class="mcp-token-pagination">
         <el-pagination
             v-model:current-page="pageNo"
-            small
+            size="small"
             background
             layout="total, prev, pager, next"
             :page-size="pageSize"

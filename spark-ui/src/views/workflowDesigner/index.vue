@@ -895,11 +895,11 @@ onBeforeUnmount(async () => {
   }
 });
 
-onBeforeRouteLeave(async (to, from, next) => {
+// 守卫用返回值放行，vue-router 5 下声明 next 形参就必须调用它，统一改为无参放行
+onBeforeRouteLeave(async () => {
   if (workflowId.value && nodes.value.length > 0) {
     await handleSaveVersion(true);
   }
-  next();
 });
 
 </script>

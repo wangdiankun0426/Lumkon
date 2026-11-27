@@ -1,7 +1,8 @@
 import { defineConfig , loadEnv} from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { resolve } from 'path'
-import pkg from './package.json'
+// JSON 模块按规范须显式声明导入类型属性
+import pkg from './package.json' with { type: 'json' }
 
 // 开发服务器启动横幅，把当前 mode 与实际加载的接口基址显式打印，env 文件改动需重启才能生效
 function envBannerPlugin(mode, env) {
@@ -39,9 +40,9 @@ export default defineConfig((mode) => {
     plugins: [vue(), envBannerPlugin(mode.mode, env)],
     resolve: {
       alias: {
-        "@": resolve(__dirname, 'src'), // 路径别名
+        "@": resolve(import.meta.dirname, 'src'), // 路径别名
         // 桌面端专属前端代码，Tauri 壳内才生效，与 Web 代码同树参与同一套构建与 lint
-        "@desktop": resolve(__dirname, 'src/desktop'),
+        "@desktop": resolve(import.meta.dirname, 'src/desktop'),
       },
       extensions: ['.js', '.vue', '.json', '.scss'] // 使用路径别名时想要省略的后缀名，可以自己 增减
     },

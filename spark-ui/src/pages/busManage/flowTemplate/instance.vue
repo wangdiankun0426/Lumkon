@@ -205,8 +205,8 @@
         :close-on-click-modal="false"
     >
       <el-radio-group v-model="replaceMode" style="margin-bottom: 16px;">
-        <el-radio label="oneToOne">一对一替换</el-radio>
-        <el-radio label="batch">批量替换</el-radio>
+        <el-radio value="oneToOne">一对一替换</el-radio>
+        <el-radio value="batch">批量替换</el-radio>
       </el-radio-group>
       <div v-loading="replaceLoading" style="min-height: 120px;">
         <el-table

@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Version-v1.0.0-4C82F7?style=flat-square" alt="Version">
   <img src="https://img.shields.io/badge/JDK-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="JDK 21">
   <img src="https://img.shields.io/badge/Spring%20Boot-3.4.0-6DB33F?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot">
-  <img src="https://img.shields.io/badge/Vue-3.3.4-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white" alt="Vue 3">
+  <img src="https://img.shields.io/badge/Vue-3.5.46-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white" alt="Vue 3">
   <img src="https://img.shields.io/badge/LangChain4j-1.4-4C82F7?style=flat-square" alt="LangChain4j">
   <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="License">
 </p>
@@ -316,12 +316,12 @@ spark/
 
 | 技术              | 版本      | 说明              |
 |-----------------|---------|-----------------|
-| Vue             | 3.3.4   | 前端框架            |
-| Vite            | 4.4.5   | 构建工具            |
-| Element Plus    | 2.3.12  | UI 组件库          |
-| Vue Router      | 4.2.5   | 路由              |
+| Vue             | 3.5.46  | 前端框架            |
+| Vite            | 8.4.0   | 构建工具            |
+| Element Plus    | 2.14.8  | UI 组件库          |
+| Vue Router      | 5.5.3   | 路由              |
 | Vuex            | 4.1.0   | 状态管理            |
-| ECharts         | 5.5.0   | 数据可视化           |
+| ECharts         | 6.1.0   | 数据可视化           |
 | Tauri           | 2       | 桌面端框架（仅 Windows） |
 | Node.js         | 22.20.0 | 运行环境            |
 

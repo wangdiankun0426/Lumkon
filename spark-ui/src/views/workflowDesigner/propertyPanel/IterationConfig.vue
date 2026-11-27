@@ -34,8 +34,8 @@
     </el-form-item>
     <el-form-item label="单项失败时">
       <el-radio-group v-model="form.config.failStrategy" @change="emit('update')">
-        <el-radio label="abort">终止迭代</el-radio>
-        <el-radio label="skip">跳过继续</el-radio>
+        <el-radio value="abort">终止迭代</el-radio>
+        <el-radio value="skip">跳过继续</el-radio>
       </el-radio-group>
     </el-form-item>
     <el-form-item label="单项输出键">

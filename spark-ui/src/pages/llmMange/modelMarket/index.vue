@@ -128,20 +128,20 @@
           </div>
           <div class="model-toolbar-actions">
             <el-radio-group v-model="modelTypeFilter" size="small">
-              <el-radio-button :label="0">全部</el-radio-button>
-              <el-radio-button :label="1">
+              <el-radio-button :value="0">全部</el-radio-button>
+              <el-radio-button :value="1">
                 <el-icon class="model-type-icon">
                   <ModelLanguage/>
                 </el-icon>
                 语言模型
               </el-radio-button>
-              <el-radio-button :label="2">
+              <el-radio-button :value="2">
                 <el-icon class="model-type-icon">
                   <ModelVector/>
                 </el-icon>
                 向量模型
               </el-radio-button>
-              <el-radio-button :label="3">
+              <el-radio-button :value="3">
                 <el-icon class="model-type-icon">
                   <ModelRank/>
                 </el-icon>

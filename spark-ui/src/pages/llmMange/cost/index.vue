@@ -94,7 +94,7 @@
               <el-radio-button
                   v-for="item in dimensionOptions"
                   :key="item.value"
-                  :label="item.value"
+                  :value="item.value"
               >{{ item.label }}</el-radio-button>
             </el-radio-group>
             <el-button

@@ -67,7 +67,7 @@
     <template #footer>
       <el-pagination
           v-if="messageTotal > 0"
-          small
+          size="small"
           background
           layout="total, prev, pager, next"
           :current-page="messageQuery.pageNo"

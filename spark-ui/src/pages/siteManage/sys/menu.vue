@@ -123,7 +123,7 @@
         </el-form-item>
         <el-form-item label="菜单类型" prop="type">
           <el-radio-group v-model="form.type">
-            <el-radio v-for="item in formTypeOptions" :key="item.value" :label="item.value">
+            <el-radio v-for="item in formTypeOptions" :key="item.value" :value="item.value">
               {{ item.label }}
             </el-radio>
           </el-radio-group>

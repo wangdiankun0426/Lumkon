@@ -21,7 +21,7 @@
       </el-table-column>
       <el-table-column prop="name" label="名称" min-width="180" align="left" show-overflow-tooltip>
         <template #default="scope">
-          <el-link type="primary" :underline="false" @click="handlePreview(scope.row)">
+          <el-link type="primary" underline="never" @click="handlePreview(scope.row)">
             {{ scope.row.name }}
           </el-link>
         </template>

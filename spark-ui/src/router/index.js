@@ -26,15 +26,16 @@ function clearDynamicRoutes() {
     })
 }
 
-router.beforeEach(async (to, from, next) => {
+// 守卫用返回值放行或跳转，声明 next 形参后 vue-router 5 会要求必须调用它
+router.beforeEach(async (to, from) => {
     document.title = to.meta.title ? `星火云应用平台 - ${to.meta.title}` : '星火云应用平台'
     // 白名单页直接放行，登录页由此挂载清残留凭证，破解 601 跳转后的循环
     if (whiteList.includes(to.path)) {
-        return next()
+        return
     }
     const token = store.getters['user/getToken']
     if (!token) {
-        return next('/login')
+        return '/login'
     }
     // 动态路由未生成时拉取会话并挂载，刷新与切换租户后由此恢复
     if (!store.getters['permission/routesGenerated']) {
@@ -42,7 +43,7 @@ router.beforeEach(async (to, from, next) => {
             const res = await getSessionAPI()
             if (!res || res.code !== 200) {
                 store.dispatch('user/logout')
-                return next('/login')
+                return '/login'
             }
             store.dispatch('user/setUserInfo', { userInfo: res.data })
             const accessRoutes = await store.dispatch('permission/generateRoutes', {
@@ -52,21 +53,20 @@ router.beforeEach(async (to, from, next) => {
             clearDynamicRoutes()
             accessRoutes.forEach(route => router.addRoute('index', route))
             // 按路径重解析，spread to 会带上刷新时 catchAll 的 noFound 名导致复匹到 404
-            return next({ path: to.path, query: to.query, hash: to.hash, replace: true })
+            return { path: to.path, query: to.query, hash: to.hash, replace: true }
         } catch (e) {
             store.dispatch('user/logout')
-            return next('/login')
+            return '/login'
         }
     }
     if (to.path === '/') {
         const defaultPath = store.getters['permission/defaultPath']
-        return next(defaultPath || '/noPermission')
+        return defaultPath || '/noPermission'
     }
     // 已登录但目标不在授权路由内，直达无权页
     if (to.name === 'noFound') {
-        return next('/noPermission')
+        return '/noPermission'
     }
-    next()
 })
 
 export default router

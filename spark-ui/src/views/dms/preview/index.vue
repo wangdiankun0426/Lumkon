@@ -99,13 +99,14 @@ import VueOfficePptx from '@vue-office/pptx'
 import '@vue-office/docx/lib/index.css'
 import '@vue-office/excel/lib/index.css'
 import * as pdfjsLib from 'pdfjs-dist'
-import PdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.js?worker'
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { queryDocumentDetailAPI, downloadDocumentAPI } from '@/api/dms/document.js'
 import { downloadDocumentVersionAPI } from '@/api/dms/documentVersion.js'
 import { queryAttachmentDetailAPI, downloadAttachmentAPI } from '@/api/dms/attachment.js'
 import { getDocumentCategory, DOCUMENT_CATEGORY } from '@/utils/documentUtil.js'
 
-pdfjsLib.GlobalWorkerOptions.workerPort = new PdfjsWorker()
+// worker 以静态资源直出，pdf.js 自行按 module worker 加载
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
 
 const TYPE_WORD = 'word'
 const TYPE_EXCEL = 'excel'

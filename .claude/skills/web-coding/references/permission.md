@@ -28,7 +28,8 @@
 - 桌面端 Hash 模式，Web 端 History 模式。
 - 免登录白名单 `['/login', '/oauthLogin', '/register', '/agreement']` **先行放行**，登录页由此挂载清残留凭证，破解 601 跳转后的循环。
 - 无 token → `/login`。
-- `!routesGenerated` 时：`getSessionAPI` → 失败 `logout` + `/login` → `setUserInfo` → `generateRoutes` → `clearDynamicRoutes` → `addRoute('index', route)` → `next({ path, query, hash, replace: true })`。
+- 守卫一律用返回值控制导航：放行不返回、跳转返回路径或路由对象；vue-router 5 下声明 `next` 形参就必须调用它且会告警，禁止再用 `next`。
+- `!routesGenerated` 时：`getSessionAPI` → 失败 `logout` + `/login` → `setUserInfo` → `generateRoutes` → `clearDynamicRoutes` → `addRoute('index', route)` → 返回 `{ path, query, hash, replace: true }`。
   - `clearDynamicRoutes` 按 `meta.code` `removeRoute`，清上一身份残留动态路由，防切换租户或重登后旧授权路由直达。
   - 按路径重解析而非 spread to，避免刷新时 catchAll 的 noFound 名导致复匹到 404。
 - `to.path === '/'` → `defaultPath || '/noPermission'`，落地页菜单驱动，sysAdmin 无首页模块时自然落到站点管理。

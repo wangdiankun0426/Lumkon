@@ -33,7 +33,7 @@
             <div class="type-filter" v-if="typeOptions.length > 1">
               <el-checkbox v-model="typeAll" @change="handleTypeAllChange">全选</el-checkbox>
               <el-checkbox-group v-model="selectedTypes" @change="handleTypeFilterChange" class="type-checkbox-group">
-                <el-checkbox v-for="t in typeOptions" :key="t" :label="t">
+                <el-checkbox v-for="t in typeOptions" :key="t" :value="t">
                   <span class="type-dot" :style="{ backgroundColor: getTypeColor(t) }"></span>
                   {{ t }}
                 </el-checkbox>
@@ -669,6 +669,8 @@ function handleOpenCommunity(item) {
   display: flex;
   flex-direction: column;
   height: calc(100vh - #{$nav-height});
+  padding: $spacing-sm;
+  box-sizing: border-box;
   background-color: $bg-page;
 }
 
@@ -707,8 +709,10 @@ function handleOpenCommunity(item) {
   gap: $spacing-sm;
 }
 
+// 弹性和铺满剩余高度，底部收在容器留白内，替代写死的视口差值
 .detail-body {
-  height: calc(100vh - 150px);
+  flex: 1;
+  min-height: 0;
   display: flex;
   margin-top: $spacing-md;
   background-color: $bg-card;

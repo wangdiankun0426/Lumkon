@@ -35,13 +35,13 @@
         <span style="font-size: 20px">:</span>
         <el-input v-model="option.label" placeholder="选项标签" style="width: 150px; margin-left: 10px; margin-right: 10px"/>
         <el-button
-            type="text"
+            text
             @click="handleDeleteOption(index)">
           <el-icon><Delete /></el-icon>
         </el-button>
       </div>
     <el-button
-          type="text"
+          text
           @click="handleAddOption">
         <el-icon><Plus /></el-icon>&nbsp;添加
       </el-button>
