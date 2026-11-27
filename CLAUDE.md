@@ -16,6 +16,11 @@
 - 不单独执行 `mvn compile` / `mvn install` / `mvn package` 等构建命令；单元测试所需的编译随测试命令执行。
 - 不启动或重启应用服务，不自动执行前端构建（`npm run build` 等）。测试未执行、失败或环境受阻时必须如实报告，不得声称验证通过。
 
+## Git 约束
+- **禁止自动提交**：未经用户在当前会话明确同意，不得执行 `git commit` / `git push` / 新建分支 / 建 PR。用户选了「按批次分几个 commit」这类方案不等于授权提交，仍须单独确认后再动 git。
+- 改动完成后只汇报改动清单、验证结果与建议的分批方式，等用户明确说「提交」才执行。
+- **提交信息**：单行中文 subject，前缀用 `feat:` / `fix:` / `refactor:` / `chore:` / `docs:`；不写 body，不加 `Co-Authored-By` 等任何 AI 署名尾注；author 与 committer 一律用本地 git 配置。
+
 ## Tech Stack
 - JDK 21 / SpringBoot 3.4.0 / Maven 3.9.9
 - MySQL 8.0.31 / Redis / RabbitMQ / Elasticsearch (8.x)

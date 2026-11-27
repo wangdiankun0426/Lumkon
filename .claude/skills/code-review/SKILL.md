@@ -82,3 +82,4 @@ description: Spark 项目代码复审（严格格式审计）。当用户要求�
 - 后端跨层或反向调用；业务层直接 `insert/updateById/deleteById`
 - 改动 DES 密钥下发流程或 `request.js` 的 601 跳转
 - 改动当前功能之外的无关代码
+- 未经用户明确同意执行 `git commit` / `git push` 等改历史动作；提交信息带 `Co-Authored-By` 等 AI 署名尾注或写 body（见 CLAUDE.md「Git 约束」）
