@@ -25,16 +25,16 @@
       <el-form v-if="formConfig" label-width="auto">
         <el-form-item label="对齐方式" label-position="right">
           <el-radio-group v-model="formConfig.position">
-            <el-radio-button value="left" label="left">靠左</el-radio-button>
-            <el-radio-button value="right" label="right">靠右</el-radio-button>
-            <el-radio-button value="top" label="top">靠上</el-radio-button>
+            <el-radio-button value="left">靠左</el-radio-button>
+            <el-radio-button value="right">靠右</el-radio-button>
+            <el-radio-button value="top">靠上</el-radio-button>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="组件大小" label-position="right">
           <el-radio-group v-model="formConfig.size">
-            <el-radio-button value="large" label="large">较大</el-radio-button>
-            <el-radio-button value="default" label="default">默认</el-radio-button>
-            <el-radio-button value="small" label="small">较小</el-radio-button>
+            <el-radio-button value="large">较大</el-radio-button>
+            <el-radio-button value="default">默认</el-radio-button>
+            <el-radio-button value="small">较小</el-radio-button>
           </el-radio-group>
         </el-form-item>
       </el-form>
