@@ -224,7 +224,7 @@ const encrypted = des(password) // DES 加密，ECB 模式 + Pkcs7 填充
 ```
 
 - 密码、手机号等敏感字段提交前用 `des()` 加密
-- 密钥从 `import.meta.env.VITE_ENCRYPT_PRIVATE_KEY` 读取，禁止硬编码
+- 密钥由 `getEncryptKeyAPI` 下发（`key` + `keyId`），前端不持久化、禁止硬编码
 
 ## 7. Vuex（登录态与鉴权）
 
@@ -273,7 +273,6 @@ easycom 自动引入，直接使用（无需 import）：
 |------|------|
 | `VITE_USER_NODE_ENV` | 环境标识：`development` / `production` |
 | `VITE_HTTP_BASE_API` | API 基础地址（开发环境需配置，生产环境留空） |
-| `VITE_ENCRYPT_PRIVATE_KEY` | DES 加密密钥 |
 
 - 开发环境：`.env.dev`；生产环境：`.env.prod`
 - 版本号用 `__APP_VERSION__`（`vite.config.js` 的 `define` 读 `package.json` 注入），页面直接取，不要再包 `typeof` 兜底；与 PC 端 `spark-ui` 同一套做法，但两端 `package.json` 各自独立。

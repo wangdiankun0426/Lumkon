@@ -80,5 +80,5 @@ description: Spark 项目代码复审（严格格式审计）。当用户要求�
 - 前端 POST 用 `data` 传参（文件上传、大文本保存等明确 body 场景除外，见 web-coding 禁止项 9）
 - 直接 axios / 手工拼接 token / 硬编码 localStorage key
 - 后端跨层或反向调用；业务层直接 `insert/updateById/deleteById`
-- 修改 `VITE_ENCRYPT_PRIVATE_KEY` 或 `request.js` 的 601 跳转
+- 改动 DES 密钥下发流程或 `request.js` 的 601 跳转
 - 改动当前功能之外的无关代码

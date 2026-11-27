@@ -1,6 +1,6 @@
 ---
 name: web-coding
-description: Spark 项目前端 Web（spark-ui，Vue3 PC 端）编码规范。新增或修改 spark-ui 的 src/**、vite.mcp.js、.env.*、index.html、新增页面、写 Vue 组件或对接后端接口时触发。提供目录约定、禁止项、必须项、已有能力复用与红线；完整代码模板与视觉风格细则在 references/ 下，生成代码前必须先 Read 加载，禁止凭摘要编造模板。
+description: Spark 项目前端 Web（spark-ui，Vue3 PC 端）编码规范。新增或修改 spark-ui 的 src/**、vite.config.js、.env.*、index.html、新增页面、写 Vue 组件或对接后端接口时触发。提供目录约定、禁止项、必须项、已有能力复用与红线；完整代码模板与视觉风格细则在 references/ 下，生成代码前必须先 Read 加载，禁止凭摘要编造模板。
 ---
 
 # spark-ui 前端（Vue3 PC 端）编码规范
@@ -21,7 +21,7 @@ description: Spark 项目前端 Web（spark-ui，Vue3 PC 端）编码规范。�
 - **升级后约定**：导航守卫用返回值放行或跳转，禁止声明 `next` 形参；`el-pagination` 尺寸写 `size="small"`，`small` 布尔属性已废弃；pdf.js worker 以 `?url` 导入赋给 `GlobalWorkerOptions.workerSrc`，禁用 `?worker`。
 - **后端代理**：vite dev server 将 `/api` 代理到 `http://127.0.0.1:8000` 并去掉 `/api` 前缀。
 - **响应约定**：后端返回 `{ code, message, data }`；`code===200` 成功，`code===601` 跳转 `/login`。
-- **运行时变量**：后端基址 `process.env.BASE_HTTP_API`（由 Vite 注入 `.env` 的 `VITE_HTTP_BASE_API`）；加密密钥 `import.meta.env.VITE_ENCRYPT_PRIVATE_KEY`。
+- **运行时变量**：后端基址 `process.env.BASE_HTTP_API`（由 Vite 按 mode 注入 `.env.dev` / `.env.prod` 的 `VITE_HTTP_BASE_API`，仓库无 `.env`）；DES 密钥不落前端配置，由 `getEncryptKeyAPI` 下发 `key` + `keyId` 后再 `des()` 加密。
 - env 文件只在 Vite 启动时读取一次，改动后必须重启 dev 服务；`vite.config.js` 的 `envBannerPlugin` 会在启动横幅打印实际 mode、接口基址与监听端口，dev 模式基址指向远程时输出黄色警告，排查接口环境问题先看该横幅。
 - **身份与权限判定**：`utils/permissionUtil.js` 的 `isSysAdmin()`（accountType===2）/ `isOrgAdmin()`（roleType&2）/ `checkPermi(perm)`，仅前端体验校验、后端强制；禁止用 `id === 101` 硬编码判定管理员。动态路由与按钮权限详则见 `references/permission.md`。
 
@@ -53,7 +53,7 @@ description: Spark 项目前端 Web（spark-ui，Vue3 PC 端）编码规范。�
     - **stylelint 强制**：以上三条红线由 `spark-ui/.stylelintrc.cjs` 静态拦截，提交前跑 `npm run lint:style`，退出码非 0 必须修复。消费层违规一律走 token 化治理，不得新增文件级豁免；`src/styles/**` 定义层与 `src/assets/icons/**` SVG 资源为永久豁免。组件私有动态 CSS 变量（如 `--z`）用 `// stylelint-disable-next-line function-disallowed-list` 行级豁免并注明原因；mask 遮罩的不透明色用 `$mask-opaque` 而非行级豁免
 5. 直接调用 `axios` —— 必须从 `@/api/request` 引入
 6. 硬编码 localStorage key 字符串 —— 用 `utils/keyUtils.js#localStorageKey`
-7. 修改 `VITE_ENCRYPT_PRIVATE_KEY`，或将密钥写入源码/日志
+7. 自行生成、保存或硬编码 DES 密钥 —— 密钥只来自 `getEncryptKeyAPI` 响应、即用即弃，禁写入源码/env/日志
 8. 在 console 输出 token、密码、明文、密钥等敏感信息
 9. POST 接口用 `data` 传参（与后端约定相悖；例外：文件上传、大文本保存——拼 URL 后可能超 8KB 触发 431，如技能全文/表单 JSON 保存，必须 `data` + 后端 `@RequestBody`，先例 `api/form/form.js#saveFormJsonAPI`、`api/llm/skill.js`）
 10. 为兼容旧逻辑新增 fallback、过渡层、shim、"如果不存在则"判断 —— 直接修改原代码
@@ -133,7 +133,7 @@ description: Spark 项目前端 Web（spark-ui，Vue3 PC 端）编码规范。�
 
 `request.js` 已统一处理：非 200 弹 `ElMessage.warning(message)`；`601` 跳 `/login`；`blob` 响应（文件下载）直接返回；`params` 空值自动过滤。业务代码判断 `res.code === 200` 取 `res.data` 即可，失败无需重复提示。
 
-- 加密密钥来自 `import.meta.env.VITE_ENCRYPT_PRIVATE_KEY`，禁止硬编码到源码
+- DES 密钥由 `getEncryptKeyAPI` 下发（`key` + `keyId`），前端不持久化、禁止硬编码，先例 `pages/login/login.vue`
 - token 由 `request.js` 自动注入 `Authorization`，禁止手工拼接
 - 用户输入在表单校验层处理；尽量避免 `v-html` 渲染用户内容
 - 路由由后端菜单树动态生成（permission store + `router/index.js` 守卫），落地页 `defaultPath` 菜单驱动；按钮权限挂 `v-hasPermi`，仅 platform0 三模块（AI/业务/组织管理）限制，公共与站点模块不限制；详则见 `references/permission.md`
@@ -146,7 +146,7 @@ description: Spark 项目前端 Web（spark-ui，Vue3 PC 端）编码规范。�
 
 - 引入新依赖未经用户同意
 - 改动 `request.js` 拦截器逻辑（除非用户明确要求）
-- 修改 `VITE_ENCRYPT_PRIVATE_KEY`
+- 改动 DES 密钥下发与使用流程
 - 将密钥、token、明文密码写入代码或日志
 - 中文项目出现英文界面文案或英文注释（专有名词除外）
 - POST 接口用 `data` 传参（文件上传、大文本保存等明确 body 场景除外，见禁止项 9）

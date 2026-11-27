@@ -60,5 +60,5 @@
 
 - 身份与权限判定走 permissionUtil + store getters，禁手写 `id === 101`。
 - 新增按钮挂 `v-hasPermi`，权限串与后端按钮种子逐字一致。
-- 不改 `request.js` 的 601 跳转；不改 `VITE_ENCRYPT_PRIVATE_KEY`；token、密钥禁入 console。
+- 不改 `request.js` 的 601 跳转与 `Authorization` 注入；DES 密钥仅取自 `getEncryptKeyAPI` 响应；token、密钥禁入 console。
 - 业务路由由菜单种子驱动，`component` 串与 componentMap 键一致；切换身份须 `clearDynamicRoutes` + `permission/reset`。

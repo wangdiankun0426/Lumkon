@@ -203,7 +203,7 @@ export function createUserAPI(data) {
 - 在 `router/index.js` 导入并注入 `layoutRoutes[0].children`（`...xxxRoutes`）
 - 页面级路由设置 `meta.title`（中文，用于页面标题与菜单）
 - 组件懒加载：`component: () => import('@/pages/xxx/index')`
-- 后台管理路由挂 `/manage` 下，由全局前置守卫校验 `isAdmin()`
+- 后台管理路由挂 `/manage` 下，可达性由后端菜单动态路由决定，未授权路径落 `/noPermission`
 
 ```js
 // router/modules/xxx.routes.js

@@ -28,7 +28,7 @@ description: Spark 项目前端移动端（spark-app，uni-app H5 / 微信小程
 - 统一 `import request from '@/api/request'`（axios + UniAdapter，自动注入 `Authorization`，空值自动过滤）
 - 命名 `功能+API`；GET/POST 都用 `params`（文件上传等明确 body 场景除外）；每个函数加中文 JSDoc
 - `code===200` 成功取数据；`601` 自动跳登录；其他 code 由 request.js 统一 toast，业务代码不重复提示
-- 密码等敏感字段提交前用 `@/utils/encryptUtil` 的 `des()` 加密，密钥来自 `import.meta.env.VITE_ENCRYPT_PRIVATE_KEY`
+- 密码等敏感字段提交前用 `@/utils/encryptUtil` 的 `des(明文, key)` 加密，`key` 不来自任何前端配置
 - 会话鉴权：token 即后端 sessionId，`user/login` 成功后存入；`/auth/session` 取会话，601 自动 `uni.reLaunch` 到 `/pages/login`；密码登录走 des 一次性密钥（`getEncryptKeyAPI` 返回 keyId + key）；详则见 `references/templates.md` 第 7 节
 
 ## 4. 页面与平台适配（要点）
@@ -52,7 +52,7 @@ description: Spark 项目前端移动端（spark-app，uni-app H5 / 微信小程
 3. 在 `.vue` 中写非 `scoped` 的 `<style>`（全局文件除外）
 4. 硬编码颜色/字号/圆角/间距/层级，或在 `.vue`/`base.scss`/`shell.scss` 裸写 `var(--app-*)` —— 颜色用 `uni.scss` 的 `$app-*` 同名变量，静态样式走刻度变量；`var()` 只允许出现在 theme.scss 定义层、uni.scss 映射右值与 JS 通道（main.js setConfig、themeUtil 注释）；必须以实色传组件 prop 时用 computed 按 `isDark` 出值，同一色值跨文件重复的收进 `utils/themeUtil.js`（如 `getSearchBgColor`）
 5. 直接手工拼接 `Authorization` / 硬编码 token
-6. 将 `VITE_ENCRYPT_PRIVATE_KEY` 写入源码/日志
+6. 自行生成或持久化 DES 密钥，或将密钥写入源码/日志
 7. 在 console 输出 token、密码、明文、密钥等敏感信息
 8. POST 用 `data` 传参（与后端约定相悖，文件上传等场景除外）
 9. 在 H5/小程序间复制粘贴平台相关代码而不加条件编译
@@ -71,7 +71,7 @@ description: Spark 项目前端移动端（spark-app，uni-app H5 / 微信小程
 
 - 引入新依赖未经用户同意
 - 修改 `request.js` 的 601 跳转或 Authorization 注入逻辑
-- 修改 `VITE_ENCRYPT_PRIVATE_KEY`
+- 改动 DES 密钥下发与使用流程
 - 将密钥、token、明文密码写入代码或日志
 - 中文项目出现英文界面文案或英文注释（专有名词除外）
 - 绕过 request.js 直接调用 axios/uni.request

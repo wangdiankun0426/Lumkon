@@ -59,9 +59,9 @@
 
 - **技术栈**：Vue 3.5 + Vite 8 + Element Plus 2.14 + Vuex 4.1 + Vue Router 5（导航守卫一律用返回值放行或跳转，不声明 `next` 形参）；开发后端 `http://127.0.0.1:8000`（`/api` 由 vite proxy 转发并去掉前缀）。
 - **命令**：`npm run dev:web`（监听 127.0.0.1:7101，strictPort）/ `npm run build:web`。
-- **别名**：`@` → `src`（可省后缀 `.js/.vue/.json/.scss`）；后端基址 `process.env.BASE_HTTP_API`（来自 `.env` 的 `VITE_HTTP_BASE_API`）；加密密钥 `import.meta.env.VITE_ENCRYPT_PRIVATE_KEY`。
-- **核心约定**：响应 `{code,message,data}`，`code===200` 成功、`code===601` 跳 `/login`；统一用 `@/api/request`，POST 也用 `params`（文件上传除外）；API 命名 `功能+API`（`getUserListAPI`）；敏感字段 `utils/encryptUtil.js#des()` 加密；`/manage/*` 守卫 `utils/utils.js#isAdmin()`（`userInfo.id===101`）。
-- **红线**：不改 `VITE_ENCRYPT_PRIVATE_KEY`、不改 `request.js` 的 601 跳转、不向 console 输出 token/密码/密钥。
+- **别名**：`@` → `src`（可省后缀 `.js/.vue/.json/.scss`）、`@desktop` → `src/desktop`；后端基址 `process.env.BASE_HTTP_API`（由 `.env.dev` / `.env.prod` 的 `VITE_HTTP_BASE_API` 注入，无 `.env`）。
+- **核心约定**：响应 `{code,message,data}`，`code===200` 成功、`code===601` 跳 `/login`；统一用 `@/api/request`，POST 也用 `params`（文件上传、大文本除外）；API 命名 `功能+API`（`getUserListAPI`）；密码等敏感字段用 `utils/encryptUtil.js#des(明文, key)` 加密，`key` 与 `keyId` 由 `getEncryptKeyAPI()` 即时下发；页面可达性由后端菜单动态路由决定，未授权路径落 `/noPermission`，身份判定用 `utils/permissionUtil.js#isSysAdmin()/isOrgAdmin()/checkPermi()`。
+- **红线**：不改 `request.js` 的 601 跳转与 `Authorization` 注入、不自行持久化 DES 密钥、不向 console 输出 token/密码/密钥。
 
 ## Frontend: spark-app (移动端)
 
