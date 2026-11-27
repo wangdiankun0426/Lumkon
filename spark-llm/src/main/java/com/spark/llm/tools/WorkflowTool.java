@@ -25,7 +25,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -82,7 +81,7 @@ public class WorkflowTool {
     }
 
     /**
-     * 构建工具规格，表单工作流使用结构化values参数
+     * 构建工具规格，input需求文本恒必填，表单工作流附加简单字段的选填values参数
      * @param definition 工作流工具定义
      * @return 工具规格
      */
@@ -99,9 +98,9 @@ public class WorkflowTool {
         Long templateId = definition.getTemplateId();
         String toolName = "wf_" + templateId;
         JsonObjectSchema.Builder parameters = JsonObjectSchema.builder().additionalProperties(false);
-        parameters.addStringProperty("input", "用户原始需求文本");
+        parameters.addStringProperty("input", "用户原始需求文本，必填；未显式填写的表单文本字段将自动取该文本");
+        parameters.required("input");
         if (!definition.isFormBound()) {
-            parameters.required("input");
             JsonObjectSchema parameterSchema = parameters.build();
             return ToolSpecification.builder()
                     .name(toolName)
@@ -110,9 +109,8 @@ public class WorkflowTool {
                     .build();
         }
         JsonObjectSchema.Builder values = JsonObjectSchema.builder()
-                .description("工作流输入表单字段值")
+                .description("工作流输入表单字段值，全部选填，能从需求文本确定时再填写")
                 .additionalProperties(false);
-        List<String> requiredFields = new ArrayList<>();
         List<WfAgentToolField> fields = definition.getFields();
         if (fields != null) {
             for (WfAgentToolField field : fields) {
@@ -127,15 +125,11 @@ public class WorkflowTool {
                 } else {
                     values.addStringProperty(code, fieldDescription);
                 }
-                if (field.isRequired()) {
-                    requiredFields.add(code);
-                }
             }
         }
-        values.required(requiredFields);
+        // 简单字段一律选填不设required，漏填由服务端必填校验兜底并报明确字段名
         JsonObjectSchema valuesSchema = values.build();
         parameters.addProperty("values", valuesSchema);
-        parameters.required("values");
         JsonObjectSchema parameterSchema = parameters.build();
         return ToolSpecification.builder()
                 .name(toolName)
@@ -161,11 +155,9 @@ public class WorkflowTool {
             return "输入参数格式不正确";
         }
         String input = MapUtil.getStringVal(arguments, "input");
+        // values缺失视为空提交，需求文本灌入与服务端校验兜底
         Map<String, Object> values = JsonUtil.getMap(arguments, "values");
-        if (definition.isFormBound() && values == null) {
-            return "输入参数values不能为空";
-        }
-        if (!definition.isFormBound() && StringUtil.isBlank(input)) {
+        if (StringUtil.isBlank(input)) {
             return "输入参数input不能为空";
         }
         WfAgentRunRequest runRequest = new WfAgentRunRequest();

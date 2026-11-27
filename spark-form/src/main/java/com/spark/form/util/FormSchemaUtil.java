@@ -47,10 +47,33 @@ public final class FormSchemaUtil {
     private static final Set<String> EVENT_ACTIONS = Set.of("set-value", "clear", "set-hidden", "set-disabled", "set-required");
     private static final Set<String> CONDITION_OPERATORS = Set.of("eq", "neq", "in", "notIn", "notEmpty", "isEmpty");
     private static final Set<String> REFERENCE_TYPES = Set.of("select-user", "select-dept", "select-role", "select-knowledge", "select-graph", "upload-attachment");
+
+    /**
+     * 可由模型直填的简单控件类型集合，引用类控件依赖平台对象id不在其中
+     */
+    private static final Set<String> SIMPLE_FIELD_TYPES = Set.of("input", "textarea", "number", "date", "radio", "select");
     private static final Pattern FIELD_PLACEHOLDER = Pattern.compile("#\\{([^}]+)}");
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss").withResolverStyle(ResolverStyle.STRICT);
 
     private FormSchemaUtil() {
+    }
+
+    /**
+     * 判断字段类型是否为可由模型直填的简单控件
+     * @param type 字段类型
+     * @return 是简单控件返回true
+     */
+    public static boolean isSimpleFieldType(String type) {
+        return SIMPLE_FIELD_TYPES.contains(type);
+    }
+
+    /**
+     * 判断字段类型是否为依赖平台对象的复杂控件
+     * @param type 字段类型
+     * @return 是复杂控件返回true
+     */
+    public static boolean isComplexFieldType(String type) {
+        return REFERENCE_TYPES.contains(type);
     }
 
     /**
@@ -144,12 +167,24 @@ public final class FormSchemaUtil {
     }
 
     /**
-     * 按Schema校验并规范化提交值
+     * 按Schema校验并规范化提交值，默认不豁免任何必填校验
      * @param formJson 表单Schema
      * @param values 原始提交值
      * @return 规范化提交值
      */
     public static ResultData<List<FormObjValue>> normalizeValues(String formJson, List<FormObjValue> values) {
+        ResultData<List<FormObjValue>> result = normalizeValues(formJson, values, false);
+        return result;
+    }
+
+    /**
+     * 按Schema校验并规范化提交值
+     * @param formJson 表单Schema
+     * @param values 原始提交值
+     * @param skipComplexRequired 是否豁免复杂控件必填校验，智能体触发时复杂控件不暴露给模型无人可填
+     * @return 规范化提交值
+     */
+    public static ResultData<List<FormObjValue>> normalizeValues(String formJson, List<FormObjValue> values, boolean skipComplexRequired) {
         ResultData<List<FormObjValue>> result = new ResultData<>();
         ResultData<Map<String, Object>> schemaResult = parseSchema(formJson);
         if (schemaResult.getCode() != ResultData.OK) {
@@ -202,15 +237,16 @@ public final class FormSchemaUtil {
             FormObjValue originalValue = valueMap.get(code);
             String rawValue = originalValue == null ? null : originalValue.getValue();
             boolean required = MapUtil.getBooleanVal(config, "required", false);
+            String type = MapUtil.getStringVal(widget, "type");
             if (StringUtil.isBlank(rawValue)) {
                 boolean dynamicRequired = dynamicRequiredCodes.contains(code);
-                if (required && !dynamicHidden && !dynamicRequired) {
+                boolean skipRequired = skipComplexRequired && isComplexFieldType(type);
+                if (required && !dynamicHidden && !dynamicRequired && !skipRequired) {
                     setInvalid(result, label + "不能为空");
                     return result;
                 }
                 continue;
             }
-            String type = MapUtil.getStringVal(widget, "type");
             ResultData<FormObjValue> valueResult = normalizeValue(type, config, originalValue, rawValue, label);
             if (valueResult.getCode() != ResultData.OK) {
                 int valueCode = valueResult.getCode();

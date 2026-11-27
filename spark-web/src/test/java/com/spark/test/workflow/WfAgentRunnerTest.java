@@ -26,17 +26,21 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.stubbing.Answer;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 
 /**
@@ -53,7 +57,11 @@ public class WfAgentRunnerTest {
     private static final String FORM_JSON = "{\"formConfig\":{},\"widgetList\":["
             + "{\"type\":\"input\",\"config\":{\"code\":\"question\",\"label\":\"问题\",\"required\":true}},"
             + "{\"type\":\"number\",\"config\":{\"code\":\"amount\",\"label\":\"金额\",\"required\":true}},"
-            + "{\"type\":\"select\",\"config\":{\"code\":\"category\",\"label\":\"类别\",\"options\":[{\"label\":\"差旅\",\"value\":\"travel\"}]}}]}";
+            + "{\"type\":\"select\",\"config\":{\"code\":\"category\",\"label\":\"类别\",\"options\":[{\"label\":\"差旅\",\"value\":\"travel\"}]}},"
+            + "{\"type\":\"select-user\",\"config\":{\"code\":\"approver\",\"label\":\"审批人\",\"required\":true}},"
+            + "{\"type\":\"upload-attachment\",\"config\":{\"code\":\"attachment\",\"label\":\"附件\"}}]}";
+    private static final String BROKEN_FORM_JSON = "{\"formConfig\":{},\"widgetList\":["
+            + "{\"type\":\"subTable\",\"config\":{\"code\":\"items\",\"label\":\"子表\"}}]}";
     private WfAgentRunner runner;
     private WfTemplateDao templateDao;
     private IFormService formService;
@@ -84,7 +92,7 @@ public class WfAgentRunnerTest {
     }
 
     /**
-     * 验证绑定已发布表单时工具定义包含数值、枚举及必填信息，模板查询限定本租户启用状态
+     * 验证绑定表单时工具定义仅保留简单控件且一律选填，必填字段描述保留失败提示，复杂控件不进参数，模板查询限定本租户启用状态
      */
     @Test
     void shouldBuildStructuredToolDefinition() {
@@ -94,12 +102,7 @@ public class WfAgentRunnerTest {
         WfTemplateDao stubbedDao = doReturn(templates).when(templateDao);
         WfTemplateQuery anyTemplateQuery = any(WfTemplateQuery.class);
         stubbedDao.queryTemplateList(anyTemplateQuery);
-        ResultData<String> formResult = new ResultData<>();
-        formResult.setData(FORM_JSON);
-        formResult.setCode(ResultData.OK);
-        IFormService stubbedFormService = doReturn(formResult).when(formService);
-        FormQuery anyFormQuery = any(FormQuery.class);
-        stubbedFormService.queryFormJson(anyFormQuery);
+        this.stubFormJson(77L, FORM_JSON);
         List<Long> templateIds = List.of(9L);
         ResultData<List<WfAgentToolDefinition>> result = runner.queryAgentToolList(templateIds);
         int resultCode = result.getCode();
@@ -115,11 +118,22 @@ public class WfAgentRunnerTest {
         String amountType = amount.getType();
         assertEquals("number", amountType);
         boolean amountRequired = amount.isRequired();
-        assertTrue(amountRequired);
+        assertFalse(amountRequired);
+        String amountDescription = amount.getDescription();
+        boolean amountHasHint = amountDescription.contains("必填，未填写将导致工作流执行失败");
+        assertTrue(amountHasHint);
         WfAgentToolField category = fields.get(2);
         List<String> expectedOptions = List.of("travel");
         List<String> actualOptions = category.getOptionValues();
         assertEquals(expectedOptions, actualOptions);
+        boolean noComplexField = true;
+        for (WfAgentToolField field : fields) {
+            String fieldCode = field.getCode();
+            if ("approver".equals(fieldCode) || "attachment".equals(fieldCode)) {
+                noComplexField = false;
+            }
+        }
+        assertTrue(noComplexField);
         ArgumentCaptor<WfTemplateQuery> queryCaptor = ArgumentCaptor.forClass(WfTemplateQuery.class);
         WfTemplateDao verifiedDao = verify(templateDao);
         WfTemplateQuery capturedQuery = queryCaptor.capture();
@@ -133,7 +147,77 @@ public class WfAgentRunnerTest {
     }
 
     /**
-     * 验证结构化参数转换为表单值并异步启动，人工审核暂停作为正常终态立即返回且携带来源与幂等键
+     * 验证单模板Schema含不受支持控件时仅跳过该模板，其余模板正常装配
+     */
+    @Test
+    void shouldSkipBrokenTemplateAndKeepOthers() {
+        WfTemplateResult goodTemplate = this.buildTemplate();
+        goodTemplate.setFormId(77L);
+        WfTemplateResult brokenTemplate = this.buildTemplate();
+        brokenTemplate.setId(10L);
+        brokenTemplate.setFormId(88L);
+        List<WfTemplateResult> templates = List.of(goodTemplate, brokenTemplate);
+        WfTemplateDao stubbedDao = doReturn(templates).when(templateDao);
+        WfTemplateQuery anyTemplateQuery = any(WfTemplateQuery.class);
+        stubbedDao.queryTemplateList(anyTemplateQuery);
+        Answer<ResultData<String>> answer = invocation -> {
+            FormQuery formQuery = invocation.getArgument(0);
+            Long formId = formQuery.getId();
+            ResultData<String> formResult = new ResultData<>();
+            if (Long.valueOf(88L).equals(formId)) {
+                formResult.setData(BROKEN_FORM_JSON);
+                formResult.setCode(ResultData.OK);
+                return formResult;
+            }
+            formResult.setData(FORM_JSON);
+            formResult.setCode(ResultData.OK);
+            return formResult;
+        };
+        doAnswer(answer).when(formService).queryFormJson(any(FormQuery.class));
+        List<Long> templateIds = List.of(9L, 10L);
+        ResultData<List<WfAgentToolDefinition>> result = runner.queryAgentToolList(templateIds);
+        int resultCode = result.getCode();
+        assertEquals(ResultData.OK, resultCode);
+        List<WfAgentToolDefinition> definitions = result.getData();
+        int definitionCount = definitions.size();
+        assertEquals(1, definitionCount);
+        Long keptTemplateId = definitions.get(0).getTemplateId();
+        assertEquals(9L, keptTemplateId);
+    }
+
+    /**
+     * 验证坏模板与无表单模板混排时无表单模板不受牵连
+     */
+    @Test
+    void shouldKeepUnboundTemplateWhenOtherTemplateBroken() {
+        WfTemplateResult textTemplate = this.buildTemplate();
+        textTemplate.setId(11L);
+        WfTemplateResult brokenTemplate = this.buildTemplate();
+        brokenTemplate.setId(10L);
+        brokenTemplate.setFormId(88L);
+        List<WfTemplateResult> templates = List.of(textTemplate, brokenTemplate);
+        WfTemplateDao stubbedDao = doReturn(templates).when(templateDao);
+        WfTemplateQuery anyTemplateQuery = any(WfTemplateQuery.class);
+        stubbedDao.queryTemplateList(anyTemplateQuery);
+        ResultData<String> failResult = new ResultData<>();
+        failResult.setErrorCode(ErrorCodeEnum.FORM_NOT_EXIST);
+        IFormService stubbedFormService = doReturn(failResult).when(formService);
+        FormQuery anyFormQuery = any(FormQuery.class);
+        stubbedFormService.queryFormJson(anyFormQuery);
+        List<Long> templateIds = List.of(11L, 10L);
+        ResultData<List<WfAgentToolDefinition>> result = runner.queryAgentToolList(templateIds);
+        int resultCode = result.getCode();
+        assertEquals(ResultData.OK, resultCode);
+        List<WfAgentToolDefinition> definitions = result.getData();
+        int definitionCount = definitions.size();
+        assertEquals(1, definitionCount);
+        WfAgentToolDefinition keptDefinition = definitions.get(0);
+        boolean unboundKept = keptDefinition.isFormBound();
+        assertFalse(unboundKept);
+    }
+
+    /**
+     * 验证结构化参数转换为表单值并按可信AGENT触发类型异步启动，人工审核暂停作为正常终态立即返回且携带来源与幂等键
      */
     @Test
     void shouldRunAgentAndReturnPaused() {
@@ -158,15 +242,19 @@ public class WfAgentRunnerTest {
         Integer actualStatus = actualResult.getStatus();
         assertEquals(pausedStatus, actualStatus);
         ArgumentCaptor<WfRunVO> runCaptor = ArgumentCaptor.forClass(WfRunVO.class);
+        ArgumentCaptor<Integer> triggerCaptor = ArgumentCaptor.forClass(Integer.class);
         IWorkflowInstanceService verifiedService = verify(instanceService);
         WfRunVO capturedRunVO = runCaptor.capture();
-        verifiedService.runWorkflow(capturedRunVO);
+        Integer capturedTriggerType = triggerCaptor.capture();
+        verifiedService.runWorkflow(capturedRunVO, capturedTriggerType);
         WfRunVO runVO = runCaptor.getValue();
         String inputText = runVO.getInputText();
         assertEquals("报销申请", inputText);
         Integer expectedTriggerType = WorkflowTriggerTypeEnum.AGENT.getValue();
-        Integer actualTriggerType = runVO.getTriggerType();
-        assertEquals(expectedTriggerType, actualTriggerType);
+        Integer actualCapturedTrigger = triggerCaptor.getValue();
+        assertEquals(expectedTriggerType, actualCapturedTrigger);
+        Integer voTriggerType = runVO.getTriggerType();
+        assertNull(voTriggerType);
         Long triggerId = runVO.getTriggerId();
         assertEquals(789L, triggerId);
         String requestKey = runVO.getRequestKey();
@@ -211,7 +299,8 @@ public class WfAgentRunnerTest {
         runResult.setMessage("检测到工作流循环调用");
         IWorkflowInstanceService stubbedService = doReturn(runResult).when(instanceService);
         WfRunVO anyRunVO = any(WfRunVO.class);
-        stubbedService.runWorkflow(anyRunVO);
+        Integer anyTrigger = any();
+        stubbedService.runWorkflow(anyRunVO, anyTrigger);
         WfAgentRunRequest request = new WfAgentRunRequest();
         request.setTemplateId(9L);
         request.setInputText("循环任务");
@@ -238,7 +327,30 @@ public class WfAgentRunnerTest {
         runResult.setCode(ResultData.OK);
         IWorkflowInstanceService stubbedService = doReturn(runResult).when(instanceService);
         WfRunVO anyRunVO = any(WfRunVO.class);
-        stubbedService.runWorkflow(anyRunVO);
+        Integer anyTrigger = any();
+        stubbedService.runWorkflow(anyRunVO, anyTrigger);
+    }
+
+    /**
+     * 打桩指定表单的Schema查询结果
+     * @param formId 表单id
+     * @param formJson 表单Schema
+     */
+    private void stubFormJson(Long formId, String formJson) {
+        ResultData<String> formResult = new ResultData<>();
+        formResult.setData(formJson);
+        formResult.setCode(ResultData.OK);
+        Answer<ResultData<String>> answer = invocation -> {
+            FormQuery formQuery = invocation.getArgument(0);
+            Long queryFormId = formQuery.getId();
+            if (formId.equals(queryFormId)) {
+                return formResult;
+            }
+            ResultData<String> missResult = new ResultData<>();
+            missResult.setErrorCode(ErrorCodeEnum.FORM_NOT_EXIST);
+            return missResult;
+        };
+        doAnswer(answer).when(formService).queryFormJson(any(FormQuery.class));
     }
 
     /**

@@ -28,6 +28,14 @@ public interface IFormObjValueService {
     ResultData<Void> saveFormObjValues(FormObjValueVO valueVO);
 
     /**
+     * 创建表单对象值并可选豁免复杂控件必填校验，仅限智能体触发的工作流内部调用，禁止绑定任何REST入参
+     * @param valueVO 表单对象值
+     * @param skipComplexRequired 是否豁免复杂控件必填校验
+     * @return 创建结果
+     */
+    ResultData<Void> saveFormObjValues(FormObjValueVO valueVO, boolean skipComplexRequired);
+
+    /**
      * 创建或更新表单对象值
      * @param valueVO 表单对象值
      * @return 保存结果

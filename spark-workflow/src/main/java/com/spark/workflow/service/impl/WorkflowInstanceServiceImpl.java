@@ -18,6 +18,7 @@ import com.spark.common.bean.workflow.result.WfTemplateResult;
 import com.spark.common.bean.workflow.result.WfTemplateVersionResult;
 import com.spark.common.bean.workflow.vo.WfReviewVO;
 import com.spark.common.bean.workflow.vo.WfRunVO;
+import com.spark.common.bean.form.dto.FormFieldDefinition;
 import com.spark.common.bean.form.entity.FormObjValue;
 import com.spark.common.bean.form.query.FormObjQuery;
 import com.spark.common.bean.form.query.FormObjValueQuery;
@@ -35,6 +36,7 @@ import com.spark.dao.workflow.WfInstanceNodeDao;
 import com.spark.dao.workflow.WfTemplateDao;
 import com.spark.dao.workflow.WfTemplateVersionDao;
 import com.spark.common.enums.ErrorCodeEnum;
+import com.spark.common.enums.FormFieldTypeEnum;
 import com.spark.common.enums.ObjectTypeEnum;
 import com.spark.common.enums.StatusEnum;
 import com.spark.common.enums.WorkflowInstanceStatusEnum;
@@ -43,6 +45,7 @@ import com.spark.common.enums.WorkflowTemplateTypeEnum;
 import com.spark.common.enums.WorkflowTriggerTypeEnum;
 import com.spark.form.service.IFormObjValueService;
 import com.spark.form.service.IFormService;
+import com.spark.form.util.FormSchemaUtil;
 import com.spark.manage.BaseService;
 import com.spark.common.utils.BeanUtil;
 import com.spark.common.utils.CollectionUtil;
@@ -183,13 +186,43 @@ public class WorkflowInstanceServiceImpl extends BaseService<WfInstanceQuery, Wf
     }
 
     /**
-     * 运行工作流
+     * 运行工作流，REST 入口专用，强制按表单触发，忽略外部传入的触发类型
      *
      * @param runVO 运行入参
      * @return 运行实例
      */
     @Override
     public ResultData<WfInstance> runWorkflow(WfRunVO runVO) {
+        if (runVO != null) {
+            runVO.setTriggerType(null);
+        }
+        ResultData<WfInstance> result = this.doRunWorkflow(runVO);
+        return result;
+    }
+
+    /**
+     * 运行工作流并指定可信触发类型，仅供智能体等服务端内部链路调用
+     *
+     * @param runVO 运行入参
+     * @param trustedTriggerType 可信触发类型
+     * @return 运行实例
+     */
+    @Override
+    public ResultData<WfInstance> runWorkflow(WfRunVO runVO, Integer trustedTriggerType) {
+        if (runVO != null) {
+            runVO.setTriggerType(trustedTriggerType);
+        }
+        ResultData<WfInstance> result = this.doRunWorkflow(runVO);
+        return result;
+    }
+
+    /**
+     * 运行工作流核心逻辑，触发类型以 runVO 已收口的值为准
+     *
+     * @param runVO 运行入参
+     * @return 运行实例
+     */
+    private ResultData<WfInstance> doRunWorkflow(WfRunVO runVO) {
         ResultData<WfInstance> result = new ResultData<>();
         if (runVO == null || runVO.getTemplateId() == null) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
@@ -294,6 +327,15 @@ public class WorkflowInstanceServiceImpl extends BaseService<WfInstanceQuery, Wf
                 return result;
             }
         }
+        // 智能体触发时需求文本灌入第一个文本字段并豁免复杂控件必填，复杂控件不进工具参数无人可填
+        Integer effectiveTriggerType = runVO.getTriggerType();
+        if (effectiveTriggerType == null) {
+            effectiveTriggerType = WorkflowTriggerTypeEnum.FORM.getValue();
+        }
+        boolean agentTrigger = WorkflowTriggerTypeEnum.AGENT.getValue().equals(effectiveTriggerType);
+        if (agentTrigger && formId != null) {
+            originalValues = this.injectAgentInputText(inputText, formId, formRevId, originalValues);
+        }
         Long instanceId = super.genObjectId(ObjectTypeEnum.WORKFLOW_INSTANCE);
         Map<String, String> valueMap = new HashMap<>();
         Map<String, String> showValueMap = new HashMap<>();
@@ -305,7 +347,7 @@ public class WorkflowInstanceServiceImpl extends BaseService<WfInstanceQuery, Wf
             formObjValueVO.setFormId(formId);
             formObjValueVO.setFormRevId(formRevId);
             formObjValueVO.setValues(originalValues);
-            ResultData<Void> saveFormData = formObjValueService.saveFormObjValues(formObjValueVO);
+            ResultData<Void> saveFormData = formObjValueService.saveFormObjValues(formObjValueVO, agentTrigger);
             if (saveFormData.getCode() != ResultData.OK) {
                 result.setCode(saveFormData.getCode());
                 result.setMessage(saveFormData.getMessage());
@@ -332,11 +374,7 @@ public class WorkflowInstanceServiceImpl extends BaseService<WfInstanceQuery, Wf
         instance.setRevId(template.getRevId());
         instance.setRevNum(template.getRevNum());
         instance.setStatus(WorkflowInstanceStatusEnum.RUNNING.getValue());
-        Integer triggerType = runVO.getTriggerType();
-        if (triggerType == null) {
-            triggerType = WorkflowTriggerTypeEnum.FORM.getValue();
-        }
-        instance.setTriggerType(triggerType);
+        instance.setTriggerType(effectiveTriggerType);
         Long triggerId = runVO.getTriggerId();
         instance.setTriggerId(triggerId);
         instance.setRequestKey(requestKey);
@@ -694,7 +732,67 @@ public class WorkflowInstanceServiceImpl extends BaseService<WfInstanceQuery, Wf
     }
 
     /**
-     * 审核前准备恢复执行上下文
+     * 智能体触发时将需求文本灌入表单设计顺序第一个文本字段，灌入值随表单值落库供审核恢复重建变量
+     * @param inputText 需求文本
+     * @param formId 绑定表单id
+     * @param formRevId 表单版本id
+     * @param originalValues 原始提交值
+     * @return 灌入后的提交值
+     */
+    private List<FormObjValue> injectAgentInputText(String inputText, Long formId, Long formRevId, List<FormObjValue> originalValues) {
+        if (StringUtil.isBlank(inputText)) {
+            return originalValues;
+        }
+        FormQuery formQuery = new FormQuery();
+        formQuery.setId(formId);
+        formQuery.setRevId(formRevId);
+        ResultData<String> schemaResult = formService.queryFormJson(formQuery);
+        if (schemaResult.getCode() != ResultData.OK) {
+            logger.warn("inject agent input failed, formId={}, errMsg={}", formId, schemaResult.getMessage());
+            return originalValues;
+        }
+        String formJson = schemaResult.getData();
+        ResultData<List<FormFieldDefinition>> fieldResult = FormSchemaUtil.analyzeFieldDefinitions(formJson);
+        if (fieldResult.getCode() != ResultData.OK) {
+            logger.warn("inject agent input analyze failed, formId={}, errMsg={}", formId, fieldResult.getMessage());
+            return originalValues;
+        }
+        List<FormFieldDefinition> definitions = fieldResult.getData();
+        if (CollectionUtil.isEmpty(definitions)) {
+            return originalValues;
+        }
+        String firstTextCode = null;
+        for (FormFieldDefinition definition : definitions) {
+            String type = definition.getType();
+            boolean textType = FormFieldTypeEnum.INPUT.getValue().equals(type)
+                    || FormFieldTypeEnum.TEXTAREA.getValue().equals(type);
+            if (textType && StringUtil.isNotBlank(definition.getCode())) {
+                firstTextCode = definition.getCode();
+                break;
+            }
+        }
+        if (firstTextCode == null) {
+            return originalValues;
+        }
+        List<FormObjValue> injected = new ArrayList<>();
+        if (originalValues != null) {
+            injected.addAll(originalValues);
+        }
+        for (FormObjValue value : injected) {
+            if (firstTextCode.equals(value.getCode())) {
+                return originalValues;
+            }
+        }
+        FormObjValue injectedValue = new FormObjValue();
+        injectedValue.setCode(firstTextCode);
+        injectedValue.setValue(inputText);
+        injected.add(injectedValue);
+        logger.info("inject agent input, formId={}, code={}", formId, firstTextCode);
+        return injected;
+    }
+
+    /**
+     * 审核前准备恢复执行上下文，恢复路径不重校验必填，表单值已在运行入口按触发类型豁免并落库
      * @param instance 实例查询结果
      * @return 恢复执行上下文
      */

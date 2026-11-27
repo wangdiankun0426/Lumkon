@@ -88,42 +88,11 @@ public class WfAgentRunner extends BaseService implements IWfAgentRunner {
             if (template.getRevId() == null) {
                 continue;
             }
-            WfAgentToolDefinition definition = new WfAgentToolDefinition();
             Long templateId = template.getId();
-            definition.setTemplateId(templateId);
-            String name = template.getName();
-            definition.setName(name);
-            String description = template.getDescription();
-            definition.setDescription(description);
-            Long formId = template.getFormId();
-            if (formId == null) {
+            WfAgentToolDefinition definition = this.buildTemplateDefinition(template, templateId);
+            if (definition != null) {
                 definitions.add(definition);
-                continue;
             }
-            FormQuery formQuery = new FormQuery();
-            formQuery.setId(formId);
-            ResultData<String> formResult = formService.queryFormJson(formQuery);
-            if (formResult.getCode() != ResultData.OK) {
-                int errorCode = formResult.getCode();
-                String errorMessage = formResult.getMessage();
-                result.setCode(errorCode);
-                result.setMessage(errorMessage);
-                return result;
-            }
-            String formJson = formResult.getData();
-            ResultData<List<FormFieldDefinition>> fieldResult = FormSchemaUtil.analyzeFieldDefinitions(formJson);
-            if (fieldResult.getCode() != ResultData.OK) {
-                int errorCode = fieldResult.getCode();
-                String errorMessage = fieldResult.getMessage();
-                result.setCode(errorCode);
-                result.setMessage(errorMessage);
-                return result;
-            }
-            definition.setFormBound(true);
-            List<FormFieldDefinition> fieldDefinitions = fieldResult.getData();
-            List<WfAgentToolField> fields = this.buildToolFields(fieldDefinitions);
-            definition.setFields(fields);
-            definitions.add(definition);
         }
         result.setData(definitions);
         result.setCode(ResultData.OK);
@@ -160,7 +129,6 @@ public class WfAgentRunner extends BaseService implements IWfAgentRunner {
         String inputText = request.getInputText();
         runVO.setInputText(inputText);
         Integer triggerType = WorkflowTriggerTypeEnum.AGENT.getValue();
-        runVO.setTriggerType(triggerType);
         Long triggerId = request.getTriggerId();
         runVO.setTriggerId(triggerId);
         String requestKey = request.getRequestKey();
@@ -180,7 +148,8 @@ public class WfAgentRunner extends BaseService implements IWfAgentRunner {
             }
         }
         runVO.setValues(values);
-        ResultData<WfInstance> runResult = instanceService.runWorkflow(runVO);
+        // 豁免复杂控件必填与需求文本灌入由 runWorkflow 按可信触发类型判定，本方法不另设标志位
+        ResultData<WfInstance> runResult = instanceService.runWorkflow(runVO, triggerType);
         if (runResult.getCode() != ResultData.OK) {
             int errorCode = runResult.getCode();
             String errorMessage = runResult.getMessage();
@@ -230,7 +199,51 @@ public class WfAgentRunner extends BaseService implements IWfAgentRunner {
     }
 
     /**
-     * 转换表单字段定义为工具字段定义
+     * 构建单模板工具定义，表单解析失败仅跳过当前模板不影响其余装配
+     * @param template 模板查询结果
+     * @param templateId 模板id
+     * @return 工具定义，模板不可用返回null
+     */
+    private WfAgentToolDefinition buildTemplateDefinition(WfTemplateResult template, Long templateId) {
+        try {
+            WfAgentToolDefinition definition = new WfAgentToolDefinition();
+            definition.setTemplateId(templateId);
+            String name = template.getName();
+            definition.setName(name);
+            String description = template.getDescription();
+            definition.setDescription(description);
+            Long formId = template.getFormId();
+            if (formId == null) {
+                return definition;
+            }
+            FormQuery formQuery = new FormQuery();
+            formQuery.setId(formId);
+            ResultData<String> formResult = formService.queryFormJson(formQuery);
+            if (formResult.getCode() != ResultData.OK) {
+                logger.warn("queryAgentToolList skip template, templateId={}, formId={}, errMsg={}",
+                        templateId, formId, formResult.getMessage());
+                return null;
+            }
+            String formJson = formResult.getData();
+            ResultData<List<FormFieldDefinition>> fieldResult = FormSchemaUtil.analyzeFieldDefinitions(formJson);
+            if (fieldResult.getCode() != ResultData.OK) {
+                logger.warn("queryAgentToolList skip template, templateId={}, formId={}, errMsg={}",
+                        templateId, formId, fieldResult.getMessage());
+                return null;
+            }
+            definition.setFormBound(true);
+            List<FormFieldDefinition> fieldDefinitions = fieldResult.getData();
+            List<WfAgentToolField> fields = this.buildToolFields(fieldDefinitions);
+            definition.setFields(fields);
+            return definition;
+        } catch (RuntimeException e) {
+            logger.warn("queryAgentToolList skip template, templateId={}, error", templateId, e);
+            return null;
+        }
+    }
+
+    /**
+     * 转换表单字段定义为工具字段定义，仅暴露简单控件且一律选填
      * @param fieldDefinitions 表单字段定义
      * @return 工具字段定义列表
      */
@@ -240,16 +253,23 @@ public class WfAgentRunner extends BaseService implements IWfAgentRunner {
             return fields;
         }
         for (FormFieldDefinition fieldDefinition : fieldDefinitions) {
+            String type = fieldDefinition.getType();
+            // 引用类与未识别控件不进工具参数，服务端对智能体触发已豁免其必填
+            if (!FormSchemaUtil.isSimpleFieldType(type)) {
+                continue;
+            }
             WfAgentToolField field = new WfAgentToolField();
             String code = fieldDefinition.getCode();
             field.setCode(code);
             String label = fieldDefinition.getLabel();
             field.setLabel(label);
-            String type = fieldDefinition.getType();
             field.setType(type);
-            boolean required = fieldDefinition.isRequired();
-            field.setRequired(required);
+            // 工具参数一律选填，漏填由服务端必填校验兜底并报明确字段名
+            field.setRequired(false);
             String description = fieldDefinition.getDescription();
+            if (fieldDefinition.isRequired()) {
+                description = description + "（必填，未填写将导致工作流执行失败）";
+            }
             field.setDescription(description);
             List<String> optionValues = fieldDefinition.getOptionValues();
             field.setOptionValues(optionValues);

@@ -63,7 +63,19 @@ public class FormObjValueServiceImpl extends BaseService<FormObjQuery, FormObjRe
     @Override
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> saveFormObjValues(FormObjValueVO valueVO) {
-        return this.saveFormObjValuesInternal(valueVO, false);
+        return this.saveFormObjValuesInternal(valueVO, false, false);
+    }
+
+    /**
+     * 创建表单对象值并可选豁免复杂控件必填校验，仅限智能体触发的工作流内部调用
+     * @param valueVO 表单对象值
+     * @param skipComplexRequired 是否豁免复杂控件必填校验
+     * @return 创建结果
+     */
+    @Override
+    @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
+    public ResultData<Void> saveFormObjValues(FormObjValueVO valueVO, boolean skipComplexRequired) {
+        return this.saveFormObjValuesInternal(valueVO, false, skipComplexRequired);
     }
 
     /**
@@ -71,10 +83,11 @@ public class FormObjValueServiceImpl extends BaseService<FormObjQuery, FormObjRe
      * @param valueVO 表单对象值
      * @return 保存结果
      */
+    // REST 元数据表单入口不可豁免必填校验，豁免标志写死 false
     @Override
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> saveOrUpdateFormObjValues(FormObjValueVO valueVO) {
-        return this.saveFormObjValuesInternal(valueVO, true);
+        return this.saveFormObjValuesInternal(valueVO, true, false);
     }
 
     /**
@@ -159,9 +172,10 @@ public class FormObjValueServiceImpl extends BaseService<FormObjQuery, FormObjRe
      * 保存表单对象值
      * @param valueVO 表单对象值
      * @param allowUpdate 是否允许更新
+     * @param skipComplexRequired 是否豁免复杂控件必填校验
      * @return 保存结果
      */
-    private ResultData<Void> saveFormObjValuesInternal(FormObjValueVO valueVO, boolean allowUpdate) {
+    private ResultData<Void> saveFormObjValuesInternal(FormObjValueVO valueVO, boolean allowUpdate, boolean skipComplexRequired) {
         ResultData<Void> result = new ResultData<>();
         Long userId = SessionHolder.getCurrentUserId();
         if (userId == null) {
@@ -237,7 +251,7 @@ public class FormObjValueServiceImpl extends BaseService<FormObjQuery, FormObjRe
             return result;
         }
         List<FormObjValue> originalValues = valueVO.getValues();
-        ResultData<List<FormObjValue>> normalizeResult = FormSchemaUtil.normalizeValues(formJson, originalValues);
+        ResultData<List<FormObjValue>> normalizeResult = FormSchemaUtil.normalizeValues(formJson, originalValues, skipComplexRequired);
         if (normalizeResult.getCode() != ResultData.OK) {
             int errorCode = normalizeResult.getCode();
             String errorMessage = normalizeResult.getMessage();

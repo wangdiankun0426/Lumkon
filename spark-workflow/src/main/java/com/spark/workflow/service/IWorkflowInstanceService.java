@@ -51,12 +51,21 @@ public interface IWorkflowInstanceService {
     ResultData<List<WfInstanceNodeResult>> queryInstanceNodes(WfInstanceNodeQuery query);
 
     /**
-     * 运行工作流
+     * 运行工作流，REST 入口专用，一律按表单触发
      *
      * @param runVO 运行入参
      * @return 运行实例
      */
     ResultData<WfInstance> runWorkflow(WfRunVO runVO);
+
+    /**
+     * 运行工作流并指定可信触发类型，仅供智能体等服务端内部链路调用，REST 禁止调用
+     *
+     * @param runVO 运行入参
+     * @param trustedTriggerType 可信触发类型
+     * @return 运行实例
+     */
+    ResultData<WfInstance> runWorkflow(WfRunVO runVO, Integer trustedTriggerType);
 
     /**
      * 查询我常用的工作流

@@ -29,6 +29,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -115,7 +116,7 @@ public class RunWorkflowToolTest {
     }
 
     /**
-     * 验证绑定表单时装配values对象，数值与枚举字段类型及必填约束来自表单定义
+     * 验证绑定表单时input恒必填、values整体选填，数值与枚举字段类型来自表单定义
      */
     @Test
     void shouldAssembleStructuredFormSchema() {
@@ -124,7 +125,7 @@ public class RunWorkflowToolTest {
         Map<ToolSpecification, ToolExecutor> toolMap = workflowTool.forAgent(List.of(9L));
         ToolSpecification specification = toolMap.keySet().iterator().next();
         JsonObjectSchema parameters = specification.parameters();
-        List<String> expectedRequiredValues = List.of("values");
+        List<String> expectedRequiredValues = List.of("input");
         List<String> actualRequiredValues = parameters.required();
         assertEquals(expectedRequiredValues, actualRequiredValues);
         JsonObjectSchema values = (JsonObjectSchema) parameters.properties().get("values");
@@ -132,9 +133,9 @@ public class RunWorkflowToolTest {
         assertTrue(containsAmount);
         boolean containsCategory = values.properties().containsKey("category");
         assertTrue(containsCategory);
-        List<String> expectedRequiredAmount = List.of("amount");
         List<String> actualRequiredAmount = values.required();
-        assertEquals(expectedRequiredAmount, actualRequiredAmount);
+        boolean valuesOptional = actualRequiredAmount == null || actualRequiredAmount.isEmpty();
+        assertTrue(valuesOptional);
     }
 
     /**
@@ -209,7 +210,7 @@ public class RunWorkflowToolTest {
     }
 
     /**
-     * 验证缺少表单values或无表单input为空时快速失败且不启动工作流
+     * 验证input为空时表单与无表单工作流均快速失败且不启动工作流
      */
     @Test
     void shouldRejectMissingRequiredArguments() {
@@ -220,7 +221,7 @@ public class RunWorkflowToolTest {
         ToolExecutor formExecutor = this.findExecutor(formTools, "wf_9");
         ToolExecutionRequest formRequest = ToolExecutionRequest.builder().name("wf_9").arguments("{}").build();
         String formMessage = formExecutor.execute(formRequest, 1L);
-        assertEquals("输入参数values不能为空", formMessage);
+        assertEquals("输入参数input不能为空", formMessage);
         WfAgentToolDefinition textDefinition = this.buildTextDefinition();
         this.stubDefinitions(textDefinition);
         List<Long> textWorkflowIds = List.of(9L);
@@ -233,6 +234,41 @@ public class RunWorkflowToolTest {
         IWfAgentRunner verifiedRunner = verify(wfAgentRunner, neverMode);
         WfAgentRunRequest anyRequest = any(WfAgentRunRequest.class);
         verifiedRunner.runAgent(anyRequest);
+    }
+
+    /**
+     * 验证表单工作流仅传input不传values时视为空提交正常启动，灌入与服务端校验兜底
+     */
+    @Test
+    void shouldExecuteFormWorkflowWithoutValues() {
+        WfAgentToolDefinition definition = this.buildFormDefinition();
+        this.stubDefinitions(definition);
+        Map<ToolSpecification, ToolExecutor> toolMap = workflowTool.forAgent(List.of(9L));
+        ToolExecutor executor = this.findExecutor(toolMap, "wf_9");
+        Integer successStatus = WorkflowInstanceStatusEnum.SUCCESS.getValue();
+        WfSyncResult syncResult = this.buildResult(successStatus);
+        syncResult.setText("已处理");
+        ResultData<WfSyncResult> runResult = new ResultData<>();
+        runResult.setData(syncResult);
+        runResult.setCode(ResultData.OK);
+        IWfAgentRunner stubbedRunner = doReturn(runResult).when(wfAgentRunner);
+        WfAgentRunRequest anyRequest = any(WfAgentRunRequest.class);
+        stubbedRunner.runAgent(anyRequest);
+        ToolExecutionRequest request = ToolExecutionRequest.builder()
+                .name("wf_9").arguments("{\"input\":\"帮我报销\"}").build();
+        String text = executor.execute(request, 1L);
+        Map<String, Object> resultMap = JsonUtil.toMap(text);
+        Object output = resultMap.get("output");
+        assertEquals("已处理", output);
+        ArgumentCaptor<WfAgentRunRequest> requestCaptor = ArgumentCaptor.forClass(WfAgentRunRequest.class);
+        IWfAgentRunner verifiedRunner = verify(wfAgentRunner);
+        WfAgentRunRequest capturedRequest = requestCaptor.capture();
+        verifiedRunner.runAgent(capturedRequest);
+        WfAgentRunRequest agentRequest = requestCaptor.getValue();
+        Map<String, Object> values = agentRequest.getValues();
+        assertNull(values);
+        String requestKey = agentRequest.getRequestKey();
+        assertNotNull(requestKey);
     }
 
     /**

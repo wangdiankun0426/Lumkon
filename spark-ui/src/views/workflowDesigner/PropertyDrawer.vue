@@ -501,10 +501,11 @@ function removeDefaultOutput(idx) {
   emitUpdate();
 }
 
-/** 表单字段选项，用于条件构建器的字段下拉选择 */
-const fieldOptions = computed(() =>
-  props.formFields.map(f => ({ label: f.label, value: f.code }))
-);
+/** 表单字段选项，用于条件构建器的字段下拉选择，恒含需求文本裸键 input */
+const fieldOptions = computed(() => {
+  const options = props.formFields.map(f => ({ label: f.label, value: f.code }));
+  return [{ label: '需求文本', value: 'input' }, ...options];
+});
 
 /** 配置面板变量下拉的分组选项，经 provide 下发给各 VarField */
 const varGroups = computed(() => buildVarGroups(props.node, props.nodes, props.formFields));

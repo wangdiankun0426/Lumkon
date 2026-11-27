@@ -37,6 +37,12 @@ function buildAllNodeGroups(nodes) {
 export function buildVarGroups(node, nodes, formFields) {
   if (!node) return []
   const groups = []
+  // 需求文本恒注入 valueMap.input，服务端无同名 showValue 键，故只提供 form 壳不提供 formTxt
+  groups.push({
+    type: 'input',
+    title: '需求文本',
+    items: [{ label: '需求文本', value: '#{form:input}#' }]
+  })
   const fields = formFields || []
   if (fields.length) {
     groups.push({
