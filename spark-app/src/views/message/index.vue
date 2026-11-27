@@ -60,7 +60,7 @@
     </scroll-view>
   </view>
 </template>
-<script setup>
+<script setup lang="ts">
 import {ref, computed} from "vue";
 import {onShow} from "@dcloudio/uni-app";
 import {useTheme} from "@/utils/useTheme";
@@ -71,25 +71,77 @@ import {
   queryMyMessageCountAPI,
   readMessageAPI
 } from "@/api/sys/message";
+import type {MessageRow, MessageCountResult} from "@/api/sys/message";
+import {isOk} from "@/types/api";
+
+/**
+ * 消息筛选标识，与接口 filterType 取值一致
+ */
+type MessageFilterType = 'all' | 'unread' | 'read'
+
+/**
+ * 列表加载状态，透传给 up-loadmore
+ */
+type LoadStatus = 'loadmore' | 'loading' | 'nomore'
+
+/**
+ * 列表查询参数，filterType 追加后按引用传给分页接口
+ */
+interface MessageListQuery {
+  /**
+   * 页码
+   */
+  pageNo: number;
+
+  /**
+   * 每页条数
+   */
+  pageSize: number;
+
+  /**
+   * 筛选标识
+   */
+  filterType?: MessageFilterType;
+}
+
+/**
+ * 列表筛选标签项
+ */
+interface FilterChip {
+  /**
+   * 筛选标识
+   */
+  key: MessageFilterType;
+
+  /**
+   * 标签文案
+   */
+  label: string;
+
+  /**
+   * 对应分类的条数
+   */
+  count: number;
+}
 
 const {isDark, themeClass} = useTheme();
 
 const linkColor = computed(() => getInfoColor(isDark.value));
 
-const messageList = ref([]);
+const messageList = ref<MessageRow[]>([]);
 const loading = ref(true);
-const query = ref({
+const query = ref<MessageListQuery>({
   pageNo: 1,
   pageSize: 15
 });
 const total = ref(0);
 const loadedCount = ref(0);
-const loadStatus = ref('loadmore');
+const loadStatus = ref<LoadStatus>('loadmore');
 
-const countInfo = ref({total: 0, unread: 0, readCount: 0});
-const filterType = ref('all');
+const countInfo = ref<MessageCountResult>({total: 0, unread: 0, readCount: 0});
+const filterType = ref<MessageFilterType>('all');
 
-const filterChips = computed(() => [
+const filterChips = computed<FilterChip[]>(() => [
   {key: 'all', label: '全部', count: countInfo.value.total || 0},
   {key: 'unread', label: '未读', count: countInfo.value.unread || 0},
   {key: 'read', label: '已读', count: countInfo.value.readCount || 0}
@@ -105,10 +157,11 @@ const emptyText = computed(() => {
   return '暂无消息';
 });
 
-const flowMsgTypes = [2, 3, 4, 5];
-const flowDetailTypeMap = {2: 3, 3: 1, 4: 1, 5: 3};
-const msgTypeText = {1: '登录', 2: '待办', 3: '完结', 4: '驳回', 5: '催办', 6: '系统'};
-const msgTypePill = {1: 'info', 2: 'todo', 3: 'done', 4: 'reject', 5: 'urge', 6: 'system'};
+// 流程类消息类型，命中才可跳详情；数组元素含 undefined 分支以便直接按 item.type 检索
+const flowMsgTypes: (number | undefined)[] = [2, 3, 4, 5];
+const flowDetailTypeMap: Record<number, number> = {2: 3, 3: 1, 4: 1, 5: 3};
+const msgTypeText: Record<number, string> = {1: '登录', 2: '待办', 3: '完结', 4: '驳回', 5: '催办', 6: '系统'};
+const msgTypePill: Record<number, string> = {1: 'info', 2: 'todo', 3: 'done', 4: 'reject', 5: 'urge', 6: 'system'};
 
 onShow(() => {
   getMyMessageList();
@@ -118,16 +171,16 @@ onShow(() => {
 /**
  * 返回上一页
  */
-function handleBack() {
+function handleBack(): void {
   uni.navigateBack();
 }
 
 /**
  * 拉取分类计数
  */
-function getMessageCount() {
+function getMessageCount(): void {
   queryMyMessageCountAPI().then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       countInfo.value = res.data;
     }
   });
@@ -136,13 +189,13 @@ function getMessageCount() {
 /**
  * 获取用户消息列表，筛选条件交给接口处理
  */
-function getMyMessageList() {
+function getMyMessageList(): void {
   loading.value = true;
   loadStatus.value = 'loading';
   query.value.pageNo = 1;
   query.value.filterType = filterType.value;
   pageMyMessageListAPI(query.value).then(res => {
-    if (res.code !== 200 || !res.data) {
+    if (!isOk(res) || !res.data) {
       loadStatus.value = 'nomore';
       return;
     }
@@ -159,7 +212,7 @@ function getMyMessageList() {
 /**
  * 触底加载更多消息
  */
-function loadMoreMessages() {
+function loadMoreMessages(): void {
   if (loading.value || loadStatus.value === 'nomore') {
     return;
   }
@@ -167,7 +220,7 @@ function loadMoreMessages() {
   loading.value = true;
   loadStatus.value = 'loading';
   pageMyMessageListAPI(query.value).then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       const rows = res.data.rows || [];
       messageList.value = messageList.value.concat(rows);
       loadedCount.value += rows.length;
@@ -184,7 +237,7 @@ function loadMoreMessages() {
  * 切换筛选标签：重置分页后重新请求，未读数量同步刷新
  * @param key 筛选标识
  */
-function handleFilterChange(key) {
+function handleFilterChange(key: MessageFilterType): void {
   if (key === filterType.value) {
     return;
   }
@@ -196,32 +249,38 @@ function handleFilterChange(key) {
 /**
  * 是否为流程类消息
  * @param item 消息行数据
+ * @returns 是否可跳流程详情
  */
-function isFlowMessage(item) {
+function isFlowMessage(item: MessageRow): boolean {
   return flowMsgTypes.indexOf(item.type) !== -1 && item.refId !== undefined && item.refId !== null;
 }
 
 /**
  * 消息类型名称
  * @param type 类型
+ * @returns 展示文案
  */
-function typeText(type) {
-  return msgTypeText[type] || '消息';
+function typeText(type?: number): string {
+  // 未知键取默认文案，键型收口为 number
+  return msgTypeText[type as number] || '消息';
 }
 
 /**
  * 状态胶囊配色
  * @param type 类型
+ * @returns 胶囊类名后缀
  */
-function pillKey(type) {
-  return msgTypePill[type] || 'system';
+function pillKey(type?: number): string {
+  // 未知键取默认胶囊，键型收口为 number
+  return msgTypePill[type as number] || 'system';
 }
 
 /**
  * 列表里的时间：当天只显示时分，昨天显示「昨天」，更早显示月日
  * @param value 服务端时间
+ * @returns 展示文案
  */
-function shortTime(value) {
+function shortTime(value?: string): string {
   if (!value) {
     return '';
   }
@@ -230,7 +289,7 @@ function shortTime(value) {
     return String(value).slice(0, 10);
   }
   const now = new Date();
-  const pad = n => (n < 10 ? '0' + n : '' + n);
+  const pad = (n: number): string => (n < 10 ? '0' + n : '' + n);
   if (date.toDateString() === now.toDateString()) {
     return pad(date.getHours()) + ':' + pad(date.getMinutes());
   }
@@ -245,7 +304,7 @@ function shortTime(value) {
  * 点击消息：先落库已读，再按需跳转流程详情
  * @param item 消息行数据
  */
-function handleMsgClick(item) {
+function handleMsgClick(item: MessageRow): void {
   if (item.readFlag === 0) {
     item.readFlag = 1;
     readMessageAPI({id: item.id}).then(() => getMessageCount());
@@ -261,7 +320,8 @@ function handleMsgClick(item) {
     return;
   }
   uni.navigateTo({
-    url: '/pages/flow/instanceDetail?id=' + item.refId + '&type=' + flowDetailTypeMap[item.type]
+    // 流程类消息已在上一步校验，类型键必为已登记值
+    url: '/pages/flow/instanceDetail?id=' + item.refId + '&type=' + flowDetailTypeMap[item.type as number]
   });
 }
 </script>

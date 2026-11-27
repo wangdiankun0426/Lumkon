@@ -281,10 +281,11 @@
     </view>
   </div>
 </template>
-<script setup>
-import {getValidateCodeAPI, getSmsCodeAPI, getEmailCodeAPI, getEncryptKeyAPI} from '@/api/auth/login.js';
+<script setup lang="ts">
+import {getValidateCodeAPI, getSmsCodeAPI, getEmailCodeAPI, getEncryptKeyAPI} from '@/api/auth/login';
 import {des} from '@/utils/encryptUtil';
 import {AGREEMENT_VERSION} from '@/utils/agreementDoc';
+import type {AgreementType} from '@/utils/agreementDoc';
 import {useTheme} from '@/utils/useTheme';
 import {
   getPrimaryColor,
@@ -297,9 +298,82 @@ import {
 import ThemeGlyph from '@/components/ThemeGlyph/index.vue';
 import {navBarInfo} from '@/utils/navBarUtil';
 import {ref, computed} from 'vue';
-import {useStore} from 'vuex';
+import {useTypedStore} from '@/store/typed';
+import {isOk} from '@/types/api';
+import type {ApiResult} from '@/types/api';
+import type {LoginData} from '@/types/user';
 
-const store = useStore();
+/**
+ * 登录表单，三种登录方式共用一个对象，未输入时为空串
+ */
+interface LoginForm {
+  /**
+   * 用户名
+   */
+  username: string;
+
+  /**
+   * 密码
+   */
+  password: string;
+
+  /**
+   * 手机号
+   */
+  phone: string;
+
+  /**
+   * 邮箱
+   */
+  email: string;
+
+  /**
+   * 验证码标识
+   */
+  validateId: string;
+
+  /**
+   * 用户输入的验证码
+   */
+  validateValue: string;
+
+  /**
+   * 登录方式 1-账号 2-手机号 3-邮箱
+   */
+  loginType: number;
+}
+
+/**
+ * 协议同意本地凭证，版本不一致视为未同意
+ */
+interface AgreementAck {
+  /**
+   * 同意时的协议版本
+   */
+  version: string;
+
+  /**
+   * 同意时间戳
+   */
+  time: number;
+}
+
+/**
+ * 验证码图片加载失败事件的 detail 结构
+ */
+interface ImageErrorEvent {
+  /**
+   * 事件详情
+   */
+  detail?: {
+    /**
+     * 失败信息
+     */
+    errMsg?: string;
+  };
+}
+
+const store = useTypedStore();
 const {isDark, themeClass, toggleTheme} = useTheme();
 const loading = ref(false);
 const showPassword = ref(false);
@@ -356,33 +430,34 @@ const themeToggleStyle = computed(() => {
 
 // 输入框聚焦态与前端必填校验
 const focusField = ref('');
-const fieldErrors = ref({});
+const fieldErrors = ref<Record<string, string>>({});
 
-function fieldClass(key) {
+function fieldClass(key: string) {
   return {
     'is-focus': focusField.value === key,
     'is-error': !!fieldErrors.value[key]
   };
 }
 
-function onFieldFocus(key) {
+function onFieldFocus(key: string) {
   focusField.value = key;
   if (fieldErrors.value[key]) {
     fieldErrors.value = {...fieldErrors.value, [key]: ''};
   }
 }
 
-function onFieldBlur() {
+function onFieldBlur(key?: string) {
   focusField.value = '';
 }
 
 /**
  * 前端必填校验：不通过时把错误文案挂到对应输入框下方
+ * @returns 是否通过校验
  */
-function validateFields() {
+function validateFields(): boolean {
   const f = loginForm.value;
   const t = f.loginType;
-  const errs = {};
+  const errs: Record<string, string> = {};
   if (t === 1) {
     if (!f.username || !f.username.trim()) {
       errs.username = '请输入用户名';
@@ -412,26 +487,28 @@ function validateFields() {
   return Object.keys(errs).length === 0;
 }
 
-const loginForm = ref({
-  username: undefined,
-  password: undefined,
-  phone: undefined,
-  email: undefined,
-  validateId: undefined,
-  validateValue:undefined,
+const loginForm = ref<LoginForm>({
+  username: '',
+  password: '',
+  phone: '',
+  email: '',
+  validateId: '',
+  validateValue: '',
   loginType: 1
 });
-const validateImg = ref(undefined);
+const validateImg = ref<string | undefined>(undefined);
 const count = ref(0);
-const timer = ref(null);
+const timer = ref<ReturnType<typeof setInterval> | undefined>(undefined);
 
 const AGREEMENT_KEY = 'sparkAgreementAgree';
 
 /**
  * 读取本地协议同意凭证，版本不一致视为未同意
+ * @returns 是否已同意当前版本协议
  */
-function getStoredAgreed() {
-  const record = uni.getStorageSync(AGREEMENT_KEY);
+function getStoredAgreed(): boolean {
+  // 缓存未写入时为 ''，写入后是 AgreementAck 结构
+  const record = uni.getStorageSync(AGREEMENT_KEY) as AgreementAck | '';
   return !!(record && record.version === AGREEMENT_VERSION);
 }
 
@@ -451,8 +528,9 @@ function toggleAgree() {
 
 /**
  * 打开协议文本页
+ * @param type 协议类型
  */
-function openAgreement(type) {
+function openAgreement(type: AgreementType) {
   uni.navigateTo({url: `/pages//base/agreement/index?type=${type}`});
 }
 
@@ -460,7 +538,7 @@ function openAgreement(type) {
 /**
  * 微信静默免密登录
  */
-function wxQuickLogin() {
+function wxQuickLogin(): void {
   if (!agreed.value) {
     uni.showToast({title: '请先阅读并同意用户服务协议和隐私政策', icon: 'none'});
     return;
@@ -472,14 +550,14 @@ function wxQuickLogin() {
   uni.login({
     provider: 'weixin',
     success: (loginRes) => {
-      const data = {
+      const data: Record<string, unknown> = {
         loginType: 5,
         wxCode: loginRes.code,
         loginPlatform: 6
       };
-      store.dispatch('user/login', {loginForm: data}).then(res => {
+      store.dispatch('user/login', {loginForm: data}).then((res: ApiResult<LoginData> | undefined) => {
         loading.value = false;
-        if (res.code === 200) {
+        if (isOk(res)) {
           // 关闭所有页面，打开应用内的某个页面
           uni.reLaunch({
             url: '/pages/home/index'
@@ -506,7 +584,7 @@ getValidateImg();
 /**
  * 获取邮箱验证码
  */
-function getEmailCode() {
+function getEmailCode(): void {
   if (count.value !== 0) {
     return;
   }
@@ -514,7 +592,7 @@ function getEmailCode() {
     email: loginForm.value.email
   }
   getEmailCodeAPI(param).then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return ;
     }
     loginForm.value.validateId = res.data.uuid
@@ -532,7 +610,7 @@ function getEmailCode() {
 /**
  * 获取短信验证码
  */
-function getSmsCode() {
+function getSmsCode(): void {
   if (count.value !== 0) {
     return;
   }
@@ -540,7 +618,7 @@ function getSmsCode() {
     phone: loginForm.value.phone
   }
   getSmsCodeAPI(param).then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return ;
     }
     loginForm.value.validateId = res.data.uuid
@@ -557,23 +635,24 @@ function getSmsCode() {
 }
 /**
  * 切换登录类型
+ * @param type 登录方式
  */
-function switchLoginType(type) {
+function switchLoginType(type: number) {
   loginForm.value.loginType = type;
   fieldErrors.value = {};
 }
 /**
  * 获取验证码
  */
-function onValidateImgError(e) {
-  console.error('验证码图片加载失败:', JSON.stringify(e.detail));
+function onValidateImgError(e: Event) {
+  console.error('验证码图片加载失败:', JSON.stringify((e as ImageErrorEvent).detail));
 }
-function onValidateImgLoad(e) {
+function onValidateImgLoad(e: Event) {
   console.log('验证码图片加载成功');
 }
 function getValidateImg() {
   getValidateCodeAPI().then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return ;
     }
     // 去除 base64 中可能存在的换行符等空白字符
@@ -585,7 +664,7 @@ function getValidateImg() {
 /**
  * 提交登录表单
  */
-async function submitLoginForm() {
+async function submitLoginForm(): Promise<void> {
   if (!agreed.value) {
     uni.showToast({title: '请先阅读并同意用户服务协议和隐私政策', icon: 'none'});
     return;
@@ -594,17 +673,16 @@ async function submitLoginForm() {
     return;
   }
   loading.value = true;
+  // 登录平台标识：小程序 6，其余端 2
+  let loginPlatform = 2;
   // #ifdef MP-WEIXIN
-  const loginPlatform = 6;
+  loginPlatform = 6;
   // #endif
-  // #ifndef MP-WEIXIN
-  const loginPlatform = 2;
-  // #endif
-  const data = {};
+  const data: Record<string, unknown> = {};
   if (loginForm.value.loginType === 1) {
     // 申请一次性加密密钥
     const keyResult = await getEncryptKeyAPI();
-    if (keyResult.code !== 200) {
+    if (!isOk(keyResult)) {
       loading.value = false;
       return;
     }
@@ -628,14 +706,15 @@ async function submitLoginForm() {
     data.loginType = loginForm.value.loginType;
     data.loginPlatform = loginPlatform;
   }
-  store.dispatch('user/login', {loginForm: data}).then(res => {
-    if (res.code === 200) {
+  store.dispatch('user/login', {loginForm: data}).then((res: ApiResult<LoginData> | undefined) => {
+    // 601 时请求层无响应，按失败分支恢复按钮状态
+    if (res && res.code === 200) {
       // 关闭所有页面，打开应用内的某个页面
       uni.reLaunch({
         url: '/pages/home/index'
       });
     } else {
-      if (res.code === 604) {
+      if (res && res.code === 604) {
         getValidateImg();
       }
       loading.value = false;

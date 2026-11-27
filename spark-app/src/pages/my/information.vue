@@ -49,22 +49,19 @@
     </scroll-view>
   </view>
 </template>
-<script setup>
+<script setup lang="ts">
 import {computed} from "vue";
-import {useStore} from "vuex";
 import PageHeader from "@/components/PageHeader/index.vue";
 import SectionTitle from "@/components/SectionTitle/index.vue";
 import {useTheme} from "@/utils/useTheme";
+import {useGetter} from "@/store/typed";
+import type {UserInfo} from "@/types/user";
 
 const {themeClass} = useTheme();
-const store = useStore();
-const userInfo = computed(() => store.getters["user/getUserInfo"] || {
-  id: undefined,
-  name: undefined,
-  loginName: undefined,
-  deptPath: undefined,
-  sexName: undefined
-});
+const userInfoGetter = useGetter("user/getUserInfo");
+
+// 空对象兜底与逐字段判空等价，字段缺失时模板按「未填写/未分配」展示
+const userInfo = computed(() => userInfoGetter.value || ({} as UserInfo));
 
 /*
   * 返回

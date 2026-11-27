@@ -3,10 +3,16 @@
   <text class="section-title" :class="{'is-danger': danger}"><slot/></text>
 </template>
 
-<script setup>
-defineProps({
-  // 错误语义，文字与竖条切换错误色
-  danger: {type: Boolean, default: false}
+<script setup lang="ts">
+interface Props {
+  /**
+   * 错误语义，文字与竖条切换错误色
+   */
+  danger?: boolean
+}
+
+withDefaults(defineProps<Props>(), {
+  danger: false
 })
 </script>
 

@@ -36,38 +36,60 @@
   </view>
 </view>
 </template>
-<script setup>
+<script setup lang="ts">
 import {updatePasswordAPI, getPasswordRuleAPI} from "@/api/sys/user";
-import {getEncryptKeyAPI} from "@/api/auth/login.js";
+import type {PasswordRuleResult} from "@/api/sys/user";
+import {getEncryptKeyAPI} from "@/api/auth/login";
 import {des} from "@/utils/encryptUtil";
 import {ref, computed} from 'vue';
 import {toast} from "uview-plus";
 import {useTheme} from "@/utils/useTheme";
 import {getGradientFill} from "@/utils/themeUtil";
 import PageHeader from "@/components/PageHeader/index.vue";
+import {isOk} from "@/types/api";
 
 const {isDark, themeClass} = useTheme();
 
 const btnColor = computed(() => getGradientFill(isDark.value));
 
+/**
+ * 改密表单，三个输入项均为字符串，未输入时为空串
+ */
+interface UpdatePwdForm {
+  /**
+   * 原密码
+   */
+  oldPassword: string;
+
+  /**
+   * 新密码
+   */
+  newPassword: string;
+
+  /**
+   * 确认密码
+   */
+  verifyPassword: string;
+}
+
 // 租户密码长度规则，接口未返回时使用默认值
-const passwordRule = ref({
+const passwordRule = ref<PasswordRuleResult>({
   minLength: 6,
   maxLength: 14
 });
 
-const passwordForm = ref({
-  oldPassword: undefined,
-  newPassword: undefined,
-  verifyPassword: undefined,
+const passwordForm = ref<UpdatePwdForm>({
+  oldPassword: '',
+  newPassword: '',
+  verifyPassword: '',
 });
 
 /**
  * 加载租户密码长度规则
  */
-function loadPasswordRule() {
+function loadPasswordRule(): void {
   getPasswordRuleAPI().then(res => {
-    if (res.code !== 200 || !res.data) {
+    if (!isOk(res) || !res.data) {
       return;
     }
     passwordRule.value = res.data;
@@ -85,18 +107,18 @@ function onClickLeft() {
 
 /**
  * 检查密码是否一致
- * @param value
- * @returns {boolean}
+ * @param value 确认密码
+ * @returns 是否与新密码一致
  */
-function equalToPassword(value) {
+function equalToPassword(value: string): boolean {
   return passwordForm.value.newPassword === value;
 }
 
 /**
  * 校验改密表单参数，不通过时提示并阻断提交
- * @returns {boolean} 是否通过校验
+ * @returns 是否通过校验
  */
-function validatePasswordForm() {
+function validatePasswordForm(): boolean {
   const {oldPassword, newPassword, verifyPassword} = passwordForm.value;
   if (!oldPassword) {
     toast('请输入原密码');
@@ -129,13 +151,13 @@ function validatePasswordForm() {
 /**
  * 提交修改密码表单
  */
-async function submitPasswordForm() {
+async function submitPasswordForm(): Promise<void> {
   if (!validatePasswordForm()) {
     return;
   }
   // 申请一次性加密密钥，本次改密两个字段共用
   const keyResult = await getEncryptKeyAPI();
-  if (keyResult.code !== 200) {
+  if (!isOk(keyResult)) {
     return;
   }
   const data = {
@@ -144,7 +166,7 @@ async function submitPasswordForm() {
     keyId: keyResult.data.keyId
   }
   updatePasswordAPI(data).then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return ;
     }
     toast("密码修改成功");

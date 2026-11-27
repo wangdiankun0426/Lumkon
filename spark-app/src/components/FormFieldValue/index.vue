@@ -5,7 +5,7 @@
     <!-- 其他字段：纯文本展示 -->
     <text v-else class="field-value-text">{{ fieldValueText }}</text>
 </template>
-<script setup>
+<script setup lang="ts">
 import {computed} from 'vue';
 import {
   isAttachmentField,
@@ -13,41 +13,109 @@ import {
   getFieldValueText,
   EMPTY_TEXT
 } from './formUtil';
+import type {FormFieldOption, FormFieldValue as FieldValueType} from './formUtil';
 
 // 多行文本字段类型
 const FORM_TYPE_TEXTAREA = 'textarea';
 
-const props = defineProps({
-  // 表单组件对象，含 type 与 config，与 type/value/showValue 二选一
-  widget: {
-    type: Object,
-    default: null
-  },
-  // 字段类型，未传 widget 时指定
-  type: {
-    type: String,
-    default: ''
-  },
-  // 表单值，未传 widget 时指定
-  value: {
-    type: [String, Number],
-    default: null
-  },
-  // 表单展示值，未传 widget 时指定
-  showValue: {
-    type: [String, Number],
-    default: null
-  },
-  // 空值占位文本
-  emptyText: {
-    type: String,
-    default: EMPTY_TEXT
-  }
+/**
+ * 表单组件对象，仅消费展示所需字段
+ */
+interface FormWidget {
+  /**
+   * 字段类型
+   */
+  type?: string;
+
+  /**
+   * 字段配置
+   */
+  config?: FormWidgetConfig;
+}
+
+/**
+ * 表单组件配置，值与展示值与选项
+ */
+interface FormWidgetConfig {
+  /**
+   * 表单值
+   */
+  value?: FieldValueType;
+
+  /**
+   * 表单展示值
+   */
+  showValue?: FieldValueType;
+
+  /**
+   * 选项配置
+   */
+  options?: FormFieldOption[];
+}
+
+/**
+ * 归一化后的字段配置，widget 与外部属性两种入参统一出口
+ */
+interface ResolvedFieldConfig {
+  /**
+   * 字段类型
+   */
+  type: string;
+
+  /**
+   * 表单值
+   */
+  value: FieldValueType;
+
+  /**
+   * 表单展示值
+   */
+  showValue: FieldValueType;
+
+  /**
+   * 选项配置
+   */
+  options: FormFieldOption[];
+}
+
+interface Props {
+  /**
+   * 表单组件对象，含 type 与 config，与 type/value/showValue 二选一
+   */
+  widget?: FormWidget | null
+
+  /**
+   * 字段类型，未传 widget 时指定
+   */
+  type?: string
+
+  /**
+   * 表单值，未传 widget 时指定
+   */
+  value?: string | number | null
+
+  /**
+   * 表单展示值，未传 widget 时指定
+   */
+  showValue?: string | number | null
+
+  /**
+   * 空值占位文本
+   */
+  emptyText?: string
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  widget: null,
+  type: '',
+  value: null,
+  showValue: null,
+  emptyText: EMPTY_TEXT
 });
 
 /** 字段配置：未传组件对象时按外部属性组装，保证取值逻辑统一 */
-const fieldConfig = computed(() => {
-  const config = (props.widget && props.widget.config) || {};
+const fieldConfig = computed<ResolvedFieldConfig>(() => {
+  const config: FormWidgetConfig = (props.widget && props.widget.config) || {};
   return {
     type: (props.widget && props.widget.type) || props.type || '',
     value: config.value !== undefined ? config.value : props.value,

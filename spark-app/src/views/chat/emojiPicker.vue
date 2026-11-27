@@ -34,24 +34,36 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from "vue"
-import { emojiList, stickerList } from "@/views/chat/emojiData.js"
+import { emojiList, stickerList } from "@/views/chat/emojiData"
+import type { EmojiItem, StickerItem } from "@/views/chat/emojiData"
 
-const emit = defineEmits([
-  // 选中 emoji，插入输入框
-  'select',
-  // 选中贴纸，直接发送一条贴纸消息
-  'sticker'
-])
 
-const activeTab = ref('emoji')
+/**
+ * 表情面板页签
+ */
+type EmojiTab = 'emoji' | 'sticker'
+
+const emit = defineEmits<{
+  /**
+   * 选中 emoji，插入输入框
+   */
+  select: [emoji: EmojiItem]
+
+  /**
+   * 选中贴纸，直接发送一条贴纸消息
+   */
+  sticker: [sticker: StickerItem]
+}>()
+
+const activeTab = ref<EmojiTab>('emoji')
 
 /**
  * 选中 emoji，上抛给父组件插入输入框
  * @param emoji 表情字符
  */
-function selectEmoji(emoji) {
+function selectEmoji(emoji: EmojiItem): void {
   emit('select', emoji)
 }
 
@@ -59,7 +71,7 @@ function selectEmoji(emoji) {
  * 选中贴纸，上抛给父组件直接发送
  * @param sticker 贴纸表情
  */
-function selectSticker(sticker) {
+function selectSticker(sticker: StickerItem): void {
   emit('sticker', sticker)
 }
 </script>

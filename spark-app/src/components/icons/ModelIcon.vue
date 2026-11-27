@@ -2,14 +2,22 @@
   <image class="icon-img" src="/static/icons/model.png" :style="iconStyle" mode="aspectFit"/>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from "vue"
+import type { CSSProperties } from "vue"
 
-const props = defineProps({
-  size: { type: Number, default: 44 }
+interface Props {
+  /**
+   * 图标边长，单位 px
+   */
+  size?: number
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  size: 44
 })
 
-const iconStyle = computed(() => ({
+const iconStyle = computed<CSSProperties>(() => ({
   width: props.size + "px",
   height: props.size + "px",
   flexShrink: 0,

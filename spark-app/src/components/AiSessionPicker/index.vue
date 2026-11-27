@@ -65,28 +65,65 @@
   </up-popup>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {ref, computed, watch} from "vue";
 import {pageMyChatSpaceListAPI} from "@/api/chat/space";
+import type {ChatSpaceRow} from "@/api/chat/space";
+import {isOk} from "@/types/api";
 import {useDebounceFn} from "@/utils/debounce";
 import {useTheme} from "@/utils/useTheme";
 import {getSearchBgColor, getTertiaryColor, getInfoColor, getChevronColor} from "@/utils/themeUtil";
 
 // 会话类型，对应后端 ChatSpaceTypeEnum 的取值
-const spaceType = {agent: 3, model: 2}
+const spaceType: Record<string, number> = {agent: 3, model: 2}
 // 每页加载的会话数量
 const pageSizeConst = 20
 
-const props = defineProps({
-  show: {type: Boolean, default: false},
-  // 会话类型：agent=智能体，model=模型
-  targetType: {type: String, default: 'agent'},
-  // 对话对象id，只查与该智能体/模型的会话
-  receiverId: {type: [String, Number], default: null},
-  // 弹层标题
-  title: {type: String, default: '会话记录'}
+interface Props {
+  /**
+   * 弹层显隐
+   */
+  show?: boolean
+
+  /**
+   * 会话类型：agent=智能体，model=模型
+   */
+  targetType?: string
+
+  /**
+   * 对话对象id，只查与该智能体/模型的会话
+   */
+  receiverId?: string | number | null
+
+  /**
+   * 弹层标题
+   */
+  title?: string
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  show: false,
+  targetType: 'agent',
+  receiverId: null,
+  title: '会话记录'
 });
-const emit = defineEmits(['update:show', 'select', 'new']);
+
+const emit = defineEmits<{
+  /**
+   * 关闭弹层
+   */
+  'update:show': [value: boolean]
+
+  /**
+   * 选中会话
+   */
+  'select': [item: ChatSpaceRow]
+
+  /**
+   * 开启新对话
+   */
+  'new': []
+}>();
 
 const {isDark} = useTheme();
 
@@ -96,11 +133,11 @@ const plusColor = computed(() => getInfoColor(isDark.value));
 const arrowColor = computed(() => getChevronColor(isDark.value));
 
 // 会话名称检索关键字
-const keyword = ref("");
-const sessionList = ref([]);
-const loading = ref(false);
+const keyword = ref<string>("");
+const sessionList = ref<ChatSpaceRow[]>([]);
+const loading = ref<boolean>(false);
 // 是否还有下一页
-const hasMore = ref(true);
+const hasMore = ref<boolean>(true);
 // 已加载到的页码
 let pageNo = 0;
 // 请求序号，检索连续输入时丢弃过期响应，只取最后一次
@@ -126,7 +163,7 @@ watch(() => props.show, (value) => {
  * 加载会话记录，检索条件变化时从头加载
  * @param reset 是否重置为第一页，仅显式传 true 才重置，避免事件对象被当成参数
  */
-function loadSessions(reset) {
+function loadSessions(reset?: unknown) {
   if (reset === true) {
     sessionList.value = [];
     pageNo = 0;
@@ -148,10 +185,10 @@ function loadSessions(reset) {
     pageSize: pageSizeConst,
     title: keyword.value.trim() || undefined
   }).then(res => {
-    if (seq !== requestSeq || res.code !== 200) {
+    if (seq !== requestSeq || !isOk(res)) {
       return;
     }
-    const rows = (res.data && res.data.rows) || [];
+    const rows = res.data.rows || [];
     pageNo = nextPage;
     hasMore.value = rows.length >= pageSizeConst;
     sessionList.value = sessionList.value.concat(rows);
@@ -175,7 +212,7 @@ function loadMore() {
  * @param value 时间
  * @returns 展示文案，形如 09-13 10:20
  */
-function formatTime(value) {
+function formatTime(value?: string) {
   if (!value) {
     return "";
   }
@@ -198,7 +235,7 @@ function handleClose() {
  * 选择已有会话
  * @param item 会话
  */
-function handleSelect(item) {
+function handleSelect(item: ChatSpaceRow) {
   emit('update:show', false);
   emit('select', item);
 }

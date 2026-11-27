@@ -29,21 +29,29 @@
     </view>
   </view>
 </template>
-<script setup>
+<script setup lang="ts">
 import {computed} from 'vue';
 import {visibleTabs} from '@/utils/menuUtil';
 import {useTheme} from '@/utils/useTheme';
 import {getOnFillColor, getPrimaryColor, getTertiaryColor, getHeaderIconColor} from '@/utils/themeUtil';
 
-defineProps({
-  // 当前选中的导航项 name
-  value: {
-    type: String,
-    default: ''
-  }
+interface Props {
+  /**
+   * 当前选中的导航项 name
+   */
+  value?: string
+}
+
+withDefaults(defineProps<Props>(), {
+  value: ''
 });
 
-const emit = defineEmits(['change']);
+const emit = defineEmits<{
+  /**
+   * 切换导航
+   */
+  change: [name: string]
+}>();
 
 const {isDark} = useTheme();
 
@@ -61,7 +69,7 @@ const tabBarItems = computed(() => visibleTabs());
  * 切换导航
  * @param name 目标导航项
  */
-function handleChange(name) {
+function handleChange(name: string | undefined) {
   if (name === undefined) {
     return;
   }

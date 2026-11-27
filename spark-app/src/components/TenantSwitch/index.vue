@@ -47,11 +47,13 @@
     </view>
   </up-popup>
 </template>
-<script setup>
+<script setup lang="ts">
 import {ref, computed, watch} from "vue";
-import {useStore} from "vuex";
+import {useTypedStore} from "@/store/typed";
 import {getSessionAPI} from "@/api/auth/login";
 import {queryMyTenantListAPI, switchTenantAPI} from "@/api/sys/tenant";
+import type {TenantRow} from "@/api/sys/tenant";
+import {isOk} from "@/types/api";
 import {toast} from "uview-plus"
 import {useTheme} from "@/utils/useTheme";
 import {getTertiaryColor, getInfoColor} from "@/utils/themeUtil";
@@ -60,22 +62,37 @@ const {isDark} = useTheme();
 const closeColor = computed(() => getTertiaryColor(isDark.value));
 const activeColor = computed(() => getInfoColor(isDark.value));
 
-const props = defineProps({
-  // 弹层显隐
-  show: {type: Boolean, default: false},
-  // 当前默认租户id
-  currentTenantId: {type: [Number, String], default: undefined}
+interface Props {
+  /**
+   * 弹层显隐
+   */
+  show?: boolean
+
+  /**
+   * 当前默认租户id
+   */
+  currentTenantId?: number | string
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  show: false,
+  currentTenantId: undefined
 });
 
-const emit = defineEmits(['update:show']);
+const emit = defineEmits<{
+  /**
+   * 关闭弹层
+   */
+  'update:show': [value: boolean]
+}>();
 
-const store = useStore();
+const store = useTypedStore();
 // 当前用户已加入且可用的租户列表
-const tenantList = ref([]);
+const tenantList = ref<TenantRow[]>([]);
 // 租户列表加载状态
-const tenantLoading = ref(false);
+const tenantLoading = ref<boolean>(false);
 // 正在切换中的租户id，用于行内loading
-const switchingTenantId = ref(null);
+const switchingTenantId = ref<number | null>(null);
 
 // 弹层展开时加载租户列表
 watch(() => props.show, (value) => {
@@ -91,7 +108,7 @@ watch(() => props.show, (value) => {
 function loadTenantList() {
   tenantLoading.value = true;
   queryMyTenantListAPI().then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return;
     }
     tenantList.value = res.data || [];
@@ -103,9 +120,9 @@ function loadTenantList() {
 /**
  * 是否为当前默认租户
  * @param id 租户id
- * @returns {boolean}
+ * @returns 是否当前租户
  */
-function isCurrentTenant(id) {
+function isCurrentTenant(id: number) {
   return Number(id) === Number(props.currentTenantId);
 }
 
@@ -113,13 +130,13 @@ function isCurrentTenant(id) {
  * 点击非当前租户行即切换默认租户，成功后刷新会话并回到工作台
  * @param item 租户数据
  */
-function handleTenantClick(item) {
+function handleTenantClick(item: TenantRow) {
   if (isCurrentTenant(item.id) || switchingTenantId.value !== null) {
     return;
   }
   switchingTenantId.value = item.id;
   switchTenantAPI({id: item.id}).then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return;
     }
     handleClose();
@@ -136,7 +153,7 @@ function handleTenantClick(item) {
  */
 function refreshSessionAndHome() {
   getSessionAPI().then(res => {
-    if (res.code === 200) {
+    if (isOk(res)) {
       store.dispatch('user/setUserInfo', {userInfo: res.data});
     }
   }).finally(() => {

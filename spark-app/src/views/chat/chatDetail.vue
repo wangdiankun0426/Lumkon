@@ -21,7 +21,7 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {ref, computed} from 'vue'
 import {onLoad} from '@dcloudio/uni-app'
 import {useTheme} from '@/utils/useTheme'
@@ -29,11 +29,16 @@ import {getHeaderIconColor, getChevronColor} from '@/utils/themeUtil'
 import PageHeader from '@/components/PageHeader/index.vue'
 import SectionTitle from '@/components/SectionTitle/index.vue'
 
+/**
+ * 聊天对象类型，与聊天页取值一致，仅用于拼接记录页跳转参数
+ */
+type ChatTargetType = 'user' | 'agent' | 'model'
+
 const {isDark, themeClass} = useTheme()
 
 // 会话参数由聊天页带入，跳转聊天记录页时原样透传
 const spaceId = ref('')
-const targetType = ref('agent')
+const targetType = ref<ChatTargetType>('agent')
 const targetName = ref('')
 const recordTitle = ref('聊天记录')
 

@@ -11,23 +11,46 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {computed} from 'vue'
 import {navHeaderStyle, navHeaderBelowStyle} from '@/utils/navBarUtil'
 import {useTheme} from '@/utils/useTheme'
 import {getHeaderIconColor} from '@/utils/themeUtil'
 
-const props = defineProps({
-  title: {type: String, required: true},
-  // 右侧自带操作按钮与微信胶囊挤位时，整行下移到胶囊底边下方
-  below: {type: Boolean, default: false},
-  // below 模式内容行与胶囊底边的间距
-  belowGap: {type: Number, default: 8},
-  // 标题降级为灰色提示文案，用于无选中对象的兜底场景
-  tip: {type: Boolean, default: false}
+interface Props {
+  /**
+   * 页面标题
+   */
+  title: string
+
+  /**
+   * 右侧自带操作按钮与微信胶囊挤位时，整行下移到胶囊底边下方
+   */
+  below?: boolean
+
+  /**
+   * below 模式内容行与胶囊底边的间距
+   */
+  belowGap?: number
+
+  /**
+   * 标题降级为灰色提示文案，用于无选中对象的兜底场景
+   */
+  tip?: boolean
+}
+
+withDefaults(defineProps<Props>(), {
+  below: false,
+  belowGap: 8,
+  tip: false
 })
 
-const emit = defineEmits(['back'])
+const emit = defineEmits<{
+  /**
+   * 点击返回
+   */
+  back: []
+}>()
 
 const {isDark} = useTheme()
 const iconColor = computed(() => getHeaderIconColor(isDark.value))

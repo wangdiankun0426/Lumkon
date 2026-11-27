@@ -221,13 +221,14 @@
     <AppTabbar :value="active" @change="handleOnTabChange"/>
   </view>
 </template>
-<script setup>
+<script setup lang="ts">
 import {ref, computed} from "vue";
 import {onLoad} from "@dcloudio/uni-app";
 import dayjs from "dayjs";
 import {navHeaderStyle} from "@/utils/navBarUtil";
 import {useTheme} from "@/utils/useTheme";
 import {getSecondaryColor, getCardBgColor, getThemeToken} from "@/utils/themeUtil";
+import type {ThemeTokenName} from "@/utils/themeUtil";
 import AppTabbar from "@/components/AppTabbar/index.vue";
 import EmptyState from "@/components/EmptyState/index.vue";
 import {
@@ -236,6 +237,129 @@ import {
   pageMyDoneListAPI,
   pageCopyMyListAPI
 } from "@/api/flow/instance";
+import type {FlowInstanceRow} from "@/api/flow/instance";
+import {isOk} from "@/types/api";
+import type {ApiResult, PageData} from "@/types/api";
+
+/**
+ * 页签配置，api 为对应的分页查询接口
+ */
+interface FlowTabConfig {
+  /**
+   * 页签名
+   */
+  name: string;
+
+  /**
+   * 页签列表查询接口
+   */
+  api: (params: Record<string, unknown>) => Promise<ApiResult<PageData<FlowInstanceRow>> | undefined>;
+
+  /**
+   * 页签类型，跳转详情时透传
+   */
+  type: number;
+}
+
+/**
+ * 筛选条件，level 为 null 表示不限
+ */
+interface FlowFilters {
+  /**
+   * 流程名称关键字
+   */
+  name: string;
+
+  /**
+   * 紧急程度
+   */
+  level: number | null;
+
+  /**
+   * 状态下标，-1 表示不限
+   */
+  statusIndex: number;
+
+  /**
+   * 时间范围标识
+   */
+  timeKey: string;
+}
+
+/**
+ * 时间范围预设
+ */
+interface TimeRangeOption {
+  /**
+   * 范围标识
+   */
+  key: string;
+
+  /**
+   * 展示文案
+   */
+  label: string;
+
+  /**
+   * 天数，0 表示不限
+   */
+  days: number;
+}
+
+/**
+ * 紧急程度选项
+ */
+interface LevelOption {
+  /**
+   * 展示文案
+   */
+  label: string;
+
+  /**
+   * 等级值
+   */
+  value: number;
+
+  /**
+   * 处理口径说明
+   */
+  desc: string;
+}
+
+/**
+ * 状态分组选项
+ */
+interface StatusOption {
+  /**
+   * 展示文案
+   */
+  label: string;
+
+  /**
+   * 分组包含的状态值
+   */
+  values: number[];
+}
+
+/**
+ * 已选条件胶囊
+ */
+interface AppliedChip {
+  /**
+   * 条件标识
+   */
+  key: string;
+
+  /**
+   * 胶囊文案
+   */
+  label: string;
+}
+
+/**
+ * 卡片磁贴色调
+ */
+type FlowTone = 'info' | 'success' | 'error' | 'warning' | 'gray';
 
 const active = ref("flow");
 const {isDark, themeClass} = useTheme();
@@ -248,7 +372,7 @@ const brandColor = computed(() => getThemeToken('brandIcon', isDark.value));
 const filterIconColor = computed(() => (appliedChips.value.length > 0 ? brandColor.value : filterTextColor.value));
 
 // 时间范围预设，换算成服务端要的起止时间，筛选本身在 SQL 里做
-const timeRanges = [
+const timeRanges: TimeRangeOption[] = [
   {key: 'all', label: '不限', days: 0},
   {key: 'today', label: '今天', days: 1},
   {key: 'week', label: '近 7 天', days: 7},
@@ -256,27 +380,27 @@ const timeRanges = [
 ];
 
 // 紧急程度选项，与后端 FlowInstanceLevelEnum 对齐
-const levelOptions = [
+const levelOptions: LevelOption[] = [
   {label: '一般', value: 1, desc: '常规事项'},
   {label: '重要', value: 2, desc: '优先处理'},
   {label: '紧急', value: 3, desc: '立即处理'}
 ];
 // 流程状态分组，value 对应后端 FlowInstanceStatusEnum
-const statusOptions = [
+const statusOptions: StatusOption[] = [
   {label: '进行中', values: [1, 2, 6]},
   {label: '审批通过', values: [3, 5]},
   {label: '审批驳回', values: [4]},
   {label: '已撤回', values: [9]}
 ];
 // 已生效的筛选条件
-const filters = ref({name: '', level: null, statusIndex: -1, timeKey: 'all'});
+const filters = ref<FlowFilters>({name: '', level: null, statusIndex: -1, timeKey: 'all'});
 // 面板里正在编辑的副本，点「确定」才生效
-const draft = ref({name: '', level: null, statusIndex: -1, timeKey: 'all'});
+const draft = ref<FlowFilters>({name: '', level: null, statusIndex: -1, timeKey: 'all'});
 const sheetVisible = ref(false);
 
 
 // 流程中心页签
-const visibleTabList = [
+const visibleTabList: FlowTabConfig[] = [
   {name: '我的申请', api: pageMyApplicationListAPI, type: 1},
   {name: '我的待办', api: pageMyTodoListAPI, type: 3},
   {name: '我的已办', api: pageMyDoneListAPI, type: 4},
@@ -289,9 +413,9 @@ const activeTab = computed(() => visibleTabList[tabIndex.value]);
 const isCopyTab = computed(() => (activeTab.value ? activeTab.value.type === 5 : false));
 // 待办页签不提供状态筛选：待办本身都是待处理单据
 const isTodoTab = computed(() => (activeTab.value ? activeTab.value.type === 3 : false));
-const instanceList = ref([]);
+const instanceList = ref<FlowInstanceRow[]>([]);
 const loading = ref(false);
-const loadStatus = ref('loadmore');
+const loadStatus = ref<'loadmore' | 'loading' | 'nomore'>('loadmore');
 const query = ref({pageNo: 1, pageSize: 15});
 const total = ref(0);
 
@@ -332,8 +456,8 @@ const emptyDesc = computed(() => {
 });
 
 // 已选条件胶囊：面板收起后仍能看清当前筛了什么
-const appliedChips = computed(() => {
-  const chips = [];
+const appliedChips = computed<AppliedChip[]>(() => {
+  const chips: AppliedChip[] = [];
   const current = filters.value;
   if (current.name) {
     chips.push({key: 'name', label: current.name});
@@ -372,7 +496,7 @@ onLoad(options => {
  * 接口若「总数 > 本页条数」就会永远看不到后面的数据。这里在拿到不满页的返回后自动续拉，
  * 最多续拉 3 次，避免后端总数与列表不一致时死循环。
  */
-async function handleGetInstanceList() {
+async function handleGetInstanceList(): Promise<void> {
   const tab = activeTab.value;
   if (!tab) {
     instanceList.value = [];
@@ -385,7 +509,7 @@ async function handleGetInstanceList() {
   try {
     while (true) {
       const res = await tab.api(buildQuery());
-      if (res.code !== 200 || !res.data) {
+      if (!isOk(res) || !res.data) {
         instanceList.value = query.value.pageNo === 1 ? [] : instanceList.value;
         loadStatus.value = 'nomore';
         return;
@@ -410,9 +534,9 @@ async function handleGetInstanceList() {
 /**
  * 卡片左侧磁贴的色调，取值与样式里的 tone-* 对应
  * @param item 行数据
- * @returns {string} 色调名
+ * @returns 色调名
  */
-function toneOf(item) {
+function toneOf(item: FlowInstanceRow): FlowTone {
   const status = item ? item.status : null;
   if (status === 2) return 'info';
   if (status === 3 || status === 5) return 'success';
@@ -424,19 +548,19 @@ function toneOf(item) {
 /**
  * 磁贴图标实色，与色调保持一致
  * @param item 行数据
- * @returns {string} 色值
+ * @returns 色值
  */
-function toneColorOf(item) {
-  const map = {info: 'info', success: 'success', error: 'error', warning: 'warning', gray: 'textTertiary'};
-  return getThemeToken(map[toneOf(item)] || 'textTertiary', isDark.value);
+function toneColorOf(item: FlowInstanceRow): string {
+  const map: Record<FlowTone, ThemeTokenName> = {info: 'info', success: 'success', error: 'error', warning: 'warning', gray: 'textTertiary'};
+  return getThemeToken(map[toneOf(item)], isDark.value);
 }
 
 /**
  * 磁贴图标：待办用待处理语义，抄送用转发语义，其余是单据
  * @param item 行数据
- * @returns {string} 图标名
+ * @returns 图标名
  */
-function iconOf(item) {
+function iconOf(item: FlowInstanceRow): string {
   if (isTodoTab.value) return 'edit-pen';
   if (isCopyTab.value) return 'share';
   return toneOf(item) === 'success' ? 'checkmark-circle' : 'file-text';
@@ -445,9 +569,9 @@ function iconOf(item) {
 /**
  * 紧急程度配色：紧急红、重要橙，其余走次级灰
  * @param item 行数据
- * @returns {string} 样式类
+ * @returns 样式类
  */
-function levelCls(item) {
+function levelCls(item: FlowInstanceRow): string {
   const name = (item && item.levelName) || '';
   if (name.indexOf('急') !== -1) return 'is-urgent';
   if (name.indexOf('重要') !== -1) return 'is-important';
@@ -457,9 +581,9 @@ function levelCls(item) {
 /**
  * 姓名首字，用作申请人的小头像
  * @param item 行数据
- * @returns {string} 单个字符
+ * @returns 单个字符
  */
-function avatarText(item) {
+function avatarText(item: FlowInstanceRow): string {
   const name = (item && item.createdByName) || '';
   return name ? name.slice(0, 1) : '—';
 }
@@ -467,9 +591,9 @@ function avatarText(item) {
 /**
  * 列表里的时间：今天/昨天只给时分，今年给月日，跨年补年份
  * @param dt 后端时间字符串
- * @returns {string} 展示文案
+ * @returns 展示文案
  */
-function formatWhen(dt) {
+function formatWhen(dt?: string): string {
   if (!dt) return '';
   const time = dayjs(dt);
   if (!time.isValid()) return String(dt);
@@ -492,7 +616,7 @@ function refreshList() {
  * 切换页签
  * @param index 页签下标
  */
-function handleTabChange(index) {
+function handleTabChange(index: number) {
   if (index === tabIndex.value) {
     return;
   }
@@ -507,8 +631,8 @@ function handleTabChange(index) {
  * 拼接请求参数：分页 + 已生效的筛选条件
  * @returns 请求参数
  */
-function buildQuery() {
-  const params = {...query.value};
+function buildQuery(): Record<string, unknown> {
+  const params: Record<string, unknown> = {...query.value};
   const current = filters.value;
   if (current.name) {
     params.name = current.name.trim();
@@ -537,8 +661,8 @@ function buildQuery() {
  * @param date 时间对象
  * @returns 时间字符串
  */
-function formatDateTime(date) {
-  const pad = n => (n < 10 ? '0' + n : '' + n);
+function formatDateTime(date: Date): string {
+  const pad = (n: number) => (n < 10 ? '0' + n : '' + n);
   return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
       + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds());
 }
@@ -578,7 +702,7 @@ function applyFilter() {
  * 移除单个条件
  * @param key 条件标识
  */
-function removeFilter(key) {
+function removeFilter(key: string) {
   if (key === 'name') {
     filters.value.name = '';
   } else if (key === 'level') {
@@ -624,7 +748,7 @@ function handleLoadMore() {
  * 点击流程实例进入详情
  * @param item 行数据
  */
-function handleInstanceClick(item) {
+function handleInstanceClick(item: FlowInstanceRow) {
   uni.navigateTo({
     url: '/pages/flow/instanceDetail?id=' + (item.instanceId || item.id) + '&type=' + (activeTab.value ? activeTab.value.type : 1)
   });
@@ -632,9 +756,9 @@ function handleInstanceClick(item) {
 
 /**
  * 底部导航栏
- * @param index
+ * @param index 导航项标识
  */
-function handleOnTabChange(index) {
+function handleOnTabChange(index: string) {
   uni.reLaunch({
     url: '/pages/' + index + '/index'
   });

@@ -137,10 +137,9 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from "vue"
 import { onShow } from "@dcloudio/uni-app"
-import { useStore } from "vuex"
 import UserAvatar from "@/components/UserAvatar/index.vue"
 import {useTheme} from "@/utils/useTheme"
 import {getHeaderIconColor, getTertiaryColor} from "@/utils/themeUtil"
@@ -150,26 +149,60 @@ import EmptyState from "@/components/EmptyState/index.vue";
 import {getSessionAPI} from "@/api/auth/login";
 import {navBarInfo} from "@/utils/navBarUtil";
 import {pageMyTodoListAPI} from "@/api/flow/instance"
+import type {FlowInstanceRow} from "@/api/flow/instance"
 import {queryRecommendAPI} from "@/api/home/home"
+import type {HomeRecommendItem} from "@/api/home/home"
 import {queryMyMessageCountAPI} from "@/api/sys/message"
+import {isOk} from "@/types/api"
+import {useGetter, useTypedStore} from "@/store/typed"
+import type {UserInfo} from "@/types/user"
 import ModelIcon from "@/components/icons/ModelIcon.vue"
 import AgentIcon from "@/components/icons/AgentIcon.vue"
 import WorkflowIcon from "@/components/icons/WorkflowIcon.vue"
 
-const store = useStore()
-const active = ref("home")
-const recommendList = ref([])
-const todoList = ref([])
+/**
+ * 待办卡片，列表消费字段与接口原始行的组合
+ */
+interface TodoCard {
+  /**
+   * 实例id
+   */
+  id: number;
+
+  /**
+   * 实例名称
+   */
+  name: string;
+
+  /**
+   * 类型与发起人摘要
+   */
+  meta: string;
+
+  /**
+   * 时间文案
+   */
+  timeText: string;
+
+  /**
+   * 接口原始行，供状态胶囊取用
+   */
+  raw: FlowInstanceRow;
+}
+
+const store = useTypedStore()
+const userInfoGetter = useGetter("user/getUserInfo")
+const active = ref<string>("home")
+const recommendList = ref<HomeRecommendItem[]>([])
+const todoList = ref<TodoCard[]>([])
 const unreadCount = ref(0)
 const {isDark, themeClass} = useTheme()
 
 const quickIconColor = computed(() => getHeaderIconColor(isDark.value))
 const moreIconColor = computed(() => getTertiaryColor(isDark.value))
 
-const userInfo = computed(() => store.getters["user/getUserInfo"] || {
-  id: undefined,
-  name: undefined,
-})
+// 空对象兜底，字段缺失时模板按空值渲染
+const userInfo = computed(() => userInfoGetter.value || ({} as UserInfo))
 
 const quickEntries = [
   {key: 'todo', icon: 'file-text-fill', text: '待办'},
@@ -213,7 +246,7 @@ onShow(() => {
 
 function loadUserInfo() {
   getSessionAPI().then(res => {
-    if (res.code === 200) {
+    if (isOk(res)) {
       store.dispatch("user/setUserInfo", { userInfo: res.data })
     }
   }).catch(err => {
@@ -223,7 +256,7 @@ function loadUserInfo() {
 
 function loadRecommend() {
   queryRecommendAPI().then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       recommendList.value = res.data
     }
   }).catch(() => {})
@@ -231,11 +264,11 @@ function loadRecommend() {
 
 function loadTodoList() {
   pageMyTodoListAPI({pageNo: 1, pageSize: 8}).then(res => {
-    if (res.code !== 200 || !res.data) {
+    if (!isOk(res) || !res.data) {
       todoList.value = []
       return
     }
-    todoList.value = (res.data.rows || []).map(row => ({
+    todoList.value = (res.data.rows || []).map((row): TodoCard => ({
       id: row.instanceId || row.id,
       name: row.instanceName || row.name || '未命名流程',
       meta: [row.typeName, row.createdByName].filter(Boolean).join(' · '),
@@ -249,7 +282,7 @@ function loadTodoList() {
 
 function loadUnread() {
   queryMyMessageCountAPI().then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       unreadCount.value = res.data.unread || 0
     }
   }).catch(() => {
@@ -260,9 +293,10 @@ function loadUnread() {
 /**
  * 推荐类型文案
  * @param type 热度类型
+ * @returns 类型展示文字
  */
-function typeText(type) {
-  const map = {model: '模型', agent: '智能体', workflow: '工作流'}
+function typeText(type: string): string {
+  const map: Record<string, string> = {model: '模型', agent: '智能体', workflow: '工作流'}
   return map[type] || ''
 }
 
@@ -270,7 +304,7 @@ function typeText(type) {
  * 点击快捷入口
  * @param key 入口标识
  */
-function handleQuickClick(key) {
+function handleQuickClick(key: string) {
   if (key === 'todo') {
     uni.reLaunch({url: '/pages/flow/index?tab=1'})
   } else if (key === 'chat') {
@@ -295,8 +329,8 @@ function handleAssistant() {
  * 点击推荐项
  * @param item 推荐数据
  */
-function handleRecommendClick(item) {
-  const tabMap = {model: 0, agent: 1, workflow: 2}
+function handleRecommendClick(item: HomeRecommendItem) {
+  const tabMap: Record<string, number> = {model: 0, agent: 1, workflow: 2}
   const tab = tabMap[item.hotType]
   if (tab === undefined) {
     return
@@ -308,7 +342,7 @@ function handleRecommendMore() {
   uni.reLaunch({url: '/pages/llm/index?tab=1'})
 }
 
-function handleTodoClick(item) {
+function handleTodoClick(item: TodoCard) {
   // 流程详情，type=3 表示「我的待办」
   uni.navigateTo({url: '/pages/flow/instanceDetail?id=' + item.id + '&type=3'})
 }
@@ -320,16 +354,18 @@ function handleTodoMore() {
 /**
  * 紧急程度判断
  * @param row 待办原始数据
+ * @returns 是否紧急
  */
-function isUrgent(row) {
+function isUrgent(row: FlowInstanceRow): boolean {
   return !!(row && row.levelName && row.levelName.indexOf('急') !== -1)
 }
 
 /**
  * 待办状态胶囊文案
  * @param row 待办原始数据
+ * @returns 胶囊文案
  */
-function todoTagText(row) {
+function todoTagText(row: FlowInstanceRow): string {
   if (!row) return '审批中'
   return row.levelName || '审批中'
 }
@@ -337,8 +373,9 @@ function todoTagText(row) {
 /**
  * 待办状态胶囊样式类
  * @param row 待办原始数据
+ * @returns 样式类名
  */
-function todoTagCls(row) {
+function todoTagCls(row: FlowInstanceRow): string {
   if (!row || !row.levelName) return 'todo-tag--primary'
   const lv = row.levelName
   if (lv.indexOf('急') !== -1) return 'todo-tag--warn'
@@ -349,15 +386,16 @@ function todoTagCls(row) {
 /**
  * 待办时间文案：今天 / 明天 / 昨天 / MM-DD
  * @param dt 后端时间字符串
+ * @returns 时间展示文案
  */
-function formatTodoTime(dt) {
+function formatTodoTime(dt?: string): string {
   if (!dt) return ''
   const d = new Date(String(dt).replace(/-/g, '/'))
   if (isNaN(d.getTime())) return ''
   const now = new Date()
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const target = new Date(d.getFullYear(), d.getMonth(), d.getDate())
-  const diffDays = Math.round((target - today) / 86400000)
+  const diffDays = Math.round((target.getTime() - today.getTime()) / 86400000)
   if (diffDays === 0) return '今天'
   if (diffDays === 1) return '明天'
   if (diffDays === -1) return '昨天'
@@ -366,7 +404,11 @@ function formatTodoTime(dt) {
   return mm + '-' + dd
 }
 
-function handleOnTabChange(index) {
+/**
+ * 底部导航栏
+ * @param index 导航项标识
+ */
+function handleOnTabChange(index: string) {
   uni.reLaunch({
     url: '/pages/' + index + '/index'
   })

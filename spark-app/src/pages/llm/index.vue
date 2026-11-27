@@ -240,23 +240,47 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {ref, computed} from "vue"
 import {onLoad, onShow} from "@dcloudio/uni-app"
 import {navHeaderStyle} from "@/utils/navBarUtil";
 import {getHeaderIconColor, getChevronColor} from "@/utils/themeUtil"
 import {agentPageListAPI} from "@/api/llm/agent"
+import type {AgentRow} from "@/api/llm/agent"
 import {pageInstanceListAPI, pageMyReviewListAPI} from "@/api/workflow/instance"
+import type {WfInstanceRow, WfReviewRow} from "@/api/workflow/instance"
 import {pageModelListAPI} from "@/api/llm/model"
+import type {ModelRow} from "@/api/llm/model"
 import AiSessionPicker from "@/components/AiSessionPicker/index.vue"
 import {useAiSessionPicker} from "@/components/AiSessionPicker/aiSessionUtil"
 import {useTheme} from "@/utils/useTheme"
+import {isOk} from "@/types/api"
 import AppTabbar from "@/components/AppTabbar/index.vue";
 import SectionTitle from "@/components/SectionTitle/index.vue";
 import EmptyState from "@/components/EmptyState/index.vue";
 import AgentIcon from "@/components/icons/AgentIcon.vue"
 import WorkflowIcon from "@/components/icons/WorkflowIcon.vue"
 import ModelIcon from "@/components/icons/ModelIcon.vue"
+
+/**
+ * AI应用页签配置
+ */
+interface LlmTab {
+  /**
+   * 页签标识
+   */
+  key: string;
+
+  /**
+   * 页签名
+   */
+  name: string;
+}
+
+/**
+ * 列表底部加载状态
+ */
+type LoadStatus = 'loadmore' | 'loading' | 'nomore';
 
 const active = ref("llm")
 const {isDark, themeClass} = useTheme()
@@ -278,7 +302,7 @@ const {
 
 
 // AI应用页签配置：AI对话放首位，是平台最常用的入口
-const allowedTabs = [
+const allowedTabs: LlmTab[] = [
   {key: 'chat', name: 'AI对话'},
   {key: 'agent', name: '智能体'},
   {key: 'workflow', name: '工作流'},
@@ -297,7 +321,7 @@ const activeTabKey = computed(() => {
 const PAGE_SIZE = 15
 
 // Agent 相关
-const agentList = ref([])
+const agentList = ref<AgentRow[]>([])
 const agentLoading = ref(false)
 const agentLoaded = ref(false)
 const agentQuery = ref({
@@ -308,10 +332,10 @@ const agentQuery = ref({
 const agentTotal = ref(0)
 const agentLoadedCount = ref(0)
 // 列表底部加载提示状态：loadmore 上拉加载更多 / loading 加载中 / nomore 没有更多了
-const agentLoadStatus = ref('loadmore')
+const agentLoadStatus = ref<LoadStatus>('loadmore')
 
 // WorkFlow 实例相关
-const instanceList = ref([])
+const instanceList = ref<WfInstanceRow[]>([])
 const instanceLoading = ref(false)
 const instanceLoaded = ref(false)
 const instanceQuery = ref({
@@ -320,10 +344,10 @@ const instanceQuery = ref({
 })
 const instanceTotal = ref(0)
 // 列表底部加载提示状态
-const instanceLoadStatus = ref('loadmore')
+const instanceLoadStatus = ref<LoadStatus>('loadmore')
 
 // 待审核实例相关
-const reviewList = ref([])
+const reviewList = ref<WfReviewRow[]>([])
 const reviewLoading = ref(false)
 const reviewLoaded = ref(false)
 const reviewQuery = ref({
@@ -331,10 +355,10 @@ const reviewQuery = ref({
   pageSize: PAGE_SIZE
 })
 const reviewTotal = ref(0)
-const reviewLoadStatus = ref('loadmore')
+const reviewLoadStatus = ref<LoadStatus>('loadmore')
 
 // AIChat 模型列表相关
-const modelList = ref([])
+const modelList = ref<ModelRow[]>([])
 const modelLoading = ref(false)
 const modelLoaded = ref(false)
 const modelQuery = ref({
@@ -347,7 +371,7 @@ const modelQuery = ref({
 const modelTotal = ref(0)
 const modelLoadedCount = ref(0)
 // 列表底部加载提示状态
-const modelLoadStatus = ref('loadmore')
+const modelLoadStatus = ref<LoadStatus>('loadmore')
 
 // 头部副标题：数字用品牌色单独一段，无数据时只留文案
 const headCount = computed(() => {
@@ -405,7 +429,7 @@ const emptyMeta = computed(() => {
  * 按页签key懒加载对应列表
  * @param key 页签key，取 chat、agent、workflow、review
  */
-function loadTab(key) {
+function loadTab(key: string) {
   if (key === 'agent' && !agentLoading.value && !agentLoaded.value) {
     getAgentList()
   } else if (key === 'workflow' && !instanceLoading.value && !instanceLoaded.value) {
@@ -421,7 +445,7 @@ function loadTab(key) {
  * 切换页签
  * @param index 页签下标
  */
-function handleTabChange(index) {
+function handleTabChange(index: number) {
   if (index === tabIndex.value) {
     return
   }
@@ -451,9 +475,9 @@ onShow(() => {
 /**
  * 列表底部提示文案
  * @param status loadmore / loading / nomore
- * @returns {string} 提示文字
+ * @returns 提示文字
  */
-function tipText(status) {
+function tipText(status: LoadStatus): string {
   if (status === 'loading') {
     return '正在加载...'
   }
@@ -466,12 +490,12 @@ function tipText(status) {
 /**
  * 智能体列表
  */
-function getAgentList() {
+function getAgentList(): void {
   agentLoading.value = true
   agentLoadStatus.value = 'loading'
   agentQuery.value.pageNo = 1
   agentPageListAPI(agentQuery.value).then(res => {
-    if (res.code !== 200 || res.data === undefined || res.data === null) {
+    if (!isOk(res) || res.data === undefined || res.data === null) {
       agentLoadStatus.value = 'nomore'
       agentLoaded.value = true
       return
@@ -490,13 +514,13 @@ function getAgentList() {
 /**
  * 加载更多智能体
  */
-function loadMoreAgents() {
+function loadMoreAgents(): void {
   if (agentLoading.value || agentLoadStatus.value === 'nomore') return
   agentQuery.value.pageNo++
   agentLoading.value = true
   agentLoadStatus.value = 'loading'
   agentPageListAPI(agentQuery.value).then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       const rows = (res.data.rows || []).map(row => ({...row}))
       agentList.value = agentList.value.concat(rows)
       agentLoadedCount.value += rows.length
@@ -511,18 +535,19 @@ function loadMoreAgents() {
 
 /**
  * 点击智能体：先选会话记录再进入对话
+ * @param item 智能体行
  */
-function handleAgentClick(item) {
+function handleAgentClick(item: AgentRow) {
   openSessionPicker(item, 'agent')
 }
 
 /**
  * 运行实例的副标题：创建时间 + 耗时，两块信息都从接口来
  * @param item 实例行
- * @returns {string} 副标题
+ * @returns 副标题
  */
-function instanceMeta(item) {
-  const parts = []
+function instanceMeta(item: WfInstanceRow): string {
+  const parts: string[] = []
   const dt = formatDt(item.createdDt)
   if (dt) {
     parts.push(dt)
@@ -537,16 +562,16 @@ function instanceMeta(item) {
 /**
  * 时间截成 MM-DD HH:mm，年份相同不必占位
  * @param value 后端时间串
- * @returns {string} 短时间
+ * @returns 短时间
  */
-function formatDt(value) {
+function formatDt(value?: string): string {
   if (!value) {
     return '暂无时间'
   }
   const text = String(value).replace('T', ' ')
   const matched = text.match(/^(\d{4})-(\d{2})-(\d{2})[ ]?(\d{2}):(\d{2})/)
   if (matched) {
-    return matched[2] + '-' + matched[3] + ' ' + matched[4] + ':' + matched[5]
+    return `${matched[2]}-${matched[3]} ${matched[4]}:${matched[5]}`
   }
   return text
 }
@@ -554,9 +579,9 @@ function formatDt(value) {
 /**
  * 毫秒转可读耗时
  * @param ms 耗时毫秒
- * @returns {string} 如 820ms / 3.2s / 1m20s
+ * @returns 如 820ms / 3.2s / 1m20s
  */
-function formatDuration(ms) {
+function formatDuration(ms?: number): string {
   if (ms === undefined || ms === null || ms <= 0) {
     return ''
   }
@@ -574,12 +599,12 @@ function formatDuration(ms) {
 /**
  * 加载运行实例列表
  */
-function loadInstances() {
+function loadInstances(): void {
   instanceLoading.value = true
   instanceLoadStatus.value = 'loading'
   instanceQuery.value.pageNo = 1
   pageInstanceListAPI(instanceQuery.value).then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       instanceList.value = (res.data.rows || []).map(row => ({...row}))
       instanceTotal.value = res.data.total || 0
       instanceLoaded.value = true
@@ -596,13 +621,13 @@ function loadInstances() {
 /**
  * 加载更多实例
  */
-function loadMoreInstances() {
+function loadMoreInstances(): void {
   if (instanceLoading.value || instanceLoadStatus.value === 'nomore') return
   instanceQuery.value.pageNo++
   instanceLoading.value = true
   instanceLoadStatus.value = 'loading'
   pageInstanceListAPI(instanceQuery.value).then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       const rows = (res.data.rows || []).map(row => ({...row}))
       instanceList.value = instanceList.value.concat(rows)
       instanceLoadStatus.value = instanceList.value.length >= instanceTotal.value ? 'nomore' : 'loadmore'
@@ -616,8 +641,9 @@ function loadMoreInstances() {
 
 /**
  * 显示实例详情
+ * @param item 实例行
  */
-function showInstanceDetail(item) {
+function showInstanceDetail(item: WfInstanceRow) {
   uni.navigateTo({
     url: '/pages/llm/wfInstanceDetail?id=' + item.id
   })
@@ -626,13 +652,13 @@ function showInstanceDetail(item) {
 /**
  * 待审核行的副标题：审核提示优先，缺提示时退回提交人与时间
  * @param item 待审核行
- * @returns {string} 副标题
+ * @returns 副标题
  */
-function reviewMeta(item) {
+function reviewMeta(item: WfReviewRow): string {
   if (item.prompt) {
     return item.prompt
   }
-  const parts = []
+  const parts: string[] = []
   if (item.createdByName) {
     parts.push(item.createdByName)
   }
@@ -646,12 +672,12 @@ function reviewMeta(item) {
 /**
  * 加载待我审核实例列表
  */
-function loadReviews() {
+function loadReviews(): void {
   reviewLoading.value = true
   reviewLoadStatus.value = 'loading'
   reviewQuery.value.pageNo = 1
   pageMyReviewListAPI(reviewQuery.value).then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       reviewList.value = (res.data.rows || []).map(row => ({...row}))
       reviewTotal.value = res.data.total || 0
       reviewLoaded.value = true
@@ -668,13 +694,13 @@ function loadReviews() {
 /**
  * 加载更多待审核实例
  */
-function loadMoreReviews() {
+function loadMoreReviews(): void {
   if (reviewLoading.value || reviewLoadStatus.value === 'nomore') return
   reviewQuery.value.pageNo++
   reviewLoading.value = true
   reviewLoadStatus.value = 'loading'
   pageMyReviewListAPI(reviewQuery.value).then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       const rows = (res.data.rows || []).map(row => ({...row}))
       reviewList.value = reviewList.value.concat(rows)
       reviewLoadStatus.value = reviewList.value.length >= reviewTotal.value ? 'nomore' : 'loadmore'
@@ -688,8 +714,9 @@ function loadMoreReviews() {
 
 /**
  * 打开待审核实例详情
+ * @param item 待审核行
  */
-function showReviewDetail(item) {
+function showReviewDetail(item: WfReviewRow) {
   uni.navigateTo({
     url: '/pages/llm/wfInstanceDetail?id=' + item.instanceId
   })
@@ -698,12 +725,12 @@ function showReviewDetail(item) {
 /**
  * 加载模型列表
  */
-function loadModels() {
+function loadModels(): void {
   modelLoading.value = true
   modelLoadStatus.value = 'loading'
   modelQuery.value.pageNo = 1
   pageModelListAPI(modelQuery.value).then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       const rows = res.data.rows || []
       modelList.value = rows.map(row => ({...row}))
       modelTotal.value = res.data.total || 0
@@ -722,13 +749,13 @@ function loadModels() {
 /**
  * 加载更多模型
  */
-function loadMoreModels() {
+function loadMoreModels(): void {
   if (modelLoading.value || modelLoadStatus.value === 'nomore') return
   modelQuery.value.pageNo++
   modelLoading.value = true
   modelLoadStatus.value = 'loading'
   pageModelListAPI(modelQuery.value).then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       const rows = (res.data.rows || []).map(row => ({...row}))
       modelList.value = modelList.value.concat(rows)
       modelLoadedCount.value += rows.length
@@ -743,8 +770,9 @@ function loadMoreModels() {
 
 /**
  * 选择模型：先选会话记录再进入对话
+ * @param model 模型行
  */
-function handleSelectModel(model) {
+function handleSelectModel(model: ModelRow) {
   openSessionPicker(model, 'model')
 }
 
@@ -770,8 +798,9 @@ function refreshTab() {
 
 /**
  * 底部导航栏
+ * @param index 导航项标识
  */
-function handleOnTabChange(index) {
+function handleOnTabChange(index: string) {
   uni.reLaunch({
     url: '/pages/' + index + '/index'
   })

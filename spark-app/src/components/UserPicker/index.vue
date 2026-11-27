@@ -52,9 +52,11 @@
     </view>
   </up-popup>
 </template>
-<script setup>
+<script setup lang="ts">
 import {computed, ref, watch} from "vue";
 import {pageUserListAPI} from "@/api/sys/user";
+import type {SysUserRow} from "@/api/sys/user";
+import {isOk} from "@/types/api";
 import {toast} from "uview-plus";
 import {useTheme} from "@/utils/useTheme";
 import {getSearchBgColor, getInfoColor} from "@/utils/themeUtil";
@@ -70,42 +72,61 @@ const pageSizeConst = 20;
 // 检索防抖时长，单位毫秒
 const SEARCH_DELAY = 300;
 
-const props = defineProps({
-  // 是否展示弹层
-  show: {
-    type: Boolean,
-    default: false
-  },
-  // 弹层标题
-  title: {
-    type: String,
-    default: '选择用户'
-  },
-  // 是否多选
-  multiple: {
-    type: Boolean,
-    default: false
-  },
-  // 确定按钮加载状态
-  loading: {
-    type: Boolean,
-    default: false
-  }
+interface Props {
+  /**
+   * 是否展示弹层
+   */
+  show?: boolean
+
+  /**
+   * 弹层标题
+   */
+  title?: string
+
+  /**
+   * 是否多选
+   */
+  multiple?: boolean
+
+  /**
+   * 确定按钮加载状态
+   */
+  loading?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  show: false,
+  title: '选择用户',
+  multiple: false,
+  loading: false
 });
 
-const emit = defineEmits(['update:show', 'confirm']);
+const emit = defineEmits<{
+  /**
+   * 关闭弹层
+   */
+  'update:show': [value: boolean]
 
-const keyword = ref('');
-const userList = ref([]);
-const userLoading = ref(false);
-const loadStatus = ref('loadmore');
-const pageNo = ref(1);
-const total = ref(0);
-const selectedIds = ref([]);
+  /**
+   * 确认选择，抛出选中的用户列表
+   */
+  'confirm': [users: SysUserRow[]]
+}>();
+
+// 上拉加载状态档位
+type LoadStatus = 'loadmore' | 'loading' | 'nomore';
+
+const keyword = ref<string>('');
+const userList = ref<SysUserRow[]>([]);
+const userLoading = ref<boolean>(false);
+const loadStatus = ref<LoadStatus>('loadmore');
+const pageNo = ref<number>(1);
+const total = ref<number>(0);
+const selectedIds = ref<number[]>([]);
 // 已选用户对象缓存，id 映射 user，跨页/跨检索保留已选中项
-const selectedUserMap = ref({});
+const selectedUserMap = ref<Record<number, SysUserRow>>({});
 // 检索防抖定时器
-let searchTimer = null;
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
 // 弹层打开时重置选择与检索条件并加载工作台
 watch(() => props.show, (value) => {
@@ -123,7 +144,9 @@ watch(keyword, () => {
   if (!props.show) {
     return;
   }
-  clearTimeout(searchTimer);
+  if (searchTimer !== null) {
+    clearTimeout(searchTimer);
+  }
   searchTimer = setTimeout(resetAndLoad, SEARCH_DELAY);
 });
 
@@ -149,7 +172,7 @@ function handleLoadUserList() {
     pageSize: pageSizeConst,
     name: keyword.value.trim() || undefined
   }).then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       const rows = res.data.rows || [];
       userList.value = pageNo.value === 1 ? rows : userList.value.concat(rows);
       total.value = res.data.total;
@@ -178,14 +201,14 @@ function handleLoadMore() {
  * 已选中的用户对象列表
  */
 const selectedUsers = computed(() => {
-  return selectedIds.value.map(id => selectedUserMap.value[id]).filter(Boolean);
+  return selectedIds.value.map(id => selectedUserMap.value[id]).filter(user => user !== undefined);
 });
 
 /**
  * 切换选中用户，单选覆盖、多选增删
  * @param user 用户对象
  */
-function handleToggleUser(user) {
+function handleToggleUser(user: SysUserRow) {
   if (!props.multiple) {
     selectedIds.value = [user.id];
     selectedUserMap.value = {[user.id]: user};

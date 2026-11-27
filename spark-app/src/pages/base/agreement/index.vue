@@ -20,16 +20,17 @@
     </scroll-view>
   </view>
 </template>
-<script setup>
+<script setup lang="ts">
 import {computed, ref} from 'vue';
 import {onLoad} from '@dcloudio/uni-app';
 import {useTheme} from '@/utils/useTheme';
 import PageHeader from '@/components/PageHeader/index.vue';
 import {agreementMap} from '@/utils/agreementDoc';
+import type {AgreementType} from '@/utils/agreementDoc';
 
 const {themeClass} = useTheme();
 
-const docType = ref('service');
+const docType = ref<AgreementType>('service');
 
 const doc = computed(() => agreementMap[docType.value] || agreementMap.service);
 

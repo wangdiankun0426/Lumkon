@@ -186,30 +186,124 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {ref, computed} from 'vue'
 import {onLoad} from '@dcloudio/uni-app'
 import {useTheme} from '@/utils/useTheme'
 import {getSearchBgColor, getTertiaryColor} from '@/utils/themeUtil'
 import {queryInstanceDetailAPI, queryInstanceNodesAPI, reviewWorkflowInstanceAPI} from '@/api/workflow/instance'
+import type {WfInstanceDetail, WfNodeRow} from '@/api/workflow/instance'
 import {detailFormValueAPI} from '@/api/form/formValue'
+import type {FormValueItem} from '@/api/form/formValue'
 import {toast} from 'uview-plus'
 import FormFieldValue from '@/components/FormFieldValue/index.vue'
 import PageHeader from '@/components/PageHeader/index.vue'
 import SectionTitle from '@/components/SectionTitle/index.vue'
-import store from '@/store/index.js'
+import {useGetter} from '@/store/typed'
+import {isOk} from '@/types/api'
 import {useDebounceFn} from '@/utils/debounce'
 
+/**
+ * 节点运行行视图模型，_expanded 控制入参出参展开
+ */
+interface WfNodeVM extends WfNodeRow {
+  /**
+   * 是否展开参数区
+   */
+  _expanded: boolean;
+}
+
+/**
+ * 人工审核节点出参中消费的字段
+ */
+interface ReviewNodeOutput {
+  /**
+   * 审核人id逗号串，未配置为空
+   */
+  reviewerIds?: string;
+}
+
+/**
+ * formJson 解析出的控件节点
+ */
+interface FormWidgetLite {
+  /**
+   * 控件类型
+   */
+  type?: string;
+
+  /**
+   * 控件配置
+   */
+  config?: {
+    /**
+     * 字段code
+     */
+    code?: string;
+
+    /**
+     * 字段名称
+     */
+    label?: string;
+  };
+}
+
+/**
+ * formJson 解析结构
+ */
+interface FormConfigLite {
+  /**
+   * 控件列表
+   */
+  widgetList?: FormWidgetLite[];
+}
+
+/**
+ * 节点出参解析结构
+ */
+interface NodeOutputLite {
+  /**
+   * 文本输出
+   */
+  text?: string;
+}
+
+/**
+ * 表单信息行
+ */
+interface FormFieldRow {
+  /**
+   * 字段类型
+   */
+  type: string;
+
+  /**
+   * 字段名称
+   */
+  label: string;
+
+  /**
+   * 字段值
+   */
+  value?: string;
+
+  /**
+   * 字段展示值
+   */
+  showValue?: string;
+}
+
 const {isDark, themeClass} = useTheme();
+const userInfoGetter = useGetter('user/getUserInfo');
 
 // 节点展开箭头用次级图标色，暗色下提亮保证对比度
 const nodeArrowColor = computed(() => getTertiaryColor(isDark.value));
-const instanceId = ref(null)
+const instanceId = ref<string | null>(null)
 const loading = ref(false)
 const nodesLoading = ref(false)
-const instance = ref(null)
-const nodes = ref([])
-const formFields = ref([])
+const instance = ref<WfInstanceDetail | null>(null)
+const nodes = ref<WfNodeVM[]>([])
+const formFields = ref<FormFieldRow[]>([])
 const formLoaded = ref(false)
 
 const reviewVisible = ref(false)
@@ -228,21 +322,22 @@ const textareaStyle = computed(() => ({
 }));
 
 // 最新一条挂起中的人工审核节点行
-const waitingReviewNode = computed(() => {
+const waitingReviewNode = computed<WfNodeVM | null>(() => {
   const rows = nodes.value.filter(n => n.status === 1 && n.nodeType === 'humanReview')
-  return rows.length > 0 ? rows[rows.length - 1] : null
+  return rows.length > 0 ? rows[rows.length - 1] || null : null
 });
 
 // 审核人未配置视为不限制，与后端待审列表规则一致
 const canReview = computed(() => {
-  if (!instance.value || instance.value.status !== 6 || !waitingReviewNode.value) {
+  const reviewNode = waitingReviewNode.value
+  if (!instance.value || instance.value.status !== 6 || !reviewNode) {
     return false
   }
-  const userInfo = store.getters['user/getUserInfo']
+  const userInfo = userInfoGetter.value
   const userId = userInfo ? userInfo.id : undefined
   let reviewerIds = ''
   try {
-    const info = JSON.parse(waitingReviewNode.value.outputJson || '{}')
+    const info = JSON.parse(reviewNode.outputJson || '{}') as ReviewNodeOutput
     reviewerIds = info.reviewerIds || ''
   } catch (e) {
     reviewerIds = ''
@@ -257,7 +352,7 @@ const canReview = computed(() => {
  * 打开审核意见弹窗
  * @param approved 审核结果，true通过 false驳回
  */
-const openReviewDialog = useDebounceFn((approved) => {
+const openReviewDialog = useDebounceFn((approved: boolean) => {
   reviewApproved.value = approved
   reviewComment.value = ''
   reviewVisible.value = true
@@ -273,11 +368,12 @@ const submitReview = useDebounceFn(() => {
   reviewSubmitting.value = true
   const comment = reviewComment.value.trim()
   reviewWorkflowInstanceAPI({
-    instanceId: instanceId.value,
+    // 提交入口仅在详情加载后可达，id 必已赋值
+    instanceId: instanceId.value ?? '',
     approved: reviewApproved.value,
     comment: comment
   }).then(res => {
-    if (res.code === 200) {
+    if (isOk(res)) {
       toast(reviewApproved.value ? '已通过，流程继续执行' : '已驳回')
       reviewVisible.value = false
       loadData(instanceId.value)
@@ -296,8 +392,9 @@ onLoad((options) => {
 
 /**
  * 加载数据
+ * @param id 实例id
  */
-function loadData(id) {
+function loadData(id: string | null): void {
   loading.value = true
   instance.value = null
   nodes.value = []
@@ -306,7 +403,7 @@ function loadData(id) {
 
   // 加载实例详情
   queryInstanceDetailAPI({id}).then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       instance.value = res.data
     }
   }).finally(() => {
@@ -316,8 +413,8 @@ function loadData(id) {
   // 加载节点列表
   nodesLoading.value = true
   queryInstanceNodesAPI({instanceId: id}).then(res => {
-    if (res.code === 200 && res.data) {
-      nodes.value = (res.data || []).map(node => ({
+    if (isOk(res) && res.data) {
+      nodes.value = (res.data || []).map((node): WfNodeVM => ({
         ...node,
         _expanded: true
       }))
@@ -332,19 +429,20 @@ function loadData(id) {
 
 /**
  * 加载表单数据
+ * @param objId 关联对象id，即工作流实例id
  */
-function loadFormData(instanceId) {
+function loadFormData(objId: string | null): void {
   formLoaded.value = false
-  detailFormValueAPI({objId: instanceId}).then(res => {
-    if (res.code === 200 && res.data) {
+  detailFormValueAPI({objId}).then(res => {
+    if (isOk(res) && res.data) {
       const formJson = res.data.formJson
       const values = res.data.values || []
       if (formJson && values.length > 0) {
         try {
-          const formConfig = typeof formJson === 'string' ? JSON.parse(formJson) : formJson
+          const formConfig = (typeof formJson === 'string' ? JSON.parse(formJson) : formJson) as FormConfigLite
           const widgetList = formConfig.widgetList || []
-          const fields = []
-          values.forEach(v => {
+          const fields: FormFieldRow[] = []
+          values.forEach((v: FormValueItem) => {
             const widget = widgetList.find(w => w.config && w.config.code === v.code)
             fields.push({
               // 字段类型决定展示形式，上传附件需解析 JSON 后展示文件名称
@@ -367,11 +465,13 @@ function loadFormData(instanceId) {
 
 /**
  * 解析节点参数并返回可展示文本
+ * @param jsonStr 节点入参或出参json串
+ * @returns 可展示文本
  */
-function getNodeText(jsonStr) {
+function getNodeText(jsonStr?: string): string {
   if (!jsonStr) return ''
   try {
-    const out = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr
+    const out = (typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr) as NodeOutputLite
     if (typeof out.text === 'string' && out.text) {
       return out.text
     }
@@ -384,8 +484,9 @@ function getNodeText(jsonStr) {
 
 /**
  * 展开/收起节点
+ * @param node 节点行
  */
-function toggleNodeExpand(node) {
+function toggleNodeExpand(node: WfNodeVM) {
   node._expanded = !node._expanded
 }
 

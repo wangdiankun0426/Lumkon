@@ -16,13 +16,21 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
+import type { ChatMsgAttRow } from '@/api/chat/msg'
 import { useTheme } from '@/utils/useTheme'
 import { getHeaderIconColor, getTertiaryColor } from '@/utils/themeUtil'
 
-defineProps({
-  instances: { type: Array, default: () => [] }
+interface Props {
+  /**
+   * 工作流实例附件列表
+   */
+  instances?: ChatMsgAttRow[]
+}
+
+withDefaults(defineProps<Props>(), {
+  instances: () => []
 })
 
 const { isDark } = useTheme()
@@ -33,7 +41,7 @@ const arrowColor = computed(() => getTertiaryColor(isDark.value))
  * 跳转工作流实例实时详情
  * @param item 工作流实例附件
  */
-function openDetail(item) {
+function openDetail(item: ChatMsgAttRow) {
   if (!item || !item.objId) {
     return
   }

@@ -192,7 +192,7 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {computed, ref} from "vue";
 import {onLoad} from "@dcloudio/uni-app";
 import {
@@ -204,6 +204,7 @@ import {
   recallFlowInstanceAPI,
   copyFlowInstanceAPI
 } from "@/api/flow/instance";
+import type {FlowInstanceDetail, FlowInstanceNodeRow, FlowDiscussRow} from "@/api/flow/instance";
 import {toast} from "uview-plus";
 import UserPicker from '@/components/UserPicker/index.vue'
 import FormFieldValue from '@/components/FormFieldValue/index.vue'
@@ -211,26 +212,109 @@ import PageHeader from '@/components/PageHeader/index.vue'
 import SectionTitle from '@/components/SectionTitle/index.vue'
 import {useTheme} from '@/utils/useTheme'
 import {getHeaderIconColor, getSearchBgColor} from '@/utils/themeUtil'
-import store from "@/store/index.js";
+import {useGetter} from "@/store/typed";
+import {isOk} from "@/types/api";
 import {useDebounceFn} from "@/utils/debounce";
 
+/**
+ * 详情页视图模型，补齐后端 BaseEntity 随详情返回的发起人字段
+ */
+interface FlowInstanceDetailVM extends FlowInstanceDetail {
+  /**
+   * 发起人id
+   */
+  createdBy?: number;
+}
+
+/**
+ * 详情接口的节点视图行，意见列表兜底为空数组
+ */
+interface FlowNodeVM extends FlowInstanceNodeRow {
+  /**
+   * 审批意见列表
+   */
+  discusses: FlowDiscussRow[];
+}
+
+/**
+ * 表单控件配置中本页消费的字段
+ */
+interface FormWidgetConfig {
+  /**
+   * 字段code
+   */
+  code: string;
+
+  /**
+   * 字段名称
+   */
+  label?: string;
+
+  /**
+   * 是否隐藏
+   */
+  hidden?: boolean;
+
+  /**
+   * 回填的字段值
+   */
+  value?: string;
+
+  /**
+   * 回填的展示值
+   */
+  showValue?: string;
+}
+
+/**
+ * formJson 解析出的表单控件节点
+ */
+interface FormWidget {
+  /**
+   * 控件类型
+   */
+  type?: string;
+
+  /**
+   * 控件配置
+   */
+  config: FormWidgetConfig;
+}
+
+/**
+ * 待处理操作类型
+ */
+type OperateType = 'transfer' | 'addSign' | 'copy';
+
+/**
+ * 选人组件确认回传的用户行
+ */
+interface PickedUser {
+  /**
+   * 用户id
+   */
+  id: number;
+}
+
 const {isDark, themeClass} = useTheme();
+const userInfoGetter = useGetter('user/getUserInfo');
 
 // 头部返回与描边按钮图标共用品牌色，暗色下提亮一档
 const headerIconColor = computed(() => getHeaderIconColor(isDark.value));
 
-const instanceId = ref(undefined);
+const instanceId = ref<number | undefined>(undefined);
 // 详情类型：1 我的申请 3 我的待办 4 我的已办 5 抄送给我
 const type = ref(0);
-const instance = ref({});
+// 空对象兜底，详情返回前模板各字段按空值渲染
+const instance = ref<FlowInstanceDetailVM>({} as FlowInstanceDetailVM);
 
 // 页签：实例详情与审批记录两页
 const detailTabs = ['实例详情', '审批记录']
 const detailTab = ref(0);
-const widgetList = ref([]);
-const nodes = ref([]);
-const nodeId = ref(undefined);
-const nodePermission = ref(undefined);
+const widgetList = ref<FormWidget[]>([]);
+const nodes = ref<FlowNodeVM[]>([]);
+const nodeId = ref<number | undefined>(undefined);
+const nodePermission = ref<number | undefined>(undefined);
 const urging = ref(false);
 const recalling = ref(false);
 // 催办确认弹窗显隐
@@ -238,7 +322,7 @@ const urgeVisible = ref(false);
 
 /** 当前登录用户ID */
 const currentUserId = computed(() => {
-  const userInfo = store.getters['user/getUserInfo'];
+  const userInfo = userInfoGetter.value;
   return userInfo ? userInfo.id : undefined;
 });
 
@@ -248,22 +332,22 @@ const isCreator = computed(() => {
 });
 
 onLoad((options) => {
-  instanceId.value = Number(options.id);
-  type.value = Number(options.type);
+  instanceId.value = Number(options?.id);
+  type.value = Number(options?.type);
   handleLoadDetail();
 });
 
 /**
  * 加载流程实例详情
  */
-function handleLoadDetail() {
+function handleLoadDetail(): void {
   showInstanceDetailAPI({id: instanceId.value}).then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return;
     }
     instance.value = res.data;
     // 给模板字段回填 value 与 showValue
-    const formJson = res.data.formJson ? JSON.parse(res.data.formJson) : {};
+    const formJson = (res.data.formJson ? JSON.parse(res.data.formJson) : {}) as {widgetList?: FormWidget[]};
     const values = res.data.values || [];
     const codes = values.map(value => value.code);
     (formJson.widgetList || []).forEach(widget => {
@@ -271,11 +355,16 @@ function handleLoadDetail() {
       if (index === -1) {
         return;
       }
-      widget.config.value = values[index].value;
-      widget.config.showValue = values[index].showValue;
+      const valueItem = values[index];
+      if (!valueItem) {
+        return;
+      }
+      widget.config.value = valueItem.value;
+      widget.config.showValue = valueItem.showValue;
     });
     widgetList.value = formJson.widgetList || [];
-    nodes.value = res.data.nodes || [];
+    // 意见列表兜底，模板直接按数组遍历
+    nodes.value = (res.data.nodes || []).map(node => ({...node, discusses: node.discusses || []}));
     nodeId.value = res.data.nodeId;
     nodePermission.value = res.data.permission;
   });
@@ -310,8 +399,9 @@ const canRecall = computed(() => type.value === 1 && instance.value.status === 2
 /**
  * 判断节点操作权限
  * @param bit 权限位 1-通过 2-驳回 8-催办 16-转办 32-加签 64-抄送 128-撤回
+ * @returns 是否具备该权限
  */
-function hasPermission(bit) {
+function hasPermission(bit: number): boolean {
   return ((nodePermission.value || 0) & bit) === bit;
 }
 
@@ -336,7 +426,7 @@ const textareaStyle = computed(() => ({
  * 打开审批意见弹窗
  * @param status 审批状态 3-通过 4-驳回
  */
-const openApprovalDialog = useDebounceFn((status) => {
+const openApprovalDialog = useDebounceFn((status: number) => {
   approvalStatus.value = status;
   approvalDiscuss.value = '';
   approvalVisible.value = true;
@@ -356,7 +446,7 @@ const handleApproval = useDebounceFn(() => {
     status: approvalStatus.value,
     discuss: approvalDiscuss.value
   }).then(res => {
-    if (res.code === 200) {
+    if (isOk(res)) {
       toast('审批成功');
       approvalVisible.value = false;
       setTimeout(handleBack, 500);
@@ -374,7 +464,7 @@ const handleUrge = useDebounceFn(() => {
   urgeVisible.value = false;
   urging.value = true;
   urgeFlowInstanceAPI({id: instanceId.value}).then(res => {
-    if (res.code === 200) {
+    if (isOk(res)) {
       toast('催办通知已发送给当前审批人');
     }
   }).finally(() => {
@@ -393,7 +483,7 @@ const handleRecall = useDebounceFn(() => {
       if (!res.confirm) return;
       recalling.value = true;
       recallFlowInstanceAPI({id: instanceId.value}).then(res => {
-        if (res.code === 200) {
+        if (isOk(res)) {
           toast('撤回成功');
           setTimeout(handleBack, 500);
         }
@@ -405,14 +495,14 @@ const handleRecall = useDebounceFn(() => {
 });
 
 const userPickerVisible = ref(false);
-const operateType = ref('transfer');
+const operateType = ref<OperateType>('transfer');
 const operating = ref(false);
 
 /**
  * 打开加签/转办选人弹层
  * @param type transfer-转办 addSign-加签
  */
-const openUserPicker = useDebounceFn((type) => {
+const openUserPicker = useDebounceFn((type: OperateType) => {
   operateType.value = type;
   userPickerVisible.value = true;
 });
@@ -421,7 +511,7 @@ const openUserPicker = useDebounceFn((type) => {
  * 确认加签/转办/抄送
  * @param users 选中的用户列表
  */
-const handleUserConfirm = useDebounceFn((users) => {
+const handleUserConfirm = useDebounceFn((users: PickedUser[]) => {
   const userIds = users.map(user => user.id).join(',');
   operating.value = true;
   if (operateType.value === 'copy') {
@@ -430,7 +520,7 @@ const handleUserConfirm = useDebounceFn((users) => {
       nodeId: nodeId.value,
       userIds: userIds
     }).then(res => {
-      if (res.code === 200) {
+      if (isOk(res)) {
         toast('抄送成功');
         userPickerVisible.value = false;
       }
@@ -444,7 +534,7 @@ const handleUserConfirm = useDebounceFn((users) => {
       nodeId: nodeId.value,
       assigneeIds: userIds
     }).then(res => {
-      if (res.code === 200) {
+      if (isOk(res)) {
         toast(operateType.value === 'transfer' ? '转办成功' : '加签成功');
         userPickerVisible.value = false;
         setTimeout(handleBack, 500);
@@ -458,9 +548,9 @@ const handleUserConfirm = useDebounceFn((users) => {
 /**
  * 状态 → 颜色语义，胶囊与时间线圆点共用同一套映射
  * @param status 流程/节点状态值
- * @returns {string} 颜色语义类名后缀
+ * @returns 颜色语义类名后缀
  */
-function statusTone(status) {
+function statusTone(status?: number): string {
   if (status === 3 || status === 5) {
     return 'success';
   }

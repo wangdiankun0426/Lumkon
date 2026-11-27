@@ -15,7 +15,7 @@
           :shape="imageShape"
           :radius="shape === 'rounded' ? 10 : 0"
           :show-loading="false"
-          :error-icon="false"
+          :error-icon="hideErrorIcon"
           :custom-style="{opacity: avatarLoaded ? 1 : 0}"
           @load="handleAvatarLoad"
         />
@@ -57,38 +57,63 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import type { CSSProperties } from 'vue'
 
-const props = defineProps({
-  type: {
-    type: String,
-    default: 'user',
-    validator: (val) => ['user', 'agent', 'model', 'self'].includes(val)
-  },
-  userId: {
-    type: [Number, String],
-    default: null
-  },
-  name: {
-    type: String,
-    default: ''
-  },
-  size: {
-    type: Number,
-    default: 48
-  },
-  shape: {
-    type: String,
-    default: 'circle',
-    validator: (val) => ['circle', 'rounded'].includes(val)
-  },
-  // 智能体/模型在聊天里用图标而不是文字，列表里仍用文字
-  showIcon: {
-    type: Boolean,
-    default: false
-  }
+/**
+ * 头像类型，用户/智能体/模型/自己
+ */
+type AvatarType = 'user' | 'agent' | 'model' | 'self'
+
+/**
+ * 头像形状，圆形/圆角矩形
+ */
+type AvatarShape = 'circle' | 'rounded'
+
+interface Props {
+  /**
+   * 头像类型
+   */
+  type?: AvatarType
+
+  /**
+   * 用户id，拼接头像接口地址
+   */
+  userId?: number | string | null
+
+  /**
+   * 展示名称，取首字生成文字头像
+   */
+  name?: string
+
+  /**
+   * 头像边长，单位 px
+   */
+  size?: number
+
+  /**
+   * 头像形状
+   */
+  shape?: AvatarShape
+
+  /**
+   * 智能体/模型在聊天里用图标而不是文字，列表里仍用文字
+   */
+  showIcon?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  type: 'user',
+  userId: null,
+  name: '',
+  size: 48,
+  shape: 'circle',
+  showIcon: false
 })
+
+// u-image 声明 errorIcon 为 string，运行时传 false 隐藏失败图标，取值原样保留仅作类型收口
+const hideErrorIcon = false as unknown as string
 
 const baseUrl = process.env.BASE_HTTP_API
 
@@ -98,7 +123,7 @@ const userAvatarUrl = computed(() => {
 })
 
 // 头像图片是否加载完成，未完成前显示默认图标
-const avatarLoaded = ref(false)
+const avatarLoaded = ref<boolean>(false)
 
 // 列表复用组件时切换用户，需重新加载
 watch(() => props.userId, () => {
@@ -108,7 +133,7 @@ watch(() => props.userId, () => {
 const iconSize = computed(() => Math.round(props.size * 0.62))
 
 // uview 的 shape 只识别 circle，圆角矩形传 square 并由 radius 控制圆角
-const imageShape = computed(() => props.shape === 'circle' ? 'circle' : 'square')
+const imageShape = computed<'circle' | 'square'>(() => props.shape === 'circle' ? 'circle' : 'square')
 
 // 文字头像：统一取姓名首字，与设计稿的「李 / 王 / 陈」单字一致
 const initial = computed(() => {
@@ -130,7 +155,7 @@ const avatarText = computed(() => {
   return name.substring(0, 2)
 })
 
-const avatarStyle = computed(() => ({
+const avatarStyle = computed<CSSProperties>(() => ({
   width: props.size + 'px',
   height: props.size + 'px'
 }))

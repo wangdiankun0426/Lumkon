@@ -15,20 +15,50 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {computed} from 'vue'
 import {useTheme} from '@/utils/useTheme'
 import {getHeaderIconColor} from '@/utils/themeUtil'
 
-const props = defineProps({
-  icon: {type: String, required: true},
-  title: {type: String, required: true},
-  desc: {type: String, default: ''},
-  btnText: {type: String, default: ''},
-  btnIcon: {type: String, default: 'reload'}
+interface Props {
+  /**
+   * 空状态图标名
+   */
+  icon: string
+
+  /**
+   * 主标题
+   */
+  title: string
+
+  /**
+   * 辅助说明
+   */
+  desc?: string
+
+  /**
+   * 按钮文案，为空时不渲染按钮
+   */
+  btnText?: string
+
+  /**
+   * 按钮图标名
+   */
+  btnIcon?: string
+}
+
+withDefaults(defineProps<Props>(), {
+  desc: '',
+  btnText: '',
+  btnIcon: 'reload'
 })
 
-const emit = defineEmits(['btnClick'])
+const emit = defineEmits<{
+  /**
+   * 按钮点击
+   */
+  btnClick: []
+}>()
 
 const {isDark} = useTheme()
 const iconColor = computed(() => getHeaderIconColor(isDark.value))

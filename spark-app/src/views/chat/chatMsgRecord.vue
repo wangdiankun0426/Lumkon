@@ -103,21 +103,145 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted } from "vue"
+import type { Ref } from "vue"
 import { onLoad } from "@dcloudio/uni-app"
-import { useStore } from "vuex"
-import { renderMarkdown, getMdTagStyle } from "@/utils/markdownUtil.js"
-import { useChatHistory } from "@/views/chat/chatMessage.js"
-import { parseSticker } from "@/views/chat/emojiData.js"
+import { renderMarkdown, getMdTagStyle } from "@/utils/markdownUtil"
+import { useChatHistory } from "@/views/chat/chatMessage"
+import { parseSticker } from "@/views/chat/emojiData"
 import { useTheme } from "@/utils/useTheme"
 import { getOnFillColor, getSearchIconColor } from "@/utils/themeUtil"
 import UserAvatar from "@/components/UserAvatar/index.vue"
 import PageHeader from "@/components/PageHeader/index.vue"
 import WorkflowInstanceList from "@/components/WorkflowInstanceList/index.vue"
+import { useGetter } from "@/store/typed"
+import type { UserInfo } from "@/types/user"
+import type { ChatMsgRow } from "@/api/chat/msg"
 
-const store = useStore()
-const userInfo = computed(() => store.getters["user/getUserInfo"] || {})
+/**
+ * 聊天记录行，历史消息均已落库，id 判空防御保留故声明为可选
+ */
+type RecordMsgRow = Omit<ChatMsgRow, 'id'> & {
+  /**
+   * 消息id，服务端行必带
+   */
+  id?: number;
+}
+
+/**
+ * 聊天对象类型，决定头像样式与透传给记录页的参数
+ */
+type ChatTargetType = 'user' | 'agent' | 'model'
+
+/**
+ * 快捷时间范围，all 分支不带时间条件
+ */
+type QuickRange = {
+  /**
+   * 范围标识
+   */
+  key: 'all';
+
+  /**
+   * 展示文案
+   */
+  label: string;
+} | {
+  /**
+   * 范围标识
+   */
+  key: '7' | 'today' | '30';
+
+  /**
+   * 展示文案
+   */
+  label: string;
+
+  /**
+   * 回溯天数
+   */
+  days: number;
+}
+
+/**
+ * 日期分隔行
+ */
+type RecordDividerItem = {
+  /**
+   * 分隔行标记
+   */
+  divider: true;
+
+  /**
+   * 渲染key
+   */
+  key: string;
+
+  /**
+   * 日期文案
+   */
+  label: string;
+
+  /**
+   * 分隔行恒无此项，仅为列表根节点 self 类名在联合两侧都可取值
+   */
+  self?: undefined;
+}
+
+/**
+ * 消息行
+ */
+type RecordMsgItem = {
+  /**
+   * 分隔行标记
+   */
+  divider: false;
+
+  /**
+   * 渲染key
+   */
+  key: string;
+
+  /**
+   * 消息数据
+   */
+  msg: RecordMsgRow;
+
+  /**
+   * 时分文案
+   */
+  time: string;
+
+  /**
+   * 是否本人发出
+   */
+  self: boolean;
+}
+
+/**
+ * 渲染条目，日期分隔与消息行按 divider 判别
+ */
+type RecordDisplayItem = RecordDividerItem | RecordMsgItem
+
+/**
+ * 日期拆分结果
+ */
+interface SplitDateTimeResult {
+  /**
+   * 日期部分，格式不符时为原文
+   */
+  day: string;
+
+  /**
+   * 时分部分，解析不到时为空串
+   */
+  time: string;
+}
+
+const userGetter = useGetter('user/getUserInfo')
+// getter 未登录为 null，原代码以空对象兜底，类型按 UserInfo 收口且判空逻辑不变
+const userInfo = computed<UserInfo>(() => (userGetter.value || {}) as UserInfo)
 const { isDark, themeClass } = useTheme()
 
 // 富文本内联样式随皮肤切换
@@ -128,17 +252,17 @@ const customIconOn = computed(() => getOnFillColor(isDark.value))
 
 const title = ref('聊天记录')
 const targetName = ref('')
-const targetType = ref('agent')
+const targetType = ref<ChatTargetType>('agent')
 // 会话空间id由聊天页通过路由参数带入
-const spaceId = ref(null)
+const spaceId = ref<number | null>(null)
 // 检索时间范围 [开始日期, 结束日期]
-const dateRange = ref(null)
+const dateRange = ref<string[] | null>(null)
 const calendarShow = ref(false)
 // 当前选中的快捷范围：all / 7 / today / 30 / custom
 const activeRange = ref('all')
 
 // 快捷时间范围，和后端按天过滤一一对应；「全部」不带时间条件，默认选中
-const quickRanges = [
+const quickRanges: QuickRange[] = [
   { key: 'all', label: '全部' },
   { key: '7', label: '近7天', days: 7 },
   { key: 'today', label: '今天', days: 1 },
@@ -153,27 +277,31 @@ const calendarMaxDate = formatDay(new Date())
 const calendarMonthNum = 25
 
 // 检索条件，传给分页接口
-const historyFilter = computed(() => {
-  if (!dateRange.value || dateRange.value.length !== 2) {
+const historyFilter = computed<Record<string, unknown>>(() => {
+  const range = dateRange.value
+  if (!range || range.length !== 2) {
     return {}
   }
   return {
-    createdStartTime: dateRange.value[0] + ' 00:00:00',
+    // 上一步已校验长度为2，索引值必存在
+    createdStartTime: (range[0] as string) + ' 00:00:00',
     // 结束日期取当天最后一秒，保证结束当天的消息被包含
-    createdEndTime: dateRange.value[1] + ' 23:59:59'
+    createdEndTime: (range[1] as string) + ' 23:59:59'
   }
 })
 
 // 检索范围文案
-const dateRangeText = computed(() => {
-  if (!dateRange.value || dateRange.value.length !== 2) {
+const dateRangeText = computed<string>(() => {
+  const range = dateRange.value
+  if (!range || range.length !== 2) {
     return ''
   }
-  return dateRange.value[0] + ' 至 ' + dateRange.value[1]
+  // 上一步已校验长度为2，索引值必存在
+  return (range[0] as string) + ' 至 ' + (range[1] as string)
 })
 
 const {
-  list: chatHisMsgs,
+  list: historyList,
   loading: historyLoading,
   scrollTop,
   scrollIntoView,
@@ -182,10 +310,12 @@ const {
   reset: resetHistory,
   loadMore
 } = useChatHistory(spaceId, historyFilter)
+// 记录页行均为服务端落库消息，按 RecordMsgRow 形状收口，行对象与列表同一引用
+const chatHisMsgs = historyList as unknown as Ref<RecordMsgRow[]>
 
 // 渲染列表：按天插入日期分隔，消息自身只显示时分
-const displayItems = computed(() => {
-  const items = []
+const displayItems = computed<RecordDisplayItem[]>(() => {
+  const items: RecordDisplayItem[] = []
   let lastDay = ''
   const rows = chatHisMsgs.value || []
   rows.forEach((msg) => {
@@ -208,16 +338,17 @@ const displayItems = computed(() => {
 /**
  * 拆出日期与时间：后端格式为 yyyy-MM-dd HH:mm:ss，缺失时降级为原文
  * @param value 创建时间
- * @returns {{day: string, time: string}}
+ * @returns 日期与时分
  */
-function splitDateTime(value) {
+function splitDateTime(value?: string | null): SplitDateTimeResult {
   const text = value === undefined || value === null ? '' : String(value).trim()
   const matched = text.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/)
   if (matched) {
-    return {day: matched[1], time: matched[2]}
+    // 正则两组捕获必存在
+    return {day: matched[1] ?? '', time: matched[2] ?? ''}
   }
   const timeMatched = text.match(/(\d{2}:\d{2})/)
-  return {day: text, time: timeMatched ? timeMatched[1] : ''}
+  return {day: text, time: timeMatched ? (timeMatched[1] ?? '') : ''}
 }
 
 onLoad((options) => {
@@ -231,7 +362,7 @@ onMounted(() => {
   loadChatRecords()
 })
 
-function goBack() {
+function goBack(): void {
   uni.navigateBack()
 }
 
@@ -240,7 +371,7 @@ function goBack() {
  * @param date 日期对象
  * @returns 日期字符串
  */
-function formatDay(date) {
+function formatDay(date: Date): string {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
@@ -251,7 +382,7 @@ function formatDay(date) {
  * 选中快捷时间范围
  * @param range 快捷范围配置
  */
-function selectQuickRange(range) {
+function selectQuickRange(range: QuickRange): void {
   if (!range || activeRange.value === range.key) {
     return
   }
@@ -272,14 +403,16 @@ function selectQuickRange(range) {
 
 /**
  * 确认时间范围后重新加载
+ * @param dates 日历确认返回的日期数组
  */
-function handleDateConfirm(dates) {
+function handleDateConfirm(dates?: string[] | null): void {
   calendarShow.value = false
   const list = (dates || []).filter(Boolean)
   if (list.length < 2) {
     return
   }
-  dateRange.value = [list[0], list[list.length - 1]]
+  // 上一步已保证至少两个元素，首尾索引值必存在
+  dateRange.value = [list[0] as string, list[list.length - 1] as string]
   activeRange.value = 'custom'
   loadChatRecords()
 }
@@ -287,7 +420,7 @@ function handleDateConfirm(dates) {
 /**
  * 加载聊天记录：取最新一页，更早的历史由滚动到顶部时按页加载
  */
-function loadChatRecords() {
+function loadChatRecords(): void {
   if (!spaceId.value) {
     return
   }

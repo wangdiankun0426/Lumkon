@@ -8,25 +8,42 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
-import { useStore } from 'vuex'
 import {onLoad} from "@dcloudio/uni-app";
 import {useTheme} from "@/utils/useTheme";
+import {useTypedStore} from "@/store/typed";
+import type {ApiResult} from "@/types/api";
+import type {LoginData} from "@/types/user";
 
-const store = useStore()
+const store = useTypedStore()
 const {themeClass} = useTheme()
 const statusText = ref('正在处理OAuth授权，请稍候...')
 const code = ref('')
 const state = ref('')
 
 /**
+ * OAuth state 解析结果
+ */
+interface OAuthStateInfo {
+  /**
+   * 登录类型
+   */
+  loginType: number;
+
+  /**
+   * 租户id，缺省时不传
+   */
+  tenantId?: number;
+}
+
+/**
  * 解析OAuth授权的state参数
  * state 格式为「登录类型.租户id」，如 4.103，其中 4 表示企微oauth2登录
- * @param {string} stateValue state参数值
- * @returns {{loginType: number, tenantId: number|undefined}} 解析结果
+ * @param stateValue state参数值
+ * @returns 解析结果
  */
-function parseOAuthState(stateValue) {
+function parseOAuthState(stateValue: string): OAuthStateInfo {
   const [loginType, tenantId] = String(stateValue || '').split('.')
   return {
     loginType: Number(loginType),
@@ -37,7 +54,7 @@ function parseOAuthState(stateValue) {
 /**
  * 处理OAuth登录
  */
-function handleOAuthLogin() {
+function handleOAuthLogin(): void {
   if (!code.value) {
     statusText.value = '登录失败：缺少授权码'
     setTimeout(() => {
@@ -53,15 +70,16 @@ function handleOAuthLogin() {
     loginPlatform: 5,
     tenantId: oauthState.tenantId
   }
-  store.dispatch('user/login', { loginForm }).then(res => {
-    if (res.code === 200) {
+  store.dispatch('user/login', { loginForm }).then((res: ApiResult<LoginData> | undefined) => {
+    // store action 透传信封，601 时无响应，判空后取 code 与 message
+    if (res && res.code === 200) {
       statusText.value = '登录成功，正在跳转...'
       uni.showToast({ title: '登录成功', icon: 'success' })
       setTimeout(() => {
         uni.reLaunch({ url: '/pages/home/index' })
       }, 500)
     } else {
-      statusText.value = '登录失败：' + (res.message || '授权验证失败')
+      statusText.value = '登录失败：' + (res?.message || '授权验证失败')
     }
   })
 }
@@ -70,8 +88,8 @@ function handleOAuthLogin() {
  * 页面加载时获取参数
  */
 onLoad((options) => {
-  code.value = options.code || ''
-  state.value = options.state || ''
+  code.value = options?.code || ''
+  state.value = options?.state || ''
   handleOAuthLogin()
 })
 </script>

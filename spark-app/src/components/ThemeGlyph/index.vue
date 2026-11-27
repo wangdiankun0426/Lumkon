@@ -2,18 +2,22 @@
   <!-- 主题图标：亮色显示月亮，点了切到暗色；暗色显示太阳，点了切回亮色；纯 CSS 绘制以兼容小程序 -->
   <view class="theme-glyph" :class="[dark ? 'theme-glyph--sun' : 'theme-glyph--moon', 'theme-glyph--' + size]"/>
 </template>
-<script setup>
-defineProps({
-  // 当前是否暗色皮肤，决定画太阳还是月亮
-  dark: {
-    type: Boolean,
-    default: false
-  },
-  // 尺寸档位，颜色由父级 color 控制
-  size: {
-    type: String,
-    default: 'normal'
-  }
+<script setup lang="ts">
+interface Props {
+  /**
+   * 当前是否暗色皮肤，决定画太阳还是月亮
+   */
+  dark?: boolean
+
+  /**
+   * 尺寸档位，颜色由父级 color 控制
+   */
+  size?: string
+}
+
+withDefaults(defineProps<Props>(), {
+  dark: false,
+  size: 'normal'
 });
 </script>
 <style scoped lang="scss">

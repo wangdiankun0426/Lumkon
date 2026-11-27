@@ -25,19 +25,47 @@
     </view>
   </view>
 </template>
-<script setup>
+<script setup lang="ts">
 import {uploadAvatarAPI} from "@/api/sys/user";
+import type {ApiResult} from "@/types/api";
 import {computed} from "vue";
-import {useStore} from "vuex";
 import {toast} from "uview-plus";
 import {useTheme} from "@/utils/useTheme";
+import {useGetter} from "@/store/typed";
+import type {UserInfo} from "@/types/user";
 import UserAvatar from "@/components/UserAvatar/index.vue"
 import PageHeader from "@/components/PageHeader/index.vue";
 
 const {themeClass} = useTheme();
 
-const store = useStore();
-const userInfo = computed(() => store.getters["user/getUserInfo"] || {});
+const userInfoGetter = useGetter("user/getUserInfo");
+// 空对象兜底，未登录时头像组件按默认样式渲染
+const userInfo = computed(() => userInfoGetter.value || ({} as UserInfo));
+
+/**
+ * up-upload 回传的文件项，H5 带 url 与 type，小程序带 path
+ */
+interface UploadReadFile {
+  /**
+   * 文件对象
+   */
+  file: {
+    /**
+     * H5 临时访问地址
+     */
+    url?: string;
+
+    /**
+     * 本地文件路径
+     */
+    path?: string;
+
+    /**
+     * 文件 MIME 类型
+     */
+    type?: string;
+  };
+}
 
 /**
  * 返回
@@ -48,16 +76,16 @@ function onClickLeft() {
 
 /**
  * 上传头像
- * @param file
+ * @param file 选中的文件项
  */
-function uploadAvatar(file) {
+function uploadAvatar(file: UploadReadFile): void {
   // 获取文件路径
   let filePath = '';
   // #ifdef H5
-  filePath = file.file.url || file.file.path;
+  filePath = file.file.url || file.file.path || '';
   // #endif
   // #ifdef MP-WEIXIN
-  filePath = file.file.path;
+  filePath = file.file.path || '';
   // #endif
 
   uploadAvatarAPI(filePath).then(res => {
@@ -65,12 +93,17 @@ function uploadAvatar(file) {
       return;
     }
     toast("头像修改成功");
-  }).catch(err => {
+  }).catch((err: ApiResult<null>) => {
     toast(err.message || "上传失败");
   });
 }
 
-function beforeRead(file) {
+/**
+ * 上传前校验图片格式
+ * @param file 选中的文件项
+ * @returns 是否允许上传
+ */
+function beforeRead(file: UploadReadFile): boolean {
   // #ifdef H5
   const type = file.file.type;
   if (type !== 'image/png' && type !== 'image/jpeg') {

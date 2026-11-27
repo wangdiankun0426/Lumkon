@@ -1,6 +1,6 @@
 <template>
 </template>
-<script setup>
+<script setup lang="ts">
 import {onLaunch, onPageNotFound} from '@dcloudio/uni-app';
 import store from '@/store';
 import {initNavBarInfo} from '@/utils/navBarUtil';

@@ -124,10 +124,13 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {ref, watch, computed} from "vue";
 import {onShow} from "@dcloudio/uni-app";
 import {pageUserMyListAPI} from "@/api/chat/user";
+import type {ChatUserRow} from "@/api/chat/user";
+import type {PageData} from "@/types/api";
+import {isOk} from "@/types/api";
 import {useDebounceFn} from "@/utils/debounce";
 import {navHeaderStyle} from "@/utils/navBarUtil";
 import {useTheme} from "@/utils/useTheme";
@@ -136,9 +139,34 @@ import UserAvatar from '@/components/UserAvatar/index.vue'
 import AppTabbar from "@/components/AppTabbar/index.vue";
 import SectionTitle from "@/components/SectionTitle/index.vue";
 
+/**
+ * 联系人列表行，未读数收口为非负数值供模板直接比较
+ */
+interface ContactRow extends Omit<ChatUserRow, 'noReadCount'> {
+  /**
+   * 未读消息数
+   */
+  noReadCount: number;
+}
+
+/**
+ * 建会话成功后回传的新建会话事件
+ */
+interface SpaceCreatedEvent {
+  /**
+   * 目标用户id
+   */
+  targetId?: number;
+
+  /**
+   * 新建会话空间id
+   */
+  spaceId?: number;
+}
+
 const {isDark, themeClass} = useTheme();
 
-const active = ref("contact");
+const active = ref<string>("contact");
 const searchIconColor = computed(() => getSearchIconColor(isDark.value));
 const clearIconColor = computed(() => getChevronColor(isDark.value));
 const chevronColor = computed(() => getChevronColor(isDark.value));
@@ -147,8 +175,8 @@ const placeholderColor = computed(() => getPlaceholderColor(isDark.value));
 const pageSizeConst = 20;
 const recentSizeConst = 6;
 
-const userList = ref([]);
-const recentList = ref([]);
+const userList = ref<ContactRow[]>([]);
+const recentList = ref<ContactRow[]>([]);
 const keyword = ref("");
 const loaded = ref(false);
 const loading = ref(false);
@@ -178,13 +206,26 @@ const isEmpty = computed(() => {
   return loaded.value && !loading.value && userList.value.length === 0 && !keyword.value.trim();
 });
 
-function pickRecentList(rows) {
+/**
+ * 接口行转列表行，缺省未读数按 0 处理
+ * @param row 接口返回的用户行
+ * @returns 模板消费的列表行
+ */
+function toContactRow(row: ChatUserRow): ContactRow {
+  return {...row, noReadCount: row.noReadCount ?? 0};
+}
+
+function pickRecentList(rows: ContactRow[]): ContactRow[] {
   const chatted = rows.filter(u => u.chatSpaceId || u.noReadCount > 0);
   chatted.sort((a, b) => (b.noReadCount || 0) - (a.noReadCount || 0));
   return chatted.slice(0, recentSizeConst);
 }
 
-function loadUserList(reset) {
+/**
+ * 加载联系人分页，触底事件回调非布尔值时按追加处理
+ * @param reset 是否重置为第一页
+ */
+function loadUserList(reset?: unknown): void {
   if (reset === true) {
     userList.value = [];
     recentList.value = [];
@@ -205,11 +246,12 @@ function loadUserList(reset) {
     pageSize: pageSizeConst,
     name: keyword.value.trim() || undefined
   }).then(res => {
-    if (seq !== requestSeq || res.code !== 200) {
+    if (seq !== requestSeq || !isOk(res)) {
       return;
     }
-    const data = res.data || {};
-    const rows = data.rows || [];
+    // 空分页兜底，行与总数按缺省处理
+    const data: PageData<ChatUserRow> = res.data || ({} as PageData<ChatUserRow>);
+    const rows = (data.rows || []).map(toContactRow);
     pageNo = nextPage;
     hasMore.value = rows.length >= pageSizeConst;
     userList.value = userList.value.concat(rows);
@@ -233,14 +275,17 @@ function clearKeyword() {
   keyword.value = '';
 }
 
-function handleUserClick(item) {
+function handleUserClick(item: ContactRow) {
   const index = userList.value.findIndex(u => u.id === item.id)
   uni.navigateTo({
     url: '/views/chat/index',
     events: {
-      'space-created': function(data) {
+      'space-created': function(data: SpaceCreatedEvent) {
         if (data.targetId === item.id && index !== -1) {
-          userList.value[index].chatSpaceId = data.spaceId
+          const row = userList.value[index]
+          if (row) {
+            row.chatSpaceId = data.spaceId
+          }
         }
       }
     },
@@ -253,7 +298,11 @@ function handleUserClick(item) {
   })
 }
 
-function handleOnTabChange(index) {
+/**
+ * 底部导航栏
+ * @param index 导航项标识
+ */
+function handleOnTabChange(index: string) {
   uni.reLaunch({
     url: '/pages/' + index + '/index'
   })

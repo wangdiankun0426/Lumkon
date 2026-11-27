@@ -93,22 +93,101 @@
     <AppTabbar :value="active" @change="handleOnTabChange"/>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import {ref, computed} from "vue";
 import {onShow} from "@dcloudio/uni-app";
-import {useStore} from "vuex";
 import {navBarInfo} from "@/utils/navBarUtil";
 import {useTheme} from "@/utils/useTheme";
 import {getPrimaryColor, getChevronColor, getThemeToken, getOnFillColor} from "@/utils/themeUtil";
 import {getSessionAPI, logoutAPI} from "@/api/auth/login";
+import {isOk} from "@/types/api";
+import {useGetter, useTypedStore} from "@/store/typed";
+import type {UserInfo} from "@/types/user";
+import type {AgreementType} from "@/utils/agreementDoc";
 import UserAvatar from "@/components/UserAvatar/index.vue"
 import ThemeGlyph from "@/components/ThemeGlyph/index.vue"
 import TenantSwitch from "@/components/TenantSwitch/index.vue"
 import AppTabbar from "@/components/AppTabbar/index.vue"
 import SectionTitle from "@/components/SectionTitle/index.vue"
 
-const store = useStore();
-const active = ref("my");
+/**
+ * 功能入口内置行为
+ */
+type FuncAction = 'tenant' | 'theme' | 'agreement';
+
+/**
+ * 功能入口项，action 为内置行为时走内置逻辑，否则按 url 跳转
+ */
+interface FuncItem {
+  /**
+   * 内置行为项标识
+   */
+  key?: string;
+
+  /**
+   * 入口名称
+   */
+  label: string;
+
+  /**
+   * 图标名
+   */
+  icon?: string;
+
+  /**
+   * 图标实色
+   */
+  color: string;
+
+  /**
+   * 图标底色
+   */
+  bgColor: string;
+
+  /**
+   * 跳转页面路径
+   */
+  url?: string;
+
+  /**
+   * 内置行为标识
+   */
+  action?: FuncAction;
+
+  /**
+   * 是否渲染主题图标
+   */
+  glyph?: boolean;
+
+  /**
+   * 协议入口的协议类型
+   */
+  type?: AgreementType;
+}
+
+/**
+ * 功能入口分组
+ */
+interface FuncSection {
+  /**
+   * 分组标识
+   */
+  key: string;
+
+  /**
+   * 分组标题
+   */
+  title: string;
+
+  /**
+   * 分组内的入口列表
+   */
+  list: FuncItem[];
+}
+
+const store = useTypedStore();
+const userInfoGetter = useGetter("user/getUserInfo");
+const active = ref<string>("my");
 const {isDark, themeClass, toggleTheme} = useTheme();
 const modalVisible = ref(false);
 // 切换租户弹层显隐
@@ -126,7 +205,7 @@ const chevronColor = computed(() => getChevronColor(isDark.value));
 // 每次进入都刷一次会话信息：部门路径、租户名等字段由后端补齐，避免沿用旧缓存
 onShow(() => {
   getSessionAPI().then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       store.dispatch("user/setUserInfo", {userInfo: res.data});
     }
   });
@@ -142,15 +221,11 @@ const headerStyle = computed(() => {
   // #endif
 })
 
-const userInfo = computed(() => store.getters["user/getUserInfo"] || {
-  id: undefined,
-  name: undefined,
-  deptPath: undefined,
-  tenantName: undefined
-});
+// 空对象兜底，字段缺失时模板按空值渲染
+const userInfo = computed(() => userInfoGetter.value || ({} as UserInfo));
 
 // 功能入口分三组：账号与安全、通用、关于；租户与主题为内置行为，其余按 url 跳转
-const funcSections = computed(() => [
+const funcSections = computed<FuncSection[]>(() => [
   {
     key: 'account',
     title: '账号与安全',
@@ -189,7 +264,7 @@ const funcSections = computed(() => [
  * 跳转常用功能
  * @param item 功能项，action 为内置行为时走内置逻辑，否则按 url 跳转
  */
-function goFunc(item) {
+function goFunc(item: FuncItem): void {
   if (item.action === 'theme') {
     toggleTheme();
     return;
@@ -203,7 +278,7 @@ function goFunc(item) {
     return;
   }
   uni.navigateTo({
-    url: item.url
+    url: item.url || ''
   })
 }
 
@@ -222,9 +297,9 @@ function handleLogout() {
 
 /**
  * 底部导航栏
- * @param index
+ * @param index 导航项标识
  */
-function handleOnTabChange(index) {
+function handleOnTabChange(index: string) {
   uni.reLaunch({
     url: '/pages/'+index+'/index'
   })
