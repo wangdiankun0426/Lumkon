@@ -25,7 +25,7 @@ Lumkon，集成 RAG 知识库、工作流引擎（Flowable）、AI Agent、知�
 - JDK 21 / SpringBoot 3.4.0 / Maven 3.9.9
 - MySQL 8.0.31 / Redis / RabbitMQ / Elasticsearch (8.x)
 - MyBatis 3.0.4 + Druid 1.2.20 / Fastjson2 / Hutool 5.8.40
-- LangChain4j 1.4.0 / Flowable 7.2.0 / Neo4j Java Driver 5.27.0
+- LangChain4j 1.24.0 / Flowable 7.2.0 / Neo4j Java Driver 5.27.0
 - POI 5.4.0 / iTextPDF 9.4.0 / kaptcha / javax.mail / 阿里云短信 (dysmsapi)
 - 前端: lumkon-ui (Vue3 + Element Plus + Vite + Tauri 2) / lumkon-app (uni-app 微信小程序/H5)
 
@@ -48,7 +48,7 @@ Lumkon，集成 RAG 知识库、工作流引擎（Flowable）、AI Agent、知�
 ## Frontend Modules
 | Module | Responsibility |
 |--------|---------------|
-| `lumkon-ui` | PC 端（Lumkon）：Vue3 + Element Plus + Vite；`dev:web` / `build:web`；Tauri 2 桌面端（`dev:tauri` / `pack:tauri:win`） |
+| `lumkon-ui` | PC 端（Lumkon）：Vue3 + Element Plus + Vite；`dev:web` / `build:web`；Tauri 2 桌面端（`dev:win` / `pack:win`） |
 | `lumkon-app` | 移动端：uni-app（H5 / 微信小程序），uview-plus |
 
 ## 新增业务功能

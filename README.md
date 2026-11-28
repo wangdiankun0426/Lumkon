@@ -404,20 +404,20 @@ npm run pack:win
 
 ### 桌面端热更新
 
-前端资源支持在线热更新，改 `src/**` 或 `src-tauri/desktop/**` 无需重装客户端；Rust 代码与 `tauri.conf.json` 仍需重新打包。
+前端资源支持在线热更新，改 `src/**`（含 `src/desktop/**` 桌面端外壳）无需重装客户端；Rust 代码与 `tauri.conf.json` 仍需重新打包。
 
 ```bash
 cd lumkon-ui
 
 # 提升版本号（package.json 为唯一版本源）
-npm pkg set version=0.0.12
+npm pkg set version=1.0.1
 
-# 构建前端，产出 release/desktop/{dist-0.0.12.zip, latest.json}
+# 构建前端，产出 release/desktop/{dist-1.0.1.zip, latest.json}
 npm run build:web
 npm run pack:update -- "本次更新说明"
 
 # 上传到服务器静态目录，客户端启动时静默检查，也可在「设置 → 系统更新」手动触发
-# scp release/desktop/dist-0.0.12.zip release/desktop/latest.json <server>:/opt/lumkon/bundle/desktop/
+# scp release/desktop/dist-1.0.1.zip release/desktop/latest.json <server>:/opt/lumkon/bundle/desktop/
 ```
 
 清单地址由 `.env.prod` 的 `VITE_HOT_UPDATE_URL` 指定，服务器需直接返回 `latest.json` 本体（不可回落到 `index.html`）。升级到首个热更版本后会掉一次登录态（窗口源由 `tauri://localhost` 变为 `http://app.localhost`）。

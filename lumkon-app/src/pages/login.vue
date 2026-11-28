@@ -19,7 +19,7 @@
           <image class="brand-logo__img" :src="brandLogo" mode="aspectFit"/>
         </view>
         <view class="brand-name">
-          <text class="brand-name__cn">Lumkon</text>
+          <text class="brand-name__cn">LUMKON</text>
         </view>
       </view>
       <text class="login-title">欢迎回来</text>

@@ -6,7 +6,7 @@
   <header class="dsk-topbar" data-tauri-drag-region>
     <div class="dsk-topbar__brand" @click="goHome">
       <img class="dsk-topbar__logo" :src="brandLogo" alt="Lumkon"/>
-      <span class="dsk-topbar__name">Lumkon<i>AI</i></span>
+      <span class="dsk-topbar__name">LUMKON</span>
       <span class="dsk-topbar__ver">v{{ appVersion }}</span>
     </div>
 

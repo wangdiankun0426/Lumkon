@@ -7,7 +7,7 @@
     <div class="stage-content">
       <div class="stage-brand">
         <img :src="brandLogo" alt="Lumkon"/>
-        <span>Lumkon</span>
+        <span>LUMKON</span>
       </div>
 
       <h1 class="stage-title">让业务流程真正跑在 AI 上</h1>

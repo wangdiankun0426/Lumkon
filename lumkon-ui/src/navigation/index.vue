@@ -2,7 +2,7 @@
   <div class="app-nav" data-tauri-drag-region>
     <div class="app-nav__brand" @click="goHome">
       <img class="app-nav__logo" :src="brandLogo" alt="Lumkon"/>
-      <span class="app-nav__name">Lumkon<i>AI</i></span>
+      <span class="app-nav__name">LUMKON</span>
       <span class="app-nav__version">v{{ appVersion }}</span>
     </div>
 
