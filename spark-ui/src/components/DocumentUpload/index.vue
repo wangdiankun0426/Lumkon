@@ -103,12 +103,15 @@ interface UploadProgressState {
 }
 
 const props = withDefaults(defineProps<{
+  /** 上传抽屉是否可见 */
   modelValue?: boolean;
   /** 运行契约允许 null，等价未传 */
   prtId?: string | number | null;
   /** 运行契约允许 null，等价未传 */
   docId?: string | number | null;
+  /** 新版本文件须一致的扩展名，上传新版本时校验 */
   ext?: string | null;
+  /** 抽屉内展示的上传说明文案 */
   tips?: string;
 }>(), {
   modelValue: false,

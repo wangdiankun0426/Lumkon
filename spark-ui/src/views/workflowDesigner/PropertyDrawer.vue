@@ -610,7 +610,7 @@ function handleFailSwitch(val: string | number | boolean | undefined): void {
 /**
  * 从某节点出发的广度优先可达节点序列，含起点按层序排列
  * @param startId 起点节点 id
- * @returns {string[]} 可达节点 id 列表
+ * @returns 可达节点 id 列表
  */
 function reachOrder(startId: string): string[] {
   const order: string[] = [];
@@ -650,7 +650,7 @@ const joinName = computed<string>(() => {
 
 /**
  * 新建一行条件
- * @returns {{source: string, field: string, relation: string, value: string, logic: string}}
+ * @returns 空白条件行
  */
 function newCondition(): ConditionRow {
   return { source: 'form', field: '', relation: '', value: '', logic: '&&' };
@@ -701,8 +701,8 @@ function syncCondition(): void {
 
 /**
  * 生成 el 表达式，多条件以 且/或 连接
- * @param rows 条件列表 [{ field, relation, value, logic }]
- * @returns {string} 如 ${amount > 80 && status == '1'}，无完整条件时返回空串
+ * @param rows 条件列表
+ * @returns 如 ${amount > 80 && status == '1'}，无完整条件时返回空串
  */
 function buildCondition(rows: ConditionRow[]): string {
   const fragments: Array<{ logic: string; expr: string }> = [];
@@ -721,8 +721,8 @@ function buildCondition(rows: ConditionRow[]): string {
 
 /**
  * 生成单个条件片段，不带 ${} 包裹
- * @param c 条件 { field, relation, value }
- * @returns {string} 如 amount > 80 / status == '1'，不完整时返回空串
+ * @param c 单行条件
+ * @returns 如 amount > 80 / status == '1'，不完整时返回空串
  */
 function buildFragment(c: ConditionRow): string {
   if (!c.field || !c.relation || c.value === '') {
@@ -741,7 +741,7 @@ function buildFragment(c: ConditionRow): string {
 /**
  * 解析条件表达式回填构建器
  * @param expr 条件表达式
- * @returns {Array|null} 条件列表，每行含 logic，无法解析时返回 null
+ * @returns 条件列表，每行含 logic，无法解析时返回 null
  */
 function parseCondition(expr?: string): ConditionRow[] | null {
   if (!expr) {
@@ -771,7 +771,7 @@ function parseCondition(expr?: string): ConditionRow[] | null {
 /**
  * 在顶层按 && / || 拆分表达式，引号内的连接符不拆分
  * @param s 表达式，不含 ${} 包裹
- * @returns {{parts: string[], logics: string[]}} 片段列表与各片段前的连接符
+ * @returns 片段列表与各片段前的连接符
  */
 function splitFragments(s: string): SplitResult {
   const parts: string[] = [];
@@ -799,7 +799,7 @@ function splitFragments(s: string): SplitResult {
 /**
  * 解析单个条件片段
  * @param frag 片段，如 amount > 80
- * @returns {{field: string, relation: string, value: string}|null} 无法解析时返回 null
+ * @returns 条件行，无法解析时返回 null
  */
 function parseFragment(frag: string): ConditionRow | null {
   const c: ConditionRow = { source: 'form', field: '', relation: '', value: '', logic: '&&' };
@@ -833,7 +833,7 @@ function parseFragment(frag: string): ConditionRow | null {
 /**
  * 回填条件来源：能匹配表单字段编码视为表单值，否则视为节点数据
  * @param c 已解析的条件
- * @returns {object} 条件对象
+ * @returns 条件对象
  */
 function fillSource(c: ConditionRow): ConditionRow {
   c.source = fieldOptions.value.some(f => f.value === c.field) ? 'form' : 'node';

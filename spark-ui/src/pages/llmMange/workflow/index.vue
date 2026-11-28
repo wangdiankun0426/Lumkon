@@ -243,6 +243,7 @@ function createEmptyForm(): WfTemplateSaveParams {
 function loadFormOptions(): void {
   queryFormListAPI({ type: 4, page: false }).then(res => {
     if (!isOk(res) || !res.data) return;
+    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
     formOptions.value = res.data as WithId<FormResult>[];
   });
 }

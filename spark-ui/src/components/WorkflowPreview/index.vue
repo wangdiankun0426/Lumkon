@@ -189,6 +189,7 @@ const props = withDefaults(defineProps<{
   fieldOptions?: Record<string, unknown>[];
   /** 组件高度：数字按 px，字符串原样（如 '100%'） */
   height?: string | number;
+  /** 无节点时的占位文案 */
   emptyText?: string;
 }>(), {
   nodes: () => [],

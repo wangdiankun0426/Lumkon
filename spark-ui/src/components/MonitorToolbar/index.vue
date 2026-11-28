@@ -44,10 +44,13 @@ import { RANGE_OPTIONS } from '@/utils/monitorUtil'
 import type { MonitorNodeResult } from '@/api/monitor/monitor'
 
 withDefaults(defineProps<{
+  /** 是否显示节点选择下拉 */
   showNode?: boolean;
+  /** 是否显示全部节点选项 */
   allowAll?: boolean;
   /** 节点列表 */
   nodeList?: MonitorNodeResult[];
+  /** 当前选中节点 key */
   nodeKey?: string;
   /** 时间区间标识，对应 RANGE_OPTIONS */
   range?: string;

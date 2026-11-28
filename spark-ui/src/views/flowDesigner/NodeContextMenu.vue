@@ -136,7 +136,7 @@ onBeforeUnmount(() => {
   background: $app-bg-card;
   border: 1px solid $border-color;
   border-radius: 10px;
-  box-shadow: 0 12px 32px rgba(15, 34, 66, 0.16);
+  box-shadow: $app-shadow-pop;
   user-select: none;
 }
 

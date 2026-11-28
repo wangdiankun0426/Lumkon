@@ -352,7 +352,8 @@ export function queryFormJsonAPI(query: FormQuery): Promise<ApiResult<string> | 
 export function saveFormJsonAPI(data: FormSaveParams): Promise<ApiResult<null> | undefined> {
     return request<null>({
         url: '/form/saveJson',
-        // 大文本走请求体，保持原形状
+        method: 'post',
+        // 大文本走请求体，后端 @RequestBody 接收
         data
     });
 }

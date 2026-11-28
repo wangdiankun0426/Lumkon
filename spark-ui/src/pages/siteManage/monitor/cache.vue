@@ -90,7 +90,8 @@ import MonitorToolbar from '@/components/MonitorToolbar/index.vue'
 import { useChart } from '@/utils/useChart'
 import { chartTokens } from '@/utils/chartTheme'
 import type { EChartsCoreOption } from 'echarts'
-import { formatBytes as formatBytesBase, buildTimeRange, parseJson } from '@/utils/monitorUtil'
+import { formatBytes as formatBytesBase, buildTimeRange } from '@/utils/monitorUtil'
+import { tryParseAs } from '@/utils/json'
 import { queryLatestRedisAPI, queryRedisSeriesAPI, type MonitorRedisSnapshot } from '@/api/monitor/monitor'
 import { isOk } from '@/types/api'
 
@@ -162,8 +163,8 @@ const range = ref<string>('1h')
 const latest = ref<LatestRedisSnapshot | null>(null)
 const series = ref<MonitorRedisSnapshot[]>([])
 
-const commandList = computed<CommandStatItem[]>(() => (parseJson(latest.value?.commandJson) as CommandStatItem[] | null) || [])
-const keyspaceList = computed<KeyspaceItem[]>(() => (parseJson(latest.value?.keyspaceJson) as KeyspaceItem[] | null) || [])
+const commandList = computed<CommandStatItem[]>(() => tryParseAs<CommandStatItem[]>(latest.value?.commandJson) ?? [])
+const keyspaceList = computed<KeyspaceItem[]>(() => tryParseAs<KeyspaceItem[]>(latest.value?.keyspaceJson) ?? [])
 const hitRateType = computed<'warning' | 'primary'>(() => {
   const value = Number(latest.value?.hitRate)
   if (value < 80) return 'warning'

@@ -4,43 +4,9 @@
 import {computed} from 'vue';
 import type {ComputedRef, Component} from 'vue';
 import {useRoute} from 'vue-router';
-import {useStore} from 'vuex';
+import {useGetter} from '@/store/typed';
+import type {MenuNode} from '@/types/menu';
 import {resolveIcon} from '@/utils/iconRegistry';
-
-/**
- * 菜单树节点，仅声明侧栏派生用到的字段
- */
-interface MenuNode {
-    /**
-     * 菜单编码
-     */
-    code: string;
-
-    /**
-     * 菜单标题
-     */
-    title: string;
-
-    /**
-     * 路由路径，目录节点为空
-     */
-    path?: string;
-
-    /**
-     * 图标名
-     */
-    icon?: string;
-
-    /**
-     * 是否隐藏
-     */
-    hidden?: boolean;
-
-    /**
-     * 子节点
-     */
-    children?: MenuNode[];
-}
 
 /**
  * 侧栏分组标题项
@@ -103,9 +69,9 @@ export type SidebarItem = SidebarGroupItem | SidebarLinkItem;
  */
 export function useModuleMenus(): { sidebarItems: ComputedRef<SidebarItem[]> } {
   const route = useRoute();
-  const store = useStore();
+  const menuTreeGetter = useGetter('permission/menuTree');
   const sidebarItems = computed<SidebarItem[]>(() => {
-    const menuTree: MenuNode[] = store.getters['permission/menuTree'] || [];
+    const menuTree = menuTreeGetter.value;
     const segment = route.path.split('/')[1];
     const modulePath = segment ? '/' + segment : '';
     const mod = menuTree.find(node => node.path === modulePath);
@@ -133,13 +99,13 @@ function flattenSidebar(nodes: MenuNode[], out: SidebarItem[]): void {
       const groupItems: SidebarItem[] = [];
       flattenSidebar(node.children, groupItems);
       if (groupItems.length) {
-        out.push({type: 'group', key: node.code, title: node.title});
+        out.push({type: 'group', key: node.code ?? node.path ?? '', title: node.title ?? ''});
         out.push(...groupItems);
       }
       return;
     }
     if (node.path) {
-      out.push({type: 'item', key: node.code, path: node.path, label: node.title, icon: resolveIcon(node.icon)});
+      out.push({type: 'item', key: node.code ?? node.path ?? '', path: node.path, label: node.title ?? '', icon: resolveIcon(node.icon)});
     }
   });
 }

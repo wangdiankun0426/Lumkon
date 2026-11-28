@@ -106,6 +106,7 @@ import FormTip from '@/components/FormTip/index.vue'
 type EventResetType = 'content' | 'chunk' | 'index' | 'vector' | 'graph'
 
 const props = withDefaults(defineProps<{
+  /** 事件抽屉是否可见 */
   modelValue?: boolean;
   /** 运行契约允许 null，等价未传 */
   docId?: number | string | null;

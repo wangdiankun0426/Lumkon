@@ -182,8 +182,8 @@ function handleDragStart(event: DragEvent, type: DesignerWidgetType): void {
   &:active {
     color: $color-text-primary;
     background-color: $app-primary-soft;
-    border-color: rgba(47, 123, 255, 0.45);
-    box-shadow: 0 3px 10px rgba(47, 123, 255, 0.12);
+    border-color: color-mix(in srgb, $ds-brand 45%, transparent);
+    box-shadow: 0 3px 10px color-mix(in srgb, $ds-brand 12%, transparent);
     transform: translateY(-1px);
   }
 }

@@ -1,7 +1,6 @@
 <template>
   <div class="app-container">
-    <!--左侧角色列表-->
-    <div class="role_box" style="float: left; width: 66%">
+    <div class="role-box" style="float: left; width: 66%">
       <el-button
           type="primary"
           v-hasPermi="['sys:role:create']"
@@ -63,7 +62,7 @@
       </div>
     </div>
     <!--右边用户列表-->
-    <div class="role_user_box" style="float: right;width: 33%;">
+    <div class="role-user-box" style="float: right;width: 33%;">
       <select-user
           v-model="selectedUserIds"
           multiple
@@ -659,7 +658,7 @@ function roleUserPageChangeNo(pageNo: number): void {
 </script>
 
 <style scoped lang="scss">
-.role_user_box .el-card {
+.role-user-box .el-card {
   border: 0;
 }
 .menu-perm-box {

@@ -369,3 +369,18 @@ export function updatePasswordAPI(data: UpdatePasswordForm): Promise<ApiResult<n
         params: data
     });
 }
+
+/**
+ * 上传头像，multipart 文件走统一请求通道，后端 @RequestParam file 接收
+ * @param file 头像文件
+ * @returns 仅状态信封
+ */
+export function uploadAvatarAPI(file: File): Promise<ApiResult<null> | undefined> {
+    const form = new FormData();
+    form.append('file', file);
+    return request<null>({
+        url: '/sys/user/upload/avatar',
+        method: 'post',
+        data: form
+    });
+}

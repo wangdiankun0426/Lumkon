@@ -162,11 +162,12 @@
       </template>
     </el-drawer>
 
-    <!-- 添加技能文件弹窗 -->
-    <el-dialog
+    <!-- 添加技能文件抽屉 -->
+    <el-drawer
         v-model="fileDialogVisible"
         title="添加技能文件"
-        width="480px"
+        direction="ltr"
+        size="480px"
         append-to-body
         :close-on-click-modal="false"
     >
@@ -198,7 +199,7 @@
         <el-button type="primary" @click="handleConfirmAddFile">确定</el-button>
         <el-button @click="fileDialogVisible = false">取消</el-button>
       </template>
-    </el-dialog>
+    </el-drawer>
   </div>
 </template>
 
@@ -684,7 +685,6 @@ function handleDelete(skill: SkillRow): void {
 .drawer-footer {
   padding: 0 $spacing-md;
 }
-
 
 .skill-file-layout {
   display: flex;

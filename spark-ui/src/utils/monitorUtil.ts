@@ -85,16 +85,3 @@ export function formatMs(ms: number | null | undefined): string {
   return `${(ms / 1000).toFixed(2)} s`;
 }
 
-/**
- * 安全解析JSON字符串
- * @param text JSON文本
- * @returns 解析结果，非法文本返回 null
- */
-export function parseJson(text: string | null | undefined): unknown {
-  if (!text) return null;
-  try {
-    return JSON.parse(text);
-  } catch (e) {
-    return null;
-  }
-}

@@ -244,7 +244,7 @@ async function loadFormData(): Promise<void> {
         widget.config.showValue = matched.showValue;
       });
       formJson.value = formJsonResult;
-    } catch (e) { /* ignore */ }
+    } catch (e) { /* 表单解析失败忽略 */ }
   }
 }
 

@@ -12,6 +12,16 @@ $color-text-placeholder: var(--app-text-placeholder);
 $color-text-white:     #ffffff;
 // 遮罩 alpha 通道固定不透明白，与主题无关
 $mask-opaque:          #000;
+// 装饰性半透明叠层，渐变头部圆环与轻叠层用，不随主题切换
+$overlay-white-strong: rgba(255, 255, 255, 0.55);
+$overlay-white-mid:    rgba(255, 255, 255, 0.4);
+$overlay-white-weak:   rgba(255, 255, 255, 0.08);
+$overlay-white-faint:  rgba(255, 255, 255, 0.05);
+$overlay-black-weak:   rgba(0, 0, 0, 0.08);
+
+// 渐变头像一次性装饰投影，不随主题切换
+$shadow-avatar-glow:   0 10px 22px -10px rgba(249, 104, 110, 0.55);
+$shadow-avatar-text:   0 2px 6px rgba(170, 60, 60, 0.28);
 
 $bg-page: var(--app-bg-page);
 $bg-card: var(--app-bg-card);
@@ -83,6 +93,7 @@ $app-canvas-bg: var(--app-canvas-bg);
 $app-canvas-dot: var(--app-canvas-dot);
 $app-canvas-dot-soft: var(--app-canvas-dot-soft);
 $app-hero-accent: var(--app-hero-accent);
+$app-hero-glow: var(--app-hero-glow);
 $app-hero-grad: var(--app-hero-grad);
 $app-node-approve-ok: var(--app-node-approve-ok);
 $app-node-approve-ok-bg: var(--app-node-approve-ok-bg);
@@ -106,14 +117,29 @@ $app-primary-soft: var(--app-primary-soft);
 $app-scrollbar-thumb: var(--app-scrollbar-thumb);
 $app-scrollbar-thumb-hover: var(--app-scrollbar-thumb-hover);
 $app-scrollbar-track: var(--app-scrollbar-track);
+$app-shadow-accent: var(--app-shadow-accent);
 $app-shadow-card: var(--app-shadow-card);
 $app-shadow-card-hover: var(--app-shadow-card-hover);
+$app-shadow-node: var(--app-shadow-node);
+$app-shadow-panel: var(--app-shadow-panel);
+$app-shadow-pop: var(--app-shadow-pop);
+$app-shadow-raise: var(--app-shadow-raise);
 $app-text-placeholder: var(--app-text-placeholder);
 $app-text-primary: var(--app-text-primary);
 $app-text-secondary: var(--app-text-secondary);
 
 // 全屏舞台页同名映射，定义在 theme.scss
 $auth-ai-grad: var(--auth-ai-grad);
+$auth-card-grad: var(--auth-card-grad);
+$auth-card-grad-hover: var(--auth-card-grad-hover);
+$auth-card-shadow: var(--auth-card-shadow);
+$auth-card-shadow-hover: var(--auth-card-shadow-hover);
+$auth-cap-hd-text: var(--auth-cap-hd-text);
+$auth-divider: var(--auth-divider);
+$auth-edge-scrim: var(--auth-edge-scrim);
+$auth-glow-a: var(--auth-glow-a);
+$auth-glow-b: var(--auth-glow-b);
+$auth-logo-shadow: var(--auth-logo-shadow);
 $auth-oauth-bg: var(--auth-oauth-bg);
 $auth-stage-bg: var(--auth-stage-bg);
 $auth-title-grad: var(--auth-title-grad);

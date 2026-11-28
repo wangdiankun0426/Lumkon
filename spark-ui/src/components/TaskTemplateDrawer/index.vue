@@ -217,7 +217,9 @@ import {
 import { isOk } from '@/types/api';
 
 withDefaults(defineProps<{
+  /** 任务模板抽屉是否可见 */
   modelValue?: boolean;
+  /** 抽屉标题 */
   title?: string;
 }>(), {
   modelValue: false,

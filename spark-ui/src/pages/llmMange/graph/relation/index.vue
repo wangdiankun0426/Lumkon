@@ -373,6 +373,7 @@ const graphName = ref<string>('');
 function parseSchema(schemaStr: string | undefined): string[] {
   if (!schemaStr) return [];
   const parsed = tryParseAs<unknown>(schemaStr);
+  // tryParseAs 返回 unknown，确认数组后按 schema 约定结构断言为类型名数组
   return Array.isArray(parsed) ? parsed as string[] : [];
 }
 
@@ -402,6 +403,7 @@ function loadEntityOptions(): void {
   }
   pageEntityListAPI({ page: false, graphId: query.value.graphId }).then(res => {
     if (!isOk(res) || !res.data) return
+    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
     entityOptions.value = (res.data.rows || []) as WithId<KgEntityRow>[];
   });
 }

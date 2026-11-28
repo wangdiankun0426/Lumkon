@@ -263,7 +263,7 @@ async function loadWorkflowData(id: number, rev: string): Promise<void> {
         revNum.value = vRes.data.revNum || '';
         calcCanvasSize();
       } catch (e) {
-        console.error('解析DAG JSON失败', e);
+        console.error('parse dag json failed', e);
       }
     }
   }
@@ -530,7 +530,7 @@ function addBranchEdge(gateway: WfDagNode, node: WfDagNode, condition?: string):
  * @param x 列坐标
  * @param startY 期望的纵向位置
  * @param excludeIds 不参与重叠判断的节点（分支节点本身、刚建的占位）
- * @returns {number} 可用的 y 坐标
+ * @returns 可用的 y 坐标
  */
 function findFreeY(x: number, startY: number, excludeIds: string[]): number {
   const occupied = nodes.value.filter(n => !excludeIds.includes(n.id));
@@ -915,7 +915,7 @@ onBeforeUnmount(async () => {
     const dagJson = JSON.stringify({ nodes: nodes.value, sequences: sequences.value });
     try {
       await saveVersionAPI({ templateId: workflowId.value, dagJson });
-    } catch (e) { /* ignore */ }
+    } catch (e) { /* 自动保存失败忽略 */ }
   }
 });
 

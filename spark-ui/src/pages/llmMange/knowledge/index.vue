@@ -387,6 +387,7 @@ const rerankModelOptions = ref<WithId<ModelRow>[]>([]);
 function loadVectorModelOptions(): void {
   pageModelListAPI({ page: false, type: 2 }).then(res => {
     if (!isOk(res) || !res.data) return;
+    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
     vectorModelOptions.value = (res.data.rows || []) as WithId<ModelRow>[];
   });
 }
@@ -397,6 +398,7 @@ function loadVectorModelOptions(): void {
 function loadRerankModelOptions(): void {
   pageModelListAPI({ page: false, type: 3 }).then(res => {
     if (!isOk(res) || !res.data) return;
+    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
     rerankModelOptions.value = (res.data.rows || []) as WithId<ModelRow>[];
   });
 }

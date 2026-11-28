@@ -786,7 +786,7 @@ function initWebsocket(): void {
  * 连接错误时回调
  */
 function setErrorMessage(): void {
-  console.log('webSocket 连接发生错误 状态码：' + (websocket.value?.readyState ?? ''))
+  console.log('webSocket connection error, readyState: ' + (websocket.value?.readyState ?? ''))
   // 连接不可用，锁定输入框等待重连
   connected.value = false
 }
@@ -795,7 +795,7 @@ function setErrorMessage(): void {
  * 连接成功时回调
  */
 function setOnopenMessage(): void {
-  console.log('webSocket 连接成功 状态码：' + (websocket.value?.readyState ?? ''))
+  console.log('webSocket connected, readyState: ' + (websocket.value?.readyState ?? ''))
   // 连接可用，解锁输入框
   connected.value = true
   const chatMsg: WsSendChatMsg = { senderId: userInfo.value.id }
@@ -1110,7 +1110,7 @@ function finalizePendingReply(): void {
  * 连接关闭时回调，组件未销毁时自动重连
  */
 function setOncloseMessage(event: CloseEvent): void {
-  console.log('webSocket 连接关闭 状态码：' + (websocket.value?.readyState ?? ''))
+  console.log('webSocket closed, readyState: ' + (websocket.value?.readyState ?? ''))
   // 未授权关闭码表示登录失效，停止重连并跳转登录
   if (event && event.code === 4401) {
     destroyed = true
@@ -1310,7 +1310,7 @@ function setOncloseMessage(event: CloseEvent): void {
 .chat-bubble-agent {
   background-color: $bg-card;
   color: $color-text-primary;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 2px $overlay-black-weak;
 }
 
 // 失败气泡淡红底红描边，与正常回复区分

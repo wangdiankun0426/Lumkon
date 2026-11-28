@@ -125,12 +125,12 @@ interface SessionPaneExpose {
   /**
    * 加载并选中首条会话
    */
-  loadFirst: () => void;
+  loadFirst: () => Promise<void>;
 
   /**
    * 刷新会话列表
    */
-  refresh: () => void;
+  refresh: () => Promise<void>;
 }
 
 /**

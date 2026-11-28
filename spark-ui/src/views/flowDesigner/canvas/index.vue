@@ -776,11 +776,11 @@ function handleDrop(event: DragEvent): void {
 </script>
 
 <style scoped lang="scss">
+// 星星点点网格颜色取主题令牌，亮暗主题自动切换
 .designer-canvas {
   position: relative;
   overflow: auto;
   flex: 1;
-  // 星星点点网格颜色取主题令牌，亮暗主题自动切换
   background-color: $app-canvas-bg;
   background-image:
     radial-gradient(circle, $app-canvas-dot 1.2px, transparent 1.8px),
@@ -895,7 +895,7 @@ function handleDrop(event: DragEvent): void {
     &:hover {
       border-color: $el-color-primary;
       background: $app-bg-card;
-      box-shadow: 0 2px 8px rgba(15, 34, 66, 0.1);
+      box-shadow: $app-shadow-raise;
     }
   }
 }
@@ -946,8 +946,7 @@ function handleDrop(event: DragEvent): void {
   border-radius: 12px;
   background: $app-bg-card;
   border: 1.5px solid $app-border;
-  // 与白底节点卡保持同样的层次，避免兜底节点看起来比其它节点“平”
-  box-shadow: 0 1px 4px rgba(31, 45, 74, 0.06);
+  box-shadow: $app-shadow-node;
 }
 
 .cn-node-icon {
@@ -985,7 +984,7 @@ function handleDrop(event: DragEvent): void {
   z-index: 100;
   opacity: 0;
   transition: opacity 0.2s;
-  box-shadow: 0 0 4px rgba(47, 123, 255, 0.4);
+  box-shadow: 0 0 4px color-mix(in srgb, $ds-brand 40%, transparent);
 }
 .cn-point:hover,
 .cn-node:hover .cn-point { opacity: 0.9; }
@@ -1040,6 +1039,7 @@ function handleDrop(event: DragEvent): void {
   text-anchor: middle;
   font-weight: 400;
 }
+// 画布底色描边光晕，保证文字在网格与连线交叉处可读
 .cn-line-condition {
   pointer-events: all;
   cursor: pointer;
@@ -1047,7 +1047,6 @@ function handleDrop(event: DragEvent): void {
   fill: $app-node-gateway;
   text-anchor: middle;
   font-weight: 400;
-  // 画布底色描边光晕，保证文字在网格与连线交叉处可读
   paint-order: stroke;
   stroke: $app-canvas-bg;
   stroke-width: 3px;

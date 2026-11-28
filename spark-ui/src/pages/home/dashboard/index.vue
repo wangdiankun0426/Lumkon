@@ -397,9 +397,7 @@ function levelTagType(level?: number): 'primary' | 'success' | 'info' | 'warning
  * 待办时间：今天显示「今天 HH:mm」，其余显示「MM-DD HH:mm」
  */
 function todoTime(item: FlowInstanceResult): string {
-  // 后端 DTO 为 createdDt/updatedDt，原代码按 createTime/updateTime 取值，单点断言保持运行时行为
-  const extra = item as Record<string, unknown>;
-  const raw = extra.createTime || extra.updateTime
+  const raw = item.createdDt || item.updatedDt
   if (!raw) return ''
   const d = new Date(String(raw).replace(/-/g, '/'))
   if (isNaN(d.getTime())) return ''
@@ -500,10 +498,7 @@ onBeforeUnmount(() => {
   gap: 20px;
   padding: 22px 24px 24px;
   overflow: hidden;
-  background:
-    radial-gradient(460px 200px at 86% -30%, rgba(120, 119, 255, 0.18), transparent 60%),
-    radial-gradient(380px 180px at 14% -40%, rgba(47, 123, 255, 0.20), transparent 55%),
-    $app-hero-grad;
+  background: $app-hero-glow, $app-hero-grad;
 
   // 右侧装饰圆环
   &::after {
@@ -514,19 +509,14 @@ onBeforeUnmount(() => {
     width: 230px;
     height: 230px;
     border-radius: 50%;
-    border: 30px solid rgba(255, 255, 255, 0.4);
+    border: 30px solid $overlay-white-mid;
     pointer-events: none;
   }
 }
 
 html.dark .dash-hero {
-  background:
-    radial-gradient(460px 200px at 86% -30%, rgba(120, 119, 255, 0.14), transparent 60%),
-    radial-gradient(380px 180px at 14% -40%, rgba(47, 123, 255, 0.16), transparent 55%),
-    $app-hero-grad;
-
   &::after {
-    border-color: rgba(255, 255, 255, 0.05);
+    border-color: $overlay-white-faint;
   }
 }
 
@@ -542,7 +532,7 @@ html.dark .dash-hero {
   gap: 6px;
   padding: 4px 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.55);
+  background: $overlay-white-strong;
   font-size: 12.5px;
   font-weight: 600;
   color: $el-text-color-regular;
@@ -554,7 +544,7 @@ html.dark .dash-hero {
 }
 
 html.dark .dash-hero__date {
-  background: rgba(255, 255, 255, 0.08);
+  background: $overlay-white-weak;
 }
 
 .dash-hero__title {
@@ -601,7 +591,7 @@ html.dark .dash-hero__date {
   font-weight: 700;
   color: $color-text-white;
   background: $ds-grad;
-  box-shadow: 0 6px 16px -6px rgba(26, 111, 232, 0.5);
+  box-shadow: $ds-glow;
   display: inline-flex;
   align-items: center;
   gap: 6px;

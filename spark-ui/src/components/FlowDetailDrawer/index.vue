@@ -180,10 +180,15 @@ const props = withDefaults(defineProps<{
   bpmJson?: Record<string, unknown>;
   /** 实例节点记录 */
   nodes?: FlowInstanceNodeResult[];
+  /** 流程名称 */
   name?: string;
+  /** 流程描述 */
   description?: string;
+  /** 发起人名称 */
   createdByName?: string;
+  /** 发起人部门名称 */
   deptName?: string;
+  /** 紧急程度 */
   level?: number;
   /** 流程模板版本号，发起场景无实例版本时为空不展示 */
   revNum?: string;
@@ -285,12 +290,15 @@ watch(() => props.visible, (val: boolean) => {
   if (val) tabActive.value = 'form'
 })
 
-/** 校验标题表单 */
-const validateTitle = (): boolean => {
+/** 校验标题表单，validate 异步，等待结果后再放行提交 */
+async function validateTitle(): Promise<boolean> {
   if (!titleFormRef.value) return true
-  let valid = true
-  titleFormRef.value.validate((v: boolean) => { valid = v })
-  return valid
+  try {
+    await titleFormRef.value.validate()
+    return true
+  } catch (e) {
+    return false
+  }
 }
 
 defineExpose({ validateTitle })

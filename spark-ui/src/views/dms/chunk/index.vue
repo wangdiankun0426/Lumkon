@@ -112,11 +112,12 @@
       </div>
     </div>
 
-    <!-- 编辑分块对话框 -->
-    <el-dialog
+    <!-- 编辑分块抽屉 -->
+    <el-drawer
         v-model="editDialogVisible"
         title="编辑分块"
-        width="60%"
+        direction="ltr"
+        size="60%"
         :close-on-click-modal="false"
     >
       <el-form label-width="80px">
@@ -136,7 +137,7 @@
         <el-button @click="editDialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="editLoading" @click="handleSaveChunk">保存</el-button>
       </template>
-    </el-dialog>
+    </el-drawer>
   </div>
 </template>
 

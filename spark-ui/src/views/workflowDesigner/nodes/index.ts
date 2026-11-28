@@ -8,7 +8,7 @@
 /**
  * 节点宽高，画布定位与几何计算共用
  */
-export const NODE_SIZE = { width: 196, height: 62 }
+export const NODE_SIZE = { width: 196, height: 62 } as const
 
 /**
  * 代码执行节点默认脚本

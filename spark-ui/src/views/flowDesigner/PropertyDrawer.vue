@@ -422,8 +422,8 @@ function parseFragment(frag: string): ConditionRow | null {
 </script>
 
 <style scoped lang="scss">
+// 画布上的浮层：覆盖在画布右侧，不挤压画布、不触发节点重新布局
 .attr-panel {
-  // 画布上的浮层：覆盖在画布右侧，不挤压画布、不触发节点重新布局
   position: absolute;
   top: 12px;
   right: 12px;
@@ -433,7 +433,7 @@ function parseFragment(frag: string): ConditionRow | null {
   background: $app-bg-card;
   border: 1px solid $border-color;
   border-radius: 10px;
-  box-shadow: 0 12px 32px rgba(15, 34, 66, 0.14);
+  box-shadow: $app-shadow-pop;
   display: flex;
   flex-direction: column;
   overflow: hidden;

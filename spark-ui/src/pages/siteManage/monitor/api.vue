@@ -115,7 +115,8 @@ import StatCard from '@/components/Dashboard/StatCard.vue'
 import MonitorToolbar from '@/components/MonitorToolbar/index.vue'
 import { useChart } from '@/utils/useChart'
 import { chartTokens } from '@/utils/chartTheme'
-import { RANGE_OPTIONS, buildTimeRange, formatMs, parseJson } from '@/utils/monitorUtil'
+import { RANGE_OPTIONS, buildTimeRange, formatMs } from '@/utils/monitorUtil'
+import { tryParseAs } from '@/utils/json'
 import {
   queryNodeListAPI, queryApiSummaryAPI, queryApiTrendAPI, queryUriStatsAPI, queryLatestDruidAPI,
   type MonitorNodeResult, type MonitorApiTrendResult, type MonitorUriStatResult, type MonitorDruidSnapshot
@@ -287,7 +288,7 @@ function loadSlowSql(): void {
  */
 function parseSlowSql(snapshot: MonitorDruidSnapshot | null | undefined, currentNodeKey?: string): SlowSqlRow[] {
   if (!snapshot?.sqlJson) return []
-  const groupList = (parseJson(snapshot.sqlJson) as SqlGroupItem[] | null) || []
+  const groupList = tryParseAs<SqlGroupItem[]>(snapshot.sqlJson) ?? []
   return groupList.flatMap(group =>
       (group.sqlList || []).map(item => ({
         ...item,

@@ -12,7 +12,7 @@
         <el-button @click="previewVisible = true">
           <el-icon><View /></el-icon>流程图预览
         </el-button>
-        <el-button @click="notificationConfigRef.open()">
+        <el-button @click="notificationConfigRef?.open()">
           <el-icon><Bell /></el-icon>流程通知
         </el-button>
         <el-button @click="showClearConfirm = true">
@@ -236,8 +236,8 @@ const jsonText = ref('')
 /** 底部状态栏 DAG 校验：结构错误优先，其次是空分支这类编辑过程中的待配置项 */
 const dagCheck = computed(() => validateFlowDag(nodes.value, sequences.value, { lanes: lanes.value }))
 
-/** NoticeConfig 组件实例：模板直调 open()，初值 null 挂载后由模板填充 */
-const notificationConfigRef = ref<InstanceType<typeof NoticeConfig>>(null!)
+/** NoticeConfig 组件实例：模板直调 open()，挂载前为 null */
+const notificationConfigRef = ref<InstanceType<typeof NoticeConfig> | null>(null)
 const noticeConfig = ref<FlowNoticeItem[]>([
   { type: 2, label: '待办通知', enabled: true, content: '#{base:appUserName}# 申请的 #{base:flowName}#，请及时审批！', recipient: '#{base:appAssignee}#' },
   { type: 3, label: '完结通知', enabled: true, content: '#{base:appUserName}# 申请的 #{base:flowName}#，已审批完结！', recipient: '#{base:appUser}#' },
@@ -916,7 +916,7 @@ const confirmClear = () => {
   background: $app-bg-card;
   border: 1px solid $app-border;
   border-radius: 9px;
-  box-shadow: 0 4px 16px rgba(31, 45, 74, 0.12);
+  box-shadow: $app-shadow-panel;
   z-index: 50;
 }
 

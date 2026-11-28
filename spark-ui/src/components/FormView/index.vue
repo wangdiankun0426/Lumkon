@@ -75,7 +75,9 @@ interface FormViewModel {
 }
 
 const props = withDefaults(defineProps<{
+  /** 表单渲染模型，含配置与组件列表 */
   form?: FormViewModel;
+  /** 是否整表禁用 */
   disabled?: boolean;
 }>(), {
   form: () => ({ formConfig: {}, widgetList: [] }),

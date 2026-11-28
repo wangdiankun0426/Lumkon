@@ -687,7 +687,6 @@ function buildSubmitData(): McpSaveParams {
   gap: $spacing-sm;
 }
 
-
 .tool-name {
   font-family: 'Courier New', Consolas, monospace;
   font-size: 12px;

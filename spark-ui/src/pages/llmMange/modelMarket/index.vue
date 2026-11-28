@@ -792,6 +792,7 @@ const emptyText = computed<string>(() => {
 function loadProviders(): void {
   pageProviderListAPI({ page: false }).then(res => {
     if (!isOk(res)) return
+    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
     providerList.value = (res.data.rows || []) as WithId<ProviderRow>[]
   })
 }
@@ -1099,6 +1100,7 @@ function loadFallbackCandidates(): void {
     if (modelForm.value.type !== type) return
     const rootId = modelForm.value.id
     const rows = (isOk(res) && res.data.rows) || []
+    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
     fallbackCandidateList.value = rows.filter(item => item.id !== rootId) as WithId<ModelRow>[]
   }).finally(() => {
     if (modelForm.value.type === type) {
@@ -1376,7 +1378,6 @@ function handleProviderCommand(command: string, provider: ProviderRow): void {
   justify-content: flex-end;
   gap: $spacing-sm;
 }
-
 
 .provider-list {
   display: flex;

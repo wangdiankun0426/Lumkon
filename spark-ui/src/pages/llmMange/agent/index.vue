@@ -580,6 +580,7 @@ function cardActions(agent: AgentRow): CardAction[] {
 function loadModelOptions(): void {
   pageModelListAPI({ page: false, type: 1 }).then(res => {
     if (!isOk(res) || !res.data) return
+    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
     modelOptions.value = (res.data.rows || []) as WithId<ModelRow>[]
   })
 }
@@ -590,6 +591,7 @@ function loadModelOptions(): void {
 function loadKbOptions(): void {
   pageKnowledgeListAPI({ page: false }).then(res => {
     if (!isOk(res) || !res.data) return
+    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
     kbOptions.value = (res.data.rows || []) as WithId<KnowledgeRow>[]
   })
 }
@@ -600,6 +602,7 @@ function loadKbOptions(): void {
 function loadGraphOptions(): void {
   pageGraphListAPI({ page: false }).then(res => {
     if (!isOk(res) || !res.data) return
+    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
     graphOptions.value = (res.data.rows || []) as WithId<KgGraphRow>[]
   })
 }
@@ -610,6 +613,7 @@ function loadGraphOptions(): void {
 function loadMcpOptions(): void {
   pageMcpListAPI({ page: false }).then(res => {
     if (!isOk(res) || !res.data) return
+    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
     mcpOptions.value = (res.data.rows || []) as WithId<McpRow>[]
   })
 }
@@ -620,6 +624,7 @@ function loadMcpOptions(): void {
 function loadSkillOptions(): void {
   pageSkillListAPI({ page: false, status: 1 }).then(res => {
     if (!isOk(res) || !res.data) return
+    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
     skillOptions.value = (res.data.rows || []) as WithId<SkillRow>[]
   })
 }
@@ -633,6 +638,7 @@ function loadWorkflowOptions(): void {
   pageWorkflowListAPI(params).then(res => {
     if (!isOk(res) || !res.data) return
     const rows = res.data.rows || []
+    // 列表行后端必返主键，筛出已发布行后主键仍在，断言 WithId 保证取值非空
     workflowOptions.value = rows.filter(w => w.status === 1 && w.revId) as WithId<WfTemplateResult>[]
   })
 }

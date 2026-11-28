@@ -196,13 +196,6 @@ function comingSoon(name: string): void {
 </script>
 
 <style lang="scss" scoped>
-// 品牌区渐变 token 由 variables 统一注入，此处仅保留组件私有的 rgba 光效变量
-$auth-glow-a: radial-gradient(circle, rgba(47, 123, 255, 0.16), transparent 68%);
-$auth-glow-b: radial-gradient(circle, rgba(34, 200, 216, 0.14), transparent 68%);
-$auth-card-grad: linear-gradient(148deg, rgba(255, 255, 255, 0.95) 0%, rgba(234, 242, 255, 0.78) 58%, rgba(255, 255, 255, 0.9) 100%);
-$auth-card-grad-hover: linear-gradient(148deg, rgba(255, 255, 255, 0.98) 0%, rgba(226, 238, 255, 0.85) 58%, rgba(255, 255, 255, 0.94) 100%);
-$auth-divider: rgba(23, 43, 77, 0.08);
-
 // 左侧品牌区
 .brand-stage {
   position: relative;
@@ -259,13 +252,8 @@ $auth-divider: rgba(23, 43, 77, 0.08);
     width: clamp(44px, 3.9vw, 56px);
     height: clamp(44px, 3.9vw, 56px);
     border-radius: clamp(12px, 1.05vw, 15px);
-    box-shadow: 0 12px 26px -10px rgba(26, 111, 232, 0.5);
+    box-shadow: $auth-logo-shadow;
     -webkit-user-drag: none;
-
-    // 深色下品牌蓝投影会晕成一圈亮框，换成中性深色阴影
-    html.dark & {
-      box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.6);
-    }
   }
 
   span {
@@ -330,7 +318,7 @@ $auth-divider: rgba(23, 43, 77, 0.08);
   font-size: 10px;
   font-weight: 650;
   letter-spacing: 2.4px;
-  color: $app-text-placeholder;
+  color: $auth-cap-hd-text;
 
   &::after {
     content: '';
@@ -355,13 +343,13 @@ $auth-divider: rgba(23, 43, 77, 0.08);
   padding: 0 $spacing-md;
   border-radius: 12px;
   background: $auth-card-grad;
-  box-shadow: 0 10px 26px -22px rgba(20, 45, 90, 0.55), 0 1px 2px rgba(23, 43, 77, 0.035);
+  box-shadow: $auth-card-shadow;
   backdrop-filter: blur(10px) saturate(1.06);
   transition: box-shadow 0.22s ease, background 0.22s ease;
 
   &:hover {
     background: $auth-card-grad-hover;
-    box-shadow: 0 18px 34px -24px rgba(20, 45, 90, 0.6), 0 1px 2px rgba(23, 43, 77, 0.04);
+    box-shadow: $auth-card-shadow-hover;
   }
 }
 
@@ -514,58 +502,6 @@ $auth-divider: rgba(23, 43, 77, 0.08);
     margin-top: 6px;
     font-size: 12px;
     color: $app-text-placeholder;
-  }
-}
-
-// 深色主题
-html.dark {
-  $auth-glow-a: radial-gradient(circle, rgba(47, 123, 255, 0.22), transparent 68%);
-  $auth-glow-b: radial-gradient(circle, rgba(34, 200, 216, 0.16), transparent 68%);
-  $auth-card-grad: linear-gradient(148deg, rgba(51, 65, 92, 0.78) 0%, rgba(41, 54, 80, 0.66) 58%, rgba(45, 58, 86, 0.75) 100%);
-  $auth-card-grad-hover: linear-gradient(148deg, rgba(62, 78, 110, 0.88) 0%, rgba(51, 65, 92, 0.78) 58%, rgba(56, 70, 100, 0.85) 100%);
-  $auth-divider: rgba(147, 197, 253, 0.16);
-
-  .brand-stage {
-    background: $auth-stage-bg;
-  }
-
-  .stage-glow-a {
-    background: $auth-glow-a;
-  }
-
-  .stage-glow-b {
-    background: $auth-glow-b;
-  }
-
-  .stage-title {
-    background: $auth-title-grad;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .cap-hd {
-    color: rgba(147, 197, 253, 0.72);
-
-    &::after {
-      background: $auth-divider;
-    }
-  }
-
-  .cap-card {
-    background: $auth-card-grad;
-    box-shadow: 0 12px 28px -22px rgba(0, 0, 0, 0.8), 0 1px 2px rgba(0, 0, 0, 0.25);
-
-    &:hover {
-      background: $auth-card-grad-hover;
-      box-shadow: 0 18px 34px -24px rgba(0, 0, 0, 0.85);
-    }
-  }
-
-  .stage-metrics {
-    > div {
-      border-right-color: $auth-divider;
-    }
   }
 }
 

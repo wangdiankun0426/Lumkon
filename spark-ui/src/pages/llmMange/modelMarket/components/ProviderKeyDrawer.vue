@@ -356,7 +356,6 @@ function handleCloseDrawer(): void {
   margin-top: $spacing-md;
 }
 
-
 .drawer-footer {
   display: flex;
   justify-content: flex-end;

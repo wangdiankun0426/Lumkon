@@ -365,6 +365,7 @@ const graphName = ref<string>('');
 function parseSchema(schemaStr: string | undefined): string[] {
   if (!schemaStr) return [];
   const parsed = tryParseAs<unknown>(schemaStr);
+  // tryParseAs 返回 unknown，确认数组后按 schema 约定结构断言为类型名数组
   return Array.isArray(parsed) ? parsed as string[] : [];
 }
 

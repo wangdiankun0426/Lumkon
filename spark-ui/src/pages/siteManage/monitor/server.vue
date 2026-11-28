@@ -161,7 +161,8 @@ import MonitorToolbar from '@/components/MonitorToolbar/index.vue'
 import { useChart } from '@/utils/useChart'
 import { chartTokens } from '@/utils/chartTheme'
 import type { EChartsCoreOption } from 'echarts'
-import { formatBytes as formatBytesBase, formatMs, buildTimeRange, parseJson } from '@/utils/monitorUtil'
+import { formatBytes as formatBytesBase, formatMs, buildTimeRange } from '@/utils/monitorUtil'
+import { tryParseAs } from '@/utils/json'
 import { queryNodeListAPI, queryLatestHostAPI, queryHostSeriesAPI, type MonitorNodeResult, type MonitorHostSnapshot } from '@/api/monitor/monitor'
 import { isOk } from '@/types/api'
 
@@ -265,8 +266,8 @@ const range = ref<string>('1h')
 const latest = ref<LatestHostSnapshot | null>(null)
 const series = ref<MonitorHostSnapshot[]>([])
 
-const hostInfo = computed<HostInfoItem | null>(() => (parseJson(latest.value?.hostInfoJson) as HostInfoItem | null) ?? null)
-const diskList = computed<DiskItem[]>(() => (parseJson(latest.value?.diskJson) as DiskItem[] | null) || [])
+const hostInfo = computed<HostInfoItem | null>(() => tryParseAs<HostInfoItem>(latest.value?.hostInfoJson))
+const diskList = computed<DiskItem[]>(() => tryParseAs<DiskItem[]>(latest.value?.diskJson) ?? [])
 const nodeOnline = computed<boolean | undefined>(() => nodeList.value.find(node => node.nodeKey === nodeKey.value)?.online)
 const memSub = computed<string>(() => latest.value ? `${formatBytes(latest.value.memUsed)} / ${formatBytes(latest.value.memTotal)}` : '')
 const heapSub = computed<string>(() => latest.value ? `${formatBytes(latest.value.heapUsed)} / ${formatBytes(latest.value.heapMax)}` : '')

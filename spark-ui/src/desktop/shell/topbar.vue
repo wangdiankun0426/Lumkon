@@ -82,7 +82,7 @@ import {getTheme, setTheme} from '@/utils/themeUtil';
 import type {ThemeName} from '@/utils/themeUtil';
 import {useLogout} from '@/utils/useLogout';
 import {checkPermi} from '@/utils/permissionUtil';
-import {useTypedStore} from '@/store/typed';
+import {useGetter} from '@/store/typed';
 import type {UserInfo} from '@/types/user';
 import TenantSwitch from '@/components/TenantSwitch/index.vue';
 import McpToken from '@/components/McpToken/index.vue';
@@ -93,14 +93,15 @@ import SettingsEntry from '../components/settingsEntry.vue';
 import WindowControls from '../components/windowControls.vue';
 
 const router = useRouter();
-const store = useTypedStore();
+const userInfoGetter = useGetter('user/getUserInfo');
+const defaultPathGetter = useGetter('permission/defaultPath');
 
 const {handleLogout} = useLogout();
 
 const appVersion = __APP_VERSION__;
 
 // 未取到用户信息时兜底空对象，模板各字段均有 || 兜底
-const userInfo = computed<UserInfo>(() => (store.getters['user/getUserInfo'] || {}) as UserInfo);
+const userInfo = computed<Partial<UserInfo>>(() => userInfoGetter.value ?? {});
 
 const messageVisible = ref<boolean>(false);
 const tenantSwitchVisible = ref<boolean>(false);
@@ -140,7 +141,7 @@ function loadMessageCount(): void {
 }
 
 function goHome(): void {
-  const defaultPath = store.getters['permission/defaultPath'];
+  const defaultPath = defaultPathGetter.value;
   if (defaultPath) {
     router.push(defaultPath).catch(() => {});
   }

@@ -24,15 +24,15 @@ import {ref, computed} from 'vue';
 import UserAvatar from '@/components/UserAvatar/index.vue';
 import UserProfile from '@/components/UserProfile/index.vue';
 import {useLogout} from '@/utils/useLogout';
-import {useTypedStore} from '@/store/typed';
+import {useGetter} from '@/store/typed';
 import type {UserInfo} from '@/types/user';
 
-const store = useTypedStore();
+const userInfoGetter = useGetter('user/getUserInfo');
 
 const {handleLogout} = useLogout();
 
 // 未取到用户信息时兜底空对象，模板各字段均有 || 兜底
-const userInfo = computed<UserInfo>(() => (store.getters['user/getUserInfo'] || {}) as UserInfo);
+const userInfo = computed<Partial<UserInfo>>(() => userInfoGetter.value ?? {});
 
 const userInfoVisible = ref<boolean>(false);
 </script>

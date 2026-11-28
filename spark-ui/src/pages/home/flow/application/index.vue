@@ -162,7 +162,7 @@ interface FlowDrawerExpose {
   /**
    * 校验标题必填
    */
-  validateTitle: () => boolean;
+  validateTitle: () => Promise<boolean>;
 }
 
 // 空表单Schema占位，与关闭态一致
@@ -303,8 +303,9 @@ function handleOpenTemplate(id?: number): void {
 /**
  * 提交流程
  */
-function handleSubmitFlow(): void {
-  if (!detailDrawerRef.value?.validateTitle()) {
+async function handleSubmitFlow(): Promise<void> {
+  const titleValid = await detailDrawerRef.value?.validateTitle();
+  if (!titleValid) {
     return;
   }
   const validation = validateFormValues(formJson.value, '发起');

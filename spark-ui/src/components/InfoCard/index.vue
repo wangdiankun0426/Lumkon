@@ -232,11 +232,11 @@ function handleAction(act: InfoCardAction): void {
   border-radius: $border-radius-md;
   overflow: hidden;
   transition: $transition-normal;
-  box-shadow: 0 1px 4px rgba(23, 43, 77, 0.06);
+  box-shadow: $app-shadow-node;
 
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 4px 16px rgba(0, 79, 197, 0.10);
+    box-shadow: $app-shadow-accent;
   }
 }
 
@@ -359,7 +359,7 @@ function handleAction(act: InfoCardAction): void {
 :global(.info-card-bar-pop) {
   padding: 0 !important;
   border: 1px solid $border-color;
-  box-shadow: 0 4px 16px rgba(0, 79, 197, 0.10);
+  box-shadow: $app-shadow-accent;
   border-radius: $border-radius-sm;
 }
 
@@ -394,7 +394,7 @@ function handleAction(act: InfoCardAction): void {
 
   &:hover {
     transform: none;
-    box-shadow: 0 1px 4px rgba(23, 43, 77, 0.06);
+    box-shadow: $app-shadow-node;
   }
 }
 </style>

@@ -33,7 +33,7 @@ function getUserInfoFromStorage(): UserInfo | null {
     try {
       return JSON.parse(userInfoStr) as UserInfo;
     } catch (e) {
-      console.error('解析用户信息失败:', e);
+      console.error('parse userInfo from storage failed', e);
       return null;
     }
   }

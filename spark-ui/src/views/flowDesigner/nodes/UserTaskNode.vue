@@ -56,6 +56,7 @@ function getApproveTypeLabel(type?: string): string {
 </script>
 
 <style scoped lang="scss">
+// 白底卡片，类型色只落在描边与图标上，与 workflow 设计器的节点一致
 .user-task-node {
   box-sizing: border-box;
   width: 100%;
@@ -65,16 +66,15 @@ function getApproveTypeLabel(type?: string): string {
   gap: 10px;
   padding: 0 12px;
   border-radius: 12px;
-  // 白底卡片，与 workflow 设计器的节点一致：类型色只落在描边与图标上
   background: $app-bg-card;
   border: 1.5px solid color-mix(in srgb, $app-node-task 60%, $app-bg-card);
-  box-shadow: 0 1px 4px rgba(31, 45, 74, 0.06);
+  box-shadow: $app-shadow-node;
   transition: box-shadow 0.15s;
 
   &.selected {
     border-width: 2.5px;
     border-color: $app-node-task;
-    box-shadow: 0 0 8px rgba(24, 144, 255, 0.35);
+    box-shadow: 0 0 8px color-mix(in srgb, $app-node-task 35%, transparent);
   }
 }
 
@@ -145,6 +145,6 @@ function getApproveTypeLabel(type?: string): string {
 
 // 暗色主题节点边框改为同色系半透明，底色与标签色由节点 token 自动翻转
 html.dark .user-task-node {
-  border-color: rgba(120, 170, 255, 0.55);
+  border-color: color-mix(in srgb, $app-node-task 55%, transparent);
 }
 </style>

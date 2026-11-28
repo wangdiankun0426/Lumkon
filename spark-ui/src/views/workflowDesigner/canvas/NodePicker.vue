@@ -189,7 +189,7 @@ function onDragStart(event: DragEvent, type: WfNodeKind): void {
   background: $wf-panel-bg;
   border: 1px solid $wf-panel-border;
   border-radius: 14px;
-  box-shadow: 0 12px 40px rgba(31, 45, 74, 0.2);
+  box-shadow: $wf-picker-shadow;
   overflow: hidden;
 }
 
@@ -249,7 +249,7 @@ function onDragStart(event: DragEvent, type: WfNodeKind): void {
 
   &:hover {
     border-color: $wf-line-active;
-    box-shadow: 0 2px 8px rgba(47, 123, 255, 0.12);
+    box-shadow: 0 2px 8px color-mix(in srgb, $ds-brand 12%, transparent);
   }
 }
 

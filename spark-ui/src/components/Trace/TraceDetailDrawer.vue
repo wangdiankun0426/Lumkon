@@ -75,7 +75,9 @@ import { isOk } from '@/types/api'
 type SpanTagType = 'primary' | 'success' | 'info' | 'warning' | 'danger'
 
 const props = withDefaults(defineProps<{
+  /** 链路详情抽屉是否可见 */
   modelValue?: boolean;
+  /** 要查看的链路 traceId */
   traceId?: string;
 }>(), {
   modelValue: false,

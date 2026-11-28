@@ -109,7 +109,9 @@ import { queryWorkflowDetailAPI, type WfTemplateResult } from '@/api/workflow/te
 import { parseAs } from '@/utils/json';
 
 const props = withDefaults(defineProps<{
+  /** 运行实例抽屉是否可见 */
   modelValue?: boolean;
+  /** 运行的工作流模板数据，供渲染输入表单与详情 */
   workflow?: WfTemplateResult | null;
 }>(), {
   modelValue: false,
@@ -166,7 +168,7 @@ watch(() => props.workflow, async (w: WfTemplateResult | null | undefined) => {
       formRevId.value = dRes.data.formRevId || null;
       try {
         formJson.value = parseAs<FormSchema>(dRes.data.formJson);
-      } catch (e) { /* ignore */ }
+      } catch (e) { /* 表单解析失败忽略 */ }
     }
   }
 });

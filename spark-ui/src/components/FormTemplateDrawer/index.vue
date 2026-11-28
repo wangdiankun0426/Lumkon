@@ -338,7 +338,9 @@ interface TableSortChange {
 }
 
 const props = withDefaults(defineProps<{
+  /** 表单模板抽屉是否可见 */
   modelValue?: boolean;
+  /** 抽屉标题 */
   title?: string;
   /** 表单类型，1普通 2流程 3元数据 4workflow */
   type?: number;

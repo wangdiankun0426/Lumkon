@@ -8,6 +8,7 @@ import { createRouter, createWebHistory, createWebHashHistory } from 'vue-router
 import type { RouteRecordRaw } from 'vue-router';
 import { isDesktop } from '@desktop/env';
 import store from '@/store';
+import { getTyped } from '@/store/typed';
 import { getSessionAPI } from '@/api/manage/auth/login';
 import type { PermissionRoute } from '@/store/modules/permission';
 import commonRoutes from './common.routes';
@@ -40,12 +41,12 @@ router.beforeEach(async (to, from) => {
     if (whiteList.includes(to.path)) {
         return;
     }
-    const token = store.getters['user/getToken'] as string;
+    const token = getTyped('user/getToken');
     if (!token) {
         return '/login';
     }
     // 动态路由未生成时拉取会话并挂载，刷新与切换租户后由此恢复
-    if (!store.getters['permission/routesGenerated']) {
+    if (!getTyped('permission/routesGenerated')) {
         try {
             const res = await getSessionAPI();
             if (!res || res.code !== 200) {
@@ -68,7 +69,7 @@ router.beforeEach(async (to, from) => {
         }
     }
     if (to.path === '/') {
-        const defaultPath = store.getters['permission/defaultPath'] as string | undefined;
+        const defaultPath = getTyped('permission/defaultPath');
         return defaultPath || '/noPermission';
     }
     // 已登录但目标不在授权路由内，直达无权页

@@ -574,6 +574,7 @@ watch(keyword, () => {
 function loadExtractModelOptions(): void {
   pageModelListAPI({ page: false, type: 1 }).then(res => {
     if (!isOk(res) || !res.data) return;
+    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
     extractModelOptions.value = (res.data.rows || []) as WithId<ModelRow>[];
   });
 }
@@ -676,6 +677,7 @@ function handleOpenRelation(item: GraphCardRow): void {
 function parseEntityTypeSchema(schemaStr: string | undefined): EntityTypeRow[] {
   if (!schemaStr) return []
   const parsed = tryParseAs<unknown>(schemaStr)
+  // tryParseAs 返回 unknown，确认数组后按 schema 约定结构断言为实体类型数组
   return Array.isArray(parsed) ? parsed as EntityTypeRow[] : []
 }
 
@@ -687,6 +689,7 @@ function parseEntityTypeSchema(schemaStr: string | undefined): EntityTypeRow[] {
 function parseRelationTypeSchema(schemaStr: string | undefined): RelationTypeRow[] {
   if (!schemaStr) return []
   const parsed = tryParseAs<unknown>(schemaStr)
+  // tryParseAs 返回 unknown，确认数组后按 schema 约定结构断言为关系类型数组
   return Array.isArray(parsed) ? parsed as RelationTypeRow[] : []
 }
 

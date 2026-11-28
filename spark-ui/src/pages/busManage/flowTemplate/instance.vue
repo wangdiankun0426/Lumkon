@@ -469,6 +469,7 @@ function handleCloseDetail(): void {
 const taskListVisible = ref<boolean>(false);
 const taskListTitle = ref<string>('');
 const taskList = ref<TaskInstanceResult[]>([]);
+// 裸 undefined 会被推断为 undefined 类型，断言让 objId 后续可赋数值过滤条件
 const taskQuery = ref({ pageNo: 1, pageSize: 10, objId: undefined as number | undefined });
 const taskTotal = ref<number>(0);
 const taskPageSizes = [10, 30, 50];

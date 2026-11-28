@@ -1,7 +1,6 @@
 <template>
   <div class="app-container">
-    <!--左侧部门树-->
-    <div class="dept_tree_box">
+    <div class="dept-tree-box">
       <el-card>
         <template #header>
           <div class="card-header">
@@ -29,7 +28,7 @@
     </div>
 
     <!--右侧用户列表-->
-    <div class="user_list_box">
+    <div class="user-list-box">
       <el-card>
         <!--查询条件-->
         <el-form :model="userQuery" label-width="auto">
@@ -628,7 +627,7 @@ function pageChangeNo(pageNo: number): void {
 </script>
 
 <style scoped lang="scss">
-.dept_tree_box {
+.dept-tree-box {
   border: 0;
   float: left;
   width: 19%;
@@ -644,13 +643,13 @@ function pageChangeNo(pageNo: number): void {
   align-items: center;
   gap: $spacing-xs;
 }
-.user_list_box {
+.user-list-box {
   border: 0;
   float: right;
   width: 80%;
 }
 
-.dept_tree_box :deep(.el-tree-node__content:hover) {
+.dept-tree-box :deep(.el-tree-node__content:hover) {
   background-color: transparent;
 }
 

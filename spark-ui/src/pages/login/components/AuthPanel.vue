@@ -96,7 +96,7 @@ onUnmounted(() => {
     bottom: 0;
     width: 88px;
     pointer-events: none;
-    background: linear-gradient(90deg, rgba(23, 43, 77, 0.055), transparent);
+    background: $auth-edge-scrim;
     -webkit-mask-image: linear-gradient(180deg, transparent, $mask-opaque 22%, $mask-opaque 78%, transparent);
     mask-image: linear-gradient(180deg, transparent, $mask-opaque 22%, $mask-opaque 78%, transparent);
   }
@@ -403,12 +403,6 @@ onUnmounted(() => {
 
 // 深色主题
 html.dark {
-  .auth-panel {
-    &::before {
-      background: linear-gradient(90deg, rgba(0, 0, 0, 0.28), transparent);
-    }
-  }
-
   .auth-main :deep(.auth-agreement) {
     .el-checkbox__label {
       color: $app-text-secondary !important;

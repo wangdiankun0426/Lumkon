@@ -54,7 +54,7 @@ const isPlaceholder = computed<boolean>(() => props.node.type === 'placeholder')
   border: 1.5px solid $wf-node-border;
   border-radius: $wf-node-radius;
   background: $app-bg-card;
-  box-shadow: 0 1px 4px rgba(31, 45, 74, 0.06);
+  box-shadow: $app-shadow-node;
   transition: box-shadow 0.15s;
 
   // 选中：把原有描边加深到节点自身的类型色，并加一圈同色微光（与流程设计器一致）

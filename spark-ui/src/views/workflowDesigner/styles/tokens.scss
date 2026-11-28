@@ -7,10 +7,12 @@
   --wf-line: #c2cee0;
   --wf-node-summary: #8f9bb3;
   --wf-panel-shadow: -10px 16px 48px rgba(31, 45, 74, 0.18);
+  --wf-picker-shadow: 0 12px 40px rgba(31, 45, 74, 0.2);
 }
 
 html.dark {
   --wf-line: #3d4d66;
   --wf-node-summary: #7c89a3;
   --wf-panel-shadow: -10px 16px 48px rgba(0, 0, 0, 0.5);
+  --wf-picker-shadow: 0 12px 40px rgba(31, 45, 74, 0.2);
 }

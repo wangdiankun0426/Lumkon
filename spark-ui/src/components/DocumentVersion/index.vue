@@ -65,6 +65,7 @@ import { isOk } from '@/types/api'
 import { saveBlob } from '@/utils/download'
 
 const props = withDefaults(defineProps<{
+  /** 版本抽屉是否可见 */
   modelValue?: boolean;
   /** 运行契约允许 null，等价未传 */
   docId?: string | number | null;
@@ -138,6 +139,7 @@ function handlePreview(row: DocumentVersionResult): void {
  * @param row 版本行
  */
 function handleDownload(row: DocumentVersionResult): void {
+  // id 继承自响应基类可空字段，版本行后端必返，断言对齐接口必填参数
   const request = row.currentFlag
       ? downloadDocumentAPI({ id: Number(props.docId), ext: row.ext ?? '' })
       : downloadDocumentVersionAPI({ id: row.id as number, ext: row.ext ?? '' })
@@ -162,6 +164,7 @@ function handleRollback(row: DocumentVersionResult): void {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
+    // id 继承自响应基类可空字段，版本行后端必返，断言对齐接口必填参数
     rollbackDocumentVersionAPI({ id: row.id as number }).then(res => {
       if (!isOk(res)) return
       ElMessage.success('回滚成功')
@@ -181,6 +184,7 @@ function handleDelete(row: DocumentVersionResult): void {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
+    // id 继承自响应基类可空字段，版本行后端必返，断言对齐接口必填参数
     deleteDocumentVersionAPI({ id: row.id as number }).then(res => {
       if (!isOk(res)) return
       ElMessage.success('删除版本成功')

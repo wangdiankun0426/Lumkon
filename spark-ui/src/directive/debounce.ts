@@ -39,7 +39,7 @@ export const debounceInput: ObjectDirective<HTMLElement, ((value: string) => voi
     // 获取实际input元素
     const inputEl = el.tagName === 'INPUT' ? el : el.querySelector('input');
     if (!(inputEl instanceof HTMLInputElement)) {
-      console.warn('v-debounce-input: 未找到input元素');
+      console.warn('vDebounce input element not found');
       return;
     }
     inputEl.addEventListener('input', (e: Event) => {

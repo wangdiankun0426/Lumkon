@@ -938,7 +938,7 @@ function resetZoom(): void {
   background: $wf-panel-bg;
   border: 1px solid $wf-panel-border;
   border-radius: 9px;
-  box-shadow: 0 4px 16px rgba(31, 45, 74, 0.12);
+  box-shadow: $app-shadow-panel;
   z-index: 50;
 }
 

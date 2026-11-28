@@ -597,6 +597,7 @@ async function handleExpandNode(entity: GraphEntityNode | null): Promise<void> {
  */
 function extractRawEntity(data: unknown): GraphEntityNode | undefined {
   if (data && typeof data === 'object' && 'raw' in data) {
+    // echarts 事件 data 类型不含渲染时挂载的 raw 字段，in 守护后按最小结构断言取行
     return (data as { raw?: GraphEntityNode }).raw
   }
   return undefined

@@ -4,25 +4,20 @@
   <div v-else>
     <el-container>
       <el-header class="el-header">
-        <navigation/>
+        <Navigation/>
       </el-header>
-<!--      <el-watermark :font="font" :content="['spark.ai']">-->
-        <el-main>
-          <!-- 在模板中使用 <router-view> 来显示组件 -->
-          <router-view></router-view>
-        </el-main>
-<!--      </el-watermark>-->
+      <el-main>
+        <!-- 在模板中使用 <router-view> 来显示组件 -->
+        <router-view></router-view>
+      </el-main>
     </el-container>
   </div>
 </template>
 
 <script setup lang="ts">
-import navigation from '@/navigation/index.vue';
-import {ref} from "vue";
+import Navigation from '@/navigation/index.vue';
 import {isDesktop} from '@desktop/env';
 import DesktopShell from '@desktop/shell/index.vue';
-
-const font = ref<string>('rgba(0, 0, 0, .15)');
 
 </script>
 

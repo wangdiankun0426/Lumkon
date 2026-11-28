@@ -270,6 +270,7 @@ const kbOptions = ref<WithId<KnowledgeRow>[]>([])
 function loadKbOptions(): void {
   pageKnowledgeListAPI({ page: false }).then(res => {
     if (!isOk(res)) return
+    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
     kbOptions.value = (res.data.rows || []) as WithId<KnowledgeRow>[]
   })
 }

@@ -38,7 +38,7 @@ export function requestBlob(config: AxiosRequestConfig): Promise<Blob | undefine
 // 请求拦截器
 service.interceptors.request.use(
     config => {
-        // 添加请求头等前置处理
+        // 避免 request→typed→store→api 循环引用，拦截器直读 token getter
         config.headers['Authorization'] = store.getters['user/getToken'];
         // 过滤 params 中 undefined、null 和空串的值
         if (config.params) {

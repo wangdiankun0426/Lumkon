@@ -54,11 +54,12 @@
       </div>
     </div>
 
-    <!-- 新增 token 表单弹窗 -->
-    <el-dialog
+    <!-- 新增 token 表单抽屉 -->
+    <el-drawer
       v-model="formVisible"
       title="新增 MCP 令牌"
-      width="480"
+      direction="ltr"
+      size="480px"
       append-to-body
       :close-on-click-modal="false"
     >
@@ -90,7 +91,7 @@
         <el-button type="primary" @click="submitForm">保存</el-button>
         <el-button @click="formVisible = false">取消</el-button>
       </template>
-    </el-dialog>
+    </el-drawer>
 
     <!-- 接入配置详情弹窗 -->
     <el-dialog

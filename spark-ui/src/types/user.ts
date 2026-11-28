@@ -81,9 +81,14 @@ export interface LoginData {
  */
 export interface SessionData extends UserInfo {
   /**
-   * 角色类型位值，系统管理员含 2 位
+   * 角色类型位值，组织管理员含 2 位
    */
   roleType?: number;
+
+  /**
+   * 账号类型，2为系统管理员
+   */
+  accountType?: number;
 
   /**
    * 操作权限串集合，*:*:* 为全权限

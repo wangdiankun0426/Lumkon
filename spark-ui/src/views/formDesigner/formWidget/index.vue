@@ -21,8 +21,8 @@
               draggable="true"
               @click="handleSelectWidget(index)"
               @dragstart="handleWidgetDragStart(index, $event)"
-              @dragover.prevent="handleWidgetDragOver(index, $event)"
-              @drop.prevent="handleWidgetDrop(index, $event)"
+              @dragover.prevent="handleWidgetDragOver(index)"
+              @drop.prevent="handleWidgetDrop(index)"
               @dragend="handleWidgetDragEnd">
           <component
               :is="getFieldName(widget)"
@@ -129,9 +129,9 @@ function handleSelectWidget(index: number): void {
  */
 function handleSelectedStyle(index: number): string {
   if (props.designer.selectedId === index) {
-    return 'selected_component'
+    return 'selected-component'
   } else {
-    return 'no_select_component'
+    return 'no-select-component'
   }
 }
 
@@ -181,10 +181,10 @@ function handleWidgetDragStart(index: number, event: DragEvent): void {
 /**
  * 组件拖拽悬停：记录目标下标
  * @param index 组件下标
- * @param event 拖拽事件
  */
-function handleWidgetDragOver(index: number, event: DragEvent): void {
-  if (event.dataTransfer?.getData('application/x-widget-index') !== '') {
+function handleWidgetDragOver(index: number): void {
+  // dragover 阶段浏览器保护模式读不到 dataTransfer 值，以本地 dragIndex 判定画布内拖拽
+  if (dragIndex.value !== null) {
     dragOverIndex.value = index;
   }
 }
@@ -192,11 +192,10 @@ function handleWidgetDragOver(index: number, event: DragEvent): void {
 /**
  * 组件拖拽释放：调整组件顺序
  * @param index 目标下标
- * @param event 拖放事件
  */
-function handleWidgetDrop(index: number, event: DragEvent): void {
+function handleWidgetDrop(index: number): void {
   // 非画布内组件拖拽（如面板新增）不在此处理，交由容器 handleDropWidget
-  if (event.dataTransfer?.getData('application/x-widget-index') === '') {
+  if (dragIndex.value === null) {
     return;
   }
   if (dragIndex.value === null || dragIndex.value === index) {
@@ -230,13 +229,13 @@ function resetWidgetDrag(): void {
 }
 </script>
 <style scoped lang="scss">
+// 星星点点网格颜色取主题令牌，亮暗主题自动切换
 .form-widget-box {
   box-sizing: border-box;
   padding: 16px 24px;
   height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
-  // 星星点点网格颜色取主题令牌，亮暗主题自动切换
   background-color: $app-canvas-bg;
   background-image:
     radial-gradient(circle, $app-canvas-dot 1.2px, transparent 1.8px),
@@ -263,21 +262,21 @@ function resetWidgetDrag(): void {
   margin-bottom: 0;
 }
 // 非选中：无边框透明底，悬停淡蓝虚线感
-.no_select_component {
+.no-select-component {
   border: 1.5px solid transparent;
   cursor: pointer;
   border-radius: 8px;
   transition: $transition-fast;
 
   &:hover {
-    border-color: rgba(47, 123, 255, 0.3);
+    border-color: color-mix(in srgb, $ds-brand 30%, transparent);
     background-color: $app-primary-soft;
   }
 }
 // 选中：细蓝边 + 左侧渐变色条 + 轻投影
-.selected_component {
+.selected-component {
   border: 1.5px solid $el-color-primary;
-  box-shadow: 0 2px 10px rgba(47, 123, 255, 0.10);
+  box-shadow: 0 2px 10px color-mix(in srgb, $ds-brand 10%, transparent);
   cursor: pointer;
   position: relative;
   border-radius: 8px;
@@ -324,7 +323,7 @@ function resetWidgetDrag(): void {
   &.is-copy {
     background: $el-color-primary;
     color: $color-text-white;
-    box-shadow: 0 2px 8px rgba(47, 123, 255, 0.35);
+    box-shadow: 0 2px 8px color-mix(in srgb, $ds-brand 35%, transparent);
 
     &:hover { filter: brightness(1.08); }
   }
@@ -332,7 +331,7 @@ function resetWidgetDrag(): void {
   &.is-ghost {
     background: $app-bg-card;
     color: $el-color-danger;
-    box-shadow: 0 2px 6px rgba(23, 43, 77, 0.12);
+    box-shadow: $app-shadow-raise;
 
     &:hover { border-color: $el-color-danger; }
   }

@@ -106,8 +106,11 @@ import { useGetter } from '@/store/typed'
 import type { ChatMsgPageQuery } from '@/api/chat/msg'
 
 const props = withDefaults(defineProps<{
+  /** 聊天记录抽屉是否可见 */
   modelValue?: boolean;
+  /** 抽屉标题 */
   title?: string;
+  /** 会话空间 id，查看该空间的聊天记录 */
   spaceId?: string | number | null;
   // 对方类型：agent=智能体，model=模型，user=用户，决定对方头像展示形式
   targetType?: 'agent' | 'model' | 'user';
@@ -301,7 +304,6 @@ onBeforeUnmount(() => disposeImageUrls())
   background-color: $bg-card;
   color: $color-text-primary;
 }
-
 
 .chat-bubble-user {
   background-color: $color-primary;

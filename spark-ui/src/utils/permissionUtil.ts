@@ -1,4 +1,4 @@
-import store from '@/store/index';
+import { getTyped } from '@/store/typed';
 
 /**
  * 判断当前登录用户是否为组织管理员
@@ -6,8 +6,8 @@ import store from '@/store/index';
  * @returns 是否组织管理员
  */
 export function isOrgAdmin(): boolean {
-    const userInfo = store.getters['user/getUserInfo'];
-    if (userInfo === undefined || userInfo === null || userInfo.roleType === undefined || userInfo.roleType === null) {
+    const userInfo = getTyped('user/getUserInfo');
+    if (!userInfo || userInfo.roleType === undefined || userInfo.roleType === null) {
         return false;
     }
     return (userInfo.roleType & 2) === 2;
@@ -15,12 +15,12 @@ export function isOrgAdmin(): boolean {
 
 /**
  * 判断当前登录用户是否为系统管理员
- * 按角色类型判断
+ * 按账号类型判断
  * @returns 是否系统管理员
  */
 export function isSysAdmin(): boolean {
-    const userInfo = store.getters['user/getUserInfo'];
-    if (userInfo === undefined || userInfo === null || userInfo.accountType === undefined || userInfo.accountType === null) {
+    const userInfo = getTyped('user/getUserInfo');
+    if (!userInfo || userInfo.accountType === undefined || userInfo.accountType === null) {
         return false;
     }
     return userInfo.accountType === 2;
@@ -32,6 +32,6 @@ export function isSysAdmin(): boolean {
  * @returns 是否拥有权限
  */
 export function checkPermi(perm: string): boolean {
-    const permissions = store.getters['permission/permissions'] || [];
+    const permissions = getTyped('permission/permissions');
     return permissions.includes('*:*:*') || permissions.includes(perm);
 }

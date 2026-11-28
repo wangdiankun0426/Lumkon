@@ -10,7 +10,7 @@ import type { RootState } from './index';
 import { useStore } from 'vuex';
 import { computed } from 'vue';
 import type { ComputedRef } from 'vue';
-import type { UserInfo } from '@/types/user';
+import type { SessionData } from '@/types/user';
 import type { MenuNode } from '@/types/menu';
 import type { PermissionRoute } from './modules/permission';
 
@@ -18,7 +18,10 @@ import type { PermissionRoute } from './modules/permission';
  * 全项目实际使用的 getter 键表，新增 getter 时同步登记
  */
 export interface SparkGetters {
-  'user/getUserInfo': UserInfo | null;
+  /**
+   * 登录会话数据，身份判定字段由会话下发
+   */
+  'user/getUserInfo': SessionData | null;
   'user/getToken': string;
   'permission/permissions': string[];
   'permission/menuTree': MenuNode[];

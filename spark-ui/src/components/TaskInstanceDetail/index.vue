@@ -32,6 +32,7 @@ import { isOk } from '@/types/api'
 import { parseAs } from '@/utils/json'
 
 const props = withDefaults(defineProps<{
+  /** 任务实例详情弹窗是否可见 */
   modelValue?: boolean;
   /** 运行契约允许 null，等价未传 */
   taskId?: number | string | null;

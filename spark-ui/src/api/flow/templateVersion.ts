@@ -1,13 +1,12 @@
 /**
  * 流程模板版本接口
- * 流程版本创建与详情，字段对齐后端 FlowTemplateVersionController
- * 注意：后端仅暴露 create 与 detail，分页修改删除三个历史接口调用会404，暂按原形状保留
+ * 流程版本创建与详情，对齐后端 FlowTemplateVersionController 暴露面
  *
  * @author wangdiankun
  * @since 2026-11-28
  */
 import { request } from '@/api/request';
-import type { ApiResult, PageData } from '@/types/api';
+import type { ApiResult } from '@/types/api';
 
 /**
  * 后端 BaseResult 公共审计字段，空值经 NON_NULL 序列化时省略
@@ -140,26 +139,6 @@ export interface FlowTemplateVersionQuery {
 }
 
 /**
- * 流程模板版本保存参数，对齐后端 FlowTemplateVersionVO
- */
-export interface FlowTemplateVersionSaveParams {
-    /**
-     * 版本行id
-     */
-    id?: number;
-
-    /**
-     * 模板id
-     */
-    templateId?: number;
-
-    /**
-     * flowable设计器导出的流程定义json
-     */
-    bpmJson?: string;
-}
-
-/**
  * 创建流程模板版本，bpmJson 为大文本走请求体防431，后端 @RequestBody 接收
  * @param data 版本参数
  * @returns 无数据信封
@@ -170,45 +149,6 @@ export function createTemplateVersionAPI(data: FlowTemplateVersionCreateParams):
         method: 'post',
         // JSON请求体接口，保持原形状
         data
-    });
-}
-
-/**
- * 分页查询流程模板版本，后端未提供该端点，保留原形状
- * @param query 查询参数
- * @returns 版本分页信封
- */
-export function pageTemplateVersionListAPI(query: FlowTemplateVersionQuery): Promise<ApiResult<PageData<FlowTemplateVersionResult>> | undefined> {
-    return request<PageData<FlowTemplateVersionResult>>({
-        url: '/flow/template/version/pageList',
-        method: 'get',
-        params: query
-    });
-}
-
-/**
- * 修改流程模板版本，后端未提供该端点，保留原形状
- * @param data 版本参数
- * @returns 无数据信封
- */
-export function updateTemplateVersionAPI(data: FlowTemplateVersionSaveParams): Promise<ApiResult<null> | undefined> {
-    return request<null>({
-        url: '/flow/template/version/update',
-        method: 'post',
-        params: data
-    });
-}
-
-/**
- * 删除流程模板版本，后端未提供该端点，保留原形状
- * @param data 版本参数
- * @returns 无数据信封
- */
-export function deleteTemplateVersionAPI(data: FlowTemplateVersionSaveParams): Promise<ApiResult<null> | undefined> {
-    return request<null>({
-        url: '/flow/template/version/delete',
-        method: 'post',
-        params: data
     });
 }
 

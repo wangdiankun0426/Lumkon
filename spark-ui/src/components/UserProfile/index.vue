@@ -86,10 +86,8 @@
           <el-upload
             class="up-avatar-upload"
             :show-file-list="false"
-            :action="userAvatarUploadUrl"
-            :on-success="handleAvatarSuccess"
+            :http-request="handleAvatarUpload"
             :before-upload="beforeAvatarUpload"
-            :headers="uploadHeaders"
             accept="image/png, image/jpeg"
           >
             <el-button type="primary" plain>上传新头像</el-button>
@@ -112,9 +110,9 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import type { FormInstance, FormRules } from 'element-plus'
+import type { FormInstance, FormRules, UploadRequestOptions } from 'element-plus'
 import { Close } from '@element-plus/icons-vue'
-import { updatePasswordAPI } from '@/api/manage/sys/user'
+import { updatePasswordAPI, uploadAvatarAPI } from '@/api/manage/sys/user'
 import { getPasswordRuleAPI } from '@/api/manage/sys/tenantConfig'
 import type { PasswordRuleResult } from '@/api/manage/sys/tenantConfig'
 import { getEncryptKeyAPI } from '@/api/manage/auth/login'
@@ -122,7 +120,6 @@ import { des } from '@/utils/encryptUtil'
 import UserAvatar from '@/components/UserAvatar/index.vue'
 import type { UserInfo } from '@/types/user'
 import { useGetter } from '@/store/typed'
-import type { ApiResult } from '@/types/api'
 import { isOk } from '@/types/api'
 
 interface Props {
@@ -165,7 +162,6 @@ interface PasswordForm {
 type UserInfoView = Partial<UserInfo> & { roleNames?: string }
 
 const userInfoGetter = useGetter('user/getUserInfo')
-const tokenGetter = useGetter('user/getToken')
 
 // 弹窗显隐双向绑定
 const visible = computed<boolean>({
@@ -221,12 +217,6 @@ const passwordForm = ref<PasswordForm>({
 const avatarRef = ref<InstanceType<typeof UserAvatar> | null>(null)
 // 密码表单引用
 const passwordFormRef = ref<FormInstance | null>(null)
-// 头像上传地址，弹窗打开时填充
-const userAvatarUploadUrl = ref<string | undefined>(undefined)
-// 头像上传请求头，弹窗打开时填充
-const uploadHeaders = ref<{ Authorization: string | undefined }>({
-  Authorization: undefined
-})
 
 // 弹窗打开时加载用户详情
 watch(() => props.modelValue, val => {
@@ -242,9 +232,6 @@ watch(() => props.modelValue, val => {
  */
 function getUserDetail(): void {
   userInfo.value = userInfoGetter.value || {}
-  const baseUrl = process.env.BASE_HTTP_API
-  userAvatarUploadUrl.value = baseUrl + '/sys/user/upload/avatar'
-  uploadHeaders.value.Authorization = tokenGetter.value
 }
 
 /**
@@ -297,16 +284,16 @@ function beforeAvatarUpload(file: File): boolean {
 }
 
 /**
- * 上传头像成功回调
- * @param res 上传响应信封
+ * 自定义上传：头像文件走统一请求通道，失败由拦截器统一提示
+ * @param option el-upload 透传的上传参数
  */
-function handleAvatarSuccess(res: ApiResult<unknown>): void {
-  if (isOk(res)) {
-    avatarRef.value?.refresh()
-    ElMessage.success('头像修改成功')
-  } else {
-    ElMessage.error('头像修改失败')
-  }
+function handleAvatarUpload(option: UploadRequestOptions): Promise<unknown> {
+  return uploadAvatarAPI(option.file).then(res => {
+    if (isOk(res)) {
+      avatarRef.value?.refresh()
+      ElMessage.success('头像修改成功')
+    }
+  })
 }
 
 /**
@@ -380,7 +367,7 @@ function equalToPassword(rule: unknown, value: string | undefined, callback: (er
   width: 240px;
   height: 240px;
   border-radius: 50%;
-  border: 36px solid rgba(255, 255, 255, 0.55);
+  border: 36px solid $overlay-white-strong;
   pointer-events: none;
 }
 
@@ -392,7 +379,7 @@ function equalToPassword(rule: unknown, value: string | undefined, callback: (er
   width: 190px;
   height: 190px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.4);
+  background: $overlay-white-mid;
   pointer-events: none;
 }
 
@@ -406,8 +393,8 @@ function equalToPassword(rule: unknown, value: string | undefined, callback: (er
   border-radius: 20px;
   background: $ds-badge-grad;
   box-shadow:
-    0 10px 22px -10px rgba(249, 104, 110, 0.55),
-    inset 0 0 0 2px rgba(255, 255, 255, 0.4);
+    $shadow-avatar-glow,
+    inset 0 0 0 2px $overlay-white-mid;
   overflow: hidden;
 
   :deep(.el-avatar) {
@@ -417,7 +404,7 @@ function equalToPassword(rule: unknown, value: string | undefined, callback: (er
     color: $color-text-white;
     font-size: 30px;
     font-weight: 800;
-    text-shadow: 0 2px 6px rgba(170, 60, 60, 0.28);
+    text-shadow: $shadow-avatar-text;
     user-select: none;
   }
 }
@@ -496,7 +483,7 @@ function equalToPassword(rule: unknown, value: string | undefined, callback: (er
 
   &:hover {
     color: $app-text-primary;
-    box-shadow: 0 2px 8px rgba(23, 43, 77, 0.10);
+    box-shadow: $app-shadow-raise;
   }
 }
 
@@ -658,11 +645,11 @@ function equalToPassword(rule: unknown, value: string | undefined, callback: (er
 // 深色下白色圆环装饰降透明度
 html.dark {
   .up-head::before {
-    border-color: rgba(255, 255, 255, 0.06);
+    border-color: $overlay-white-faint;
   }
 
   .up-head::after {
-    background: rgba(255, 255, 255, 0.05);
+    background: $overlay-white-faint;
   }
 }
 </style>

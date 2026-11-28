@@ -14,6 +14,13 @@
   --app-shadow-card: 0 2px 12px 0 rgba(26, 111, 232, 0.08);
   --app-shadow-card-hover: 0 6px 24px 0 rgba(26, 111, 232, 0.14);
 
+  // 设计器与卡片浮层的投影刻度，深色沿用同值保持现有渲染
+  --app-shadow-node: 0 1px 4px rgba(31, 45, 74, 0.06);
+  --app-shadow-raise: 0 2px 8px rgba(23, 43, 77, 0.1);
+  --app-shadow-panel: 0 4px 16px rgba(31, 45, 74, 0.12);
+  --app-shadow-pop: 0 12px 32px rgba(15, 34, 66, 0.16);
+  --app-shadow-accent: 0 4px 16px rgba(0, 79, 197, 0.1);
+
   --app-scrollbar-track: #f1f1f1;
   --app-scrollbar-thumb: #c1c1c1;
   --app-scrollbar-thumb-hover: #a8a8a8;
@@ -43,6 +50,8 @@
 
   // 工作台英雄区
   --app-hero-grad: linear-gradient(105deg, #dce8ff 0%, #e7e4ff 48%, #f4ebff 100%);
+  --app-hero-glow: radial-gradient(460px 200px at 86% -30%, rgba(120, 119, 255, 0.18), transparent 60%),
+    radial-gradient(380px 180px at 14% -40%, rgba(47, 123, 255, 0.2), transparent 55%);
   --app-hero-accent: #2f7bff;
 
   // 全屏舞台页
@@ -89,6 +98,16 @@
     linear-gradient(135deg, #f3f7fe 0%, #eef4fd 52%, #e9f1fb 100%);
   --auth-ai-grad: linear-gradient(120deg, #1a6fe8, #22c8d8);
   --auth-title-grad: linear-gradient(100deg, #0f357f 0%, #1a6fe8 58%, #1899c9 100%);
+  --auth-glow-a: radial-gradient(circle, rgba(47, 123, 255, 0.16), transparent 68%);
+  --auth-glow-b: radial-gradient(circle, rgba(34, 200, 216, 0.14), transparent 68%);
+  --auth-card-grad: linear-gradient(148deg, rgba(255, 255, 255, 0.95) 0%, rgba(234, 242, 255, 0.78) 58%, rgba(255, 255, 255, 0.9) 100%);
+  --auth-card-grad-hover: linear-gradient(148deg, rgba(255, 255, 255, 0.98) 0%, rgba(226, 238, 255, 0.85) 58%, rgba(255, 255, 255, 0.94) 100%);
+  --auth-card-shadow: 0 10px 26px -22px rgba(20, 45, 90, 0.55), 0 1px 2px rgba(23, 43, 77, 0.035);
+  --auth-card-shadow-hover: 0 18px 34px -24px rgba(20, 45, 90, 0.6), 0 1px 2px rgba(23, 43, 77, 0.04);
+  --auth-logo-shadow: 0 12px 26px -10px rgba(26, 111, 232, 0.5);
+  --auth-divider: rgba(23, 43, 77, 0.08);
+  --auth-cap-hd-text: var(--app-text-placeholder);
+  --auth-edge-scrim: linear-gradient(90deg, rgba(23, 43, 77, 0.055), transparent);
 
   --nav-bg: linear-gradient(90deg, #204588 0%, #1e3a6e 60%, #204588 100%);
   --nav-shadow: 0 2px 8px 0 rgba(23, 43, 77, 0.18);
@@ -197,6 +216,13 @@ html.dark {
   --app-shadow-card: 0 2px 12px rgba(0, 0, 0, 0.4);
   --app-shadow-card-hover: 0 6px 24px rgba(0, 0, 0, 0.5);
 
+  // 设计器投影深色沿用同值
+  --app-shadow-node: 0 1px 4px rgba(31, 45, 74, 0.06);
+  --app-shadow-raise: 0 2px 8px rgba(23, 43, 77, 0.1);
+  --app-shadow-panel: 0 4px 16px rgba(31, 45, 74, 0.12);
+  --app-shadow-pop: 0 12px 32px rgba(15, 34, 66, 0.16);
+  --app-shadow-accent: 0 4px 16px rgba(0, 79, 197, 0.1);
+
   --app-scrollbar-track: #1b273b;
   --app-scrollbar-thumb: #475569;
   --app-scrollbar-thumb-hover: #64748b;
@@ -226,6 +252,8 @@ html.dark {
 
   // 工作台英雄区暗色
   --app-hero-grad: linear-gradient(105deg, rgba(47, 123, 255, 0.12) 0%, rgba(120, 119, 255, 0.10) 48%, rgba(168, 85, 247, 0.10) 100%);
+  --app-hero-glow: radial-gradient(460px 200px at 86% -30%, rgba(120, 119, 255, 0.14), transparent 60%),
+    radial-gradient(380px 180px at 14% -40%, rgba(47, 123, 255, 0.16), transparent 55%);
   --app-hero-accent: #8fb6ff;
 
   // 全屏舞台页暗色
@@ -266,6 +294,16 @@ html.dark {
     radial-gradient(circle at 92% 96%, rgba(34, 200, 216, 0.14), transparent 46%),
     linear-gradient(135deg, #1b2740 0%, #16203a 55%, #111a30 100%);
   --auth-title-grad: linear-gradient(100deg, #cfe0ff 0%, #93c5fd 58%, #7dd3fc 100%);
+  --auth-glow-a: radial-gradient(circle, rgba(47, 123, 255, 0.22), transparent 68%);
+  --auth-glow-b: radial-gradient(circle, rgba(34, 200, 216, 0.16), transparent 68%);
+  --auth-card-grad: linear-gradient(148deg, rgba(51, 65, 92, 0.78) 0%, rgba(41, 54, 80, 0.66) 58%, rgba(45, 58, 86, 0.75) 100%);
+  --auth-card-grad-hover: linear-gradient(148deg, rgba(62, 78, 110, 0.88) 0%, rgba(51, 65, 92, 0.78) 58%, rgba(56, 70, 100, 0.85) 100%);
+  --auth-card-shadow: 0 12px 28px -22px rgba(0, 0, 0, 0.8), 0 1px 2px rgba(0, 0, 0, 0.25);
+  --auth-card-shadow-hover: 0 18px 34px -24px rgba(0, 0, 0, 0.85);
+  --auth-logo-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.6);
+  --auth-divider: rgba(147, 197, 253, 0.16);
+  --auth-cap-hd-text: rgba(147, 197, 253, 0.72);
+  --auth-edge-scrim: linear-gradient(90deg, rgba(0, 0, 0, 0.28), transparent);
 }
 
 // 客户端外壳令牌映射自 Web 主题变量，描边/hover 取 shell 系与 Web 顶栏同色，弹层菜单 hover 取比卡片亮一档方向避免深色凹陷感
