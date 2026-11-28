@@ -128,6 +128,15 @@ $app-text-placeholder: var(--app-text-placeholder);
 $app-text-primary: var(--app-text-primary);
 $app-text-secondary: var(--app-text-secondary);
 
+// 流程详情弹窗同名映射，定义在 theme.scss，暖色点缀为编译期常量
+$fd-avatar-grad: linear-gradient(135deg, #ffd08a, #ff9f43);
+$fd-cap-grad:    linear-gradient(180deg, $app-primary, #22c8d8);
+$fd-close-shadow: var(--fd-close-shadow);
+$fd-head-blob:   var(--fd-head-blob);
+$fd-head-grad:   var(--fd-head-grad);
+$fd-head-ring:   var(--fd-head-ring);
+$fd-ico-shadow:  var(--fd-ico-shadow);
+
 // 全屏舞台页同名映射，定义在 theme.scss
 $auth-ai-grad: var(--auth-ai-grad);
 $auth-card-grad: var(--auth-card-grad);

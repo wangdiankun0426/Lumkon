@@ -1,0 +1,462 @@
+// 本片段被 FlowDetailDrawer 与 WfInstanceDetailDialog 的 scoped 块 @use 引入，子模块拿不到 vite 的 variables 全局注入，必须显式引入
+@use "@/styles/variables" as *;
+
+.fd-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 24px 18px;
+  background: $fd-head-grad;
+  overflow: hidden;
+
+  &::before {
+    content: "";
+    position: absolute;
+    right: -70px;
+    top: -90px;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    border: 30px solid $fd-head-ring;
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    right: 60px;
+    bottom: -120px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: $fd-head-blob;
+  }
+}
+
+.fd-ico {
+  position: relative;
+  z-index: 1;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: $border-radius-lg;
+  background: $app-bg-card;
+  color: $app-primary;
+  font-size: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: $fd-ico-shadow;
+}
+
+.fd-main {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.fd-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: $app-text-primary;
+  letter-spacing: 0.02em;
+}
+
+.fd-chip {
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 20px;
+  padding: 0 9px;
+  border-radius: 6px;
+  color: $app-text-secondary;
+  background: $app-bg-card;
+  border: 1px solid $app-border;
+}
+
+.fd-sub {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  flex-wrap: wrap;
+  margin-top: $spacing-sm;
+  font-size: 12.5px;
+  color: $app-text-secondary;
+
+  b {
+    font-weight: 600;
+    color: $app-text-primary;
+  }
+}
+
+.fd-sep {
+  color: $app-text-placeholder;
+}
+
+.fd-avatar {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  background: $fd-avatar-grad;
+  color: $color-text-white;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fd-close {
+  position: relative;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  background: $app-bg-card;
+  border: 1px solid $app-border;
+  color: $app-text-placeholder;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
+  transition: $transition-fast;
+
+  &:hover {
+    color: $app-text-primary;
+    box-shadow: $fd-close-shadow;
+  }
+}
+
+.fd-tabs {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.fd-tabs :deep(.el-tabs__header) {
+  flex: none;
+  margin: 0;
+  padding: 0 24px;
+  border-bottom: 1px solid $app-border-light;
+}
+
+.fd-tabs :deep(.el-tabs__nav-wrap::after) {
+  display: none;
+}
+
+.fd-tabs :deep(.el-tabs__item) {
+  height: 46px;
+  line-height: 46px;
+  font-size: 13.5px;
+  color: $app-text-secondary;
+  padding: 0 18px;
+}
+
+.fd-tabs :deep(.el-tabs__item.is-active) {
+  color: $app-primary;
+  font-weight: 600;
+}
+
+.fd-tabs :deep(.el-tabs__active-bar) {
+  height: 2.5px;
+  border-radius: 2px;
+}
+
+.fd-tabs :deep(.el-tabs__content) {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.fd-tabs :deep(.el-tab-pane) {
+  height: 100%;
+  overflow: hidden;
+}
+
+.fd-tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fd-tab-n {
+  font-size: 11px;
+  line-height: 17px;
+  padding: 0 7px;
+  border-radius: 8px;
+  background: $app-bg-sub;
+  color: $app-text-placeholder;
+  font-weight: 400;
+}
+
+// 徽标由本组件模板渲染，不必打 deep
+.fd-tabs :deep(.el-tabs__item.is-active) .fd-tab-n {
+  background: $app-primary-soft;
+  color: $app-primary;
+}
+
+.fd-pane {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 16px 24px 20px;
+}
+
+.fd-cap {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  margin-bottom: 10px;
+
+  &::before {
+    content: "";
+    width: 3px;
+    height: 12px;
+    border-radius: 2px;
+    background: $fd-cap-grad;
+  }
+
+  b {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: $app-text-primary;
+  }
+
+  span {
+    font-size: 11px;
+    color: $app-text-placeholder;
+  }
+}
+
+// 发起流程场景才渲染的实例信息区
+.fd-instance {
+  padding-bottom: 4px;
+  margin-bottom: $spacing-sm;
+  border-bottom: 1px solid $app-border-light;
+
+  :deep(.el-form-item) {
+    margin-bottom: 14px;
+  }
+
+  :deep(.el-form-item__label) {
+    font-weight: 400;
+    color: $app-text-secondary;
+  }
+}
+
+// 表单区由 FormView 渲染，只读态需穿透到孙组件节点
+.fd-form {
+  padding-top: 4px;
+
+  &.is-readonly {
+    :deep(.el-input__inner),
+    :deep(.el-textarea__inner) {
+      color: $app-text-primary !important;
+      -webkit-text-fill-color: $app-text-primary !important;
+    }
+
+    // EP 2.3 新版 el-select 选中值加深
+    :deep(.el-select__wrapper.is-disabled .el-select__selected-item) {
+      color: $app-text-primary !important;
+      -webkit-text-fill-color: $app-text-primary !important;
+    }
+
+    :deep(.el-select__wrapper.is-disabled .el-select__placeholder:not(.is-transparent)) {
+      color: $app-text-primary !important;
+      -webkit-text-fill-color: $app-text-primary !important;
+    }
+
+    // 单选组禁用态保持可读
+    :deep(.el-radio__label) {
+      color: $app-text-primary !important;
+      -webkit-text-fill-color: $app-text-primary !important;
+    }
+
+    :deep(.el-radio__input.is-disabled .el-radio__inner) {
+      background: $app-bg-card;
+      border-color: $app-border;
+    }
+
+    :deep(.el-radio__input.is-disabled.is-checked .el-radio__inner) {
+      background: $el-color-primary;
+      border-color: $el-color-primary;
+    }
+
+    :deep(.el-radio__input.is-disabled.is-checked .el-radio__inner::after) {
+      background-color: $color-text-white;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    :deep(.el-form-item__label) {
+      font-weight: 400;
+      color: $app-text-secondary;
+    }
+
+    :deep(.el-form-item) {
+      margin-bottom: 14px;
+    }
+  }
+}
+
+.fd-remark {
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.fd-remark-text {
+  font-size: 13px;
+  color: $app-text-secondary;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: $app-bg-sub;
+
+  &.is-empty {
+    color: $app-text-placeholder;
+  }
+}
+
+.fd-flow {
+  height: 100%;
+  display: flex;
+  gap: $spacing-md;
+  padding: 14px 24px 18px;
+}
+
+.fd-timeline {
+  width: 296px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-right: $spacing-md;
+  border-right: 1px solid $app-border-light;
+}
+
+.fd-tl-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 6px;
+
+  :deep(.el-timeline) {
+    padding-left: 2px;
+  }
+
+  :deep(.el-timeline-item__timestamp) {
+    font-size: 11px;
+    color: $app-text-placeholder;
+  }
+}
+
+.fd-canvas {
+  flex: 1;
+  min-width: 0;
+  border-radius: 12px;
+  border: 1px solid $app-border-light;
+  overflow: hidden;
+  background: $app-canvas-bg;
+}
+
+// 画布由 FlowPreview 渲染，不加 deep 选不中其根节点
+.fd-canvas :deep(.bpmn-designer-container),
+.fd-canvas :deep(.flow-view-container) {
+  height: 100% !important;
+}
+
+.node-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.node-item-header {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.node-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: $app-text-primary;
+  line-height: 1.4;
+}
+
+.node-item-row {
+  font-size: 12px;
+  color: $app-text-secondary;
+}
+
+.discuss-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: $app-bg-sub;
+}
+
+.discuss-header {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  font-size: 12px;
+}
+
+.discuss-name {
+  font-weight: 400;
+  color: $app-text-primary;
+}
+
+.discuss-time {
+  color: $app-text-secondary;
+}
+
+.discuss-status--3,
+.discuss-status--5 {
+  color: $el-color-success;
+}
+
+.discuss-status--4 {
+  color: $el-color-danger;
+}
+
+.discuss-status--7,
+.discuss-status--8,
+.discuss-status--10 {
+  color: $app-text-placeholder;
+}
+
+.discuss-status--9 {
+  color: $el-color-warning;
+}
+
+.discuss-content {
+  font-size: 12px;
+  color: $app-text-secondary;
+  line-height: 1.6;
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+
+.fd-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 24px 16px;
+  border-top: 1px solid $app-border-light;
+  background: $app-bg-card;
+}

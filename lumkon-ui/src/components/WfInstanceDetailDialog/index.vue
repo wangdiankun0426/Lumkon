@@ -17,7 +17,7 @@
         </div>
         <div class="fd-main">
           <div class="fd-title">
-            <span class="fd-title-text">{{ detail?.templateName || '运行详情' }}</span>
+            <span>{{ detail?.templateName || '运行详情' }}</span>
             <span class="fd-chip">{{ detail?.statusName || '-' }}</span>
           </div>
           <div class="fd-sub">
@@ -328,6 +328,8 @@ async function submitReview(approved: boolean, comment: string): Promise<void> {
 </script>
 
 <style scoped lang="scss">
+@use "@/styles/flowDetail";
+
 // 同页第二个分节与上文拉开间距
 .fd-cap--gap {
   margin-top: 18px;

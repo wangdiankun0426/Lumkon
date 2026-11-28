@@ -17,7 +17,7 @@
         </div>
         <div class="fd-main">
           <div class="fd-title">
-            <span class="fd-title-text">{{ headTitle }}</span>
+            <span>{{ headTitle }}</span>
             <span class="fd-chip">{{ levelText }}</span>
           </div>
           <div class="fd-sub">
@@ -330,3 +330,7 @@ function handleClose(): void {
   emit('close')
 }
 </script>
+
+<style scoped lang="scss">
+@use "@/styles/flowDetail";
+</style>
