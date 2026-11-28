@@ -1,0 +1,10 @@
+// 本地存储 key值
+export const localStorageKey = {
+    TOKEN: 'LUMKON_USER_TOKEN',
+    USERINFO: 'LUMKON_USER_INFO',
+    THEME_KEY: 'THEME_KEY',
+    AGREEMENT_KEY: 'LUMKON_AGREEMENT_AGREE',
+    HOT_UPDATE_IGNORE: 'LUMKON_HOT_UPDATE_IGNORE',
+    DOWNLOAD_DIR: 'lumkonDownloadDir',
+    RAIL_MINI: 'LUMKON_RAIL_MINI',
+}
