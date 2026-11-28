@@ -16,7 +16,7 @@ description: Spark 项目代码复审（严格格式审计）。当用户要求�
 | 分类 | 代码路径 | 复审前必读规范文件 |
 |------|----------|--------------------|
 | 后端 Java / MyBatis XML | 仓库根各 `spark-*` 模块 `src/**` | `.claude/skills/backend-coding/SKILL.md` 及其 `references/` 全部 |
-| 前端 Web | `spark-ui/src/**`、`vite.config.js`、`.env.*`、`index.html` | `.claude/skills/web-coding/SKILL.md` 及其 `references/` 全部 |
+| 前端 Web | `spark-ui/src/**`、`vite.config.ts`、`.env.*`、`index.html` | `.claude/skills/web-coding/SKILL.md` 及其 `references/` 全部 |
 | 移动端 | `spark-app/src/**` | `.claude/skills/mobile-coding/SKILL.md` 及其 `references/` 全部 |
 
 ## 3. 复审流程
@@ -26,11 +26,12 @@ description: Spark 项目代码复审（严格格式审计）。当用户要求�
 3. 逐个读取被审文件，逐项核对
 4. 每条发现按 `文件:行号 — 违反规则 — 问题描述 — 修复建议` 上报
 5. 分级：
-   - **BLOCKER**：红线违规（安全、禁用模式、各规范 skill 的红线章节）—— 必须修复后才能交付
-   - **MAJOR**：强制规范未遵守（命名、结构、注释语言、返回格式、禁止项）
+   - **BLOCKER**：红线违规（安全、禁用模式、各规范 skill 的红线章节）—— 必须修复后才能交付；TS 类：`@ts-ignore`/`@ts-expect-error`、用 `res!` 非空断言抹平 601 undefined 语义、绕过 `request<T>` 直连 axios
+   - **MAJOR**：强制规范未遵守（命名、结构、注释语言、返回格式、禁止项）；TS 类：显式 `any`、缺返回类型、`<script>` 无 `lang="ts"`、运行时对象 `defineProps({...})`/数组 `defineEmits([...])`、`enum`/`namespace`（违反 erasableSyntaxOnly）、新增 getter 未登记 `SparkGetters`、JSDoc 残留类型标签（`@param {string}`）、`proxy.$refs`/裸 `JSON.parse`、`.ts` import 带 `.js` 后缀（测试可达四文件除外）
    - **MINOR**：样式细节（空行、空格、标点）
-6. 结尾输出汇总表（各级数量）与按优先级排序的修复清单
-7. **只审不改**：默认不修改代码，用户要求时才应用修复
+6. 复审前端可执行 `npm run type-check` 与 `npm run lint:style` 取证（非构建命令，允许），以后端模块单测标准同理如实报告受阻情况
+7. 结尾输出汇总表（各级数量）与按优先级排序的修复清单
+8. **只审不改**：默认不修改代码，用户要求时才应用修复
 
 ## 4. 输出格式
 
@@ -80,6 +81,6 @@ description: Spark 项目代码复审（严格格式审计）。当用户要求�
 - 前端 POST 用 `data` 传参（文件上传、大文本保存等明确 body 场景除外，见 web-coding 禁止项 9）
 - 直接 axios / 手工拼接 token / 硬编码 localStorage key
 - 后端跨层或反向调用；业务层直接 `insert/updateById/deleteById`
-- 改动 DES 密钥下发流程或 `request.js` 的 601 跳转
+- 改动 DES 密钥下发流程或 `request.ts` 的 601 跳转
 - 改动当前功能之外的无关代码
 - 未经用户明确同意执行 `git commit` / `git push` 等改历史动作；提交信息带 `Co-Authored-By` 等 AI 署名尾注或写 body（见 CLAUDE.md「Git 约束」）

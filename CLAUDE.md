@@ -14,7 +14,7 @@
 - 后端功能或业务逻辑新增、修改后，必须同步编写或更新单元测试，并实际执行相关测试直至全部通过；不得只写测试不运行，不得在测试失败时交付为已完成。
 - 测试代码同样遵守 `backend-coding` 的正常后端编码与中文注释规范，包括类头、命名、方法顺序、禁内部类、禁嵌套调用和测试场景注释。
 - 不单独执行 `mvn compile` / `mvn install` / `mvn package` 等构建命令；单元测试所需的编译随测试命令执行。
-- 不启动或重启应用服务，不自动执行前端构建（`npm run build` 等）。测试未执行、失败或环境受阻时必须如实报告，不得声称验证通过。
+- 不启动或重启应用服务，不自动执行前端构建（`npm run build` 等）。前端修改后必须实跑 `npm run type-check`（vue-tsc，两端均已 TS 化）与 `npm run lint:style` 直至零错误，spark-ui 另跑 `npm test`；这些是静态检查不属于构建，属于必跑闸门。测试未执行、失败或环境受阻时必须如实报告，不得声称验证通过。
 
 ## Git 约束
 - **禁止自动提交**：未经用户在当前会话明确同意，不得执行 `git commit` / `git push` / 新建分支 / 建 PR。用户选了「按批次分几个 commit」这类方案不等于授权提交，仍须单独确认后再动 git。
@@ -62,14 +62,14 @@
 
 ## Frontend: spark-ui (PC 端)
 
-- **技术栈**：Vue 3.5 + Vite 8 + Element Plus 2.14 + Vuex 4.1 + Vue Router 5（导航守卫一律用返回值放行或跳转，不声明 `next` 形参）；开发后端 `http://127.0.0.1:8000`（`/api` 由 vite proxy 转发并去掉前缀）。
-- **命令**：`npm run dev:web`（监听 127.0.0.1:7101，strictPort）/ `npm run build:web`。
-- **别名**：`@` → `src`（可省后缀 `.js/.vue/.json/.scss`）、`@desktop` → `src/desktop`；后端基址 `process.env.BASE_HTTP_API`（由 `.env.dev` / `.env.prod` 的 `VITE_HTTP_BASE_API` 注入，无 `.env`）。
-- **核心约定**：响应 `{code,message,data}`，`code===200` 成功、`code===601` 跳 `/login`；统一用 `@/api/request`，POST 也用 `params`（文件上传、大文本除外）；API 命名 `功能+API`（`getUserListAPI`）；密码等敏感字段用 `utils/encryptUtil.js#des(明文, key)` 加密，`key` 与 `keyId` 由 `getEncryptKeyAPI()` 即时下发；页面可达性由后端菜单动态路由决定，未授权路径落 `/noPermission`，身份判定用 `utils/permissionUtil.js#isSysAdmin()/isOrgAdmin()/checkPermi()`。
-- **红线**：不改 `request.js` 的 601 跳转与 `Authorization` 注入、不自行持久化 DES 密钥、不向 console 输出 token/密码/密钥。
+- **技术栈**：Vue 3.5 + Vite 8 + Element Plus 2.14 + Vuex 4.1 + Vue Router 5 + TypeScript（全量 strict、禁 `any`/`@ts-ignore`，tsconfig 开 `erasableSyntaxOnly`/`verbatimModuleSyntax`/`noUncheckedIndexedAccess`，启用 `element-plus/global`；导航守卫一律用返回值放行或跳转，不声明 `next` 形参）；开发后端 `http://127.0.0.1:8000`（`/api` 由 vite proxy 转发并去掉前缀）。
+- **命令**：`npm run dev:web`（监听 127.0.0.1:7101，strictPort）/ `npm run build:web` / `npm run type-check`（vue-tsc，改后必跑）/ `npm test`（node --test 直跑 .test.ts）。
+- **别名**：`@` → `src`（可省后缀 `.ts/.js/.vue/.json/.scss`）、`@desktop` → `src/desktop`；`.ts` 间 import 一律无后缀（`tests` 可达的 formSchema/formAction/formEvent/workflowDesigner·var/flowVariables 四文件链用显式 `.ts` 后缀供 node --test）；后端基址 `process.env.BASE_HTTP_API`（由 `.env.dev` / `.env.prod` 的 `VITE_HTTP_BASE_API` 注入，无 `.env`，类型声明在 `src/types/env.d.ts`）。
+- **核心约定**：响应 `{code,message,data}`，`code===200` 成功、`code===601` 跳 `/login` 且 Promise 解析为 `undefined`；统一用 `@/api/request` 的 `request<T>()`（blob 用 `requestBlob()`），返回 `Promise<ApiResult<T>|undefined>`、消费前 `isOk()`/`unwrap()` 收窄（`@/types/api`），POST 也用 `params`（文件上传、大文本除外）；API 命名 `功能+API`（`getUserListAPI`），DTO 定义在同 api 文件内、字段以后端 bean 查证为准；组件必须 `<script setup lang="ts">` + 类型式 props/emits + ref 泛型；store getter 走 `@/store/typed` 且登记 `SparkGetters`；Tauri 经 `@/utils/tauri` 门面；JSON 解析走 `@/utils/json#parseAs/tryParseAs`；密码等敏感字段用 `utils/encryptUtil.ts#des(明文, key)` 加密，`key` 与 `keyId` 由 `getEncryptKeyAPI()` 即时下发；页面可达性由后端菜单动态路由决定，未授权路径落 `/noPermission`，身份判定用 `utils/permissionUtil.ts#isSysAdmin()/isOrgAdmin()/checkPermi()`。
+- **红线**：不改 `request.ts` 的 601 跳转与 `Authorization` 注入、不自行持久化 DES 密钥、不向 console 输出 token/密码/密钥、代码中禁止出现 `any`/`@ts-ignore`。
 
 ## Frontend: spark-app (移动端)
 
-- **技术栈**：Vue 3 + uniapp + Vite + uViewPlus（easycom 自动引入，无需手动 import）。
-- **命令**：`npm run dev:h5` / `build:h5` / `dev:mp-weixin` / `build:mp-weixin`。
-- **核心约定**：`createSSRApp`；条件编译 `#ifdef H5` / `#ifdef MP-WEIXIN`；API 统一 `@/api/request`（自动带 Authorization，601 自动跳登录）；密码等敏感字段 `des()` 加密（ECB + Pkcs7）。
+- **技术栈**：Vue 3 + uniapp + Vite + uViewPlus（easycom 自动引入，无需手动 import）+ TypeScript（全量 strict，同 spark-ui 口径；`@dcloudio/types` 提供 uni/wx 类型，uview 组件类型经 `src/types/env.d.ts` 接线）。
+- **命令**：`npm run dev:h5` / `build:h5` / `dev:mp-weixin` / `build:mp-weixin` / `npm run type-check`（vue-tsc，改后必跑）。
+- **核心约定**：`createSSRApp`；条件编译 `#ifdef H5` / `#ifdef MP-WEIXIN`；API 统一 `@/api/request` 的 `request<T>()`（自动带 Authorization，601 自动跳登录返回 `undefined`，消费前 `isOk()`/`unwrap()` 收窄，DTO 与 web 端同套路）；组件 `<script setup lang="ts">` + 类型式 props/emits，store getter 走 `@/store/typed#useGetter`；密码等敏感字段 `des()` 加密（ECB + Pkcs7）。

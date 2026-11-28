@@ -128,7 +128,7 @@ description: Spark 项目前端 Web（spark-ui，Vue3 PC 端）编码规范。�
 | 设计 token | `@/styles/variables.scss` | SCSS 侧唯一变量入口：编译期参数（颜色字面值、圆角、阴影、间距、过渡、侧栏宽度）+ 全部运行时主题变量的同名 `$` 映射（`$app-*` / `$ds-*` / `$shell-*` / `$dsk-*` / `$el-*`），消费层只准引用本文件 |
 | 主题变量 | `@/styles/theme.scss` | `--app-*` / `--shell-*` / `--nav-*` / `--sidebar-*` 的唯一定义处，亮/暗两套与公共主题底座（`html.dark` / `html.theme-light`）；客户端外壳令牌 `--dsk-*` 定义在 `html.desktop-shell` 下，值映射自 Web 主题变量；只放定义不放消费 |
 | 退出登录 | `@/utils/useLogout.ts#useLogout()` | Web 导航栏与客户端顶栏、账号卡共用的登出确认流程 |
-| 首页菜单 | `@/utils/homeMenu.ts#HOME_MENU_GROUPS` | Web 图标侧栏与客户端常驻导航共用的菜单单一事实来源 |
+| 侧栏菜单派生 | `@/utils/useModuleMenus.ts#useModuleMenus` | 按后端菜单树（`permission/menuTree`）派生分组侧栏，Web 与客户端侧栏同源 |
 | 桌面端环境 | `@desktop/env#isDesktop / setupDesktop` | Tauri 壳判定与 window.open 接管，浏览器端全部降级 |
 | Element 覆盖 | `@/styles/element.scss` | `--el-*` / `--ds-*` 的唯一定义处与 EP 组件选择器覆盖（亮暗两套），el-* 覆盖只准放这里；选择器内消费一律用 `$` 变量 |
 | 应用外壳 | `@/styles/shell.scss` | 顶部导航栏与左侧菜单栏（`.app-nav` / `.app-sidebar`）全局结构样式，由 `--shell-*` token 驱动 |
