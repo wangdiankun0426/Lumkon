@@ -93,31 +93,43 @@
   </el-drawer>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { queryDocumentEventDetailAPI, updateDocumentEventAPI } from '@/api/dms/documentEvent.js'
+import { queryDocumentEventDetailAPI, updateDocumentEventAPI, type DocumentEventResult, type DocumentEventUpdateParams } from '@/api/dms/documentEvent'
+import { isOk } from '@/types/api'
 import FormTip from '@/components/FormTip/index.vue'
 
-const props = defineProps({
-  modelValue: { type: Boolean, default: false },
-  docId: { type: [Number, String], default: undefined }
-})
-const emit = defineEmits(['update:modelValue'])
+/**
+ * 可重置的事件类型，view 无重置入口不参与运行时取值
+ */
+type EventResetType = 'content' | 'chunk' | 'index' | 'vector' | 'graph'
 
-const visible = computed({
+const props = withDefaults(defineProps<{
+  modelValue?: boolean;
+  /** 运行契约允许 null，等价未传 */
+  docId?: number | string | null;
+}>(), {
+  modelValue: false,
+  docId: undefined,
+})
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean];
+}>()
+
+const visible = computed<boolean>({
   get: () => props.modelValue,
-  set: v => emit('update:modelValue', v)
+  set: (v: boolean) => emit('update:modelValue', v)
 })
 
-const documentEvent = ref({})
-const resetting = reactive({ view: false, content: false, chunk: false, index: false, vector: false, graph: false })
+const documentEvent = ref<DocumentEventResult>({})
+const resetting = reactive<Record<'view' | EventResetType, boolean>>({ view: false, content: false, chunk: false, index: false, vector: false, graph: false })
 
 /**
  * 抽屉打开且 docId 存在时加载事件详情
  */
 watch(
-  () => [props.modelValue, props.docId],
+  () => [props.modelValue, props.docId] as const,
   ([isOpen, docId]) => {
     if (isOpen && docId) {
       loadDocumentEvent(docId)
@@ -130,28 +142,28 @@ watch(
 
 /**
  * 加载文档事件详情
+ * @param docId 文档id
  */
-function loadDocumentEvent(docId) {
-  queryDocumentEventDetailAPI({ docId }).then(res => {
-    if (res.code !== 200) return
+function loadDocumentEvent(docId: number | string): void {
+  queryDocumentEventDetailAPI({ docId: Number(docId) }).then(res => {
+    if (!isOk(res)) return
     documentEvent.value = res.data || {}
   })
 }
 
 /**
  * 重置事件
- * @param {'view'|'content'|'chunk'|'index'|'vector'|'graph'} type 事件类型
+ * @param type 事件类型
  */
-function handleReset(type) {
-  const titleMap = {
-    view: '预览事件',
+function handleReset(type: EventResetType): void {
+  const titleMap: Record<EventResetType, string> = {
     content: '内容提取事件',
     chunk: '分块事件',
     index: '索引事件',
     vector: '向量化事件',
     graph: '知识图谱事件'
   }
-  const fieldMap = {
+  const fieldMap: Record<EventResetType, keyof DocumentEventUpdateParams> = {
     content: 'contentStatus',
     chunk: 'chunkStatus',
     index: 'indexStatus',
@@ -169,11 +181,15 @@ function handleReset(type) {
   )
     .then(() => {
       resetting[type] = true
-      updateDocumentEventAPI({ id: documentEvent.value.id, [fieldMap[type]]: 1 })
+      // 事件行加载后必有主键
+      const params = { id: documentEvent.value.id as number, [fieldMap[type]]: 1 } as DocumentEventUpdateParams
+      updateDocumentEventAPI(params)
         .then(res => {
-          if (res.code !== 200) return
+          if (!isOk(res)) return
           ElMessage.success('已重置，事件处理中')
-          loadDocumentEvent(props.docId)
+          if (props.docId) {
+            loadDocumentEvent(props.docId)
+          }
         })
         .finally(() => {
           resetting[type] = false

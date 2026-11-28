@@ -64,42 +64,42 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {ref} from 'vue';
 import {Setting, FolderOpened, Document, Lock, Refresh} from '@element-plus/icons-vue';
 import Question from '@/assets/icons/question.vue';
 import {ElMessage} from 'element-plus';
-import {getDownloadDir, pickDownloadDir, saveDownloadDir} from '../download.js';
-import {checkHotUpdate} from '../hotUpdate.js';
+import {getDownloadDir, pickDownloadDir, saveDownloadDir} from '../download';
+import {checkHotUpdate} from '../hotUpdate';
 import FormTip from '@/components/FormTip/index.vue';
 
-const settingsVisible = ref(false);
-const helpVisible = ref(false);
-const dirDialogVisible = ref(false);
-const downloadDir = ref('');
+const settingsVisible = ref<boolean>(false);
+const helpVisible = ref<boolean>(false);
+const dirDialogVisible = ref<boolean>(false);
+const downloadDir = ref<string>('');
 
-function openAgreement(type) {
+function openAgreement(type: 'service' | 'privacy'): void {
   helpVisible.value = false;
   window.open('/agreement?type=' + type, '_blank');
 }
 
-function checkUpdate() {
+function checkUpdate(): void {
   settingsVisible.value = false;
   checkHotUpdate(false);
 }
 
-async function changeDir() {
+async function changeDir(): Promise<void> {
   settingsVisible.value = false;
   downloadDir.value = await getDownloadDir();
   dirDialogVisible.value = true;
 }
 
-async function chooseDir() {
+async function chooseDir(): Promise<void> {
   const dir = await pickDownloadDir();
   if (dir) downloadDir.value = dir;
 }
 
-function confirmDir() {
+function confirmDir(): void {
   if (!downloadDir.value) {
     ElMessage.warning('请先选择文件夹');
     return;

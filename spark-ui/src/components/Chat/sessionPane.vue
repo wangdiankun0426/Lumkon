@@ -73,39 +73,47 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import type { ScrollbarInstance } from 'element-plus'
 import { MagicStick, Cpu, Plus, MoreFilled, Search } from '@element-plus/icons-vue'
-import { deleteChatSpaceAPI, updateChatSpaceTitleAPI } from '@/api/chat/space.js'
-import { formatChatTime } from '@/utils/dateUtil.js'
-import { useAiSessionList } from '@/components/Chat/aiSessionList.js'
+import { deleteChatSpaceAPI, updateChatSpaceTitleAPI } from '@/api/chat/space'
+import type { ChatSpaceRow } from '@/api/chat/space'
+import { formatChatTime } from '@/utils/dateUtil'
+import { useAiSessionList } from '@/components/Chat/aiSessionList'
+import { isOk } from '@/types/api'
 
 // 会话类型，对应后端 ChatSpaceTypeEnum 的取值
 const CHAT_SPACE_TYPE_AGENT = 3
 
-const props = defineProps({
+const props = withDefaults(defineProps<{
   // 会话类型：3=智能体，2=模型
-  spaceType: { type: Number, required: true },
+  spaceType: number;
   // 列表标题
-  title: { type: String, default: '会话记录' },
+  title?: string;
   // 新建按钮文案
-  newText: { type: String, default: '开启新对话' },
+  newText?: string;
   // 新建按钮是否禁用（无可选的智能体/模型时）
-  newDisabled: { type: Boolean, default: false },
+  newDisabled?: boolean;
   // 当前选中的会话空间id
-  activeSpaceId: { type: [String, Number], default: null }
+  activeSpaceId?: string | number | null;
+}>(), {
+  title: '会话记录',
+  newText: '开启新对话',
+  newDisabled: false,
+  activeSpaceId: null
 })
-const emit = defineEmits([
+const emit = defineEmits<{
   // 选中某个会话
-  'select',
+  (e: 'select', session: ChatSpaceRow): void;
   // 开启新对话
-  'new',
+  (e: 'new'): void;
   // 会话列表加载完成，父组件用于同步当前会话标题
-  'loaded'
-])
+  (e: 'loaded', list: ChatSpaceRow[]): void;
+}>()
 
-const sessionScrollRef = ref(null)
+const sessionScrollRef = ref<ScrollbarInstance | null>(null)
 const {
   sessions,
   loading: sessionLoading,
@@ -118,7 +126,7 @@ const {
 } = useAiSessionList(props.spaceType, sessionScrollRef)
 
 // 列表项图标与底色按会话类型区分
-const theme = computed(() => props.spaceType === CHAT_SPACE_TYPE_AGENT ? 'agent' : 'model')
+const theme = computed<string>(() => props.spaceType === CHAT_SPACE_TYPE_AGENT ? 'agent' : 'model')
 const sessionIcon = computed(() => props.spaceType === CHAT_SPACE_TYPE_AGENT ? MagicStick : Cpu)
 
 // 是否已完成首次加载，首次加载后自动进入第一个会话
@@ -126,17 +134,18 @@ let initialized = false
 
 /**
  * 加载第一页，首次加载后自动进入第一个会话
- * @returns {Promise<void>}
+ * @returns 加载完成的 Promise
  */
-function loadFirstSessionList() {
+function loadFirstSessionList(): Promise<void> {
   return loadFirst().then(() => {
     emit('loaded', sessions.value)
     if (initialized) {
       return
     }
     initialized = true
-    if (sessions.value.length) {
-      emit('select', sessions.value[0])
+    const first = sessions.value[0]
+    if (first) {
+      emit('select', first)
     } else {
       emit('new')
     }
@@ -145,9 +154,9 @@ function loadFirstSessionList() {
 
 /**
  * 重新加载已加载的全部会话，用于同步标题与最近消息
- * @returns {Promise<void>}
+ * @returns 加载完成的 Promise
  */
-function refreshSessionList() {
+function refreshSessionList(): Promise<void> {
   return refresh().then(() => {
     emit('loaded', sessions.value)
   })
@@ -158,7 +167,7 @@ function refreshSessionList() {
  * @param command 操作类型
  * @param session 会话
  */
-function handleCommand(command, session) {
+function handleCommand(command: string, session: ChatSpaceRow): void {
   if (command === 'rename') {
     handleRenameSession(session)
     return
@@ -172,12 +181,12 @@ function handleCommand(command, session) {
  * 重命名会话
  * @param session 会话
  */
-function handleRenameSession(session) {
+function handleRenameSession(session: ChatSpaceRow): void {
   ElMessageBox.prompt('请输入新的会话名称', '重命名', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     inputValue: session.title || '',
-    inputValidator: (value) => {
+    inputValidator: (value: string) => {
       if (!value || !value.trim()) {
         return '会话名称不能为空'
       }
@@ -189,7 +198,7 @@ function handleRenameSession(session) {
   }).then(({ value }) => {
     const title = value.trim()
     updateChatSpaceTitleAPI({ spaceId: session.spaceId, title }).then(res => {
-      if (res.code !== 200) {
+      if (!isOk(res)) {
         return
       }
       ElMessage.success('重命名成功')
@@ -203,14 +212,14 @@ function handleRenameSession(session) {
  * 删除会话，删除的是当前会话时自动切到第一条或开启新对话
  * @param session 会话
  */
-function handleDeleteSession(session) {
+function handleDeleteSession(session: ChatSpaceRow): void {
   ElMessageBox.confirm('是否确定删除此条会话记录?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     deleteChatSpaceAPI({ spaceId: session.spaceId }).then(res => {
-      if (res.code !== 200) {
+      if (!isOk(res)) {
         return
       }
       ElMessage.success('删除会话成功')
@@ -222,8 +231,9 @@ function handleDeleteSession(session) {
       if (!isActive) {
         return
       }
-      if (sessions.value.length) {
-        emit('select', sessions.value[0])
+      const first = sessions.value[0]
+      if (first) {
+        emit('select', first)
       } else {
         emit('new')
       }

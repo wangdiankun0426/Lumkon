@@ -74,10 +74,12 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { pageMyChatUserListAPI } from '@/api/chat/user.js'
+import { pageMyChatUserListAPI, type ChatUserRow } from '@/api/chat/user'
 import { Search } from '@element-plus/icons-vue'
+import type { ScrollbarInstance } from 'element-plus'
+import { isOk } from '@/types/api'
 import UserAvatar from '@/components/UserAvatar/index.vue'
 import Chat from '@/components/Chat/index.vue'
 import ChatIcon from '@/assets/icons/chat.vue'
@@ -87,14 +89,14 @@ const PAGE_SIZE = 20
 // 距底部小于该距离时加载下一页
 const LOAD_BOTTOM_OFFSET = 40
 
-const chatUser = ref({})
-const users = ref([])
-const userKeyword = ref('')
-const sessionScrollRef = ref(null)
+const chatUser = ref<ChatUserRow>({})
+const users = ref<ChatUserRow[]>([])
+const userKeyword = ref<string>('')
+const sessionScrollRef = ref<ScrollbarInstance | null>(null)
 // 是否正在加载联系人
-const loadingUsers = ref(false)
+const loadingUsers = ref<boolean>(false)
 // 是否还有下一页
-const hasMore = ref(true)
+const hasMore = ref<boolean>(true)
 // 已加载到的页码
 let pageNo = 0
 // 请求序号，用于丢弃过期响应
@@ -108,7 +110,7 @@ onMounted(() => {
  * 加载联系人，检索条件变化时从头加载
  * @param reset 是否重置为第一页
  */
-function loadUsers(reset) {
+function loadUsers(reset?: boolean): void {
   if (reset) {
     users.value = []
     pageNo = 0
@@ -123,12 +125,12 @@ function loadUsers(reset) {
   loadingUsers.value = true
   const nextPage = pageNo + 1
   const seq = ++requestSeq
-  const query = { pageNo: nextPage, pageSize: PAGE_SIZE, name: userKeyword.value || null }
+  const query = { pageNo: nextPage, pageSize: PAGE_SIZE, name: userKeyword.value || undefined }
   pageMyChatUserListAPI(query).then(res => {
-    if (seq !== requestSeq || res.code !== 200) {
+    if (seq !== requestSeq || !isOk(res)) {
       return
     }
-    const rows = (res.data && res.data.rows) || []
+    const rows = res.data.rows || []
     pageNo = nextPage
     hasMore.value = rows.length >= PAGE_SIZE
     users.value = users.value.concat(rows)
@@ -143,14 +145,14 @@ function loadUsers(reset) {
 /**
  * 按名称检索联系人
  */
-function searchUsers() {
+function searchUsers(): void {
   loadUsers(true)
 }
 
 /**
  * 联系人列表滚动到底部附近时加载下一页
  */
-function handleSessionScroll() {
+function handleSessionScroll(): void {
   const scrollbar = sessionScrollRef.value
   const wrap = scrollbar ? scrollbar.wrapRef : null
   if (!wrap || loadingUsers.value || !hasMore.value) {
@@ -165,7 +167,7 @@ function handleSessionScroll() {
 /**
  * 选择聊天用户
  */
-function selectedUser(user) {
+function selectedUser(user: ChatUserRow): void {
   user.noReadCount = 0
   chatUser.value = user
 }
@@ -173,7 +175,7 @@ function selectedUser(user) {
 /**
  * 收到非当前聊天对象的消息时，更新用户列表未读数
  */
-function handleMessageReceived(chatMsg) {
+function handleMessageReceived(chatMsg: { senderId?: number }): void {
   if (chatUser.value.id === chatMsg.senderId) {
     return
   }
@@ -182,13 +184,13 @@ function handleMessageReceived(chatMsg) {
       item.noReadCount = (item.noReadCount || 0) + 1
     }
   })
-  users.value.sort((a, b) => b.noReadCount - a.noReadCount)
+  users.value.sort((a, b) => (b.noReadCount ?? 0) - (a.noReadCount ?? 0))
 }
 
 /**
  * 聊天空间创建成功时同步到用户列表与当前选中对象
  */
-function handleSpaceCreated({ targetId, spaceId }) {
+function handleSpaceCreated({ targetId, spaceId }: { targetId?: number; spaceId?: number }): void {
   users.value.forEach(item => {
     if (item.id === targetId) {
       item.chatSpaceId = spaceId

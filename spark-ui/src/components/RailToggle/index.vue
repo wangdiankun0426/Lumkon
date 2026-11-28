@@ -13,7 +13,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { Expand, Fold } from '@element-plus/icons-vue';
-import { railMini, toggleRail } from '@/utils/railUtil.js';
+import { railMini, toggleRail } from '@/utils/railUtil';
 </script>

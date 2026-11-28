@@ -11,3 +11,5 @@
     <path d="M35 12.5l1 2.9 2.9 1-2.9 1-1 2.9-1-2.9-2.9-1 2.9-1z" fill="#ffffff" opacity="0.85"/>
   </svg>
 </template>
+<script setup lang="ts">
+</script>

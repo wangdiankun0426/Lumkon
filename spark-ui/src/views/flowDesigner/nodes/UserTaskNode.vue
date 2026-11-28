@@ -13,10 +13,16 @@
   </div>
 </template>
 
-<script setup>
-const props = defineProps({
-  node: { type: Object, required: true },
-  selected: { type: Boolean, default: false }
+<script setup lang="ts">
+import type { FlowCanvasNode } from './index'
+
+withDefaults(defineProps<{
+  /** 节点数据 */
+  node: FlowCanvasNode;
+  /** 是否选中 */
+  selected?: boolean;
+}>(), {
+  selected: false
 })
 
 // 审批人类型选项
@@ -30,7 +36,7 @@ const assigneeTypeOptions = [
 ]
 
 /** 审批人类型回显 label */
-function getAssigneeTypeLabel(type) {
+function getAssigneeTypeLabel(type?: string): string {
   const find = assigneeTypeOptions.find(item => item.value === type)
   return find ? find.label : '未选择审批人'
 }
@@ -43,7 +49,7 @@ const approveTypeOptions = [
 ]
 
 /** 审批类型回显 label（空值默认或签） */
-function getApproveTypeLabel(type) {
+function getApproveTypeLabel(type?: string): string {
   const find = approveTypeOptions.find(item => item.value === (type || '1'))
   return find ? find.label : '或签'
 }

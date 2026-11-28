@@ -22,7 +22,7 @@
               node-key="id"
               :default-expanded-keys="defaultExpandedKeys"
               highlight-current
-              :props="{children: 'children', label: 'name' , value: 'id'}"
+              :props="deptTreeProps"
           />
         </div>
       </el-card>
@@ -197,7 +197,7 @@
             v-model="userForm.deptId"
             :data="deptTree"
             placeholder="选择用户部门"
-            :props="{children: 'children', label: 'name' , value: 'id'}"
+            :props="deptTreeProps"
             check-strictly
             clearable
             :default-expanded-keys="defaultExpandedKeys"
@@ -262,18 +262,72 @@
   </el-drawer>
 </template>
 
-<script setup>
-import {pageUserListAPI, createUserAPI, updateUserAPI, userDetailAPI} from '@/api/manage/sys/user.js';
-import {syncWeComOrgAPI} from '@/api/manage/external/weCom.js';
+<script setup lang="ts">
+import {pageUserListAPI, createUserAPI, updateUserAPI, userDetailAPI, type UserForm, type UserQuery, type UserRow} from '@/api/manage/sys/user';
+import {syncWeComOrgAPI} from '@/api/manage/external/weCom';
 import {ElMessage, ElMessageBox} from "element-plus";
-import {treeDeptAPI} from "@/api/manage/sys/dept.js";
-import {pageRoleListAPI} from '@/api/manage/sys/role.js';
-import {getCurrentInstance, ref} from 'vue';
+import type { FormInstance, FormRules } from 'element-plus';
+import {treeDeptAPI, type DeptTreeNode} from "@/api/manage/sys/dept";
+import {pageRoleListAPI, type RoleRow} from '@/api/manage/sys/role';
+import {ref} from 'vue';
+import { isOk } from '@/types/api';
 import UserAvatar from '@/components/UserAvatar/index.vue';
 import FormTip from '@/components/FormTip/index.vue';
-import {removeTenantUserAPI} from "@/api/manage/sys/tenantUser.js";
+import {removeTenantUserAPI} from "@/api/manage/sys/tenantUser";
 
-const { proxy } = getCurrentInstance();
+/**
+ * 用户表单状态，roleIds 页面内为数值数组，提交时拼逗号串
+ */
+interface UserFormState {
+  /**
+   * 用户id
+   */
+  id?: number;
+
+  /**
+   * 姓名
+   */
+  name?: string;
+
+  /**
+   * 登录名
+   */
+  loginName?: string;
+
+  /**
+   * 角色id集合
+   */
+  roleIds?: number[];
+
+  /**
+   * 部门id
+   */
+  deptId?: number;
+
+  /**
+   * 手机号
+   */
+  phone?: string;
+
+  /**
+   * 邮箱
+   */
+  email?: string;
+
+  /**
+   * 性别，1 男 2 女
+   */
+  sex?: number;
+
+  /**
+   * 状态，1 启用 0 停用
+   */
+  status?: number;
+}
+
+const userFormRef = ref<FormInstance | null>(null);
+// 部门树字段映射，value 键 EP 类型未收录，收口到脚本常量
+const deptTreeProps: Record<string, string> = {children: 'children', label: 'name', value: 'id'};
 const sexOptions = [
   {value: 1, label: '男'},
   {value: 2, label: '女'}
@@ -283,9 +337,9 @@ const statusOptions = [
   {value: 0, label: '关闭'}
 ];
 
-const deptTree = ref([]);
-const userList = ref([]);
-const userForm = ref({
+const deptTree = ref<DeptTreeNode[]>([]);
+const userList = ref<UserRow[]>([]);
+const userForm = ref<UserFormState>({
   id: undefined,
   name: undefined,
   loginName: undefined,
@@ -296,15 +350,15 @@ const userForm = ref({
   sex: undefined,
   status: undefined,
 });
-const userFormRules = {
+const userFormRules: FormRules<UserFormState> = {
   name: [{ required: true, trigger: "blur", message: "请输入用户名称" }],
   loginName: [{ required: true, trigger: "blur", message: "请输入登录名"}],
   deptId: [{ required: true, trigger: "blur", message: "请选择用户部门" }]
 };
-const userFormVisible = ref(false);
-const userFormTitle = ref(undefined);
-const total = ref(0);
-const userQuery = ref({
+const userFormVisible = ref<boolean>(false);
+const userFormTitle = ref<string | undefined>(undefined);
+const total = ref<number>(0);
+const userQuery = ref<UserQuery>({
   pageNo: 1,
   pageSize: 30,
   name: undefined,
@@ -315,10 +369,10 @@ const userQuery = ref({
   status: undefined
 });
 const pageSizes = [30,50,100];
-const roleList = ref([]);
-const currentDeptId = ref(undefined);
-const defaultExpandedKeys = ref([]);
-const syncLoading = ref(false);
+const roleList = ref<RoleRow[]>([]);
+const currentDeptId = ref<number | undefined>(undefined);
+const defaultExpandedKeys = ref<number[]>([]);
+const syncLoading = ref<boolean>(false);
 
 getDeptTree();
 getRoleList();
@@ -328,7 +382,7 @@ getUserList();
 /**
  * 重置查询条件
  */
-function resetUserQuery() {
+function resetUserQuery(): void {
    userQuery.value.pageNo = 1;
    userQuery.value.pageSize = 10;
    userQuery.value.name = undefined;
@@ -343,19 +397,22 @@ function resetUserQuery() {
 /**
  * 查询角色列表
  */
-function getRoleList() {
+function getRoleList(): void {
   const query = {
     page: false
   };
   pageRoleListAPI(query).then(res => {
-     roleList.value = res.data.rows;
+     if (!isOk(res)) {
+       return;
+     }
+     roleList.value = res.data.rows || [];
   })
 }
 
 /**
  * 同步企业微信组织架构
  */
-function syncWeComOrganization() {
+function syncWeComOrganization(): void {
   ElMessageBox.confirm(
       '同步企业组织架构将从企业微信拉取最新的部门与用户数据，是否继续？',
       '同步确认',
@@ -367,7 +424,7 @@ function syncWeComOrganization() {
   ).then(() => {
     syncLoading.value = true;
     syncWeComOrgAPI().then(res => {
-      if (res.code !== 200) {
+      if (!isOk(res)) {
         return;
       }
       ElMessage.success("同步成功");
@@ -383,7 +440,7 @@ function syncWeComOrganization() {
  * 选中部门
  * @param data
  */
-function handleClickDeptNode(data) {
+function handleClickDeptNode(data: DeptTreeNode): void {
    currentDeptId.value = data.id;
    getUserList();
 }
@@ -391,11 +448,15 @@ function handleClickDeptNode(data) {
 /**
  * 查询部门树结构
  * */
-function getDeptTree() {
+function getDeptTree(): void {
   treeDeptAPI().then(res => {
+     if (!isOk(res)) {
+       return;
+     }
      deptTree.value = res.data;
-     if (res.data && res.data.length > 0) {
-       defaultExpandedKeys.value = [res.data[0].id];
+     const first = res.data[0];
+     if (first) {
+       defaultExpandedKeys.value = [first.id];
      }
   })
 }
@@ -403,10 +464,13 @@ function getDeptTree() {
 /**
  * 查询用户列表
  **/
-function getUserList() {
+function getUserList(): void {
   userQuery.value.deptId =  currentDeptId.value;
   pageUserListAPI(userQuery.value).then(res => {
-     userList.value = res.data.rows;
+     if (!isOk(res)) {
+       return;
+     }
+     userList.value = res.data.rows || [];
      total.value = res.data.total;
   })
 }
@@ -414,7 +478,7 @@ function getUserList() {
 /**
  * 打开创建用户表单
  */
-function openCreateUserForm() {
+function openCreateUserForm(): void {
    userForm.value.id = undefined;
    userForm.value.name = undefined;
    userForm.value.loginName = undefined;
@@ -432,11 +496,14 @@ function openCreateUserForm() {
  * 打开修改用户表单
  * @param row
  */
-function openUpdateUserForm(row) {
+function openUpdateUserForm(row: Partial<UserRow>): void {
   const query = {
     id: row.id
   };
   userDetailAPI(query).then(res => {
+     if (!isOk(res)) {
+       return;
+     }
      userForm.value.id = res.data.id;
      userForm.value.name = res.data.name;
      userForm.value.loginName = res.data.loginName;
@@ -454,57 +521,57 @@ function openUpdateUserForm(row) {
 /**
  * 提交用户表单
  */
-function submitUserForm() {
-  proxy.$refs.userFormRef.validate(valid => {
-    if (valid) {
-      if (!userForm.value.id) {
-        const data = {
-          name:  userForm.value.name,
-          loginName:  userForm.value.loginName,
-          deptId:  userForm.value.deptId,
-          roleIds: userForm.value.roleIds !== undefined ?  userForm.value.roleIds.join(",") : undefined,
-          phone:  userForm.value.phone,
-          email:  userForm.value.email,
-          sex:  userForm.value.sex,
-          status:  userForm.value.status,
-        };
-        createUserAPI(data).then(res => {
-          if (res.code !== 200) {
-            return ;
-          }
-          ElMessage.success("用户创建成功");
-          closeUserForm();
-          getUserList();
-        })
-      } else {
-        const data = {
-          id:  userForm.value.id,
-          name:  userForm.value.name,
-          loginName:  userForm.value.loginName,
-          deptId:  userForm.value.deptId,
-          roleIds:  userForm.value.roleIds !== undefined ?  userForm.value.roleIds.join(",") : undefined,
-          phone:  userForm.value.phone,
-          email:  userForm.value.email,
-          sex:  userForm.value.sex,
-          status:  userForm.value.status,
-        };
-        updateUserAPI(data).then(res => {
-          if (res.code !== 200) {
-            return ;
-          }
-          ElMessage.success("用户修改成功");
-          closeUserForm();
-          getUserList();
-        })
+async function submitUserForm(): Promise<void> {
+  const valid = await userFormRef.value?.validate().catch(() => false);
+  if (!valid) {
+    return;
+  }
+  if (!userForm.value.id) {
+    const data: UserForm = {
+      name:  userForm.value.name,
+      loginName:  userForm.value.loginName,
+      deptId:  userForm.value.deptId,
+      roleIds: userForm.value.roleIds !== undefined ?  userForm.value.roleIds.join(",") : undefined,
+      phone:  userForm.value.phone,
+      email:  userForm.value.email,
+      sex:  userForm.value.sex,
+      status:  userForm.value.status,
+    };
+    createUserAPI(data).then(res => {
+      if (!isOk(res)) {
+        return ;
       }
-    }
-  });
+      ElMessage.success("用户创建成功");
+      closeUserForm();
+      getUserList();
+    })
+  } else {
+    const data: UserForm = {
+      id:  userForm.value.id,
+      name:  userForm.value.name,
+      loginName:  userForm.value.loginName,
+      deptId:  userForm.value.deptId,
+      roleIds:  userForm.value.roleIds !== undefined ?  userForm.value.roleIds.join(",") : undefined,
+      phone:  userForm.value.phone,
+      email:  userForm.value.email,
+      sex:  userForm.value.sex,
+      status:  userForm.value.status,
+    };
+    updateUserAPI(data).then(res => {
+      if (!isOk(res)) {
+        return ;
+      }
+      ElMessage.success("用户修改成功");
+      closeUserForm();
+      getUserList();
+    })
+  }
 }
 
 /**
  * 关闭用户表单弹窗
  */
-function closeUserForm() {
+function closeUserForm(): void {
    userForm.value.id = undefined;
    userForm.value.name = undefined;
    userForm.value.loginName = undefined;
@@ -521,7 +588,7 @@ function closeUserForm() {
  * 移除用户
  * @param id
  * */
-function removeUser(id) {
+function removeUser(id?: number): void {
   ElMessageBox.confirm('是否确定从此租户移除该用户?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
@@ -531,7 +598,7 @@ function removeUser(id) {
       userId: id,
     };
     removeTenantUserAPI(data).then(res => {
-      if (res.code !== 200) {
+      if (!isOk(res)) {
         return;
       }
       ElMessage.success('移除成功');
@@ -545,7 +612,7 @@ function removeUser(id) {
  * 分页查询更改数量
  * @param pageSize
  */
-function pageChangeSize(pageSize) {
+function pageChangeSize(pageSize: number): void {
   userQuery.value.pageSize = pageSize;
   getUserList();
 }
@@ -554,7 +621,7 @@ function pageChangeSize(pageSize) {
  * 分页查询更改页码
  * @param pageNo
  */
-function pageChangeNo(pageNo) {
+function pageChangeNo(pageNo: number): void {
   userQuery.value.pageNo = pageNo;
   getUserList();
 }

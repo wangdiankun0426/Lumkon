@@ -102,33 +102,87 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {computed, onMounted, reactive, ref} from 'vue'
-import {pageAuditEventListAPI, queryAuditActionListAPI, queryAuditEventDetailAPI} from '@/api/manage/audit/auditEvent.js'
-import {formatDate} from '@/utils/dateUtil.js'
+import {
+  pageAuditEventListAPI, queryAuditActionListAPI, queryAuditEventDetailAPI,
+  type AuditScope, type AuditEventRow, type AuditEventQuery, type AuditActionRow
+} from '@/api/manage/audit/auditEvent'
+import {formatDate} from '@/utils/dateUtil'
+import { isOk } from '@/types/api'
 import AuditEventDetail from '@/pages/orgMange/log/components/AuditEventDetail.vue'
 import OnlineSessionDrawer from '@/pages/orgMange/log/components/OnlineSessionDrawer.vue'
 import AuditExportDrawer from '@/pages/orgMange/log/components/AuditExportDrawer.vue'
 import SelectUser from '@/components/SelectUser/index.vue'
 
-const props = defineProps({
-  scope: {type: String, required: true}
-})
-const isAuth = computed(() => props.scope === 'AUTH')
-const exportPermission = computed(() => isAuth.value ? 'audit:auth:export' : 'audit:operate:export')
-const loading = ref(false)
-const records = ref([])
-const total = ref(0)
-const actionOptions = ref([])
+/**
+ * 动作候选行，action 编码恒有值供下拉取值
+ */
+interface AuditActionOption extends AuditActionRow {
+  /**
+   * 动作编码
+   */
+  action: string;
+}
+
+/**
+ * 审计事件筛选条件，与查询参数子集对应
+ */
+interface AuditFilters {
+  /**
+   * 动作编码
+   */
+  action?: string;
+
+  /**
+   * 结果，SUCCESS/FAILURE/DENIED
+   */
+  result?: string;
+
+  /**
+   * 登录尝试账号，认证视图专用
+   */
+  attemptAccount?: string;
+
+  /**
+   * 操作人id，操作视图专用
+   */
+  actorId?: number;
+
+  /**
+   * 来源IP
+   */
+  sourceIp?: string;
+
+  /**
+   * 资源名称
+   */
+  resourceName?: string;
+
+  /**
+   * 链路追踪id
+   */
+  traceId?: string;
+}
+
+const props = defineProps<{
+  scope: AuditScope;
+}>()
+const isAuth = computed<boolean>(() => props.scope === 'AUTH')
+const exportPermission = computed<string>(() => isAuth.value ? 'audit:auth:export' : 'audit:operate:export')
+const loading = ref<boolean>(false)
+const records = ref<AuditEventRow[]>([])
+const total = ref<number>(0)
+const actionOptions = ref<AuditActionOption[]>([])
 const query = reactive({pageNo: 1, pageSize: 30})
-const timeRange = ref(createTimeRange())
+const timeRange = ref<[Date, Date]>(createTimeRange())
 const filters = reactive(createEmptyFilters())
-const detailVisible = ref(false)
-const detailLoading = ref(false)
-const detailData = ref(null)
-const onlineVisible = ref(false)
-const exportVisible = ref(false)
-const exportFilterQuery = ref({})
+const detailVisible = ref<boolean>(false)
+const detailLoading = ref<boolean>(false)
+const detailData = ref<AuditEventRow | null>(null)
+const onlineVisible = ref<boolean>(false)
+const exportVisible = ref<boolean>(false)
+const exportFilterQuery = ref<AuditEventQuery>({})
 
 onMounted(() => {
   loadActions()
@@ -137,17 +191,17 @@ onMounted(() => {
 
 /**
  * 创建默认筛选项
- * @returns {object} 筛选项
+ * @returns 筛选项
  */
-function createEmptyFilters() {
+function createEmptyFilters(): AuditFilters {
   return {action: undefined, result: undefined, attemptAccount: undefined, actorId: undefined, sourceIp: undefined, resourceName: undefined, traceId: undefined}
 }
 
 /**
  * 创建默认七天时间范围
- * @returns {Date[]} 时间范围
+ * @returns 起止时间
  */
-function createTimeRange() {
+function createTimeRange(): [Date, Date] {
   const end = new Date()
   const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000)
   return [start, end]
@@ -156,20 +210,21 @@ function createTimeRange() {
 /**
  * 查询事件动作目录
  */
-async function loadActions() {
+async function loadActions(): Promise<void> {
   const res = await queryAuditActionListAPI(props.scope)
-  if (res.code === 200) actionOptions.value = res.data
+  // 动作目录编码由后端种子保证非空，断言收窄供下拉取值
+  if (isOk(res)) actionOptions.value = res.data as AuditActionOption[]
 }
 
 /**
  * 分页查询审计事件
  */
-async function loadEvents() {
+async function loadEvents(): Promise<void> {
   loading.value = true
   try {
     const res = await pageAuditEventListAPI(props.scope, buildEventQuery())
-    if (res.code === 200) {
-      records.value = res.data.rows
+    if (isOk(res)) {
+      records.value = res.data.rows || []
       total.value = res.data.total
     }
   } finally {
@@ -179,10 +234,10 @@ async function loadEvents() {
 
 /**
  * 构造列表与导出共用的查询条件
- * @returns {object} 查询条件
+ * @returns 查询条件
  */
-function buildEventQuery() {
-  const eventQuery = {
+function buildEventQuery(): AuditEventQuery {
+  const eventQuery: AuditEventQuery = {
     pageNo: query.pageNo,
     pageSize: query.pageSize,
     startTime: timeRange.value[0].toISOString(),
@@ -204,7 +259,7 @@ function buildEventQuery() {
 /**
  * 回到第一页执行筛选
  */
-function search() {
+function search(): void {
   query.pageNo = 1
   loadEvents()
 }
@@ -212,7 +267,7 @@ function search() {
 /**
  * 恢复默认筛选
  */
-function resetFilters() {
+function resetFilters(): void {
   Object.assign(filters, createEmptyFilters())
   timeRange.value = createTimeRange()
   query.pageSize = 30
@@ -222,7 +277,7 @@ function resetFilters() {
 /**
  * 修改每页数量并回到第一页
  */
-function changeSize() {
+function changeSize(): void {
   query.pageNo = 1
   loadEvents()
 }
@@ -231,13 +286,17 @@ function changeSize() {
  * 查询事件详情
  * @param row 事件行
  */
-async function openDetail(row) {
+async function openDetail(row: Partial<AuditEventRow>): Promise<void> {
+  if (!row.eventId) {
+    return
+  }
+  const eventId = row.eventId
   detailVisible.value = true
   detailLoading.value = true
   detailData.value = null
   try {
-    const res = await queryAuditEventDetailAPI(props.scope, row.eventId)
-    if (res.code === 200) detailData.value = res.data
+    const res = await queryAuditEventDetailAPI(props.scope, eventId)
+    if (isOk(res)) detailData.value = res.data
   } finally {
     detailLoading.value = false
   }
@@ -246,7 +305,7 @@ async function openDetail(row) {
 /**
  * 使用当前筛选条件打开导出任务
  */
-function openExport() {
+function openExport(): void {
   exportFilterQuery.value = buildEventQuery()
   exportVisible.value = true
 }
@@ -254,9 +313,9 @@ function openExport() {
 /**
  * 转换结果标签类型
  * @param result 结果编码
- * @returns {string} 标签类型
+ * @returns 标签类型
  */
-function resultTagType(result) {
+function resultTagType(result?: string): 'success' | 'warning' | 'danger' {
   if (result === 'SUCCESS') return 'success'
   if (result === 'DENIED') return 'warning'
   return 'danger'

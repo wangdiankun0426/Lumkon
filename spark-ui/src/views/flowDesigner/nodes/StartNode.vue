@@ -9,10 +9,16 @@
   </div>
 </template>
 
-<script setup>
-defineProps({
-  node: { type: Object, required: true },
-  selected: { type: Boolean, default: false }
+<script setup lang="ts">
+import type { FlowCanvasNode } from './index'
+
+withDefaults(defineProps<{
+  /** 节点数据 */
+  node: FlowCanvasNode;
+  /** 是否选中 */
+  selected?: boolean;
+}>(), {
+  selected: false
 })
 </script>
 

@@ -54,43 +54,95 @@
   </el-drawer>
 </template>
 
-<script setup>
-import { computed, ref, watch } from 'vue'
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import type { UploadRawFile, UploadRequestOptions } from 'element-plus'
 import { UploadFilled } from '@element-plus/icons-vue'
-import { chunkUploadFile } from '@/utils/chunkUploadUtil.js'
+import { chunkUploadFile } from '@/utils/chunkUploadUtil'
 import FormTip from '@/components/FormTip/index.vue'
 
-const props = defineProps({
-  modelValue: { type: Boolean, default: false },
-  prtId: { type: [String, Number], default: undefined },
-  docId: { type: [String, Number], default: undefined },
-  ext: { type: String, default: undefined },
-  tips: {
-    type: String,
-    default: '超过 1MB 自动分片上传；上传成功后将自动触发预览、内容提取、索引、向量化等后续事件，可在"事件"中查看处理进度。'
-  }
+/**
+ * 上传进度展示模型
+ */
+interface UploadProgressState {
+    /**
+     * 是否展示进度区
+     */
+    visible: boolean;
+
+    /**
+     * 百分比 0-100
+     */
+    percentage: number;
+
+    /**
+     * 进度条状态，空串表示进行中
+     */
+    status: '' | 'success' | 'exception';
+
+    /**
+     * 状态文案
+     */
+    statusText: string;
+
+    /**
+     * 已上传大小文本
+     */
+    currentSize: string;
+
+    /**
+     * 文件总大小文本
+     */
+    totalSize: string;
+
+    /**
+     * 速率文本
+     */
+    speed: string;
+}
+
+const props = withDefaults(defineProps<{
+  modelValue?: boolean;
+  /** 运行契约允许 null，等价未传 */
+  prtId?: string | number | null;
+  /** 运行契约允许 null，等价未传 */
+  docId?: string | number | null;
+  ext?: string | null;
+  tips?: string;
+}>(), {
+  modelValue: false,
+  prtId: undefined,
+  docId: undefined,
+  ext: undefined,
+  tips: '超过 1MB 自动分片上传；上传成功后将自动触发预览、内容提取、索引、向量化等后续事件，可在"事件"中查看处理进度。'
 })
 
-const emit = defineEmits(['update:modelValue', 'success'])
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean];
+  success: [];
+}>()
 
-const drawerVisible = computed({
+const drawerVisible = computed<boolean>({
   get: () => props.modelValue,
-  set: val => emit('update:modelValue', val)
+  set: (val: boolean) => emit('update:modelValue', val)
 })
 
-const uploading = ref(false)
-const uploadProgress = ref(defaultProgress())
+// 上传表单无绑定字段，模型占位供 el-form 使用
+const form = reactive<Record<string, unknown>>({});
+
+const uploading = ref<boolean>(false)
+const uploadProgress = ref<UploadProgressState>(defaultProgress())
 // 断点续传状态
-const lastUploadId = ref(undefined)
-const lastFile = ref(undefined)
+const lastUploadId = ref<string | undefined>(undefined)
+const lastFile = ref<File | undefined>(undefined)
 
 // 是否可续传：有保存的 uploadId 且上传失败
 const canResume = computed(() => {
   return lastUploadId.value && lastFile.value && uploadProgress.value.status === 'exception'
 })
 
-watch(() => props.modelValue, (val) => {
+watch(() => props.modelValue, (val: boolean) => {
   if (val) {
     uploadProgress.value = defaultProgress()
     lastUploadId.value = undefined
@@ -100,9 +152,9 @@ watch(() => props.modelValue, (val) => {
 
 /**
  * 构造默认进度状态
- * @returns {Object} 进度状态
+ * @returns 进度状态
  */
-function defaultProgress() {
+function defaultProgress(): UploadProgressState {
   return {
     visible: false,
     percentage: 0,
@@ -117,12 +169,12 @@ function defaultProgress() {
 /**
  * 上传前校验
  * @param file 待上传文件
- * @returns {boolean}
+ * @returns 是否继续上传
  */
-function beforeUploadDocument(file) {
+function beforeUploadDocument(file: UploadRawFile): boolean {
   // 上传新版本时文件格式必须与原文档一致
   if (props.docId && props.ext) {
-    const fileExt = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : ''
+    const fileExt = file.name.includes('.') ? (file.name.split('.').pop() ?? '').toLowerCase() : ''
     if (fileExt !== props.ext.toLowerCase()) {
       ElMessage.warning(`新版本文件格式必须与原文档一致（.${props.ext}）`)
       return false
@@ -148,18 +200,18 @@ function beforeUploadDocument(file) {
  * @param file 待上传文件
  * @param uploadId 续传会话id（可选）
  */
-async function doUpload(file, uploadId) {
+async function doUpload(file: File, uploadId?: string): Promise<void> {
   uploading.value = true
   lastFile.value = file
   try {
     await chunkUploadFile(file, {
       uploadId,
-      prtId: props.prtId,
-      docId: props.docId,
-      onUploadId: (id) => {
+      prtId: props.prtId ?? undefined,
+      docId: props.docId ?? undefined,
+      onUploadId: (id: string) => {
         lastUploadId.value = id
       },
-      onStatus: (statusText) => {
+      onStatus: (statusText: string) => {
         uploadProgress.value.statusText = statusText
       },
       onProgress: (progress) => {
@@ -182,7 +234,7 @@ async function doUpload(file, uploadId) {
   } catch (err) {
     uploadProgress.value.status = 'exception'
     uploadProgress.value.statusText = '上传失败，可点击"继续上传"重试'
-    ElMessage.error('文件上传失败：' + (err.message || '未知错误'))
+    ElMessage.error('文件上传失败：' + (err instanceof Error ? err.message : String(err)))
   } finally {
     uploading.value = false
   }
@@ -191,15 +243,16 @@ async function doUpload(file, uploadId) {
 /**
  * 自定义上传：分片上传（不超过 1MB 直接整包）并归档为文档
  * @param option 上传选项（含 file）
+ * @returns 上传任务
  */
-function handleUploadRequest(option) {
-  doUpload(option.file)
+function handleUploadRequest(option: UploadRequestOptions): Promise<void> {
+  return doUpload(option.file)
 }
 
 /**
  * 继续上传：使用保存的 uploadId 续传
  */
-function handleResume() {
+function handleResume(): void {
   if (lastUploadId.value && lastFile.value) {
     uploadProgress.value.status = ''
     uploadProgress.value.statusText = '继续上传中...'
@@ -210,20 +263,20 @@ function handleResume() {
 /**
  * 格式化文件大小
  * @param bytes 字节数
- * @returns {string} 格式化大小
+ * @returns 格式化大小
  */
-function formatFileSize(bytes) {
+function formatFileSize(bytes: number): string {
   if (bytes === 0) return '0 B'
   const k = 1024
   const sizes = ['B', 'KB', 'MB', 'GB']
   const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return (bytes / Math.pow(k, i)).toFixed(2) + ' ' + sizes[i]
+  return (bytes / Math.pow(k, i)).toFixed(2) + ' ' + (sizes[i] ?? '')
 }
 
 /**
  * 关闭抽屉
  */
-function handleClose() {
+function handleClose(): void {
   uploadProgress.value = defaultProgress()
   lastUploadId.value = undefined
   lastFile.value = undefined

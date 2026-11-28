@@ -62,23 +62,24 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { Histogram, TrendCharts } from '@element-plus/icons-vue'
 import StatCard from '@/components/Dashboard/StatCard.vue'
 import MonitorToolbar from '@/components/MonitorToolbar/index.vue'
-import { useChart } from '@/utils/useChart.js'
-import { chartTokens } from '@/utils/chartTheme.js'
-import { buildTimeRange } from '@/utils/monitorUtil.js'
-import { queryNodeListAPI, queryDegradePointStatsAPI, queryDegradeTrendAPI } from '@/api/monitor/monitor.js'
+import { useChart } from '@/utils/useChart'
+import { chartTokens } from '@/utils/chartTheme'
+import { buildTimeRange } from '@/utils/monitorUtil'
+import { queryNodeListAPI, queryDegradePointStatsAPI, queryDegradeTrendAPI, type MonitorNodeResult, type MonitorDegradeStatResult, type MonitorDegradeTrendResult } from '@/api/monitor/monitor'
+import { isOk } from '@/types/api'
 
 const REFRESH_INTERVAL = 30000
 
-const nodeList = ref([])
-const nodeKey = ref('')
-const range = ref('1h')
-const pointStats = ref([])
-const trend = ref([])
+const nodeList = ref<MonitorNodeResult[]>([])
+const nodeKey = ref<string>('')
+const range = ref<string>('1h')
+const pointStats = ref<MonitorDegradeStatResult[]>([])
+const trend = ref<MonitorDegradeTrendResult[]>([])
 const query = reactive({ pageNo: 1, pageSize: 10 })
 
 const pagedPointStats = computed(() => {
@@ -86,29 +87,29 @@ const pagedPointStats = computed(() => {
   return pointStats.value.slice(start, start + query.pageSize)
 })
 
-const totalDegrade = computed(() => pointStats.value.reduce((sum, item) => sum + (item.degradeCount || 0), 0))
-const totalSample = computed(() => pointStats.value.reduce((sum, item) => sum + (item.totalCount || 0), 0))
-const overallRate = computed(() => {
+const totalDegrade = computed<number>(() => pointStats.value.reduce((sum, item) => sum + (item.degradeCount || 0), 0))
+const totalSample = computed<number>(() => pointStats.value.reduce((sum, item) => sum + (item.totalCount || 0), 0))
+const overallRate = computed<string>(() => {
   if (!totalSample.value) return '0.00'
   return ((totalDegrade.value / totalSample.value) * 100).toFixed(2)
 })
 
 const { elRef: trendElRef, setOption: setTrendOption } = useChart()
 
-let timer = null
+let timer: ReturnType<typeof setInterval> | undefined
 
 // 主题切换后重建 option，图表色取自构建期 CSS 变量计算值
-function handleThemeChange() {
+function handleThemeChange(): void {
   renderTrendChart()
 }
 
 onMounted(async () => {
   const nodeRes = await queryNodeListAPI()
-  if (nodeRes.code === 200) nodeList.value = nodeRes.data || []
+  if (isOk(nodeRes)) nodeList.value = nodeRes.data || []
   const defaultNode = nodeList.value.find(node => node.online)
   if (defaultNode && !nodeKey.value) {
     // 默认选中第一个在线节点，nodeKey watcher 会触发首次加载
-    nodeKey.value = defaultNode.nodeKey
+    nodeKey.value = defaultNode.nodeKey ?? ''
   } else {
     loadData()
   }
@@ -130,25 +131,25 @@ watch(pointStats, () => {
   if (query.pageNo > maxPage) query.pageNo = maxPage
 })
 
-function handleSizeChange(size) {
+function handleSizeChange(size: number): void {
   query.pageSize = size
   query.pageNo = 1
 }
 
-function handleCurrentChange(pageNo) {
+function handleCurrentChange(pageNo: number): void {
   query.pageNo = pageNo
 }
 
 /**
  * 加载点位统计与分钟趋势
  */
-function loadData() {
-  const query = { ...buildTimeRange(range.value), nodeKey: nodeKey.value }
-  queryDegradePointStatsAPI(query).then(res => {
-    if (res.code === 200) pointStats.value = res.data || []
+function loadData(): void {
+  const rangeQuery = { ...buildTimeRange(range.value), nodeKey: nodeKey.value }
+  queryDegradePointStatsAPI(rangeQuery).then(res => {
+    if (isOk(res)) pointStats.value = res.data || []
   })
-  queryDegradeTrendAPI(query).then(res => {
-    if (res.code !== 200) return
+  queryDegradeTrendAPI(rangeQuery).then(res => {
+    if (!isOk(res)) return
     trend.value = res.data || []
     renderTrendChart()
   })
@@ -157,9 +158,9 @@ function loadData() {
 /**
  * QA命中是捷径优化非故障，触发率不做红色判定
  * @param row 点位统计行
- * @returns {string}
+ * @returns 状态标识
  */
-function rateStatus(row) {
+function rateStatus(row: MonitorDegradeStatResult): '' | 'exception' {
   if (row.point === 'KB_QA_HIT') return ''
   return Number(row.degradeRate) > 5 ? 'exception' : ''
 }
@@ -167,7 +168,7 @@ function rateStatus(row) {
 /**
  * 渲染降级次数与触发率双轴图
  */
-function renderTrendChart() {
+function renderTrendChart(): void {
   const data = trend.value
   const tokens = chartTokens()
   const labels = data.map(item => item.snapshotDt?.substring(11, 16))

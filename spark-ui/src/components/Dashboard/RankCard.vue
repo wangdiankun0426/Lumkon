@@ -21,17 +21,46 @@
   </div>
 </template>
 
-<script setup>
-const props = defineProps({
-  title: { type: String, default: '' },
-  list: { type: Array, default: () => [] },
-  unit: { type: String, default: '次' },
-  showTypeTag: { type: Boolean, default: false }
+<script setup lang="ts">
+import type { DashboardHotResult } from '@/api/home/home'
+
+interface Props {
+  /**
+   * 卡片标题
+   */
+  title?: string
+
+  /**
+   * 榜单行数据
+   */
+  list?: DashboardHotResult[]
+
+  /**
+   * 计数单位
+   */
+  unit?: string
+
+  /**
+   * 是否展示热度类型副标题
+   */
+  showTypeTag?: boolean
+}
+
+withDefaults(defineProps<Props>(), {
+  title: '',
+  list: () => [],
+  unit: '次',
+  showTypeTag: false
 })
 
-function typeText(type) {
-  const map = { model: '模型', agent: '智能体', workflow: '工作流', flow: '流程' }
-  return map[type] || ''
+/**
+ * 热度类型转文案
+ * @param type 热度类型
+ * @returns 展示文案，未知类型为空串
+ */
+function typeText(type: string | undefined): string {
+  const map: Record<string, string> = { model: '模型', agent: '智能体', workflow: '工作流', flow: '流程' }
+  return (type && map[type]) || ''
 }
 </script>
 

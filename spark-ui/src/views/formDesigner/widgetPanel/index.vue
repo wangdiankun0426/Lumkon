@@ -47,15 +47,17 @@
     <div class="lib-empty" v-if="!filteredBasic.length && !filteredSys.length">未找到匹配的组件</div>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from 'vue';
 import { Search } from '@element-plus/icons-vue';
-import {basicWidgetList, sysWidgetList} from "./widgetList.js"
-import { generateFieldCode } from '@/views/formDesigner/formSchema.js'
+import { basicWidgetList, sysWidgetList } from "./widgetList"
+import type { DesignerWidgetType, WidgetTemplate } from "./widgetList"
+import { generateFieldCode } from '@/views/formDesigner/formSchema'
+import type { DesignerState } from '@/views/formDesigner/formSchema'
 
-const props = defineProps({
-  designer: Object,
-})
+const props = defineProps<{
+  designer: DesignerState;
+}>()
 
 /** 检索关键字 */
 const keyword = ref('');
@@ -65,7 +67,7 @@ const keyword = ref('');
  * @param name 组件名
  * @param kw 关键字
  */
-function fuzzyMatch(name, kw) {
+function fuzzyMatch(name: string, kw: string): boolean {
   if (!kw) return true;
   const n = name.toLowerCase();
   const k = kw.toLowerCase();
@@ -83,7 +85,7 @@ const filteredBasic = computed(() => basicWidgetList.filter(w => fuzzyMatch(w.na
 const filteredSys = computed(() => sysWidgetList.filter(w => fuzzyMatch(w.name, keyword.value)));
 
 /** 组件类型 → 图标映射 */
-const widgetIconMap = {
+const widgetIconMap: Record<DesignerWidgetType, string> = {
   input: 'EditPen',
   textarea: 'Document',
   radio: 'CircleCheck',
@@ -100,24 +102,28 @@ const widgetIconMap = {
 
 /**
  * 添加组件
- * @param widget
+ * @param widget 组件库模板项
  */
-function addWidget(widget) {
+function addWidget(widget: WidgetTemplate): void {
   // 这里对widget进行深拷贝，不然会出现推入新对象时却发现数组中新增的对象变成了之前修改过的对象的样子
-  const widget_ = JSON.parse(JSON.stringify(widget));
-  widget_.config.code = generateFieldCode(props.designer.widgetList);
-  props.designer.widgetList.push(widget_);
+  const widgetCopy = JSON.parse(JSON.stringify(widget));
+  widgetCopy.config.code = generateFieldCode(props.designer.widgetList);
+  props.designer.widgetList.push(widgetCopy);
   props.designer.selectedId = props.designer.widgetList.length-1;
 }
 
 /**
  * 拖拽开始：记录组件类型
- * @param event
- * @param type
+ * @param event 拖拽事件
+ * @param type 组件类型
  */
-function handleDragStart(event, type) {
-  event.dataTransfer.setData('application/x-widget-type', type);
-  event.dataTransfer.effectAllowed = 'copy';
+function handleDragStart(event: DragEvent, type: DesignerWidgetType): void {
+  const transfer = event.dataTransfer;
+  if (!transfer) {
+    return;
+  }
+  transfer.setData('application/x-widget-type', type);
+  transfer.effectAllowed = 'copy';
 }
 </script>
 <style scoped lang="scss">

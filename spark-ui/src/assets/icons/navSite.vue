@@ -12,3 +12,5 @@
     <path d="M13.8 24h20.4" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
   </svg>
 </template>
+<script setup lang="ts">
+</script>

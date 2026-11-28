@@ -47,16 +47,18 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
+import type { FlowNoticeItem } from '@/views/flowDesigner/nodes/index'
 import VarField from './var/VarField.vue'
 
-const props = defineProps({
-  config: { type: Array, required: true }
-})
+defineProps<{
+  /** 流程通知配置列表，页签内原地编辑随保存流程提交 */
+  config: FlowNoticeItem[];
+}>()
 
 const dialogVisible = ref(false)
-const activeTab = ref(2)
+const activeTab = ref<number>(2)
 
 // 暴露打开方法给父组件
 const open = () => {

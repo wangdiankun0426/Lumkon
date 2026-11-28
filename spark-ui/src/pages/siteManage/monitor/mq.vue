@@ -41,38 +41,39 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { TrendCharts, List } from '@element-plus/icons-vue'
 import StatCard from '@/components/Dashboard/StatCard.vue'
 import MonitorToolbar from '@/components/MonitorToolbar/index.vue'
-import { useChart } from '@/utils/useChart.js'
-import { chartTokens } from '@/utils/chartTheme.js'
-import { buildTimeRange } from '@/utils/monitorUtil.js'
-import { queryLatestMqAPI, queryMqSeriesAPI } from '@/api/monitor/monitor.js'
+import { useChart } from '@/utils/useChart'
+import { chartTokens } from '@/utils/chartTheme'
+import { buildTimeRange } from '@/utils/monitorUtil'
+import { queryLatestMqAPI, queryMqSeriesAPI, type MonitorMqSnapshot } from '@/api/monitor/monitor'
+import { isOk } from '@/types/api'
 
 const REFRESH_INTERVAL = 30000
 
-const range = ref('1h')
-const latestList = ref([])
-const series = ref([])
+const range = ref<string>('1h')
+const latestList = ref<MonitorMqSnapshot[]>([])
+const series = ref<MonitorMqSnapshot[]>([])
 
-const totalConsumers = computed(() =>
+const totalConsumers = computed<number>(() =>
   latestList.value.reduce((sum, item) => sum + (item.consumerCount || 0), 0)
 )
-const totalMessages = computed(() =>
+const totalMessages = computed<number>(() =>
   latestList.value.reduce((sum, item) => sum + (item.messageCount || 0), 0)
 )
-const abnormalCount = computed(() =>
+const abnormalCount = computed<number>(() =>
   latestList.value.filter(item => item.consumerCount === 0).length
 )
 
 const { elRef: trendElRef, setOption } = useChart()
 
-let timer = null
+let timer: ReturnType<typeof setInterval> | undefined
 
 // 主题切换后重建 option，图表色取自构建期 CSS 变量计算值
-function handleThemeChange() {
+function handleThemeChange(): void {
   if (series.value.length) renderChart()
 }
 
@@ -94,12 +95,12 @@ watch(range, () => loadData())
 /**
  * 加载最新队列与积压趋势
  */
-function loadData() {
+function loadData(): void {
   queryLatestMqAPI().then(res => {
-    if (res.code === 200) latestList.value = res.data || []
+    if (isOk(res)) latestList.value = res.data || []
   })
   queryMqSeriesAPI(buildTimeRange(range.value)).then(res => {
-    if (res.code !== 200) return
+    if (!isOk(res)) return
     series.value = res.data || []
     renderChart()
   })
@@ -108,7 +109,7 @@ function loadData() {
 /**
  * 渲染积压趋势多线图
  */
-function renderChart() {
+function renderChart(): void {
   const labels = [...new Set(series.value.map(item => item.snapshotDt?.substring(11, 16)))]
   const queueNames = [...new Set(series.value.map(item => item.queueName))]
   const chartColors = [chartTokens().primary, '#ff9500', '#34c759']
@@ -139,10 +140,10 @@ function renderChart() {
 /**
  * 判定队列状态
  * @param row 队列行
- * @returns {{type: string, text: string}}
+ * @returns 标签类型与文案
  */
-function statusOf(row) {
-  if (row.consumerCount === 0 && row.messageCount > 0) {
+function statusOf(row: MonitorMqSnapshot): { type: 'danger' | 'warning' | 'success'; text: string } {
+  if (row.consumerCount === 0 && (row.messageCount ?? 0) > 0) {
     return { type: 'danger', text: '无消费者，消息堆积' }
   }
   if (row.consumerCount === 0) {

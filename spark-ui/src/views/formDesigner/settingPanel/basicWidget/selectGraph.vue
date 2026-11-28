@@ -40,16 +40,19 @@
     </el-form-item>
   </el-form>
 </template>
-<script setup>
+<script setup lang="ts">
+import type { WidgetConfig } from '../../formSchema';
+
 defineOptions({
   name: "customSelectGraphSetting"
 });
-const props = defineProps({
-  config: Object,
-})
+
+const props = defineProps<{
+  config: WidgetConfig;
+}>()
 
 // 切换多选时清空原值，避免单选 ID 与逗号串类型不一致
-function handleMultipleChange() {
+function handleMultipleChange(): void {
   props.config.value = null
   props.config.showValue = null
 }

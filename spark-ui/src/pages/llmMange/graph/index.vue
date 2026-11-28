@@ -294,44 +294,204 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
 import {
   pageGraphListAPI,
   createGraphAPI,
   updateGraphAPI,
   deleteGraphAPI,
-  rebuildGraphAPI
-} from '@/api/kg/graph.js'
-import { resolveEntityAPI } from '@/api/kg/entity.js'
-import { pageModelListAPI } from '@/api/llm/model.js'
+  rebuildGraphAPI,
+  type KgGraphPageQuery,
+  type KgGraphRow,
+  type KgGraphSaveParams
+} from '@/api/kg/graph'
+import { resolveEntityAPI, type KgResolveReport } from '@/api/kg/entity'
+import { pageModelListAPI, type ModelRow } from '@/api/llm/model'
+import { isOk } from '@/types/api'
+import { tryParseAs } from '@/utils/json'
 import { Search, Plus, Delete } from '@element-plus/icons-vue'
 import InfoCard from '@/components/InfoCard/index.vue'
 import FormTip from '@/components/FormTip/index.vue'
 import Graph from "@/assets/icons/graph.vue";
 
+/**
+ * 实体类型 schema 行，entityTypes JSON 数组元素消费形状
+ */
+interface EntityTypeRow {
+  /**
+   * 类型名称
+   */
+  name: string;
+
+  /**
+   * 识别描述
+   */
+  description?: string;
+
+  /**
+   * 命名规范
+   */
+  rule?: string;
+}
+
+/**
+ * 关系类型 schema 行，relationTypes JSON 数组元素消费形状
+ */
+interface RelationTypeRow {
+  /**
+   * 关系名称
+   */
+  name: string;
+
+  /**
+   * 头实体类型
+   */
+  headType?: string;
+
+  /**
+   * 尾实体类型
+   */
+  tailType?: string;
+
+  /**
+   * 识别描述
+   */
+  description?: string;
+
+  /**
+   * 命名规范
+   */
+  rule?: string;
+}
+
+interface GraphCardRow extends KgGraphRow {
+  /**
+   * 解析后的实体类型列表
+   */
+  entityTypeList: EntityTypeRow[];
+
+  /**
+   * 解析后的关系类型列表
+   */
+  relationTypeList: RelationTypeRow[];
+}
+
+interface GraphForm {
+  /**
+   * 图谱id，修改时有值
+   */
+  id?: number;
+
+  /**
+   * 图谱名称
+   */
+  name: string;
+
+  /**
+   * 图谱描述
+   */
+  description: string;
+
+  /**
+   * 实体类型 schema JSON 串，提交前由列表序列化
+   */
+  entityTypes: string;
+
+  /**
+   * 关系类型 schema JSON 串，提交前由列表序列化
+   */
+  relationTypes: string;
+
+  /**
+   * 实体类型编辑列表
+   */
+  entityTypeList: EntityTypeRow[];
+
+  /**
+   * 关系类型编辑列表
+   */
+  relationTypeList: RelationTypeRow[];
+
+  /**
+   * 抽取模型id
+   */
+  extractModelId?: number;
+
+  /**
+   * 块大小
+   */
+  chunkSize: number;
+
+  /**
+   * 块重叠
+   */
+  overlap: number;
+
+  /**
+   * 状态，1启用 0停用
+   */
+  status: number;
+}
+
+interface CardAction {
+  /**
+   * 动作键
+   */
+  key: string;
+
+  /**
+   * 动作名称
+   */
+  label: string;
+
+  /**
+   * 图标名
+   */
+  icon: string;
+
+  /**
+   * 是否加载中
+   */
+  loading?: boolean;
+
+  /**
+   * 所需权限
+   */
+  perms?: string[];
+
+  /**
+   * 点击回调
+   */
+  onClick: () => void;
+}
+
 const router = useRouter()
 
-const graphList = ref([])
-const total = ref(0)
+const graphList = ref<GraphCardRow[]>([])
+const total = ref<number>(0)
 const pageSizes = [15, 30, 50]
-const keyword = ref('')
+const keyword = ref<string>('')
 // 分页查询条件
-const query = ref({
+const query = ref<KgGraphPageQuery>({
   pageNo: 1,
   pageSize: 15,
 })
 
-let searchTimer = null
+let searchTimer: ReturnType<typeof setTimeout> | null = null
 
 // 新增 / 修改 表单
-const formVisible = ref(false)
-const formTitle = ref('')
-const formRef = ref(null)
+const formVisible = ref<boolean>(false)
+const formTitle = ref<string>('')
+const formRef = ref<FormInstance | null>(null)
 
-function getDefaultFormData() {
+/**
+ * 获取表单默认值
+ */
+function getDefaultFormData(): GraphForm {
   return {
     id: undefined,
     name: '',
@@ -346,9 +506,9 @@ function getDefaultFormData() {
     status: 1,
   };
 }
-const form = ref(getDefaultFormData());
+const form = ref<GraphForm>(getDefaultFormData());
 
-const formRules = {
+const formRules: FormRules<GraphForm> = {
   name: [
     { required: true, message: '请输入名称', trigger: 'blur' },
     { max: 128, message: '名称不能超过 128 个字符', trigger: 'blur' },
@@ -369,15 +529,18 @@ const formRules = {
   ],
 };
 
+// 选项行 id 由后端列表接口必返，收窄为必填以对齐 el-option value 约束
+type WithId<T> = T & { id: number };
+
 // 抽取模型选项
-const extractModelOptions = ref([]);
+const extractModelOptions = ref<WithId<ModelRow>[]>([]);
 
 // 重抽与消解按图谱 id 记录进行中状态
-const rebuildingMap = ref({})
-const resolvingMap = ref({})
+const rebuildingMap = ref<Record<string, boolean>>({})
+const resolvingMap = ref<Record<string, boolean>>({})
 
 // 关系端点下拉选项取当前实体类型名称
-const entityTypeNameOptions = computed(() => {
+const entityTypeNameOptions = computed<string[]>(() => {
   return form.value.entityTypeList.map(item => item.name).filter(name => !!name)
 })
 
@@ -408,19 +571,18 @@ watch(keyword, () => {
 /**
  * 加载抽取模型选项列表（语言模型类型）
  */
-function loadExtractModelOptions() {
+function loadExtractModelOptions(): void {
   pageModelListAPI({ page: false, type: 1 }).then(res => {
-    if (res.code === 200 && res.data) {
-      extractModelOptions.value = res.data.rows || [];
-    }
+    if (!isOk(res) || !res.data) return;
+    extractModelOptions.value = (res.data.rows || []) as WithId<ModelRow>[];
   });
 }
 
 /**
  * 分页查询知识图谱列表
  */
-function loadGraphList() {
-  const params = {
+function loadGraphList(): void {
+  const params: KgGraphPageQuery = {
     pageNo: query.value.pageNo,
     pageSize: query.value.pageSize,
   }
@@ -428,22 +590,21 @@ function loadGraphList() {
     params.name = keyword.value
   }
   pageGraphListAPI(params).then(res => {
-    if (res.code === 200 && res.data) {
-      graphList.value = (res.data.rows || []).map(row => ({
-        ...row,
-        entityTypeList: parseSchema(row.entityTypes),
-        relationTypeList: parseSchema(row.relationTypes)
-      }))
-      total.value = res.data.total || 0
-    }
+    if (!isOk(res) || !res.data) return
+    graphList.value = (res.data.rows || []).map(row => ({
+      ...row,
+      entityTypeList: parseEntityTypeSchema(row.entityTypes),
+      relationTypeList: parseRelationTypeSchema(row.relationTypes)
+    }))
+    total.value = res.data.total || 0
   })
 }
 
 /**
  * 切换每页条数，回到第一页重新查询
- * @param size
+ * @param size 每页条数
  */
-function handleSizeChange(size) {
+function handleSizeChange(size: number): void {
   query.value.pageSize = size
   query.value.pageNo = 1
   loadGraphList()
@@ -451,81 +612,88 @@ function handleSizeChange(size) {
 
 /**
  * 切换页码重新查询
- * @param pageNo
+ * @param pageNo 页码
  */
-function handleCurrentChange(pageNo) {
+function handleCurrentChange(pageNo: number): void {
   query.value.pageNo = pageNo
   loadGraphList()
 }
 
 /**
  * 卡片底部工具栏按钮
- * @param item
+ * @param item 图谱行数据
  */
-function cardActions(item) {
+function cardActions(item: GraphCardRow): CardAction[] {
   return [
     { key: 'document', label: '文档',icon: 'Document', onClick: () => handleOpenDocument(item) },
     { key: 'entity', label: '实体', icon: 'Ticket',onClick: () => handleOpenEntity(item) },
     { key: 'relation', label: '关系', icon: 'List',onClick: () => handleOpenRelation(item) },
     { key: 'graph', label: '图谱', icon: 'Discount',onClick: () => handleOpenGraphDetail(item) },
     { key: 'edit', label: '修改', icon: 'Edit',perms: ['kg:graph:update'],onClick: () => handleOpenUpdateForm(item) },
-    { key: 'rebuild', label: '重新抽取', icon: 'Refresh',perms: ['kg:graph:rebuild'],loading: !!rebuildingMap.value[item.id],onClick: () => handleRebuild(item) },
-    { key: 'resolve', label: '实体消解', icon: 'MagicStick',perms: ['kg:entity:resolve'],loading: !!resolvingMap.value[item.id],onClick: () => handleResolve(item) },
+    { key: 'rebuild', label: '重新抽取', icon: 'Refresh',perms: ['kg:graph:rebuild'],loading: item.id ? !!rebuildingMap.value[item.id] : false,onClick: () => handleRebuild(item) },
+    { key: 'resolve', label: '实体消解', icon: 'MagicStick',perms: ['kg:entity:resolve'],loading: item.id ? !!resolvingMap.value[item.id] : false,onClick: () => handleResolve(item) },
     { key: 'delete', label: '删除', icon: 'Delete',perms: ['kg:graph:delete'],onClick: () => handleDelete(item) }
   ]
 }
 
 /**
  * 打开图谱的文档列表
- * @param item
+ * @param item 图谱行数据
  */
-function handleOpenDocument(item) {
+function handleOpenDocument(item: GraphCardRow): void {
   router.push({ path: '/llm/graph/document', query: { prtId: item.id } })
 }
 
 /**
  * 打开图谱可视化详情页
- * @param item
+ * @param item 图谱行数据
  */
-function handleOpenGraphDetail(item) {
+function handleOpenGraphDetail(item: GraphCardRow): void {
   router.push({ path: '/llm/graph/detail', query: { graphId: item.id } })
 }
 
 /**
  * 跳转到实体列表
- * @param item
+ * @param item 图谱行数据
  */
-function handleOpenEntity(item) {
+function handleOpenEntity(item: GraphCardRow): void {
   router.push({ path: '/llm/graph/entity', query: { graphId: item.id } })
 }
 
 /**
  * 跳转到关系列表
- * @param item
+ * @param item 图谱行数据
  */
-function handleOpenRelation(item) {
+function handleOpenRelation(item: GraphCardRow): void {
   router.push({ path: '/llm/graph/relation', query: { graphId: item.id } })
 }
 
 /**
- * 解析 schema 字符串为数组
- * @param {string} schemaStr
- * @returns {Array}
+ * 解析实体类型 schema 字符串
+ * @param schemaStr 图谱 entityTypes JSON 串
+ * @returns 实体类型列表，非法内容返回空数组
  */
-function parseSchema(schemaStr) {
+function parseEntityTypeSchema(schemaStr: string | undefined): EntityTypeRow[] {
   if (!schemaStr) return []
-  try {
-    const parsed = JSON.parse(schemaStr)
-    return Array.isArray(parsed) ? parsed : []
-  } catch (e) {
-    return []
-  }
+  const parsed = tryParseAs<unknown>(schemaStr)
+  return Array.isArray(parsed) ? parsed as EntityTypeRow[] : []
+}
+
+/**
+ * 解析关系类型 schema 字符串
+ * @param schemaStr 图谱 relationTypes JSON 串
+ * @returns 关系类型列表，非法内容返回空数组
+ */
+function parseRelationTypeSchema(schemaStr: string | undefined): RelationTypeRow[] {
+  if (!schemaStr) return []
+  const parsed = tryParseAs<unknown>(schemaStr)
+  return Array.isArray(parsed) ? parsed as RelationTypeRow[] : []
 }
 
 /**
  * 打开新建表单
  */
-function handleOpenCreateForm() {
+function handleOpenCreateForm(): void {
   Object.assign(form.value, getDefaultFormData());
   formTitle.value = '新增知识图谱';
   formVisible.value = true;
@@ -533,11 +701,11 @@ function handleOpenCreateForm() {
 
 /**
  * 打开修改表单
- * @param item
+ * @param item 图谱行数据
  */
-function handleOpenUpdateForm(item) {
-  const entityTypeList = parseSchema(item.entityTypes);
-  const relationTypeList = parseSchema(item.relationTypes);
+function handleOpenUpdateForm(item: GraphCardRow): void {
+  const entityTypeList = parseEntityTypeSchema(item.entityTypes);
+  const relationTypeList = parseRelationTypeSchema(item.relationTypes);
   Object.assign(form.value, getDefaultFormData(), item, {
     entityTypeList,
     relationTypeList,
@@ -549,7 +717,7 @@ function handleOpenUpdateForm(item) {
 /**
  * 关闭表单
  */
-function handleCloseForm() {
+function handleCloseForm(): void {
   Object.assign(form.value, getDefaultFormData());
   formTitle.value = '';
   formVisible.value = false;
@@ -558,38 +726,38 @@ function handleCloseForm() {
 /**
  * 添加实体类型行
  */
-function handleAddEntityType() {
+function handleAddEntityType(): void {
   form.value.entityTypeList.push({ name: '', description: '', rule: '' });
 }
 
 /**
  * 删除实体类型行
- * @param index
+ * @param index 行下标
  */
-function handleRemoveEntityType(index) {
+function handleRemoveEntityType(index: number): void {
   form.value.entityTypeList.splice(index, 1);
 }
 
 /**
  * 添加关系类型行
  */
-function handleAddRelationType() {
+function handleAddRelationType(): void {
   form.value.relationTypeList.push({ name: '', headType: '', tailType: '', description: '', rule: '' });
 }
 
 /**
  * 删除关系类型行
- * @param index
+ * @param index 行下标
  */
-function handleRemoveRelationType(index) {
+function handleRemoveRelationType(index: number): void {
   form.value.relationTypeList.splice(index, 1);
 }
 
 /**
  * 提交表单（新增 / 修改）
  */
-function handleSubmitForm() {
-  formRef.value.validate(valid => {
+function handleSubmitForm(): void {
+  formRef.value?.validate(valid => {
     if (!valid) return;
     const entityTypeList = form.value.entityTypeList || [];
     const relationTypeList = form.value.relationTypeList || [];
@@ -599,7 +767,7 @@ function handleSubmitForm() {
       ElMessage.warning('Schema 类型名称不能为空');
       return;
     }
-    const data = {
+    const data: KgGraphSaveParams = {
       id: form.value.id,
       name: form.value.name,
       description: form.value.description,
@@ -612,14 +780,15 @@ function handleSubmitForm() {
     };
     if (!data.id) {
       createGraphAPI(data).then(res => {
-        if (res.code !== 200) return;
+        if (!isOk(res)) return;
         ElMessage.success('创建成功');
         handleCloseForm();
         loadGraphList();
       });
     } else {
       updateGraphAPI(data).then(res => {
-        if (res.code !== 200) return;
+        // 成功分支还要读 message 里的重抽建议，保留内联判断不用 isOk
+        if (!res || res.code !== 200) return;
         ElMessage.success('修改成功');
         handleCloseForm();
         loadGraphList();
@@ -634,20 +803,20 @@ function handleSubmitForm() {
 
 /**
  * 删除知识图谱
- * @param item
+ * @param item 图谱行数据
  */
-function handleDelete(item) {
+function handleDelete(item: GraphCardRow): void {
   ElMessageBox.confirm('是否确定删除此条知识图谱?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     deleteGraphAPI({ id: item.id }).then(res => {
-      if (res.code !== 200) return;
+      if (!isOk(res)) return;
       ElMessage.success('删除成功');
       // 删除当前页最后一条时回退上一页，避免停留在空页
-      if (graphList.value.length === 1 && query.value.pageNo > 1) {
-        query.value.pageNo -= 1
+      if (graphList.value.length === 1 && (query.value.pageNo || 1) > 1) {
+        query.value.pageNo = (query.value.pageNo || 1) - 1
       }
       loadGraphList();
     });
@@ -656,43 +825,48 @@ function handleDelete(item) {
 
 /**
  * 重新抽取知识图谱
- * @param item
+ * @param item 图谱行数据
  */
-function handleRebuild(item) {
+function handleRebuild(item: GraphCardRow): void {
+  const id = item.id
+  if (!id) return
   ElMessageBox.confirm('重新抽取将清空该图谱的全部实体与关系，包括手动维护的数据，并重置文档抽取任务由定时任务自动重建，是否继续?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
-    rebuildingMap.value[item.id] = true;
-    rebuildGraphAPI({ id: item.id }).then(res => {
-      if (res.code !== 200) return;
-      ElMessage.success('已清空图谱数据，文档抽取任务将自动重建');
-      loadGraphList();
+    rebuildingMap.value[id] = true;
+    rebuildGraphAPI({ id }).then(res => {
+      if (isOk(res)) {
+        ElMessage.success('已清空图谱数据，文档抽取任务将自动重建');
+        loadGraphList();
+      }
     }).finally(() => {
-      delete rebuildingMap.value[item.id];
+      delete rebuildingMap.value[id];
     });
   }).catch(() => {});
 }
 
 /**
  * LLM实体消解
- * @param item
+ * @param item 图谱行数据
  */
-function handleResolve(item) {
+function handleResolve(item: GraphCardRow): void {
+  const id = item.id
+  if (!id) return
   ElMessageBox.confirm('将调用模型按类型判定同义实体并直接合并，被合并实体不再可见，建议避开文档入库时段，是否继续?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
-    resolvingMap.value[item.id] = true;
-    resolveEntityAPI({ graphId: item.id }).then(res => {
-      if (res.code !== 200) return;
-      const report = res.data || {};
+    resolvingMap.value[id] = true;
+    resolveEntityAPI({ graphId: id }).then(res => {
+      if (!isOk(res)) return;
+      const report: KgResolveReport = res.data || {};
       ElMessage.success(`消解完成，合并 ${report.mergedCount || 0} 个实体（${report.groupCount || 0} 组）`);
       loadGraphList();
     }).finally(() => {
-      delete resolvingMap.value[item.id];
+      delete resolvingMap.value[id];
     });
   }).catch(() => {});
 }

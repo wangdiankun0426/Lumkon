@@ -293,66 +293,93 @@
   </div>
 </template>
 
-<script setup>
-import {pageTenantListAPI, createTenantAPI, updateTenantAPI, deleteTenantAPI, queryTenantMenuIdsAPI, saveTenantMenusAPI} from '@/api/manage/sys/tenant.js';
-import {addTenantUserAPI, pageTenantUserListAPI, removeTenantUserAPI, updateTenantUserAPI} from '@/api/manage/sys/tenantUser.js';
-import {tenantMenuTreeAPI} from '@/api/manage/sys/menu.js';
-import {createUserAPI} from '@/api/manage/sys/user.js';
+<script setup lang="ts">
+import {pageTenantListAPI, createTenantAPI, updateTenantAPI, deleteTenantAPI, queryTenantMenuIdsAPI, saveTenantMenusAPI, type TenantForm, type TenantQuery, type TenantRow, type TenantMenuSaveForm} from '@/api/manage/sys/tenant';
+import {addTenantUserAPI, pageTenantUserListAPI, removeTenantUserAPI, updateTenantUserAPI, type TenantUserQuery, type TenantUserRow} from '@/api/manage/sys/tenantUser';
+import {tenantMenuTreeAPI, type MenuTreeRow} from '@/api/manage/sys/menu';
+import {createUserAPI, type UserForm} from '@/api/manage/sys/user';
 import {ElMessage, ElMessageBox} from 'element-plus';
+import type { FormInstance, FormRules, TreeInstance, TableInstance } from 'element-plus';
 import SelectUser from '@/components/SelectUser/index.vue';
 import UserAvatar from '@/components/UserAvatar/index.vue';
 import {nextTick, ref} from 'vue';
 import {useRouter} from 'vue-router';
 import {Delete} from "@element-plus/icons-vue";
+import { isOk } from '@/types/api';
+
+/**
+ * select-user 组件暴露方法的最小契约
+ */
+interface SelectUserExpose {
+  /**
+   * 重新加载候选用户
+   */
+  reload: () => void;
+}
+
+/**
+ * 租户菜单配置表单状态
+ */
+interface TenantMenuFormState {
+  /**
+   * 租户id
+   */
+  tenantId?: number;
+
+  /**
+   * 租户名称
+   */
+  tenantName: string;
+}
 
 const router = useRouter();
 
-const list = ref([]);
-const tenantTableRef = ref();
-const total = ref(0);
-const loading = ref(false);
-const query = ref({ pageNo: 1, pageSize: 10, name: undefined });
+const list = ref<TenantRow[]>([]);
+const tenantTableRef = ref<TableInstance | null>(null);
+const total = ref<number>(0);
+const loading = ref<boolean>(false);
+const query = ref<TenantQuery>({ pageNo: 1, pageSize: 10, name: undefined });
 // 当前选中的租户
-const currentTenantId = ref(null);
-const currentTenantName = ref('');
+const currentTenantId = ref<number | null>(null);
+const currentTenantName = ref<string>('');
 // 已选待加入用户 ID 数组
-const selectedUserIds = ref([]);
+const selectedUserIds = ref<number[]>([]);
 // 用户下拉组件引用，用于新建用户后刷新可选项
-const selectUserRef = ref();
+const selectUserRef = ref<SelectUserExpose | null>(null);
 // 性别选项
 const sexOptions = [
   { value: 1, label: '男' },
   { value: 2, label: '女' }
 ];
 // 右侧租户用户数据
-const tenantUserList = ref([]);
-const tenantUserTotal = ref(0);
-const userLoading = ref(false);
-const tenantUserQuery = ref({ pageNo: 1, pageSize: 15 });
-const formVisible = ref(false);
-const formTitle = ref(undefined);
-const formRef = ref();
-const form = ref({ id: undefined, name: undefined, status: 1, accountCount: 10, deadline: undefined });
-const formRules = {
+const tenantUserList = ref<TenantUserRow[]>([]);
+const tenantUserTotal = ref<number>(0);
+const userLoading = ref<boolean>(false);
+const tenantUserQuery = ref<TenantUserQuery>({ pageNo: 1, pageSize: 15 });
+const formVisible = ref<boolean>(false);
+const formTitle = ref<string | undefined>(undefined);
+const formRef = ref<FormInstance | null>(null);
+const form = ref<TenantForm>({ id: undefined, name: undefined, status: 1, accountCount: 10, deadline: undefined });
+const formRules: FormRules<TenantForm> = {
   name: [{ required: true, trigger: 'blur', message: '请输入租户名称' }],
   accountCount: [{ required: true, trigger: 'blur', message: '请输入账号数量' }],
 };
 // 新建用户表单
-const userFormVisible = ref(false);
-const userFormRef = ref();
-const userForm = ref({ name: undefined, loginName: undefined, phone: undefined, email: undefined, sex: 1, status: 1 });
-const userFormRules = {
+const userFormVisible = ref<boolean>(false);
+const userFormRef = ref<FormInstance | null>(null);
+const userForm = ref<UserForm>({ name: undefined, loginName: undefined, phone: undefined, email: undefined, sex: 1, status: 1 });
+const userFormRules: FormRules<UserForm> = {
   name: [{ required: true, trigger: 'blur', message: '请输入用户名' }],
   loginName: [{ required: true, trigger: 'blur', message: '请输入登录名' }],
 };
 // 租户菜单配置
-const tenantMenuFormVisible = ref(false);
-const tenantMenuFormTitle = ref('');
-const tenantMenuForm = ref({ tenantId: undefined, tenantName: '' });
-const tenantMenuTree = ref([]);
-const tenantMenuTreeRef = ref();
+const tenantMenuFormVisible = ref<boolean>(false);
+const tenantMenuFormTitle = ref<string>('');
+const tenantMenuForm = ref<TenantMenuFormState>({ tenantId: undefined, tenantName: '' });
+const tenantMenuTree = ref<MenuTreeRow[]>([]);
+const tenantMenuTreeRef = ref<TreeInstance | null>(null);
 // 租户菜单树叶子节点 id，用于全选与联动加载
-const tenantMenuLeafIds = ref([]);
+const tenantMenuLeafIds = ref<number[]>([]);
 const tenantMenuTreeProps = {label: 'name', children: 'children'};
 
 getTenantList();
@@ -361,10 +388,14 @@ getTenantMenuTree();
 /**
  * 分页查询租户列表
  */
-function getTenantList() {
+function getTenantList(): void {
   loading.value = true;
   pageTenantListAPI(query.value).then(res => {
-    list.value = res.data.rows;
+    if (!isOk(res)) {
+      loading.value = false;
+      return;
+    }
+    list.value = res.data.rows || [];
     total.value = res.data.total;
     loading.value = false;
     // 列表刷新后恢复原选中租户的选中状态
@@ -375,7 +406,7 @@ function getTenantList() {
 /**
  * 恢复左侧租户表格的选中行，并同步右侧标题的租户名称
  */
-function restoreTenantSelection() {
+function restoreTenantSelection(): void {
   if (currentTenantId.value == null) {
     return;
   }
@@ -384,15 +415,15 @@ function restoreTenantSelection() {
     if (!row) {
       return;
     }
-    tenantTableRef.value.setCurrentRow(row);
-    currentTenantName.value = row.name;
+    tenantTableRef.value?.setCurrentRow(row);
+    currentTenantName.value = row.name ?? '';
   });
 }
 
 /**
  * 搜索租户
  */
-function handleSearch() {
+function handleSearch(): void {
   query.value.pageNo = 1;
   getTenantList();
 }
@@ -401,45 +432,50 @@ function handleSearch() {
  * 选中租户
  * @param row 租户行数据
  */
-function selectTenantRow(row) {
+function selectTenantRow(row?: Partial<TenantRow> | null): void {
   if (!row || row.id === currentTenantId.value) {
     return;
   }
-  currentTenantId.value = row.id;
-  currentTenantName.value = row.name;
+  currentTenantId.value = row.id ?? null;
+  currentTenantName.value = row.name ?? '';
   getTenantUserList();
 }
 
 /**
  * 分页查询当前租户下的用户
  */
-function getTenantUserList() {
+function getTenantUserList(): void {
   if (currentTenantId.value == null) {
     return;
   }
   userLoading.value = true;
   tenantUserQuery.value.tenantId = currentTenantId.value;
   pageTenantUserListAPI(tenantUserQuery.value).then(res => {
-    tenantUserList.value = res.data.rows;
-    tenantUserTotal.value = res.data.total;
     userLoading.value = false;
+    if (!isOk(res)) {
+      return;
+    }
+    tenantUserList.value = res.data.rows || [];
+    tenantUserTotal.value = res.data.total;
   })
 }
 
 /**
  * 提交加入用户
- * @param userIds 选中的用户id数组
+ * @param userIds 选中的用户id集合
  */
-function submitAddUser(userIds) {
-  if (currentTenantId.value == null || !userIds || userIds.length === 0) {
+function submitAddUser(userIds?: number | string | (number | string)[] | null): void {
+  // 多选场景为 id 数组，标量按单元素收口，与组件值域对齐
+  const list = Array.isArray(userIds) ? userIds : (userIds === null || userIds === undefined ? [] : [userIds]);
+  if (currentTenantId.value == null || list.length === 0) {
     return;
   }
   const data = {
     tenantId: currentTenantId.value,
-    userIds: (userIds || []).join(','),
+    userIds: list.join(','),
   };
   addTenantUserAPI(data).then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return;
     }
     ElMessage.success('添加成功');
@@ -452,18 +488,18 @@ function submitAddUser(userIds) {
  * 从当前租户移除用户
  * @param id 用户id
  */
-function removeUser(id) {
+function removeUser(id?: number): void {
   ElMessageBox.confirm('是否确定从此租户移除该用户?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     const data = {
-      tenantId: currentTenantId.value,
+      tenantId: currentTenantId.value ?? undefined,
       userId: id,
     };
     removeTenantUserAPI(data).then(res => {
-      if (res.code !== 200) {
+      if (!isOk(res)) {
         return;
       }
       ElMessage.success('移除成功');
@@ -477,22 +513,24 @@ function removeUser(id) {
  * 取消租户用户组织管理员角色
  * @param row 租户用户行数据
  */
-function cancelTenantUserAdmin(row) {
+function cancelTenantUserAdmin(row: Partial<TenantUserRow>): void {
   if (currentTenantId.value == null || !row || row.userId == null) {
     return;
   }
+  const tenantIdValue = currentTenantId.value;
+  const userIdValue = row.userId;
   ElMessageBox.confirm('是否确定取消用户【' + row.userName + '】的组织管理员角色?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     const data = {
-      tenantId: currentTenantId.value,
-      userId: row.userId,
+      tenantId: tenantIdValue,
+      userId: userIdValue,
       roleType: 1,
     };
     updateTenantUserAPI(data).then(res => {
-      if (res.code !== 200) {
+      if (!isOk(res)) {
         return;
       }
       ElMessage.success('取消组织管理员成功');
@@ -506,22 +544,24 @@ function cancelTenantUserAdmin(row) {
  * 设为组织管理员
  * @param row 租户用户行数据
  */
-function setTenantUserAdmin(row) {
+function setTenantUserAdmin(row: Partial<TenantUserRow>): void {
   if (currentTenantId.value == null || !row || row.userId == null) {
     return;
   }
+  const tenantIdValue = currentTenantId.value;
+  const userIdValue = row.userId;
   ElMessageBox.confirm('是否确定将用户【' + row.userName + '】设为组织管理员?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     const data = {
-      tenantId: currentTenantId.value,
-      userId: row.userId,
+      tenantId: tenantIdValue,
+      userId: userIdValue,
       roleType: 2,
     };
     updateTenantUserAPI(data).then(res => {
-      if (res.code !== 200) {
+      if (!isOk(res)) {
         return;
       }
       ElMessage.success('设为组织管理员成功');
@@ -534,8 +574,11 @@ function setTenantUserAdmin(row) {
 /**
  * 查询租户菜单授权树
  */
-function getTenantMenuTree() {
+function getTenantMenuTree(): void {
   tenantMenuTreeAPI().then(res => {
+    if (!isOk(res)) {
+      return;
+    }
     tenantMenuTree.value = res.data || [];
     tenantMenuLeafIds.value = collectTenantMenuLeafIds(tenantMenuTree.value);
   })
@@ -544,11 +587,11 @@ function getTenantMenuTree() {
 /**
  * 收集租户菜单树叶子节点 id
  * @param nodes 租户菜单树
- * @returns {Array}
+ * @returns 叶子节点 id
  */
-function collectTenantMenuLeafIds(nodes) {
-  const leafIds = [];
-  const walk = (items) => items.forEach(item => {
+function collectTenantMenuLeafIds(nodes: MenuTreeRow[] | undefined): number[] {
+  const leafIds: number[] = [];
+  const walk = (items: MenuTreeRow[]): void => items.forEach(item => {
     if (item.children && item.children.length) {
       walk(item.children);
     } else {
@@ -563,7 +606,7 @@ function collectTenantMenuLeafIds(nodes) {
  * 全部勾选或全部清空租户菜单
  * @param checked 是否勾选
  */
-function checkAllTenantMenu(checked) {
+function checkAllTenantMenu(checked: boolean): void {
   if (!tenantMenuTreeRef.value) {
     return;
   }
@@ -579,7 +622,7 @@ function checkAllTenantMenu(checked) {
  * 按租户已授权菜单 id 回填勾选
  * @param menuIds 菜单 id 列表
  */
-function applyTenantMenuChecked(menuIds) {
+function applyTenantMenuChecked(menuIds: number[]): void {
   if (!tenantMenuTreeRef.value) {
     return;
   }
@@ -591,14 +634,15 @@ function applyTenantMenuChecked(menuIds) {
 
 /**
  * 读取当前勾选的租户菜单 id，含半选父节点
- * @returns {Array}
+ * @returns 勾选与半选节点 id
  */
-function collectCheckedTenantMenuIds() {
+function collectCheckedTenantMenuIds(): number[] {
   if (!tenantMenuTreeRef.value) {
     return [];
   }
-  const checkedKeys = tenantMenuTreeRef.value.getCheckedKeys();
-  const halfCheckedKeys = tenantMenuTreeRef.value.getHalfCheckedKeys();
+  // el-tree 键类型为 string|number，本树节点 id 均为数值
+  const checkedKeys = tenantMenuTreeRef.value.getCheckedKeys() as number[];
+  const halfCheckedKeys = tenantMenuTreeRef.value.getHalfCheckedKeys() as number[];
   return [...checkedKeys, ...halfCheckedKeys];
 }
 
@@ -606,15 +650,16 @@ function collectCheckedTenantMenuIds() {
  * 打开租户菜单配置抽屉并回填已授权菜单
  * @param row 租户行数据
  */
-function openTenantMenuConfig(row) {
+function openTenantMenuConfig(row: Partial<TenantRow>): void {
   if (!row || row.id == null) {
     return;
   }
-  queryTenantMenuIdsAPI({ id: row.id }).then(res => {
-    if (res.code !== 200) {
+  const tenantIdValue = row.id;
+  queryTenantMenuIdsAPI({ id: tenantIdValue }).then(res => {
+    if (!isOk(res)) {
       return;
     }
-    tenantMenuForm.value = { tenantId: row.id, tenantName: row.name };
+    tenantMenuForm.value = { tenantId: tenantIdValue, tenantName: row.name ?? '' };
     tenantMenuFormTitle.value = '菜单配置 - ' + row.name;
     tenantMenuFormVisible.value = true;
     const menuIds = res.data || [];
@@ -627,7 +672,7 @@ function openTenantMenuConfig(row) {
 /**
  * 关闭租户菜单配置抽屉
  */
-function closeTenantMenuForm() {
+function closeTenantMenuForm(): void {
   if (tenantMenuTreeRef.value) {
     tenantMenuTreeRef.value.setCheckedKeys([]);
   }
@@ -637,15 +682,18 @@ function closeTenantMenuForm() {
 /**
  * 提交租户菜单授权
  */
-function submitTenantMenuForm() {
+function submitTenantMenuForm(): void {
+  if (tenantMenuForm.value.tenantId == null) {
+    return;
+  }
   const menuIds = collectCheckedTenantMenuIds();
   // 菜单 id 以逗号串传递，后端绑定为 List<Long>
-  const data = {
+  const data: TenantMenuSaveForm = {
     id: tenantMenuForm.value.tenantId,
     menuIds: menuIds.join(','),
   };
   saveTenantMenusAPI(data).then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return;
     }
     ElMessage.success('租户菜单保存成功');
@@ -656,9 +704,9 @@ function submitTenantMenuForm() {
 /**
  * 判断租户用户角色是否为组织管理员
  * @param roleType 角色类型
- * @returns {boolean} 是否为组织管理员
+ * @returns 是否为组织管理员
  */
-function isOrgAdminRole(roleType) {
+function isOrgAdminRole(roleType?: number | null): boolean {
   if (roleType == null) {
     return false;
   }
@@ -668,7 +716,7 @@ function isOrgAdminRole(roleType) {
 /**
  * 打开新建用户抽屉
  */
-function openCreateUserForm() {
+function openCreateUserForm(): void {
   if (currentTenantId.value == null) {
     return;
   }
@@ -679,41 +727,40 @@ function openCreateUserForm() {
 /**
  * 关闭新建用户抽屉
  */
-function closeUserForm() {
+function closeUserForm(): void {
   userFormVisible.value = false;
 }
 
 /**
  * 提交新建用户表单，用户直接归属当前选中租户
  */
-function submitUserForm() {
-  userFormRef.value.validate(valid => {
-    if (!valid) {
+async function submitUserForm(): Promise<void> {
+  const valid = await userFormRef.value?.validate().catch(() => false);
+  if (!valid) {
+    return;
+  }
+  const data: UserForm = {
+    ...userForm.value,
+    tenantId: currentTenantId.value ?? undefined,
+  };
+  createUserAPI(data).then(res => {
+    if (!isOk(res)) {
       return;
     }
-    const data = {
-      ...userForm.value,
-      tenantId: currentTenantId.value,
-    };
-    createUserAPI(data).then(res => {
-      if (res.code !== 200) {
-        return;
-      }
-      ElMessage.success('用户创建成功');
-      closeUserForm();
-      getTenantUserList();
-      // 账号数量变化，刷新左侧租户列表
-      getTenantList();
-      // 刷新下拉可选用户
-      selectUserRef.value.reload();
-    })
-  });
+    ElMessage.success('用户创建成功');
+    closeUserForm();
+    getTenantUserList();
+    // 账号数量变化，刷新左侧租户列表
+    getTenantList();
+    // 刷新下拉可选用户
+    selectUserRef.value?.reload();
+  })
 }
 
 /**
  * 打开新建租户抽屉
  */
-function openCreateForm() {
+function openCreateForm(): void {
   form.value = { id: undefined, name: undefined, status: 1, accountCount: 10, deadline: undefined };
   formTitle.value = '新建租户';
   formVisible.value = true;
@@ -723,7 +770,7 @@ function openCreateForm() {
  * 打开修改租户抽屉
  * @param row 租户行数据
  */
-function openUpdateForm(row) {
+function openUpdateForm(row: Partial<TenantRow>): void {
   form.value = {
     id: row.id,
     name: row.name,
@@ -738,42 +785,41 @@ function openUpdateForm(row) {
 /**
  * 关闭租户抽屉
  */
-function closeForm() {
+function closeForm(): void {
   formVisible.value = false;
 }
 
 /**
  * 提交租户表单（新增/修改）
  */
-function submitForm() {
-  formRef.value.validate(valid => {
-    if (!valid) {
+async function submitForm(): Promise<void> {
+  const valid = await formRef.value?.validate().catch(() => false);
+  if (!valid) {
+    return;
+  }
+  const api = form.value.id ? updateTenantAPI : createTenantAPI;
+  api(form.value).then(res => {
+    if (!isOk(res)) {
       return;
     }
-    const api = form.value.id ? updateTenantAPI : createTenantAPI;
-    api(form.value).then(res => {
-      if (res.code !== 200) {
-        return;
-      }
-      ElMessage.success(form.value.id ? '修改成功' : '创建成功');
-      closeForm();
-      getTenantList();
-    })
-  });
+    ElMessage.success(form.value.id ? '修改成功' : '创建成功');
+    closeForm();
+    getTenantList();
+  })
 }
 
 /**
  * 删除租户
  * @param row 租户行数据
  */
-function deleteRow(row) {
+function deleteRow(row: Partial<TenantRow>): void {
   ElMessageBox.confirm('是否确定删除此租户?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     deleteTenantAPI({ id: row.id }).then(res => {
-      if (res.code !== 200) {
+      if (!isOk(res)) {
         return;
       }
       ElMessage.success('删除成功');
@@ -794,7 +840,7 @@ function deleteRow(row) {
  * 跳转到当前租户的配置页面
  * @param row 租户行数据
  */
-function openConfig(row) {
+function openConfig(row: Partial<TenantRow>): void {
   router.push({
     path: '/site/sys/tenant/config',
     query: {

@@ -185,9 +185,10 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, reactive, watch, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
 import { formatDate } from '@/utils/dateUtil'
 import {
   pageMcpListAPI,
@@ -196,29 +197,125 @@ import {
   updateMcpAPI,
   deleteMcpAPI,
   testMcpAPI,
-  listMcpToolsAPI
-} from '@/api/llm/mcp.js'
+  listMcpToolsAPI,
+  type McpQuery,
+  type McpRow,
+  type McpSaveParams,
+  type McpToolRow
+} from '@/api/llm/mcp'
+import { isOk } from '@/types/api'
 import { Search, Plus } from '@element-plus/icons-vue'
 import InfoCard from '@/components/InfoCard/index.vue'
 import FormTip from '@/components/FormTip/index.vue'
 import Mcp from "@/assets/icons/mcp.vue";
 
-const mcpList = ref([])
-const total = ref(0)
+interface McpForm {
+  /**
+   * 服务器id，修改时有值
+   */
+  id?: number;
+
+  /**
+   * 名称
+   */
+  name: string;
+
+  /**
+   * 独立密钥明文，编辑留空表示不更换
+   */
+  secretKey: string;
+
+  /**
+   * 传输类型，2 HTTP
+   */
+  transport: number;
+
+  /**
+   * 服务URL
+   */
+  url: string;
+
+  /**
+   * 连接超时秒
+   */
+  timeout: number;
+
+  /**
+   * 描述
+   */
+  description: string;
+
+  /**
+   * 状态，1启用 -1停用
+   */
+  status: number;
+}
+
+interface CardAction {
+  /**
+   * 动作键
+   */
+  key: string;
+
+  /**
+   * 动作名称
+   */
+  label: string;
+
+  /**
+   * 图标名
+   */
+  icon: string;
+
+  /**
+   * 是否加载中
+   */
+  loading?: boolean;
+
+  /**
+   * 所需权限
+   */
+  perms?: string[];
+
+  /**
+   * 点击回调
+   */
+  onClick: () => void;
+}
+
+interface HealthTag {
+  /**
+   * 标签类型，对齐 InfoCard 标签契约
+   */
+  type: 'primary' | 'success' | 'info' | 'warning' | 'danger';
+
+  /**
+   * 标签文本
+   */
+  text: string;
+
+  /**
+   * 悬浮提示
+   */
+  title: string;
+}
+
+const mcpList = ref<McpRow[]>([])
+const total = ref<number>(0)
 const pageSizes = [15, 30, 50]
-const keyword = ref('')
+const keyword = ref<string>('')
 // 分页查询条件
-const query = ref({
+const query = ref<McpQuery>({
   pageNo: 1,
   pageSize: 15,
 })
 
 // 表单
-const formVisible = ref(false)
-const formTitle = ref('')
-const formRef = ref(null)
-const mcpForm = ref(createEmptyForm())
-const formRules = {
+const formVisible = ref<boolean>(false)
+const formTitle = ref<string>('')
+const formRef = ref<FormInstance | null>(null)
+const mcpForm = ref<McpForm>(createEmptyForm())
+const formRules: FormRules<McpForm> = {
   name: [{ required: true, message: '请输入名称', trigger: 'blur' }],
   secretKey: [{ validator: validateSecretKey, trigger: 'blur' }],
   url: [{ required: true, message: '请输入 URL', trigger: 'blur' }],
@@ -226,17 +323,17 @@ const formRules = {
 }
 
 // 测试中状态映射，按 id 维度控制 loading
-const testingMap = reactive({})
+const testingMap = reactive<Record<string, boolean>>({})
 
 // 可用工具弹窗
-const toolsDialogVisible = ref(false)
-const toolsLoading = ref(false)
-const toolList = ref([])
-const currentToolsName = ref('')
+const toolsDialogVisible = ref<boolean>(false)
+const toolsLoading = ref<boolean>(false)
+const toolList = ref<McpToolRow[]>([])
+const currentToolsName = ref<string>('')
 // 工具拉取中状态映射，按 id 维度控制 loading
-const toolsLoadingMap = reactive({})
+const toolsLoadingMap = reactive<Record<string, boolean>>({})
 
-let searchTimer = null
+let searchTimer: ReturnType<typeof setTimeout> | null = null
 
 onMounted(() => {
   handleGetList()
@@ -264,7 +361,7 @@ watch(keyword, () => {
 /**
  * 构造空表单对象
  */
-function createEmptyForm() {
+function createEmptyForm(): McpForm {
   return {
     id: undefined,
     name: '',
@@ -281,7 +378,7 @@ function createEmptyForm() {
  * 卡片健康标签，异常红色正常绿色，悬浮展示错误与最近探活时间
  * @param item 列表项
  */
-function healthTag(item) {
+function healthTag(item: McpRow): HealthTag {
   const abnormal = item.healthStatus === 2
   const checkTime = item.lastCheckDt ? formatDate(item.lastCheckDt) : '尚未探活'
   const lines = [`传输：${item.transportName || '未知'}`, `最近探活：${checkTime}`]
@@ -297,9 +394,13 @@ function healthTag(item) {
 
 /**
  * 校验独立密钥，新增必填，编辑允许留空
+ * @param rule 校验规则
+ * @param value 字段值
+ * @param callback 校验回调
  */
-function validateSecretKey(rule, value, callback) {
-  if (!mcpForm.value.id && (!value || !value.trim())) {
+function validateSecretKey(rule: unknown, value: unknown, callback: (error?: string | Error) => void): void {
+  const text = value == null ? '' : String(value)
+  if (!mcpForm.value.id && !text.trim()) {
     callback(new Error('请输入独立密钥'))
     return
   }
@@ -309,8 +410,8 @@ function validateSecretKey(rule, value, callback) {
 /**
  * 分页查询 MCP 服务列表，携带名称关键字
  */
-function handleGetList() {
-  const params = {
+function handleGetList(): void {
+  const params: McpQuery = {
     pageNo: query.value.pageNo,
     pageSize: query.value.pageSize,
   }
@@ -318,18 +419,17 @@ function handleGetList() {
     params.name = keyword.value
   }
   pageMcpListAPI(params).then(res => {
-    if (res.code === 200) {
-      mcpList.value = res.data.rows || []
-      total.value = res.data.total || 0
-    }
+    if (!isOk(res)) return
+    mcpList.value = res.data.rows || []
+    total.value = res.data.total || 0
   })
 }
 
 /**
  * 切换每页条数，回到第一页重新查询
- * @param size
+ * @param size 每页条数
  */
-function handleSizeChange(size) {
+function handleSizeChange(size: number): void {
   query.value.pageSize = size
   query.value.pageNo = 1
   handleGetList()
@@ -337,24 +437,24 @@ function handleSizeChange(size) {
 
 /**
  * 切换页码重新查询
- * @param pageNo
+ * @param pageNo 页码
  */
-function handleCurrentChange(pageNo) {
+function handleCurrentChange(pageNo: number): void {
   query.value.pageNo = pageNo
   handleGetList()
 }
 
 /**
  * 卡片底部工具栏按钮
- * @param item
+ * @param item MCP 服务行数据
  */
-function cardActions(item) {
+function cardActions(item: McpRow): CardAction[] {
   return [
     {
       key: 'tools',
       label: '工具',
       icon: 'Menu',
-      loading: !!toolsLoadingMap[item.id],
+      loading: item.id ? !!toolsLoadingMap[item.id] : false,
       perms: ['llm:mcp:listTools'],
       onClick: () => handleViewTools(item)
     },
@@ -362,7 +462,7 @@ function cardActions(item) {
       key: 'test',
       label: '测试',
       icon: 'Tools',
-      loading: !!testingMap[item.id],
+      loading: item.id ? !!testingMap[item.id] : false,
       perms: ['llm:mcp:test'],
       onClick: () => handleTest(item)
     },
@@ -374,7 +474,7 @@ function cardActions(item) {
 /**
  * 打开新建表单
  */
-function handleOpenCreate() {
+function handleOpenCreate(): void {
   mcpForm.value = createEmptyForm()
   formTitle.value = '新增 MCP 服务'
   formVisible.value = true
@@ -382,21 +482,21 @@ function handleOpenCreate() {
 
 /**
  * 打开修改表单，先拉取详情
- * @param item
+ * @param item MCP 服务行数据
  */
-function handleOpenUpdate(item) {
+function handleOpenUpdate(item: McpRow): void {
   detailMcpAPI({ id: item.id }).then(res => {
-    if (res.code !== 200) return
+    if (!isOk(res) || !res.data) return
     const data = res.data
     mcpForm.value = {
       id: data.id,
-      name: data.name,
+      name: data.name ?? '',
       secretKey: '',
-      transport: data.transport,
+      transport: data.transport ?? 2,
       url: data.url || '',
-      timeout: data.timeout,
+      timeout: data.timeout ?? 30,
       description: data.description || '',
-      status: data.status
+      status: data.status ?? 1
     }
     formTitle.value = '修改 MCP 服务'
     formVisible.value = true
@@ -405,19 +505,21 @@ function handleOpenUpdate(item) {
 
 /**
  * 测试连通性
- * @param item
+ * @param item MCP 服务行数据
  */
-function handleTest(item) {
-  if (testingMap[item.id]) return
-  testingMap[item.id] = true
-  testMcpAPI({ id: item.id }).then(res => {
-    if (res.code === 200) {
+function handleTest(item: McpRow): void {
+  const id = item.id
+  if (!id || testingMap[id]) return
+  testingMap[id] = true
+  testMcpAPI({ id }).then(res => {
+    // 需区分 2202 业务码，保留内联判断不用 isOk
+    if (res && res.code === 200) {
       ElMessage.success('连接成功')
-    } else if (res.code === 2202) {
+    } else if (res && res.code === 2202) {
       ElMessage.error('连接失败')
     }
   }).finally(() => {
-    testingMap[item.id] = false
+    testingMap[id] = false
     // 测试结果已写入健康列，刷新列表展示最新健康状态
     handleGetList()
   })
@@ -425,46 +527,46 @@ function handleTest(item) {
 
 /**
  * 实时拉取 MCP 服务可用工具并弹窗展示
- * @param item
+ * @param item MCP 服务行数据
  */
-function handleViewTools(item) {
-  if (toolsLoadingMap[item.id]) return
-  toolsLoadingMap[item.id] = true
-  currentToolsName.value = item.name
+function handleViewTools(item: McpRow): void {
+  const id = item.id
+  if (!id || toolsLoadingMap[id]) return
+  toolsLoadingMap[id] = true
+  currentToolsName.value = item.name ?? ''
   toolList.value = []
   toolsDialogVisible.value = true
   toolsLoading.value = true
-  listMcpToolsAPI({ id: item.id }).then(res => {
-    if (res.code === 200) {
+  listMcpToolsAPI({ id }).then(res => {
+    if (isOk(res)) {
       toolList.value = res.data || []
     } else {
       toolsDialogVisible.value = false
     }
   }).finally(() => {
     toolsLoading.value = false
-    toolsLoadingMap[item.id] = false
+    toolsLoadingMap[id] = false
   })
 }
 
 /**
  * 删除二次确认
- * @param item
+ * @param item MCP 服务行数据
  */
-function handleDelete(item) {
+function handleDelete(item: McpRow): void {
   ElMessageBox.confirm('是否确定删除此 MCP 服务?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
     deleteMcpAPI({ id: item.id }).then(res => {
-      if (res.code === 200) {
-        ElMessage.success('删除成功')
-        // 删除当前页最后一条时回退上一页，避免停留在空页
-        if (mcpList.value.length === 1 && query.value.pageNo > 1) {
-          query.value.pageNo -= 1
-        }
-        handleGetList()
+      if (!isOk(res)) return
+      ElMessage.success('删除成功')
+      // 删除当前页最后一条时回退上一页，避免停留在空页
+      if (mcpList.value.length === 1 && (query.value.pageNo || 1) > 1) {
+        query.value.pageNo = (query.value.pageNo || 1) - 1
       }
+      handleGetList()
     })
   }).catch(() => {})
 }
@@ -472,7 +574,7 @@ function handleDelete(item) {
 /**
  * 关闭表单并重置
  */
-function handleCloseForm() {
+function handleCloseForm(): void {
   mcpForm.value = createEmptyForm()
   if (formRef.value) {
     formRef.value.clearValidate()
@@ -483,17 +585,18 @@ function handleCloseForm() {
 /**
  * 提交表单
  */
-function handleSubmit() {
-  formRef.value.validate(valid => {
+function handleSubmit(): void {
+  formRef.value?.validate(valid => {
     if (!valid) return
     const data = buildSubmitData()
     const api = data.id ? updateMcpAPI : createMcpAPI
     api(data).then(res => {
-      if (res.code === 200) {
+      // 需区分 2202 名称重复码，保留内联判断不用 isOk
+      if (res && res.code === 200) {
         ElMessage.success(data.id ? '修改成功' : '创建成功')
         handleCloseForm()
         handleGetList()
-      } else if (res.code === 2202) {
+      } else if (res && res.code === 2202) {
         ElMessage.error('名称已存在')
       }
     })
@@ -503,9 +606,9 @@ function handleSubmit() {
 /**
  * 组装提交数据
  */
-function buildSubmitData() {
+function buildSubmitData(): McpSaveParams {
   const form = mcpForm.value
-  const data = {
+  const data: McpSaveParams = {
     name: form.name,
     transport: form.transport,
     secretKey: form.secretKey,

@@ -41,13 +41,14 @@
     </el-tab-pane>
   </el-tabs>
 </template>
-<script setup>
+<script setup lang="ts">
 import {computed, ref} from 'vue';
 import WidgetEventPanel from './widgetEventPanel.vue';
+import type { DesignerState, FormWidget } from '../formSchema';
 
-const props = defineProps({
-  designer: Object,
-})
+const props = defineProps<{
+  designer: DesignerState;
+}>()
 const activeName = ref('componentSetting');
 const selectedId = computed(() => props.designer.selectedId);
 const widget = computed(() => selectedId.value === null ? null : props.designer.widgetList[selectedId.value] || null);
@@ -55,8 +56,10 @@ const formConfig = computed(() => props.designer.formConfig);
 
 /**
  * 获取自定义组件配置组件名称
+ * @param widget 选中组件
+ * @returns 设置组件注册名
  */
-function getFieldSettingName(widget) {
+function getFieldSettingName(widget: FormWidget): string {
   return "custom-"+widget.type+"-setting";
 }
 </script>

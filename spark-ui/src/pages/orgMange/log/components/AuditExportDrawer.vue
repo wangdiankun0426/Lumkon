@@ -36,31 +36,53 @@
   </el-drawer>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {computed, onBeforeUnmount, reactive, ref, watch} from 'vue'
 import {ElMessage} from 'element-plus'
-import {createAuditExportAPI, downloadAuditExportAPI, pageAuditExportTaskListAPI} from '@/api/manage/audit/auditEvent.js'
-import {formatDate} from '@/utils/dateUtil.js'
-import {saveBlob} from '@/utils/download.js'
+import {
+  createAuditExportAPI, downloadAuditExportAPI, pageAuditExportTaskListAPI,
+  type AuditScope, type AuditEventQuery, type AuditExportTaskRow
+} from '@/api/manage/audit/auditEvent'
+import {formatDate} from '@/utils/dateUtil'
+import {saveBlob} from '@/utils/download'
+import { isOk } from '@/types/api'
 import FormTip from '@/components/FormTip/index.vue'
 
-const props = defineProps({
-  modelValue: {type: Boolean, default: false},
-  scope: {type: String, required: true},
-  filterQuery: {type: Object, required: true}
+/**
+ * 导出任务抽屉参数
+ */
+interface AuditExportDrawerProps {
+  /**
+   * 抽屉显隐
+   */
+  modelValue?: boolean;
+
+  /**
+   * 视图范围
+   */
+  scope: AuditScope;
+
+  /**
+   * 列表页当前筛选条件
+   */
+  filterQuery: AuditEventQuery;
+}
+
+const props = withDefaults(defineProps<AuditExportDrawerProps>(), {
+  modelValue: false
 })
-const emit = defineEmits(['update:modelValue'])
-const loading = ref(false)
-const submitting = ref(false)
-const records = ref([])
-const total = ref(0)
+const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
+const loading = ref<boolean>(false)
+const submitting = ref<boolean>(false)
+const records = ref<AuditExportTaskRow[]>([])
+const total = ref<number>(0)
 const query = reactive({pageNo: 1, pageSize: 30})
-let pollTimer = null
-const drawerVisible = computed({
+let pollTimer: number | null = null
+const drawerVisible = computed<boolean>({
   get: () => props.modelValue,
   set: value => emit('update:modelValue', value)
 })
-const hasActiveTasks = computed(() => records.value.some(item => item.status === 'PENDING' || item.status === 'RUNNING'))
+const hasActiveTasks = computed<boolean>(() => records.value.some(item => item.status === 'PENDING' || item.status === 'RUNNING'))
 
 watch([drawerVisible, hasActiveTasks], ([visible, active]) => {
   clearPoll()
@@ -72,12 +94,12 @@ watch([drawerVisible, hasActiveTasks], ([visible, active]) => {
 /**
  * 查询当前申请人的导出任务
  */
-async function loadTasks() {
+async function loadTasks(): Promise<void> {
   loading.value = true
   try {
     const res = await pageAuditExportTaskListAPI(props.scope, query)
-    if (res.code === 200) {
-      records.value = res.data.rows
+    if (isOk(res)) {
+      records.value = res.data.rows || []
       total.value = res.data.total
     }
   } finally {
@@ -88,11 +110,11 @@ async function loadTasks() {
 /**
  * 使用当前筛选条件创建异步任务
  */
-async function submitExport() {
+async function submitExport(): Promise<void> {
   submitting.value = true
   try {
     const res = await createAuditExportAPI(props.scope, props.filterQuery)
-    if (res.code !== 200) return
+    if (!isOk(res)) return
     ElMessage.success('导出任务已创建')
     query.pageNo = 1
     await loadTasks()
@@ -106,15 +128,22 @@ async function submitExport() {
  * 下载已生成文件
  * @param row 导出任务
  */
-async function downloadFile(row) {
+async function downloadFile(row: Partial<AuditExportTaskRow>): Promise<void> {
+  if (!row.exportId) {
+    return
+  }
   const blob = await downloadAuditExportAPI(props.scope, row.exportId)
-  await saveBlob(blob, row.fileName)
+  if (!blob || blob.size === 0) {
+    return
+  }
+  // 成功任务后端固定回传文件名，缺省兜底避免保存名为空
+  await saveBlob(blob, row.fileName || 'audit-export.csv')
 }
 
 /**
  * 修改每页数量并回到第一页
  */
-function changeSize() {
+function changeSize(): void {
   query.pageNo = 1
   loadTasks()
 }
@@ -122,7 +151,7 @@ function changeSize() {
 /**
  * 仅在有待处理任务时轮询
  */
-function startPoll() {
+function startPoll(): void {
   clearPoll()
   if (!drawerVisible.value || !hasActiveTasks.value) return
   pollTimer = window.setInterval(loadTasks, 5000)
@@ -131,7 +160,7 @@ function startPoll() {
 /**
  * 停止任务轮询
  */
-function clearPoll() {
+function clearPoll(): void {
   if (!pollTimer) return
   window.clearInterval(pollTimer)
   pollTimer = null
@@ -140,19 +169,19 @@ function clearPoll() {
 /**
  * 转换任务状态名称
  * @param status 状态编码
- * @returns {string} 状态名称
+ * @returns 状态名称
  */
-function statusName(status) {
-  const names = {PENDING: '待处理', RUNNING: '生成中', SUCCESS: '已完成', FAILED: '失败', EXPIRED: '已过期'}
-  return names[status] || status
+function statusName(status?: string): string {
+  const names: Record<string, string> = {PENDING: '待处理', RUNNING: '生成中', SUCCESS: '已完成', FAILED: '失败', EXPIRED: '已过期'}
+  return (status && names[status]) || status || ''
 }
 
 /**
  * 转换任务状态标签
  * @param status 状态编码
- * @returns {string} 标签类型
+ * @returns 标签类型
  */
-function statusTagType(status) {
+function statusTagType(status?: string): 'success' | 'danger' | 'warning' {
   if (status === 'SUCCESS') return 'success'
   if (status === 'FAILED' || status === 'EXPIRED') return 'danger'
   return 'warning'

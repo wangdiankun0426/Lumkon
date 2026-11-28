@@ -215,16 +215,68 @@
 
 </template>
 
-<script setup>
-import {createRoleAPI, pageRoleListAPI, updateRoleAPI, deleteRoleAPI, detailRoleAPI} from '@/api/manage/sys/role.js';
-import {pageRoleUserListAPI, addUserAPI, removeUserAPI} from '@/api/manage/sys/roleUser.js';
-import {roleMenuTreeAPI} from '@/api/manage/sys/menu.js';
+<script setup lang="ts">
+import {createRoleAPI, pageRoleListAPI, updateRoleAPI, deleteRoleAPI, detailRoleAPI, type RoleForm, type RoleRow} from '@/api/manage/sys/role';
+import {pageRoleUserListAPI, addUserAPI, removeUserAPI, type RoleUserQuery, type RoleUserRow} from '@/api/manage/sys/roleUser';
+import {roleMenuTreeAPI, type MenuTreeRow} from '@/api/manage/sys/menu';
 import {ElMessage, ElMessageBox} from "element-plus";
+import type { FormInstance, FormRules, TreeInstance } from 'element-plus';
 import SelectUser from '@/components/SelectUser/index.vue';
 import SelectDept from '@/components/SelectDept/index.vue';
 import {nextTick, ref} from 'vue';
+import { isOk } from '@/types/api';
 import UserAvatar from "@/components/UserAvatar/index.vue";
 import FormTip from '@/components/FormTip/index.vue';
+
+/**
+ * 角色表单状态，菜单与部门 id 集合仅在页面内维护，提交时拼逗号串
+ */
+interface RoleFormState {
+  /**
+   * 角色id
+   */
+  id?: number;
+
+  /**
+   * 角色名称
+   */
+  name?: string;
+
+  /**
+   * 数据范围，1-5
+   */
+  dataScope?: number;
+
+  /**
+   * 状态，1 启用 0 停用
+   */
+  status?: number;
+
+  /**
+   * 菜单勾选是否联动，1 联动 0 独立
+   */
+  menuCheckStrictly: number;
+
+  /**
+   * 自定义数据范围的部门id集合
+   */
+  deptIds: number[];
+}
+
+/**
+ * 菜单树收集结果
+ */
+interface MenuIdSet {
+  /**
+   * 全部节点 id
+   */
+  allIds: number[];
+
+  /**
+   * 叶子节点 id
+   */
+  leafIds: number[];
+}
 
 const dataScopeOptions = [
   {value: 1, label: '仅本人数据'},
@@ -233,8 +285,8 @@ const dataScopeOptions = [
   {value: 4, label: '所有数据'},
   {value: 5, label: '自定义数据'},
 ];
-const roleList = ref([]);
-const roleForm = ref({
+const roleList = ref<RoleRow[]>([]);
+const roleForm = ref<RoleFormState>({
   id: undefined,
   name: undefined,
   dataScope: undefined,
@@ -242,35 +294,35 @@ const roleForm = ref({
   menuCheckStrictly: 1,
   deptIds: [],
 });
-const roleFormVisible = ref(false);
-const roleFormTitle = ref('');
-const roleFormRef = ref();
+const roleFormVisible = ref<boolean>(false);
+const roleFormTitle = ref<string | undefined>('');
+const roleFormRef = ref<FormInstance | null>(null);
 // 角色表单校验规则
-const roleFormRules = {
+const roleFormRules: FormRules<RoleFormState> = {
   name: [{ required: true, message: '请输入角色名称', trigger: 'blur' }],
 };
-const roleUserList = ref([]);
-const roleTotal = ref(0);
-const roleUserTotal = ref(0);
+const roleUserList = ref<RoleUserRow[]>([]);
+const roleTotal = ref<number>(0);
+const roleUserTotal = ref<number>(0);
 const roleQuery = ref({
       pageNo: 1,
       pageSize: 30,
     });
-const roleUserQuery = ref({
+const roleUserQuery = ref<RoleUserQuery>({
   pageNo: 1,
   pageSize: 30,
 });
 const rolePageSizes = [30,50,100];
 const roleUserPageSizes = [30,50,100];
-const currentRoleId = ref(null);
+const currentRoleId = ref<number | null>(null);
 // 已选待添加用户 ID 数组
-const selectedUserIds = ref([]);
+const selectedUserIds = ref<number[]>([]);
 // 角色授权菜单树，仅租户业务平台菜单
-const menuTree = ref([]);
-const menuTreeRef = ref();
+const menuTree = ref<MenuTreeRow[]>([]);
+const menuTreeRef = ref<TreeInstance | null>(null);
 // 菜单树全部节点 id 与叶子节点 id，用于全选与联动加载
-const menuAllIds = ref([]);
-const menuLeafIds = ref([]);
+const menuAllIds = ref<number[]>([]);
+const menuLeafIds = ref<number[]>([]);
 // el-tree 节点字段映射
 const menuTreeProps = {label: 'name', children: 'children'};
 
@@ -280,13 +332,15 @@ getMenuList();
 /**
  * 提交添加用户
  */
-function submitAddUser(userIds) {
+function submitAddUser(userIds?: number | string | (number | string)[] | null): void {
+  // 多选场景为 id 数组，标量按单元素收口，与组件值域对齐
+  const list = Array.isArray(userIds) ? userIds : (userIds === null || userIds === undefined ? [] : [userIds]);
   const data = {
-    roleId : currentRoleId.value,
-    userIds: (userIds || []).join(",")
+    roleId : currentRoleId.value ?? undefined,
+    userIds: list.join(",")
   };
   addUserAPI(data).then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return ;
     }
     ElMessage.success("添加成功");
@@ -299,9 +353,12 @@ function submitAddUser(userIds) {
 /**
  * 查询角色列表
  */
-function getRoleList() {
+function getRoleList(): void {
   pageRoleListAPI(roleQuery.value).then(res => {
-    roleList.value = res.data.rows;
+    if (!isOk(res)) {
+      return;
+    }
+    roleList.value = res.data.rows || [];
     roleTotal.value = res.data.total;
   })
 }
@@ -309,8 +366,11 @@ function getRoleList() {
 /**
  * 查询角色授权菜单树
  */
-function getMenuList() {
+function getMenuList(): void {
   roleMenuTreeAPI().then(res => {
+    if (!isOk(res)) {
+      return;
+    }
     menuTree.value = res.data || [];
     const ids = collectMenuIds(menuTree.value);
     menuAllIds.value = ids.allIds;
@@ -321,12 +381,12 @@ function getMenuList() {
 /**
  * 收集菜单树全部节点 id 与叶子节点 id
  * @param nodes 菜单树
- * @returns {{allIds: Array, leafIds: Array}}
+ * @returns 全部与叶子节点 id
  */
-function collectMenuIds(nodes) {
-  const allIds = [];
-  const leafIds = [];
-  const walk = (items) => items.forEach(item => {
+function collectMenuIds(nodes: MenuTreeRow[]): MenuIdSet {
+  const allIds: number[] = [];
+  const leafIds: number[] = [];
+  const walk = (items: MenuTreeRow[]): void => items.forEach(item => {
     allIds.push(item.id);
     if (item.children && item.children.length) {
       walk(item.children);
@@ -342,7 +402,7 @@ function collectMenuIds(nodes) {
  * 全部勾选或全部清空菜单
  * @param checked 是否勾选
  */
-function checkAllMenu(checked) {
+function checkAllMenu(checked: boolean): void {
   if (!menuTreeRef.value) {
     return;
   }
@@ -362,7 +422,7 @@ function checkAllMenu(checked) {
  * 按角色已授权菜单 id 回填勾选
  * @param menuIds 菜单 id 列表
  */
-function applyMenuChecked(menuIds) {
+function applyMenuChecked(menuIds: number[]): void {
   if (!menuTreeRef.value) {
     return;
   }
@@ -377,15 +437,16 @@ function applyMenuChecked(menuIds) {
 
 /**
  * 读取当前勾选的菜单 id，联动模式含半选父节点
- * @returns {Array}
+ * @returns 勾选与半选节点 id
  */
-function collectCheckedMenuIds() {
+function collectCheckedMenuIds(): number[] {
   if (!menuTreeRef.value) {
     return [];
   }
-  const checkedKeys = menuTreeRef.value.getCheckedKeys();
+  // el-tree 键类型为 string|number，本树节点 id 均为数值
+  const checkedKeys = menuTreeRef.value.getCheckedKeys() as number[];
   if (roleForm.value.menuCheckStrictly === 1) {
-    const halfCheckedKeys = menuTreeRef.value.getHalfCheckedKeys();
+    const halfCheckedKeys = menuTreeRef.value.getHalfCheckedKeys() as number[];
     return [...checkedKeys, ...halfCheckedKeys];
   }
   return checkedKeys;
@@ -394,7 +455,7 @@ function collectCheckedMenuIds() {
 /**
  * 打开创建角色表单
  */
-function openCreateRoleForm() {
+function openCreateRoleForm(): void {
   roleForm.value.id = undefined;
   roleForm.value.name = undefined;
   roleForm.value.dataScope = 1;
@@ -413,9 +474,9 @@ function openCreateRoleForm() {
 /**
  * 打开修改角色表单
  */
-function openUpdateRoleForm(row) {
+function openUpdateRoleForm(row: Partial<RoleRow>): void {
   detailRoleAPI({ id: row.id }).then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return;
     }
     const detail = res.data;
@@ -436,7 +497,7 @@ function openUpdateRoleForm(row) {
 /**
  * 关闭角色表单弹窗
  */
-function closeRoleForm() {
+function closeRoleForm(): void {
   roleForm.value.name = undefined;
   roleForm.value.status = undefined;
   roleForm.value.deptIds = [];
@@ -450,40 +511,39 @@ function closeRoleForm() {
 /**
  * 提交角色表单
  */
-function submitRoleForm() {
-  roleFormRef.value.validate(valid => {
-    if (!valid) {
+async function submitRoleForm(): Promise<void> {
+  const valid = await roleFormRef.value?.validate().catch(() => false);
+  if (!valid) {
+    return;
+  }
+  const menuIds = collectCheckedMenuIds();
+  const deptIds = roleForm.value.dataScope === 5 ? (roleForm.value.deptIds || []) : [];
+  // 菜单与部门 id 以逗号串传递，后端绑定为 List<Long>
+  const data: RoleForm = {
+    id: roleForm.value.id,
+    name: roleForm.value.name,
+    dataScope: roleForm.value.dataScope,
+    status: roleForm.value.status,
+    menuCheckStrictly: roleForm.value.menuCheckStrictly,
+    menuIds: menuIds.join(','),
+    deptIds: deptIds.join(','),
+  };
+  const api = data.id ? updateRoleAPI : createRoleAPI;
+  api(data).then(res => {
+    if (!isOk(res)) {
       return;
     }
-    const menuIds = collectCheckedMenuIds();
-    const deptIds = roleForm.value.dataScope === 5 ? (roleForm.value.deptIds || []) : [];
-    // 菜单与部门 id 以逗号串传递，后端绑定为 List<Long>
-    const data = {
-      id: roleForm.value.id,
-      name: roleForm.value.name,
-      dataScope: roleForm.value.dataScope,
-      status: roleForm.value.status,
-      menuCheckStrictly: roleForm.value.menuCheckStrictly,
-      menuIds: menuIds.join(','),
-      deptIds: deptIds.join(','),
-    };
-    const api = data.id ? updateRoleAPI : createRoleAPI;
-    api(data).then(res => {
-      if (res.code !== 200) {
-        return;
-      }
-      ElMessage.success(data.id ? "角色修改成功" : "角色创建成功");
-      closeRoleForm();
-      getRoleList();
-    })
-  });
+    ElMessage.success(data.id ? "角色修改成功" : "角色创建成功");
+    closeRoleForm();
+    getRoleList();
+  })
 }
 
 /**
  * 删除角色
  * @param id
  * */
-function deleteRole(id) {
+function deleteRole(id?: number): void {
   ElMessageBox.confirm(
       '是否确定删除此角色?',
       '提示',
@@ -493,10 +553,10 @@ function deleteRole(id) {
         type: 'warning',
       }
   ).then(() => {
-    const data = {
+    const data: RoleForm = {
       id: id
     };
-    deleteRoleAPI(data).then(res => {
+    deleteRoleAPI(data).then(() => {
       getRoleList();
       ElMessage.success("删除成功");
     })
@@ -509,21 +569,24 @@ function deleteRole(id) {
  * 角色单选框选中
  * @param row
  */
-function selectRoleRow(row) {
+function selectRoleRow(row?: Partial<RoleRow> | null): void {
   if (!row) {
     currentRoleId.value = null;
     roleUserList.value = [];
     roleUserTotal.value = 0;
     return;
   }
-  currentRoleId.value = row.id;
+  currentRoleId.value = row.id ?? null;
   getRoleUserList();
 }
 
-function getRoleUserList() {
-  roleUserQuery.value.roleId = currentRoleId.value;
+function getRoleUserList(): void {
+  roleUserQuery.value.roleId = currentRoleId.value ?? undefined;
   pageRoleUserListAPI(roleUserQuery.value).then(res => {
-    roleUserList.value = res.data.rows;
+    if (!isOk(res)) {
+      return;
+    }
+    roleUserList.value = res.data.rows || [];
     roleUserTotal.value = res.data.total;
   })
 }
@@ -532,7 +595,7 @@ function getRoleUserList() {
  * 移除用户
  * @param id
  * */
-function removeUser(id) {
+function removeUser(id?: number): void {
   ElMessageBox.confirm(
       '是否确定移除此用户?',
       '提示',
@@ -543,11 +606,11 @@ function removeUser(id) {
       }
   ).then(() => {
     const data = {
-      roleId: currentRoleId.value,
+      roleId: currentRoleId.value ?? undefined,
       userId: id
     };
     removeUserAPI(data).then(res => {
-      if (res.code !== 200) {
+      if (!isOk(res)) {
         return ;
       }
       getRoleUserList();
@@ -562,7 +625,7 @@ function removeUser(id) {
  * 分页查询更改数量
  * @param pageSize
  */
-function rolePageChangeSize(pageSize) {
+function rolePageChangeSize(pageSize: number): void {
   roleQuery.value.pageSize = pageSize;
   getRoleList();
 }
@@ -571,7 +634,7 @@ function rolePageChangeSize(pageSize) {
  * 分页查询更改页码
  * @param pageNo
  */
-function rolePageChangeNo(pageNo) {
+function rolePageChangeNo(pageNo: number): void {
   roleQuery.value.pageNo = pageNo;
   getRoleList();
 }
@@ -580,7 +643,7 @@ function rolePageChangeNo(pageNo) {
  * 分页查询更改数量
  * @param pageSize
  */
-function roleUserPageChangeSize(pageSize) {
+function roleUserPageChangeSize(pageSize: number): void {
   roleUserQuery.value.pageSize = pageSize;
   getRoleUserList();
 }
@@ -589,7 +652,7 @@ function roleUserPageChangeSize(pageSize) {
  * 分页查询更改页码
  * @param pageNo
  */
-function roleUserPageChangeNo(pageNo) {
+function roleUserPageChangeNo(pageNo: number): void {
   roleUserQuery.value.pageNo = pageNo;
   getRoleUserList();
 }

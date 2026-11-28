@@ -55,37 +55,55 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, inject, watch, onMounted, onBeforeUnmount } from 'vue'
 import VarPickerPanel from './VarPickerPanel.vue'
-import { FLOW_VARS_KEY } from './flowVariables.js'
+import { FLOW_VARS_KEY } from './flowVariables'
+import type { VarGroup, VarItem } from './flowVariables'
 
 defineOptions({ name: 'FlowVarField' })
 
-const props = defineProps({
-  modelValue: { type: String, default: '' },
-  textarea: { type: Boolean, default: false },
-  rows: { type: Number, default: 4 },
-  placeholder: { type: String, default: '' },
-  clearable: { type: Boolean, default: true },
-  disabled: { type: Boolean, default: false }
+const props = withDefaults(defineProps<{
+  /** 绑定的文本值，支持内联变量占位串 */
+  modelValue?: string;
+  /** 多行模式：contenteditable 编辑区，单行模式：下拉选择 */
+  textarea?: boolean;
+  /** 多行模式行数，用于估算编辑区最小高度 */
+  rows?: number;
+  /** 占位文案 */
+  placeholder?: string;
+  /** 单行模式是否可清空 */
+  clearable?: boolean;
+  /** 是否禁用 */
+  disabled?: boolean;
+}>(), {
+  modelValue: '',
+  textarea: false,
+  rows: 4,
+  placeholder: '',
+  clearable: true,
+  disabled: false
 })
-const emit = defineEmits(['update:modelValue', 'change'])
+const emit = defineEmits<{
+  'update:modelValue': [value: string];
+  change: [value: string];
+}>()
 
-const groups = inject(FLOW_VARS_KEY, ref([]))
+/** 无注入时回退空分组，provide 下发的是只读计算属性故默认同形 */
+const emptyGroups = computed<VarGroup[]>(() => [])
+const groups = inject(FLOW_VARS_KEY, emptyGroups)
 const visible = ref(false)
-const editorRef = ref(null)
+const editorRef = ref<HTMLDivElement | null>(null)
 const composing = ref(false)
 let lastValue = ''
-let savedRange = null
+let savedRange: Range | null = null
 
 const VAR_PATTERN = /#\{(?:base|form|formTxt|node):[^}]+\}#/g
 
 /** 变量串到展示名的映射，取自下拉分组目录 */
 const varLabelMap = computed(() => {
-  const map = {}
-  const list = groups.value || []
-  list.forEach(g => (g.items || []).forEach(item => { map[item.value] = item.label }))
+  const map: Record<string, string> = {}
+  groups.value.forEach(g => g.items.forEach(item => { map[item.value] = item.label }))
   return map
 })
 
@@ -99,15 +117,18 @@ const singleLabel = computed(() => {
 /** 当前值已引用的变量串，供下拉面板标记已选 */
 const selectedValues = computed(() => {
   const text = props.modelValue || ''
-  const list = []
-  for (const m of text.matchAll(VAR_PATTERN)) list.push(m[0])
+  const list: string[] = []
+  for (const m of text.matchAll(VAR_PATTERN)) {
+    const token = m[0]
+    if (token) list.push(token)
+  }
   return list
 })
 
 const editorMinHeight = computed(() => `${props.rows * 22 + 16}px`)
 
 /** 单行选中即整值替换并收起下拉 */
-function selectSingle(item) {
+function selectSingle(item: VarItem) {
   emit('update:modelValue', item.value)
   emit('change', item.value)
   visible.value = false
@@ -119,7 +140,7 @@ function clearValue() {
 }
 
 /** 构造内联变量标签节点，contenteditable=false 使其作为整体编辑 */
-function buildChip(token) {
+function buildChip(token: string) {
   const span = document.createElement('span')
   span.className = 'var-chip'
   span.dataset.token = token
@@ -129,16 +150,19 @@ function buildChip(token) {
 }
 
 /** 按变量串切分值，文本与标签节点相间渲染，换行靠 pre-wrap 保留 */
-function renderEditor(value) {
+function renderEditor(value?: string) {
   const el = editorRef.value
   if (!el) return
   const text = value || ''
   const frag = document.createDocumentFragment()
   let last = 0
   for (const m of text.matchAll(VAR_PATTERN)) {
-    if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)))
-    frag.appendChild(buildChip(m[0]))
-    last = m.index + m[0].length
+    const token = m[0]
+    const index = m.index ?? 0
+    if (!token) continue
+    if (index > last) frag.appendChild(document.createTextNode(text.slice(last, index)))
+    frag.appendChild(buildChip(token))
+    last = index + token.length
   }
   if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)))
   el.replaceChildren(frag)
@@ -147,19 +171,19 @@ function renderEditor(value) {
 }
 
 /** 序列化编辑区：标签节点还原为变量串，零宽空格仅作光标占位需剔除 */
-function serializeEditor() {
+function serializeEditor(): string {
   const el = editorRef.value
   if (!el) return ''
   let out = ''
   el.childNodes.forEach(node => {
     if (node.nodeType === Node.TEXT_NODE) {
-      out += node.textContent
-    } else if (node.dataset && node.dataset.token) {
+      out += node.textContent || ''
+    } else if (node instanceof HTMLElement && node.dataset.token) {
       out += node.dataset.token
-    } else if (node.tagName === 'BR') {
+    } else if (node instanceof HTMLElement && node.tagName === 'BR') {
       out += '\n'
     } else {
-      out += node.textContent
+      out += node.textContent || ''
     }
   })
   return out.replace(/\u200B/g, '')
@@ -192,8 +216,9 @@ function onSelectionChange() {
 }
 
 /** 取当前光标范围，未聚焦时落到末尾 */
-function caretRange() {
+function caretRange(): Range | null {
   const el = editorRef.value
+  if (!el) return null
   const sel = window.getSelection()
   if (sel && sel.rangeCount && el.contains(sel.anchorNode)) return sel.getRangeAt(0)
   const range = document.createRange()
@@ -202,8 +227,10 @@ function caretRange() {
   return range
 }
 
-function moveCaret(node, offset) {
+function moveCaret(node: Node, offset: number) {
   const sel = window.getSelection()
+  // 浏览器恒有选区对象，取不到仅为类型兜底
+  if (!sel) return
   const range = document.createRange()
   range.setStart(node, offset)
   range.collapse(true)
@@ -213,7 +240,7 @@ function moveCaret(node, offset) {
 }
 
 /** 多行在光标处插入变量标签，零宽空格垫后保证光标可继续输入 */
-function insertVar(item) {
+function insertVar(item: VarItem) {
   const el = editorRef.value
   if (!el) return
   el.focus()
@@ -235,7 +262,7 @@ function insertVar(item) {
 }
 
 /** 回车强制插入换行符，避免浏览器生成 div 破坏序列化 */
-function onEditorKeydown(e) {
+function onEditorKeydown(e: KeyboardEvent) {
   if (composing.value) return
   if (e.key === 'Enter') {
     e.preventDefault()
@@ -244,17 +271,18 @@ function onEditorKeydown(e) {
 }
 
 /** 粘贴只取纯文本，杜绝富文本标签混入 */
-function onEditorPaste(e) {
+function onEditorPaste(e: ClipboardEvent) {
   e.preventDefault()
   const text = e.clipboardData ? e.clipboardData.getData('text/plain') : ''
   if (text) insertText(text)
 }
 
-function insertText(text) {
+function insertText(text: string) {
   const el = editorRef.value
   if (!el) return
   el.focus()
   const range = caretRange()
+  if (!range) return
   range.deleteContents()
   const node = document.createTextNode(text)
   range.insertNode(node)
@@ -262,7 +290,7 @@ function insertText(text) {
   emitValue()
 }
 
-function onEsc(e) {
+function onEsc(e: KeyboardEvent) {
   if (e.key === 'Escape') visible.value = false
 }
 

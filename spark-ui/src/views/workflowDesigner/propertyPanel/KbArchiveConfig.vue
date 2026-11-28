@@ -37,29 +37,32 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { pageKnowledgeListAPI } from '@/api/kb/knowledge.js'
+import { pageKnowledgeListAPI } from '@/api/kb/knowledge'
+import { isOk } from '@/types/api'
 import VarField from '../var/VarField.vue'
-import { getNodeOutputs } from '../nodes/index.js'
+import { getNodeOutputs } from '../nodes/index'
+import type { WfFormModel, WfNodeOutput } from '../nodes/index'
 
-const props = defineProps({ form: { type: Object, required: true } })
-const emit = defineEmits(['update'])
+const props = defineProps<{ form: WfFormModel }>()
+const emit = defineEmits<{ update: [] }>()
 
-const knowledgeList = ref([])
+const knowledgeList = ref<Array<{ id: number; name: string }>>([])
 onMounted(async () => {
   // 字典接口失败时保持空候选，不阻断面板挂载
   try {
     const res = await pageKnowledgeListAPI({ page: false })
-    if (res && res.code === 200 && res.data?.rows) {
-      knowledgeList.value = res.data.rows
+    if (isOk(res) && res.data.rows) {
+      // 后端字典行必带 id/name，单点收敛为选项必需形状
+      knowledgeList.value = res.data.rows as Array<{ id: number; name: string }>
     }
   } catch (e) {
     knowledgeList.value = []
   }
 })
 
-const outputVar = computed(() => getNodeOutputs(props.form))
+const outputVar = computed<WfNodeOutput[]>(() => getNodeOutputs(props.form))
 </script>
 
 <style scoped lang="scss">

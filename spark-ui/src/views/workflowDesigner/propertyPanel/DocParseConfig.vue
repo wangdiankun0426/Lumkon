@@ -21,15 +21,16 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import VarField from '../var/VarField.vue'
-import { getNodeOutputs } from '../nodes/index.js'
+import { getNodeOutputs } from '../nodes/index'
+import type { WfFormModel, WfNodeOutput } from '../nodes/index'
 
-const props = defineProps({ form: { type: Object, required: true } })
-const emit = defineEmits(['update'])
+const props = defineProps<{ form: WfFormModel }>()
+const emit = defineEmits<{ update: [] }>()
 
-const outputVar = computed(() => getNodeOutputs(props.form))
+const outputVar = computed<WfNodeOutput[]>(() => getNodeOutputs(props.form))
 </script>
 
 <style scoped lang="scss">

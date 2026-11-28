@@ -5,3 +5,5 @@
     <circle cx="12" cy="16.9" r="1.15" fill="currentColor"/>
   </svg>
 </template>
+<script setup lang="ts">
+</script>

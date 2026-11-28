@@ -6,6 +6,9 @@
   </svg>
 </template>
 
+<script setup lang="ts">
+</script>
+
 <style scoped>
 .spark-main {
   transform-box: fill-box;

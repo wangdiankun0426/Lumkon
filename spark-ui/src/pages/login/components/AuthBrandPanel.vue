@@ -96,13 +96,13 @@
   </section>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { ChatDotRound, Cellphone, Iphone, Monitor, Platform } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 import QRCode from 'qrcode';
-import { isDesktop } from '@desktop/env.js';
-import { getTheme } from '@/utils/themeUtil.js';
+import { isDesktop } from '@desktop/env';
+import { getTheme, type ThemeName } from '@/utils/themeUtil';
 import loginIcon1 from '@/assets/images/login-1.png';
 import loginIcon2 from '@/assets/images/login-2.png';
 import loginIcon3 from '@/assets/images/login-3.png';
@@ -142,7 +142,7 @@ const metrics = [
   { value: '99.9%', label: '服务可用性' }
 ];
 
-const currentTheme = ref(getTheme());
+const currentTheme = ref<ThemeName>(getTheme());
 
 // 品牌图标跟随主题色系：浅色主题用浅底淡色图标，深色主题用深蓝渐变图标
 const brandLogo = computed(() => (currentTheme.value === 'light' ? brandLogoLight : brandLogoDark));
@@ -150,8 +150,10 @@ const brandLogo = computed(() => (currentTheme.value === 'light' ? brandLogoLigh
 /**
  * 主题切换由右侧面板发起，此处监听全局事件保持品牌图标同步
  */
-function syncTheme(e) {
-  currentTheme.value = e && e.detail ? e.detail : getTheme();
+function syncTheme(e: Event): void {
+  // 自定义主题事件携带主题名，storage 事件无 detail 走本地读取
+  const detail = (e as CustomEvent<ThemeName>).detail;
+  currentTheme.value = detail ? detail : getTheme();
 }
 
 onMounted(() => {
@@ -169,7 +171,7 @@ const WIN_SETUP_URL = `https://spark.evancloud.top:7101/bundle/sparkcloud_${__AP
 // 移动端 H5 访问地址
 const H5_URL = 'https://spark.evancloud.top:7102/';
 // 移动端 H5 二维码图片
-const h5QrImg = ref(undefined);
+const h5QrImg = ref<string | undefined>(undefined);
 // 微信小程序图片
 const wechatImg = ref('https://spark.evancloud.top:7101/bundle/wechatUrl.png');
 // 生成移动端 H5 访问二维码
@@ -180,7 +182,7 @@ QRCode.toDataURL(H5_URL, { width: 160, margin: 1 }).then(dataUrl => {
 /**
  * 下载 Windows 安装包
  */
-function downloadWin() {
+function downloadWin(): void {
   window.open(WIN_SETUP_URL);
 }
 
@@ -188,7 +190,7 @@ function downloadWin() {
  * 未上线客户端提示
  * @param name 客户端名称
  */
-function comingSoon(name) {
+function comingSoon(name: string): void {
   ElMessage.info(name + ' 客户端开发中，敬请期待');
 }
 </script>

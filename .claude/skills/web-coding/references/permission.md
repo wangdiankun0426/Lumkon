@@ -5,7 +5,7 @@
 ## 1. 三身份与权限来源
 
 - 后端 `/auth/session` 返回 `{ userInfo, routers, permissions }`：routers 是菜单树，permissions 是操作权限串集合。
-- 三身份前端判定走 `@/utils/permissionUtil.js`，**仅体验层校验，后端强制**：
+- 三身份前端判定走 `@/utils/permissionUtil.ts`，**仅体验层校验，后端强制**：
   - `isSysAdmin()`：`userInfo.accountType === 2`。
   - `isOrgAdmin()`：`(userInfo.roleType & 2) === 2`。
   - `checkPermi(perm)`：`permissions.includes('*:*:*') || permissions.includes(perm)`。
@@ -14,7 +14,7 @@
 
 ## 2. permission store
 
-`@/store/modules/permission.js`，`namespaced: true`。
+`@/store/modules/permission.ts`，`namespaced: true`。
 
 - state：`permissions` / `menuTree` / `routes` / `routesGenerated`。
 - `generateRoutes({ routers, permissions })`：commit 权限串与菜单树，`buildRoutes` 生成路由，置 `routesGenerated=true`。
@@ -23,7 +23,7 @@
 - getters：`defaultPath`（首个含 redirect 的模块重定向目标）、`hasPermi(perm)`、`permissions`、`menuTree`、`routes`、`routesGenerated`。
 - `reset`：清空全部 state，登出与切换身份时调用。
 
-## 3. 路由守卫 router/index.js
+## 3. 路由守卫 router/index.ts
 
 - 桌面端 Hash 模式，Web 端 History 模式。
 - 免登录白名单 `['/login', '/oauthLogin', '/register', '/agreement']` **先行放行**，登录页由此挂载清残留凭证，破解 601 跳转后的循环。
@@ -38,7 +38,7 @@
 
 ## 4. 操作权限 v-hasPermi
 
-- 指令 `@/directive/hasPermi.js`：`mounted` 期 `perms.some(perm => checkPermi(perm))`，不命中且存在父节点则 `removeChild`；`installPermissionDirectives(app)` 注册。
+- 指令 `@/directive/hasPermi.ts`：`mounted` 期 `perms.some(perm => checkPermi(perm))`，不命中且存在父节点则 `removeChild`；`installPermissionDirectives(app)` 注册。
 - 用法 `v-hasPermi="['workflow:def:create']"`，命中任一权限串即保留元素。
 - `InfoCard` 的 `cardActions` 按 `perms` 渲染期过滤。
 - **按钮权限范围**：仅 platform0 三模块（AI 管理、业务管理、组织管理）挂按钮权限；公共模块（platform2）与站点模块（platform1）**不限制**。
@@ -50,8 +50,8 @@
 
 ## 5. 登录态与请求
 
-- `@/store/modules/user.js`：token 即后端 sessionId，`login` 成功 `SET_TOKEN(res.data.sessionId)`；getters `getUserInfo` / `getToken`；`logout` 清 TOKEN + USERINFO。
-- `request.js` 自动注入 `Authorization` = token；`code === 601` 跳 `/login`（**红线禁改**）；非 200 弹 `ElMessage.warning(message)`。
+- `@/store/modules/user.ts`：token 即后端 sessionId，`login` 成功 `SET_TOKEN(res.data.sessionId)`；getters `getUserInfo` / `getToken`；`logout` 清 TOKEN + USERINFO。
+- `request.ts` 自动注入 `Authorization` = token；`code === 601` 跳 `/login`（**红线禁改**）；非 200 弹 `ElMessage.warning(message)`。
 - 登录页 `onMounted` 调 `user/logout` + `permission/reset` 清残留凭证（`login.vue` / `oauthLogin.vue`），防 601 跳登录后被守卫误判已登录而循环。
 - 密码 des 一次性密钥：`getEncryptKeyAPI` 返回 keyId + key，`des(password, key)` 加密。
 - loginPlatform：PC 浏览器=1，PC 客户端=3（`isDesktop`），企微 PC=4。
@@ -60,5 +60,5 @@
 
 - 身份与权限判定走 permissionUtil + store getters，禁手写 `id === 101`。
 - 新增按钮挂 `v-hasPermi`，权限串与后端按钮种子逐字一致。
-- 不改 `request.js` 的 601 跳转与 `Authorization` 注入；DES 密钥仅取自 `getEncryptKeyAPI` 响应；token、密钥禁入 console。
+- 不改 `request.ts` 的 601 跳转与 `Authorization` 注入；DES 密钥仅取自 `getEncryptKeyAPI` 响应；token、密钥禁入 console。
 - 业务路由由菜单种子驱动，`component` 串与 componentMap 键一致；切换身份须 `clearDynamicRoutes` + `permission/reset`。

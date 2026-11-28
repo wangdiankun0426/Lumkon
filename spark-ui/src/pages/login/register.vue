@@ -111,23 +111,62 @@
   </div>
 </template>
 
-<script setup>
-import { getValidateCodeAPI, getEncryptKeyAPI } from '@/api/manage/auth/login.js';
-import { registerAPI } from '@/api/manage/auth/register.js';
-import { des } from '@/utils/encryptUtil.js';
-import { AGREEMENT_VERSION } from '@/utils/agreementDoc.js';
-import { localStorageKey } from '@/utils/keyUtils.js';
+<script setup lang="ts">
+import { getValidateCodeAPI, getEncryptKeyAPI } from '@/api/manage/auth/login';
+import { registerAPI, type RegisterForm } from '@/api/manage/auth/register';
+import { des } from '@/utils/encryptUtil';
+import { AGREEMENT_VERSION } from '@/utils/agreementDoc';
+import { localStorageKey } from '@/utils/keyUtils';
+import { tryParseAs } from '@/utils/json';
 import Validate from '@/assets/icons/validate.vue';
-import { ref, getCurrentInstance } from "vue";
+import { ref } from "vue";
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
+import type { FormInstance, FormRules } from 'element-plus';
+import { isOk } from '@/types/api';
 import AuthBrandPanel from './components/AuthBrandPanel.vue';
 import AuthPanel from './components/AuthPanel.vue';
 
 const router = useRouter();
-const { proxy } = getCurrentInstance();
 
-const registerForm = ref({
+/**
+ * 页面注册表单状态，confirmPassword 仅用于前端校验不提交
+ */
+interface RegisterFormState {
+  /**
+   * 登录名
+   */
+  loginName?: string;
+
+  /**
+   * 密码明文
+   */
+  password?: string;
+
+  /**
+   * 确认密码明文
+   */
+  confirmPassword?: string;
+
+  /**
+   * 性别，1 男 2 女
+   */
+  sex: number;
+
+  /**
+   * 验证码标识
+   */
+  validateId?: string;
+
+  /**
+   * 验证码值
+   */
+  validateValue?: string;
+}
+
+const registerRef = ref<FormInstance | null>(null);
+
+const registerForm = ref<RegisterFormState>({
   loginName: undefined,
   password: undefined,
   confirmPassword: undefined,
@@ -136,7 +175,7 @@ const registerForm = ref({
   validateValue: undefined
 });
 
-const validatePassword = (rule, value, callback) => {
+const validatePassword = (_rule: unknown, value: string, callback: (error?: Error) => void): void => {
   if (value === undefined || value === '') {
     callback(new Error('请再次输入密码'));
   } else if (value !== registerForm.value.password) {
@@ -147,7 +186,7 @@ const validatePassword = (rule, value, callback) => {
 };
 
 // 注册无租户会话，密码长度规则与 TenantConfigEnum 默认值保持一致
-const registerFormRules = {
+const registerFormRules: FormRules<RegisterFormState> = {
   loginName: [
     { required: true, trigger: "blur", message: "请输入登录名" },
     { min: 2, max: 20, trigger: "blur", message: "登录名长度为2-20个字符" }
@@ -162,24 +201,24 @@ const registerFormRules = {
   validateValue: [{ required: true, trigger: "blur", message: "请输入验证码" }]
 };
 
-const loading = ref(false);
-const validateImg = ref(undefined);
+const loading = ref<boolean>(false);
+const validateImg = ref<string | undefined>(undefined);
 
 /**
  * 读取本地协议同意凭证，与登录页共用同一份记录
  */
-function getStoredAgreed() {
-  const record = JSON.parse(localStorage.getItem(localStorageKey.AGREEMENT_KEY) || 'null');
+function getStoredAgreed(): boolean {
+  const record = tryParseAs<{ version?: string }>(localStorage.getItem(localStorageKey.AGREEMENT_KEY));
   return !!(record && record.version === AGREEMENT_VERSION);
 }
 
-const agreed = ref(getStoredAgreed());
-const agreementError = ref(false);
+const agreed = ref<boolean>(getStoredAgreed());
+const agreementError = ref<boolean>(false);
 
 /**
  * 勾选时持久化同意凭证，取消时移除
  */
-function onAgreeChange(value) {
+function onAgreeChange(value: boolean | string | number): void {
   if (value) {
     localStorage.setItem(localStorageKey.AGREEMENT_KEY, JSON.stringify({version: AGREEMENT_VERSION, time: Date.now()}));
     agreementError.value = false;
@@ -192,7 +231,7 @@ function onAgreeChange(value) {
  * 新标签打开协议文本页
  * @param type service 用户服务协议 / privacy 隐私政策
  */
-function openAgreement(type) {
+function openAgreement(type: string): void {
   const { href } = router.resolve({ path: '/agreement', query: { type } });
   window.open(href, '_blank');
 }
@@ -200,8 +239,11 @@ function openAgreement(type) {
 /**
  * 获取验证码
  */
-function getValidateImg() {
+function getValidateImg(): void {
   getValidateCodeAPI().then(res => {
+    if (!isOk(res)) {
+      return;
+    }
     registerForm.value.validateId = res.data.uuid;
     validateImg.value = 'data:image/png;base64,' + res.data.img;
   });
@@ -212,46 +254,47 @@ getValidateImg();
 /**
  * 提交注册表单
  */
-function submitRegisterForm() {
-  proxy.$refs.registerRef.validate(async valid => {
-    if (!valid) return;
-    if (!agreed.value) {
-      agreementError.value = true;
-      return;
-    }
-    loading.value = true;
-    const keyResult = await getEncryptKeyAPI();
-    if (keyResult.code !== 200) {
-      loading.value = false;
-      return;
-    }
-    const data = {
-      loginName: registerForm.value.loginName,
-      password: des(registerForm.value.password, keyResult.data.key),
-      keyId: keyResult.data.keyId,
-      sex: registerForm.value.sex,
-      validateId: registerForm.value.validateId,
-      validateValue: registerForm.value.validateValue
-    };
-    registerAPI(data).then(res => {
-      loading.value = false;
-      if (res.code !== 200) {
-        getValidateImg();
-        return;
-      }
-      ElMessage.success('注册成功，请登录');
-      router.push('/login');
-    }).catch(() => {
-      loading.value = false;
+async function submitRegisterForm(): Promise<void> {
+  const valid = await registerRef.value?.validate().catch(() => false);
+  if (!valid) {
+    return;
+  }
+  if (!agreed.value) {
+    agreementError.value = true;
+    return;
+  }
+  loading.value = true;
+  const keyResult = await getEncryptKeyAPI();
+  if (!isOk(keyResult)) {
+    loading.value = false;
+    return;
+  }
+  const data: RegisterForm = {
+    loginName: registerForm.value.loginName || '',
+    password: des(registerForm.value.password || '', keyResult.data.key),
+    keyId: keyResult.data.keyId,
+    sex: registerForm.value.sex,
+    validateId: registerForm.value.validateId || '',
+    validateValue: registerForm.value.validateValue || ''
+  };
+  registerAPI(data).then(res => {
+    loading.value = false;
+    if (!isOk(res)) {
       getValidateImg();
-    });
+      return;
+    }
+    ElMessage.success('注册成功，请登录');
+    router.push('/login');
+  }).catch(() => {
+    loading.value = false;
+    getValidateImg();
   });
 }
 
 /**
  * 跳转登录页
  */
-function goLogin() {
+function goLogin(): void {
   router.push('/login');
 }
 </script>

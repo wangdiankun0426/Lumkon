@@ -146,75 +146,198 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
-import {useRoute, useRouter} from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import type { LocationQueryValue } from 'vue-router'
 import * as echarts from 'echarts'
+import type { ECharts, EChartsCoreOption } from 'echarts'
 import { chartTokens, currentChartTheme, registerAppChartTheme } from '@/utils/chartTheme'
 
 registerAppChartTheme()
-import {Connection, Search, Close, ArrowLeft} from '@element-plus/icons-vue'
+import { Connection, Search, Close, ArrowLeft } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { queryGraphDetailAPI, expandNodeAPI, queryGraphStatsAPI, generateCommunityReportAPI, pageCommunityListAPI, queryCommunityDetailAPI } from '@/api/kg/graph.js'
-import { queryDocumentDetailAPI } from '@/api/dms/document.js'
-import { pageEntityListAPI } from '@/api/kg/entity.js'
-import { pageRelationListAPI } from '@/api/kg/relation.js'
+import type { CheckboxValueType } from 'element-plus'
+import {
+  queryGraphDetailAPI,
+  expandNodeAPI,
+  queryGraphStatsAPI,
+  generateCommunityReportAPI,
+  pageCommunityListAPI,
+  queryCommunityDetailAPI,
+  type KgCommunityRow,
+  type KgGraphRow,
+  type KgGraphStatsResult
+} from '@/api/kg/graph'
+import { queryDocumentDetailAPI } from '@/api/dms/document'
+import { pageEntityListAPI, type KgEntityPageQuery } from '@/api/kg/entity'
+import { pageRelationListAPI, type KgRelationRow } from '@/api/kg/relation'
+import { isOk } from '@/types/api'
 import { checkPermi } from '@/utils/permissionUtil'
-import { formatDate } from '@/utils/dateUtil'
+import { formatDate as formatDateText } from '@/utils/dateUtil'
+
+/**
+ * 兼容缺省日期的展示格式化，空值走无效日期分支与原逻辑一致
+ * @param value 时间
+ * @returns 格式化结果
+ */
+function formatDate(value: string | number | Date | undefined | null): string {
+  return formatDateText(value == null ? '' : value)
+}
+
+/**
+ * 图谱节点消费形状，实体行与展开节点共用字段
+ */
+interface GraphEntityNode {
+  /**
+   * 实体id
+   */
+  id?: number;
+
+  /**
+   * 实体名称
+   */
+  name?: string;
+
+  /**
+   * 实体类型
+   */
+  type?: string;
+
+  /**
+   * 实体描述
+   */
+  description?: string;
+}
+
+/**
+ * 头部统计消费形状，未加载时 componentCount 保持 -1 隐藏标签
+ */
+interface GraphStats {
+  /**
+   * 实体类型分布，键为类型名
+   */
+  typeDistribution?: Record<string, number>;
+
+  /**
+   * 连通分量数，-1 表示统计不可用
+   */
+  componentCount: number;
+}
+
+/**
+ * el-tag 可取的颜色类型
+ */
+type TagType = 'primary' | 'success' | 'info' | 'warning' | 'danger'
+
+/**
+ * 社区状态标签
+ */
+interface CommunityStatusTag {
+  /**
+   * 标签文本
+   */
+  label: string;
+
+  /**
+   * 标签类型
+   */
+  type: TagType;
+}
+
+/**
+ * 节点tooltip数据形状，raw 为挂载的实体原始行
+ */
+interface GraphTooltipParams {
+  /**
+   * 数据类别 node/edge
+   */
+  dataType?: string;
+
+  /**
+   * 数据体
+   */
+  data?: {
+    /**
+     * 挂载的实体原始行
+     */
+    raw?: GraphEntityNode;
+
+    /**
+     * 边值为关系类型
+     */
+    value?: string;
+  };
+}
+
+/**
+ * 解析路由查询参数中的数值id，非法值返回 null
+ * @param raw 路由查询参数原始值
+ * @returns 数值id
+ */
+function parseRouteId(raw: LocationQueryValue | LocationQueryValue[] | undefined): number | null {
+  const text = Array.isArray(raw) ? raw[0] : raw
+  if (!text) {
+    return null
+  }
+  const parsed = Number(text)
+  return Number.isFinite(parsed) ? parsed : null
+}
 
 const route = useRoute()
-const graphId = route.query.graphId
-const docId = route.query.docId
+const graphId = parseRouteId(route.query.graphId)
+const docId = parseRouteId(route.query.docId)
 const MAX_GRAPH_NODES = 500
-const listParam = docId ? { sourceId: docId } : { graphId }
+// 按来源分页：文档视图用 sourceId，图谱视图用 graphId
+const listParam: { graphId?: number; sourceId?: number } = docId ? { sourceId: docId } : { graphId: graphId ?? undefined }
 
-const graph = ref({})
-const entityList = ref([])
-const relationList = ref([])
-const keyword = ref('')
-const selectedEntityId = ref(null)
-const canvasRef = ref(null)
-const entityListRef = ref(null)
-const graphStats = ref({})
-let chart = null
+const graph = ref<KgGraphRow>({})
+const entityList = ref<GraphEntityNode[]>([])
+const relationList = ref<KgRelationRow[]>([])
+const keyword = ref<string>('')
+const selectedEntityId = ref<number | null>(null)
+const canvasRef = ref<HTMLElement | null>(null)
+const entityListRef = ref<HTMLElement | null>(null)
+const graphStats = ref<GraphStats>({ componentCount: -1 })
+let chart: ECharts | null = null
 
 // 布局类型
-const layoutType = ref('force')
+const layoutType = ref<string>('force')
 
 // 实体分页状态
-const entityPageNo = ref(1)
+const entityPageNo = ref<number>(1)
 const entityPageSize = 30
-const entityTotal = ref(0)
-const entityLoading = ref(false)
-const entityFinished = ref(false)
-let searchTimer = null
+const entityTotal = ref<number>(0)
+const entityLoading = ref<boolean>(false)
+const entityFinished = ref<boolean>(false)
+let searchTimer: ReturnType<typeof setTimeout> | null = null
 
 // 左侧标签页
-const leftTab = ref('entity')
+const leftTab = ref<string>('entity')
 
 // 类型筛选
-const selectedTypes = ref([])
-const typeAll = ref(true)
-const typeOptions = ref([])
+const selectedTypes = ref<string[]>([])
+const typeAll = ref<boolean>(true)
+const typeOptions = ref<string[]>([])
 
 // 节点展开
-const expandedNodeIds = ref(new Set())
+const expandedNodeIds = ref<Set<number>>(new Set())
 
 // 详情面板
-const detailVisible = ref(false)
-const detailEntity = ref({})
-const detailNeighbors = ref([])
+const detailVisible = ref<boolean>(false)
+const detailEntity = ref<GraphEntityNode>({})
+const detailNeighbors = ref<GraphEntityNode[]>([])
 
 // 社区报告
-const communityList = ref([])
-const communityLoading = ref(false)
-const communityGenerating = ref(false)
-const communityDetailVisible = ref(false)
-const communityDetail = ref({})
-let communityPollTimer = null
+const communityList = ref<KgCommunityRow[]>([])
+const communityLoading = ref<boolean>(false)
+const communityGenerating = ref<boolean>(false)
+const communityDetailVisible = ref<boolean>(false)
+const communityDetail = ref<KgCommunityRow>({})
+let communityPollTimer: ReturnType<typeof setInterval> | null = null
 
 // 实体类型 -> 颜色
-const typeColorMap = new Map()
+const typeColorMap = new Map<string, string>()
 const palette = [
   '#4f8cf7', '#34c759', '#af52de', '#ff9500',
   '#00c7be', '#ff6b9d', '#5e72e4', '#fbbf24',
@@ -224,7 +347,7 @@ const palette = [
 /**
  * 类型筛选后的实体列表
  */
-const filteredEntityList = computed(() => {
+const filteredEntityList = computed<GraphEntityNode[]>(() => {
   if (selectedTypes.value.length === typeOptions.value.length) {
     return entityList.value
   }
@@ -234,29 +357,32 @@ const filteredEntityList = computed(() => {
 /**
  * 社区报告状态标签
  */
-const communityStatusTag = computed(() => {
-  const statusMap = {
+const communityStatusTag = computed<CommunityStatusTag>(() => {
+  const statusMap: Record<number, CommunityStatusTag> = {
     1: { label: '未生成', type: 'info' },
     2: { label: '生成中', type: 'warning' },
     3: { label: '已生成', type: 'success' },
     '-1': { label: '生成失败', type: 'danger' }
   }
-  return statusMap[graph.value.communityStatus] || statusMap[1]
+  const status = graph.value.communityStatus
+  return (status != null && statusMap[status]) || { label: '未生成', type: 'info' }
 })
 
 /**
  * 按实体类型分配稳定颜色
+ * @param type 实体类型
+ * @returns 颜色值
  */
-function getTypeColor(type) {
+function getTypeColor(type: string | undefined): string {
   const key = type || '未分类'
   if (!typeColorMap.has(key)) {
-    typeColorMap.set(key, palette[typeColorMap.size % palette.length])
+    typeColorMap.set(key, palette[typeColorMap.size % palette.length] || '#4f8cf7')
   }
-  return typeColorMap.get(key)
+  return typeColorMap.get(key) || '#4f8cf7'
 }
 
 // 主题切换：重建实例（事件绑定随实例重建）并重新渲染
-function handleThemeChange() {
+function handleThemeChange(): void {
   if (chart) { chart.dispose(); chart = null }
   registerAppChartTheme()
   nextTick(() => renderChart())
@@ -280,13 +406,16 @@ watch(keyword, () => {
   searchTimer = setTimeout(() => loadEntityList(true), 300)
 })
 
-watch(leftTab, (tab) => {
+watch(leftTab, (tab: string) => {
   if (tab !== 'community') return
   loadCommunityList()
   if (graph.value.communityStatus === 2) startCommunityPoll()
 })
 
-function handleResize() {
+/**
+ * 画布随窗口缩放
+ */
+function handleResize(): void {
   if (chart) chart.resize()
 }
 
@@ -295,34 +424,41 @@ const router = useRouter();
 /**
  * 返回上一页
  */
-function handleBack() {
+function handleBack(): void {
   router.back();
 }
 
 /**
  * 并行拉取图谱信息、关系列表、统计信息，再加载第一页实体
  */
-async function loadAll() {
+async function loadAll(): Promise<void> {
   if (!graphId && !docId) return
   const detailPromise = docId
     ? queryDocumentDetailAPI({ id: docId })
-    : queryGraphDetailAPI({ id: graphId })
+    : queryGraphDetailAPI({ id: graphId ?? undefined })
+  const statsPromise = graphId
+    ? queryGraphStatsAPI(graphId).catch(() => undefined)
+    : Promise.resolve(undefined)
   const [detailRes, relationRes, statsRes] = await Promise.all([
     detailPromise,
     pageRelationListAPI({ page: false, ...listParam }),
-    graphId ? queryGraphStatsAPI(graphId).catch(() => ({ data: {} })) : Promise.resolve({ data: {} })
+    statsPromise
   ])
-  if (detailRes.code === 200) graph.value = detailRes.data || {}
-  if (relationRes.code === 200) relationList.value = relationRes.data?.rows || []
-  if (statsRes.code === 200) graphStats.value = statsRes.data || {}
+  if (isOk(detailRes)) graph.value = detailRes.data || {}
+  if (isOk(relationRes)) relationList.value = relationRes.data.rows || []
+  if (isOk(statsRes) && statsRes.data) {
+    // 保留 componentCount 必填形状，缺省值 -1 时头部标签隐藏
+    graphStats.value = { componentCount: -1, ...statsRes.data }
+  }
   await loadEntityList(true)
   window.addEventListener('resize', handleResize)
 }
 
 /**
  * 加载实体列表（分页累积）
+ * @param reset 是否重置到第一页
  */
-async function loadEntityList(reset = false) {
+async function loadEntityList(reset = false): Promise<void> {
   if (!graphId && !docId) return
   if (entityLoading.value) return
   if (reset) {
@@ -333,10 +469,10 @@ async function loadEntityList(reset = false) {
   }
   if (entityFinished.value) return
   entityLoading.value = true
-  const params = { ...listParam, pageNo: entityPageNo.value, pageSize: entityPageSize }
+  const params: KgEntityPageQuery = { ...listParam, pageNo: entityPageNo.value, pageSize: entityPageSize }
   if (keyword.value) params.name = keyword.value
   const res = await pageEntityListAPI(params)
-  if (res.code === 200 && res.data) {
+  if (isOk(res) && res.data) {
     const rows = res.data.rows || []
     entityList.value.push(...rows)
     entityTotal.value = res.data.total || 0
@@ -347,7 +483,7 @@ async function loadEntityList(reset = false) {
     }
     // 提取类型选项（首次加载时）
     if (entityPageNo.value === 1 || typeOptions.value.length === 0) {
-      const typeSet = new Set()
+      const typeSet = new Set<string>()
       entityList.value.forEach(e => typeSet.add(e.type || '未分类'))
       typeOptions.value = Array.from(typeSet)
       if (selectedTypes.value.length === 0) {
@@ -362,9 +498,12 @@ async function loadEntityList(reset = false) {
 
 /**
  * 实体列表滚动触底加载下一页
+ * @param e 滚动事件
  */
-function handleEntityScroll(e) {
-  const { scrollTop, scrollHeight, clientHeight } = e.target
+function handleEntityScroll(e: Event): void {
+  const el = e.target instanceof HTMLElement ? e.target : null
+  if (!el) return
+  const { scrollTop, scrollHeight, clientHeight } = el
   if (scrollHeight - scrollTop - clientHeight < 50) {
     loadEntityList(false)
   }
@@ -372,8 +511,9 @@ function handleEntityScroll(e) {
 
 /**
  * 类型筛选：全选
+ * @param val 是否全选，复选框事件值声明为联合类型，实际回传布尔
  */
-function handleTypeAllChange(val) {
+function handleTypeAllChange(val: CheckboxValueType): void {
   selectedTypes.value = val ? [...typeOptions.value] : []
   renderChart()
 }
@@ -381,7 +521,7 @@ function handleTypeAllChange(val) {
 /**
  * 类型筛选：单选变化
  */
-function handleTypeFilterChange() {
+function handleTypeFilterChange(): void {
   typeAll.value = selectedTypes.value.length === typeOptions.value.length
   renderChart()
 }
@@ -389,32 +529,38 @@ function handleTypeFilterChange() {
 /**
  * 布局切换
  */
-function handleLayoutChange() {
+function handleLayoutChange(): void {
   renderChart()
 }
 
 /**
  * 适配画布
  */
-function handleFitView() {
+function handleFitView(): void {
   if (chart) chart.dispatchAction({ type: 'restore' })
 }
 
 /**
  * 重置展开
  */
-async function handleResetExpand() {
+async function handleResetExpand(): Promise<void> {
   expandedNodeIds.value.clear()
   await loadEntityList(true)
 }
 
 /**
- * 按需展开节点的关联实体
+ * 节点关联度映射（用于缩放大小）
  */
-async function handleExpandNode(entity) {
+const nodeDegreeMap = ref<Record<string, number>>({})
+
+/**
+ * 按需展开节点的关联实体
+ * @param entity 图谱节点
+ */
+async function handleExpandNode(entity: GraphEntityNode | null): Promise<void> {
   if (!entity || !entity.id || expandedNodeIds.value.has(entity.id)) return
   const res = await expandNodeAPI({ nodeId: entity.id, depth: 1 })
-  if (res.code !== 200 || !res.data) return
+  if (!isOk(res) || !res.data) return
   const { nodes: newNodes, edges: newEdges, degrees } = res.data
   if (!newNodes || !newNodes.length) return
   expandedNodeIds.value.add(entity.id)
@@ -424,7 +570,7 @@ async function handleExpandNode(entity) {
   if (toAdd.length > 0) {
     entityList.value.push(...toAdd)
     // 补充类型选项
-    const typeSet = new Set(typeOptions.value)
+    const typeSet = new Set<string>(typeOptions.value)
     toAdd.forEach(e => typeSet.add(e.type || '未分类'))
     typeOptions.value = Array.from(typeSet)
     if (selectedTypes.value.length < typeOptions.value.length) {
@@ -445,30 +591,38 @@ async function handleExpandNode(entity) {
 }
 
 /**
- * 节点关联度映射（用于缩放大小）
+ * 从 echarts 事件数据中取渲染时挂载的实体原始行
+ * @param data 事件 data，echarts 类型不含自定义字段
+ * @returns 实体节点
  */
-const nodeDegreeMap = ref({})
+function extractRawEntity(data: unknown): GraphEntityNode | undefined {
+  if (data && typeof data === 'object' && 'raw' in data) {
+    return (data as { raw?: GraphEntityNode }).raw
+  }
+  return undefined
+}
 
 /**
  * 渲染 ECharts 图谱
  */
-function renderChart() {
-  if (!canvasRef.value) return
+function renderChart(): void {
+  const canvas = canvasRef.value
+  if (!canvas) return
   if (!chart) {
-    chart = echarts.init(canvasRef.value, currentChartTheme())
-    // 监听节点点击：展开关联实体
+    chart = echarts.init(canvas, currentChartTheme())
+    // 监听节点点击：展开关联实体，params 由 echarts 回调透传
     chart.on('click', (params) => {
-      if (params.dataType === 'node' && params.data) {
-        const entity = params.data.raw
+      if (params.dataType === 'node') {
+        const entity = extractRawEntity(params.data)
         if (entity) {
           handleExpandNode(entity)
         }
       }
     })
-    // 监听节点双击：打开详情面板
+    // 监听节点双击：打开详情面板，params 由 echarts 回调透传
     chart.on('dblclick', (params) => {
-      if (params.dataType === 'node' && params.data) {
-        const entity = params.data.raw
+      if (params.dataType === 'node') {
+        const entity = extractRawEntity(params.data)
         if (entity) {
           handleOpenDetail(entity)
         }
@@ -485,7 +639,8 @@ function renderChart() {
   const renderIds = new Set(renderEntities.map(e => e.id))
   const tokens = chartTokens()
   const nodes = renderEntities.map(e => {
-    const degree = nodeDegreeMap.value[e.id] || 0
+    const degree = e.id != null ? (nodeDegreeMap.value[e.id] || 0) : 0
+    const expanded = e.id != null && expandedNodeIds.value.has(e.id)
     return {
       id: String(e.id),
       name: e.name,
@@ -493,8 +648,8 @@ function renderChart() {
       category: e.type || '未分类',
       itemStyle: {
         color: getTypeColor(e.type),
-        borderColor: expandedNodeIds.value.has(e.id) ? tokens.text : undefined,
-        borderWidth: expandedNodeIds.value.has(e.id) ? 3 : undefined
+        borderColor: expanded ? tokens.text : undefined,
+        borderWidth: expanded ? 3 : undefined
       },
       raw: e
     }
@@ -508,10 +663,10 @@ function renderChart() {
       label: { show: true, formatter: r.relationType, fontSize: 11, color: tokens.text },
       lineStyle: { color: tokens.split, width: 1.5, curveness: 0.15 }
     }))
-  const categoriesSet = new Set()
+  const categoriesSet = new Set<string>()
   renderEntities.forEach(e => categoriesSet.add(e.type || '未分类'))
   const categories = Array.from(categoriesSet).map(t => ({ name: t, itemStyle: { color: getTypeColor(t) } }))
-  const seriesOption = {
+  const seriesOption: EChartsCoreOption = {
     type: 'graph',
     layout: layoutType.value,
     roam: true,
@@ -530,17 +685,17 @@ function renderChart() {
   if (layoutType.value === 'force') {
     seriesOption.force = { repulsion: 240, edgeLength: [80, 180], gravity: 0.08 }
   }
-  const option = {
+  const option: EChartsCoreOption = {
     tooltip: {
-      formatter: p => {
+      formatter: (p: GraphTooltipParams) => {
         if (p.dataType === 'node') {
-          const d = p.data.raw || {}
+          const d = (p.data && p.data.raw) || {}
           const desc = d.description ? `<br/>描述：${d.description}` : ''
-          const deg = nodeDegreeMap.value[d.id]
+          const deg = d.id != null ? nodeDegreeMap.value[d.id] : undefined
           const degStr = deg != null ? `<br/>关联度：${deg}` : ''
           return `<b>${d.name}</b><br/>类型：${d.type || '-'}${desc}${degStr}`
         }
-        if (p.dataType === 'edge') return `关系：${p.data.value || '-'}`
+        if (p.dataType === 'edge') return `关系：${(p.data && p.data.value) || '-'}`
         return ''
       }
     },
@@ -559,9 +714,10 @@ function renderChart() {
 
 /**
  * 点击左侧实体，定位到图谱节点
+ * @param entity 图谱节点
  */
-function handleLocateEntity(entity) {
-  selectedEntityId.value = entity.id
+function handleLocateEntity(entity: GraphEntityNode): void {
+  selectedEntityId.value = entity.id ?? null
   if (!chart) return
   const idx = filteredEntityList.value.findIndex(e => e.id === entity.id)
   if (idx < 0) return
@@ -573,13 +729,14 @@ function handleLocateEntity(entity) {
 
 /**
  * 双击实体打开详情面板
+ * @param entity 图谱节点
  */
-function handleOpenDetail(entity) {
+function handleOpenDetail(entity: GraphEntityNode): void {
   detailEntity.value = entity
   detailVisible.value = true
   // 计算关联实体
   const id = entity.id
-  const neighbors = []
+  const neighbors: GraphEntityNode[] = []
   relationList.value.forEach(r => {
     if (r.headEntityId === id) {
       const target = entityList.value.find(e => e.id === r.tailEntityId)
@@ -595,12 +752,12 @@ function handleOpenDetail(entity) {
 /**
  * 加载社区报告列表
  */
-async function loadCommunityList() {
+async function loadCommunityList(): Promise<void> {
   if (!graphId || !checkPermi('kg:community:query')) return
   if (communityLoading.value) return
   communityLoading.value = true
   const res = await pageCommunityListAPI({ graphId, page: false })
-  if (res.code === 200 && res.data) {
+  if (isOk(res) && res.data) {
     communityList.value = res.data.rows || []
   }
   communityLoading.value = false
@@ -609,7 +766,8 @@ async function loadCommunityList() {
 /**
  * 确认并触发社区报告生成
  */
-function handleGenerateCommunity() {
+function handleGenerateCommunity(): void {
+  if (!graphId) return
   ElMessageBox.confirm('将调用模型对图谱社区逐个生成综述报告，已有报告会被覆盖，是否继续?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
@@ -617,7 +775,7 @@ function handleGenerateCommunity() {
   }).then(() => {
     communityGenerating.value = true
     generateCommunityReportAPI({ id: graphId }).then(res => {
-      if (res.code !== 200) return
+      if (!isOk(res)) return
       graph.value.communityStatus = 2
       ElMessage.success('已提交生成任务，完成后自动刷新')
       startCommunityPoll()
@@ -630,11 +788,12 @@ function handleGenerateCommunity() {
 /**
  * 生成中轮询图谱状态，结束后刷新报告列表
  */
-function startCommunityPoll() {
+function startCommunityPoll(): void {
   stopCommunityPoll()
+  if (!graphId) return
   communityPollTimer = setInterval(async () => {
-    const res = await queryGraphDetailAPI({ id: graphId })
-    if (res.code !== 200 || !res.data) return
+    const res = await queryGraphDetailAPI({ id: graphId ?? undefined })
+    if (!isOk(res) || !res.data) return
     graph.value.communityStatus = res.data.communityStatus
     graph.value.communityDt = res.data.communityDt
     if (res.data.communityStatus !== 2) {
@@ -644,7 +803,10 @@ function startCommunityPoll() {
   }, 5000)
 }
 
-function stopCommunityPoll() {
+/**
+ * 停止社区报告轮询
+ */
+function stopCommunityPoll(): void {
   if (communityPollTimer) {
     clearInterval(communityPollTimer)
     communityPollTimer = null
@@ -653,11 +815,12 @@ function stopCommunityPoll() {
 
 /**
  * 打开社区报告详情抽屉
+ * @param item 社区报告行
  */
-function handleOpenCommunity(item) {
+function handleOpenCommunity(item: KgCommunityRow): void {
   if (!checkPermi('kg:community:detail')) return
   queryCommunityDetailAPI({ id: item.id }).then(res => {
-    if (res.code !== 200 || !res.data) return
+    if (!isOk(res) || !res.data) return
     communityDetail.value = res.data
     communityDetailVisible.value = true
   })

@@ -10,10 +10,10 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {computed} from 'vue';
 import {useRoute} from 'vue-router';
-import {useDesktopWindow} from './useDesktopWindow.js';
+import {useDesktopWindow} from './useDesktopWindow';
 import SettingsEntry from './components/settingsEntry.vue';
 import WindowControls from './components/windowControls.vue';
 

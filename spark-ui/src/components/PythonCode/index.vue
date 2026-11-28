@@ -47,33 +47,50 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, nextTick } from 'vue'
 import hljs from '@/utils/highlight'
 
-const props = defineProps({
-  modelValue: { type: String, default: '' },
-  readonly: { type: Boolean, default: false }
+interface Props {
+  /**
+   * 脚本内容
+   */
+  modelValue?: string
+
+  /**
+   * 是否只读展示
+   */
+  readonly?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: '',
+  readonly: false
 })
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits<{
+  /**
+   * 同步脚本内容
+   */
+  'update:modelValue': [value: string]
+}>()
 
-const taRef = ref(null)
-const preRef = ref(null)
-const gutterRef = ref(null)
-const cursor = ref({ ln: 1, col: 1 })
+const taRef = ref<HTMLTextAreaElement | null>(null)
+const preRef = ref<HTMLElement | null>(null)
+const gutterRef = ref<HTMLElement | null>(null)
+const cursor = ref<{ ln: number; col: number }>({ ln: 1, col: 1 })
 
-const lineCount = computed(() => (props.modelValue ? props.modelValue.split('\n').length : 1))
+const lineCount = computed<number>(() => (props.modelValue ? props.modelValue.split('\n').length : 1))
 
-const viewHtml = computed(() => hljs.highlight(props.modelValue || '', { language: 'python', ignoreIllegals: true }).value)
+const viewHtml = computed<string>(() => hljs.highlight(props.modelValue || '', { language: 'python', ignoreIllegals: true }).value)
 
 // 编辑态高亮层末尾补一行，与 textarea 光标的隐含空行对齐，避免滚动高度差一截
-const editHtml = computed(() => {
+const editHtml = computed<string>(() => {
   const code = props.modelValue || ''
   const source = code.endsWith('\n') ? code + ' ' : code + '\n'
   return hljs.highlight(source, { language: 'python', ignoreIllegals: true }).value
 })
 
-function syncScroll() {
+function syncScroll(): void {
   const ta = taRef.value
   if (!ta) return
   if (preRef.value) {
@@ -83,22 +100,24 @@ function syncScroll() {
   if (gutterRef.value) gutterRef.value.scrollTop = ta.scrollTop
 }
 
-function updateCursor() {
+function updateCursor(): void {
   const ta = taRef.value
   if (!ta) return
   const before = ta.value.slice(0, ta.selectionStart)
   cursor.value = { ln: before.split('\n').length, col: ta.selectionStart - before.lastIndexOf('\n') }
 }
 
-function onInput(e) {
-  emit('update:modelValue', e.target.value)
+function onInput(e: Event): void {
+  // 输入事件固定来自 textarea，取文本需断言为文本域元素
+  const target = e.target as HTMLTextAreaElement
+  emit('update:modelValue', target.value)
   nextTick(() => {
     syncScroll()
     updateCursor()
   })
 }
 
-function applyValue(value, start, end) {
+function applyValue(value: string, start: number, end: number): void {
   emit('update:modelValue', value)
   nextTick(() => {
     const ta = taRef.value
@@ -111,7 +130,7 @@ function applyValue(value, start, end) {
   })
 }
 
-function onKeydown(e) {
+function onKeydown(e: KeyboardEvent): void {
   const ta = taRef.value
   if (!ta) return
   if (e.key === 'Tab') {
@@ -124,7 +143,7 @@ function onKeydown(e) {
 }
 
 // Tab 光标处插四个空格，选区或 Shift+Tab 按整行缩进/反缩进
-function handleTab(ta, outdent) {
+function handleTab(ta: HTMLTextAreaElement, outdent: boolean): void {
   const { selectionStart: s, selectionEnd: e, value } = ta
   if (s === e && !outdent) {
     applyValue(value.slice(0, s) + '    ' + value.slice(s), s + 4, s + 4)
@@ -138,7 +157,7 @@ function handleTab(ta, outdent) {
   let firstDelta = 0
   const newLines = lines.map((line, i) => {
     if (outdent) {
-      const n = (line.match(/^ {1,4}/) || [''])[0].length
+      const n = line.match(/^ {1,4}/)?.[0]?.length ?? 0
       if (i === 0) firstDelta = -n
       return line.slice(n)
     }
@@ -152,18 +171,18 @@ function handleTab(ta, outdent) {
 }
 
 // 回车继承当前行缩进，行尾为冒号时再进一级
-function handleEnter(ta) {
+function handleEnter(ta: HTMLTextAreaElement): void {
   const { selectionStart: s, selectionEnd: e, value } = ta
   const ls = value.lastIndexOf('\n', s - 1) + 1
   const line = value.slice(ls, s)
-  const indent = (line.match(/^ */) || [''])[0]
+  const indent = line.match(/^ */)?.[0] ?? ''
   const extra = /:\s*$/.test(line) ? '    ' : ''
   const insert = '\n' + indent + extra
   const pos = s + insert.length
   applyValue(value.slice(0, s) + insert + value.slice(e), pos, pos)
 }
 
-function focus() {
+function focus(): void {
   nextTick(() => {
     const ta = taRef.value
     if (ta) {

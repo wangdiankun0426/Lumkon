@@ -223,37 +223,145 @@
   </el-drawer>
 </template>
 
-<script setup>
-import { getCurrentInstance, ref } from 'vue';
+<script setup lang="ts">
+import { ref } from 'vue';
 import {
   pageFormListAPI,
   createFormAPI,
   updateFormAPI,
   queryFormDetailAPI,
-  deleteFormAPI
+  deleteFormAPI,
+  type FormResult,
+  type FormSaveParams
 } from '@/api/form/form';
-import { pageFormVersionListAPI } from '@/api/form/formVersion';
+import { pageFormVersionListAPI, type FormVersionResult } from '@/api/form/formVersion';
 import { ElMessage, ElMessageBox } from "element-plus";
+import type { FormInstance, FormRules, TableInstance } from "element-plus";
+import type { CSSProperties } from "vue";
 import { Search } from '@element-plus/icons-vue';
+import { isOk } from '@/types/api';
 import FormTip from '@/components/FormTip/index.vue';
 
-const props = defineProps({
-  modelValue: { type: Boolean, default: false },
-  title: { type: String, default: '表单模板' },
-  type: { type: Number, default: 1 }
+/**
+ * 列表查询参数，sorts 固定存在便于排序读写
+ */
+interface FormListQuery {
+    /**
+     * 页码
+     */
+    pageNo: number;
+
+    /**
+     * 每页数量
+     */
+    pageSize: number;
+
+    /**
+     * 名称模糊查询
+     */
+    name?: string;
+
+    /**
+     * 表单类型
+     */
+    type?: number;
+
+    /**
+     * 排序映射，值为 asc 或 desc
+     */
+    sorts: Record<string, string>;
+}
+
+/**
+ * 表单模板编辑模型
+ */
+interface FormFormModel {
+    /**
+     * 表单id
+     */
+    id?: number;
+
+    /**
+     * 名称
+     */
+    name?: string;
+
+    /**
+     * 类型
+     */
+    type?: number;
+
+    /**
+     * 排序号
+     */
+    orderNum?: number;
+}
+
+/**
+ * 版本列表查询参数
+ */
+interface FormVersionListQuery {
+    /**
+     * 页码
+     */
+    pageNo: number;
+
+    /**
+     * 每页数量
+     */
+    pageSize: number;
+
+    /**
+     * 表单id
+     */
+    formId?: number;
+}
+
+/**
+ * 排序变化事件负载
+ */
+interface TableSortChange {
+    /**
+     * 列对象
+     */
+    column: unknown;
+
+    /**
+     * 列属性名，清空排序时为 null
+     */
+    prop: string | null;
+
+    /**
+     * 排序方向
+     */
+    order: 'ascending' | 'descending' | null;
+}
+
+const props = withDefaults(defineProps<{
+  modelValue?: boolean;
+  title?: string;
+  /** 表单类型，1普通 2流程 3元数据 4workflow */
+  type?: number;
+}>(), {
+  modelValue: false,
+  title: '表单模板',
+  type: 1,
 })
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean];
+}>()
 
 /**
  * 外部 v-model 显隐控制
- * @param visible
+ * @param visible 显隐值
  */
-function onUpdate(visible) {
+function onUpdate(visible: boolean): void {
   emit('update:modelValue', visible)
 }
 
-const { proxy } = getCurrentInstance();
-const formQuery = ref({
+const tableRef = ref<TableInstance | null>(null);
+const formFormRef = ref<FormInstance | null>(null);
+const formQuery = ref<FormListQuery>({
   pageNo: 1,
   pageSize: 30,
   name: undefined,
@@ -263,12 +371,12 @@ const formQuery = ref({
 const formSearchFlag = ref({
   name: false,
 })
-const total = ref(0)
+const total = ref<number>(0)
 const pageSizes = [30, 50, 100];
-const formList = ref([]);
-const formFormVisible = ref(false)
-const formFormTitle = ref('')
-const formForm = ref({
+const formList = ref<FormResult[]>([]);
+const formFormVisible = ref<boolean>(false)
+const formFormTitle = ref<string>('')
+const formForm = ref<FormFormModel>({
   id: undefined,
   name: undefined,
   type: undefined,
@@ -280,32 +388,37 @@ const formTypeOptions = [
   { value: 3, label: '元数据表单' },
   { value: 4, label: 'workflow表单' },
 ]
-const formFormRules = {
+const formFormRules: FormRules<FormFormModel> = {
   name: [{ required: true, trigger: "blur", message: "请输入名称" }],
   type: [{ required: true, trigger: "change", message: "请选择表单类型" }],
 };
-const formVersionListVisible = ref(false);
-const formVersionList = ref([]);
-const formVersionQuery = ref({
+const formVersionListVisible = ref<boolean>(false);
+const formVersionList = ref<FormVersionResult[]>([]);
+const formVersionQuery = ref<FormVersionListQuery>({
   pageNo: 1,
   pageSize: 30,
   formId: undefined,
 });
-const versionTotal = ref(0);
+const versionTotal = ref<number>(0);
 const pageVersionSizes = [15, 30, 50];
 
 handleGetFormList();
 
 /**
  * 查询表单版本列表
+ * @param formId 表单id
  */
-function handleGetFormVersionList(formId) {
+function handleGetFormVersionList(formId?: number): void {
   if (formId !== undefined) {
     formVersionQuery.value.formId = formId;
     formVersionQuery.value.pageNo = 1;
   }
-  pageFormVersionListAPI(formVersionQuery.value).then(res => {
-    formVersionList.value = res.data.rows;
+  if (formVersionQuery.value.formId === undefined) {
+    return;
+  }
+  pageFormVersionListAPI({ ...formVersionQuery.value, formId: formVersionQuery.value.formId }).then(res => {
+    if (!isOk(res)) return;
+    formVersionList.value = res.data.rows || [];
     versionTotal.value = res.data.total;
     formVersionListVisible.value = true;
   });
@@ -313,9 +426,9 @@ function handleGetFormVersionList(formId) {
 
 /**
  * 删除表单
- * @param id
+ * @param id 表单id
  */
-function handleDeleteForm(id) {
+function handleDeleteForm(id?: number): void {
   ElMessageBox.confirm(
       '是否确定删除此条表单?',
       '提示',
@@ -325,10 +438,11 @@ function handleDeleteForm(id) {
         type: 'warning',
       }
   ).then(() => {
-    const data = {
+    const data: FormSaveParams = {
       id: id
     };
     deleteFormAPI(data).then(res => {
+      if (!isOk(res)) return;
       handleGetFormList();
       ElMessage.success("删除表单成功");
     })
@@ -337,13 +451,14 @@ function handleDeleteForm(id) {
 
 /**
  * 打开修改表单
- * @param row
+ * @param row 表单行
  */
-function handleOpenUpdateFormForm(row) {
+function handleOpenUpdateFormForm(row: FormResult): void {
   const query = {
     id: row.id
   };
   queryFormDetailAPI(query).then(res => {
+    if (!isOk(res)) return;
     formForm.value.id = res.data.id;
     formForm.value.name = res.data.name;
     // 类型以抽屉传入 type 为准，带出且不可修改
@@ -356,24 +471,24 @@ function handleOpenUpdateFormForm(row) {
 
 /**
  * 打开表单设计器（当前最新版本）
- * @param row
+ * @param row 表单行
  */
-function handleOpenFormDesigner(row) {
+function handleOpenFormDesigner(row: FormResult): void {
   window.open("/form/designer/" + row.id);
 }
 
 /**
  * 打开表单设计器（指定版本）
- * @param row
+ * @param row 版本行
  */
-function handleOpenFormDesignerV2(row) {
+function handleOpenFormDesignerV2(row: FormVersionResult): void {
   window.open("/form/designer/" + row.formId + "/" + row.id);
 }
 
 /**
  * 打开创建表单
  */
-function handleOpenCreateFormForm() {
+function handleOpenCreateFormForm(): void {
   formForm.value.id = undefined;
   formForm.value.name = undefined;
   formForm.value.type = props.type;
@@ -385,17 +500,14 @@ function handleOpenCreateFormForm() {
 /**
  * 重置查询条件
  */
-function handleResetFormQuery() {
+function handleResetFormQuery(): void {
   formQuery.value.pageNo = 1;
   formQuery.value.pageSize = 15;
   formQuery.value.name = undefined;
   formQuery.value.type = props.type;
   formSearchFlag.value.name = false;
-  // 清除排序状态
-  let columns = proxy.$refs.tableRef.store.states.columns.value;
-  columns.forEach((column) => {
-    column.order = null;
-  });
+  // 清除表头排序状态
+  tableRef.value?.clearSort();
   formQuery.value.sorts = {};
   handleGetFormList();
 }
@@ -403,17 +515,17 @@ function handleResetFormQuery() {
 /**
  * 提交表单
  */
-function handleSubmitFormForm() {
-  proxy.$refs.formFormRef.validate(valid => {
+function handleSubmitFormForm(): void {
+  formFormRef.value?.validate(valid => {
     if (valid) {
       if (!formForm.value.id) {
-        const data = {
+        const data: FormSaveParams = {
           name: formForm.value.name,
           type: formForm.value.type,
           orderNum: formForm.value.orderNum,
         };
         createFormAPI(data).then(res => {
-          if (res.code !== 200) {
+          if (!isOk(res)) {
             return;
           }
           ElMessage.success("表单创建成功");
@@ -421,14 +533,14 @@ function handleSubmitFormForm() {
           handleGetFormList();
         })
       } else {
-        const data = {
+        const data: FormSaveParams = {
           id: formForm.value.id,
           name: formForm.value.name,
           type: formForm.value.type,
           orderNum: formForm.value.orderNum,
         };
         updateFormAPI(data).then(res => {
-          if (res.code !== 200) {
+          if (!isOk(res)) {
             return;
           }
           ElMessage.success("表单修改成功");
@@ -443,7 +555,7 @@ function handleSubmitFormForm() {
 /**
  * 关闭表单
  */
-function handleCloseFormForm() {
+function handleCloseFormForm(): void {
   formForm.value.id = undefined;
   formForm.value.name = undefined;
   formForm.value.type = undefined;
@@ -455,36 +567,37 @@ function handleCloseFormForm() {
 /**
  * 查询列表
  */
-function handleGetFormList() {
+function handleGetFormList(): void {
   pageFormListAPI(formQuery.value).then(res => {
-    formList.value = res.data.rows;
+    if (!isOk(res)) return;
+    formList.value = res.data.rows || [];
     total.value = res.data.total;
   })
 }
 
 /**
  * 分页查询更改数量
- * @param pageSize
+ * @param pageSize 每页数量
  */
-function handlePageChangeSize(pageSize) {
+function handlePageChangeSize(pageSize: number): void {
   formQuery.value.pageSize = pageSize;
   handleGetFormList();
 }
 
 /**
  * 分页查询更改页码
- * @param pageNo
+ * @param pageNo 页码
  */
-function handlePageChangeNo(pageNo) {
+function handlePageChangeNo(pageNo: number): void {
   formQuery.value.pageNo = pageNo;
   handleGetFormList();
 }
 
 /**
  * 分页查询更改数量（版本列表）
- * @param pageSize
+ * @param pageSize 每页数量
  */
-function handleVersionPageChangeSize(pageSize) {
+function handleVersionPageChangeSize(pageSize: number): void {
   formVersionQuery.value.pageSize = pageSize;
   formVersionQuery.value.pageNo = 1;
   handleGetFormVersionList();
@@ -492,20 +605,21 @@ function handleVersionPageChangeSize(pageSize) {
 
 /**
  * 分页查询更改页码（版本列表）
- * @param pageNo
+ * @param pageNo 页码
  */
-function handleVersionPageChangeNo(pageNo) {
+function handleVersionPageChangeNo(pageNo: number): void {
   formVersionQuery.value.pageNo = pageNo;
   handleGetFormVersionList();
 }
 
 /**
  * 表头排序状态还原
- * @param data
+ * @param data 表头单元格数据
+ * @returns 单元格样式，仅改列状态不附加样式
  */
-function handleHeaderCellClass(data) {
+function handleHeaderCellClass(data: { column: { property?: string; order?: 'ascending' | 'descending' | null } }): CSSProperties {
   const property = data.column.property;
-  const order = formQuery.value.sorts[property];
+  const order = property ? formQuery.value.sorts[property] : undefined;
   if (order === 'asc') {
     data.column.order = 'ascending';
   } else if (order === 'desc') {
@@ -513,21 +627,23 @@ function handleHeaderCellClass(data) {
   } else {
     data.column.order = null;
   }
+  return {};
 }
 
 /**
  * 处理排序
- * @param column
- * @param prop
- * @param order
+ * @param param0 排序变化负载
  */
-function handleSortChange({ column, prop, order }) {
+function handleSortChange({ prop, order }: TableSortChange): void {
+  // prop 仅在清空排序时为 null，此时任意键删除均等价于无列参与排序
+  const key = prop ?? '';
   if (order === 'ascending') {
-    formQuery.value.sorts[prop] = 'asc';
+    formQuery.value.sorts[key] = 'asc';
   } else if (order === 'descending') {
-    formQuery.value.sorts[prop] = 'desc';
+    formQuery.value.sorts[key] = 'desc';
   } else {
-    formQuery.value.sorts[prop] = null;
+    // 清空排序等价于该列不参与排序
+    delete formQuery.value.sorts[key];
   }
   handleGetFormList();
 }

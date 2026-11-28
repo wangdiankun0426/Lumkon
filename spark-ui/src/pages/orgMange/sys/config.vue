@@ -63,26 +63,52 @@
   </div>
 </template>
 
-<script setup>
-import {pageTenantConfigListAPI, createTenantConfigAPI, updateTenantConfigAPI, deleteTenantConfigAPI} from '@/api/manage/sys/tenantConfig.js';
+<script setup lang="ts">
+import {
+  pageTenantConfigListAPI, createTenantConfigAPI, updateTenantConfigAPI, deleteTenantConfigAPI,
+  type TenantConfigForm, type TenantConfigRow
+} from '@/api/manage/sys/tenantConfig';
 import {ElMessage} from 'element-plus';
+import type { FormInstance, FormRules } from 'element-plus';
 import {ref} from 'vue';
 import {useRoute} from 'vue-router';
+import type { LocationQueryValue } from 'vue-router';
+import { isOk } from '@/types/api';
+
+/**
+ * 配置行扩展，后端实际返回租户归属但 DTO 未声明
+ */
+interface TenantConfigRowExt extends TenantConfigRow {
+  /**
+   * 归属租户id
+   */
+  tenantId?: number;
+}
+
+/**
+ * 配置表单扩展，与行数据同因保留租户字段
+ */
+interface TenantConfigFormExt extends TenantConfigForm {
+  /**
+   * 归属租户id
+   */
+  tenantId?: number;
+}
 
 const route = useRoute();
 
 // 当前租户，由租户列表跳转时带入
-const tenantId = ref(route.query.tenantId);
-const tenantName = ref(route.query.tenantName);
-const list = ref([]);
-const total = ref(0);
-const loading = ref(false);
+const tenantId = ref<LocationQueryValue | LocationQueryValue[] | undefined>(route.query.tenantId);
+const tenantName = ref<LocationQueryValue | LocationQueryValue[] | undefined>(route.query.tenantName);
+const list = ref<TenantConfigRowExt[]>([]);
+const total = ref<number>(0);
+const loading = ref<boolean>(false);
 const query = ref({ pageNo: 1, pageSize: 10, tenantId: route.query.tenantId });
-const formVisible = ref(false);
-const formTitle = ref(undefined);
-const formRef = ref();
-const form = ref({ id: undefined, tenantId: undefined, name: undefined, key: undefined, value: undefined });
-const formRules = {
+const formVisible = ref<boolean>(false);
+const formTitle = ref<string | undefined>(undefined);
+const formRef = ref<FormInstance | null>(null);
+const form = ref<TenantConfigFormExt>({ id: undefined, tenantId: undefined, name: undefined, key: undefined, value: undefined });
+const formRules: FormRules<TenantConfigFormExt> = {
   name: [{ required: true, trigger: 'blur', message: '请输入配置名称' }],
   key: [{ required: true, trigger: 'blur', message: '请输入配置key' }],
 };
@@ -92,17 +118,21 @@ init();
 /**
  * 初始化页面，校验租户参数后加载配置列表
  */
-function init() {
+function init(): void {
   getList();
 }
 
 /**
  * 分页查询租户配置列表
  */
-function getList() {
+function getList(): void {
   loading.value = true;
   pageTenantConfigListAPI(query.value).then(res => {
-    list.value = res.data.rows;
+    if (!isOk(res)) {
+      loading.value = false;
+      return;
+    }
+    list.value = res.data.rows || [];
     total.value = res.data.total;
     loading.value = false;
   })
@@ -111,7 +141,7 @@ function getList() {
 /**
  * 搜索配置，重置到第一页
  */
-function handleSearch() {
+function handleSearch(): void {
   query.value.pageNo = 1;
   getList();
 }
@@ -120,7 +150,7 @@ function handleSearch() {
  * 打开修改配置抽屉
  * @param row 配置行数据
  */
-function openUpdateForm(row) {
+function openUpdateForm(row: Partial<TenantConfigRowExt>): void {
   form.value = {
     id: row.id,
     tenantId: row.tenantId,
@@ -135,29 +165,28 @@ function openUpdateForm(row) {
 /**
  * 关闭配置抽屉
  */
-function closeForm() {
+function closeForm(): void {
   formVisible.value = false;
 }
 
 /**
  * 提交配置表单（新增/修改）
  */
-function submitForm() {
-  formRef.value.validate(valid => {
-    if (!valid) {
+async function submitForm(): Promise<void> {
+  const valid = await formRef.value?.validate().catch(() => false);
+  if (!valid) {
+    return;
+  }
+  const data = { ...form.value };
+  const api = data.id ? updateTenantConfigAPI : createTenantConfigAPI;
+  api(data).then(res => {
+    if (!isOk(res)) {
       return;
     }
-    const data = { ...form.value };
-    const api = data.id ? updateTenantConfigAPI : createTenantConfigAPI;
-    api(data).then(res => {
-      if (res.code !== 200) {
-        return;
-      }
-      ElMessage.success(data.id ? '修改成功' : '创建成功');
-      closeForm();
-      getList();
-    })
-  });
+    ElMessage.success(data.id ? '修改成功' : '创建成功');
+    closeForm();
+    getList();
+  })
 }
 </script>
 

@@ -332,10 +332,14 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch, provide } from 'vue'
-import { NODE_META } from './nodes/index.js'
-import { WF_VARS_KEY, buildVarGroups, buildNodeFieldOptions } from './var/flowVariables.js'
+import type { InjectionKey, ComputedRef } from 'vue'
+import { getNodeMeta } from './nodes/index'
+import type { WfDagNode, WfDagEdge, WfFormModel, WfNodeMeta } from './nodes/index'
+import { WF_VARS_KEY, buildVarGroups, buildNodeFieldOptions } from './var/flowVariables'
+import type { VarGroup, NodeFieldOption } from './var/flowVariables'
+import type { FormFieldResult } from '@/api/form/formField'
 import FormTip from '@/components/FormTip/index.vue'
 import DocParseConfig from './propertyPanel/DocParseConfig.vue'
 import NotifyConfig from './propertyPanel/NotifyConfig.vue'
@@ -349,21 +353,68 @@ import HumanReviewConfig from './propertyPanel/HumanReviewConfig.vue'
 import IterationConfig from './propertyPanel/IterationConfig.vue'
 import EndEventConfig from './propertyPanel/EndEventConfig.vue'
 
-const props = defineProps({
-  node: { type: Object, default: null },
-  edge: { type: Object, default: null },
-  nodes: { type: Array, default: () => [] },
-  sequences: { type: Array, default: () => [] },
-  formFields: { type: Array, default: () => [] },
-  workflowId: { type: [String, Number], default: null },
+/** 分支条件构建器单行 */
+interface ConditionRow {
+    /** 来源：form 表单值 / node 节点数据 */
+    source: string;
+    /** 字段编码或扁平直拼键 */
+    field: string;
+    /** 关系符 */
+    relation: string;
+    /** 条件值 */
+    value: string;
+    /** 与上一行的连接符 */
+    logic: string;
+}
+
+/** 拆分结果 */
+interface SplitResult {
+    /** 片段列表 */
+    parts: string[];
+    /** 各片段前的连接符 */
+    logics: string[];
+}
+
+const props = withDefaults(defineProps<{
+  /** 选中节点 */
+  node?: WfDagNode | null;
+  /** 选中连线 */
+  edge?: WfDagEdge | null;
+  /** 全部节点 */
+  nodes?: WfDagNode[];
+  /** 全部连线 */
+  sequences?: WfDagEdge[];
+  /** 绑定表单字段 */
+  formFields?: FormFieldResult[];
+  /** 当前工作流id */
+  workflowId?: string | number | null;
+}>(), {
+  node: null,
+  edge: null,
+  nodes: () => [],
+  sequences: () => [],
+  formFields: () => [],
+  workflowId: null,
 })
-const emit = defineEmits(['update', 'close', 'delete-node', 'delete-edge'])
+const emit = defineEmits<{
+  /** 节点更新回传 */
+  update: [node: WfFormModel];
+  /** 关闭面板 */
+  close: [];
+  /** 删除节点 */
+  'delete-node': [nodeId: string];
+  /** 删除连线 */
+  'delete-edge': [];
+}>()
 
-const form = ref({})
+const form = ref<WfFormModel>({ config: {} })
 
-const nodeMeta = computed(() => (props.node ? NODE_META[props.node.type] || {} : {}))
+/** 未注册类型的空元数据 */
+const EMPTY_META: Partial<WfNodeMeta> = {}
 
-const isEndpoint = computed(() =>
+const nodeMeta = computed<Partial<WfNodeMeta>>(() => (props.node ? getNodeMeta(props.node.type) || EMPTY_META : EMPTY_META))
+
+const isEndpoint = computed<boolean>(() =>
   !!props.node && ['startEvent', 'endEvent'].includes(props.node.type)
 )
 
@@ -375,15 +426,15 @@ const CONFIG_COMPONENT_TYPES = [
   'codeExecute', 'humanReview', 'iteration', 'endEvent'
 ]
 
-function needConfig(type) {
-  return !NO_CONFIG_TYPES.includes(type)
+function needConfig(type?: string): boolean {
+  return !NO_CONFIG_TYPES.includes(type ?? '')
 }
 
-function hasConfigComponent(type) {
-  return CONFIG_COMPONENT_TYPES.includes(type)
+function hasConfigComponent(type?: string): boolean {
+  return CONFIG_COMPONENT_TYPES.includes(type ?? '')
 }
 
-const retryTimeoutDefaults = {
+const retryTimeoutDefaults: Record<string, number> = {
   timeoutMs: 300000,
   maxRetries: 3,
   retryInitialInterval: 1000,
@@ -392,14 +443,14 @@ const retryTimeoutDefaults = {
 }
 
 // 结束节点仅做输出解析瞬时完成，不提供执行策略与异常处理
-const needRetryTimeout = (type) => {
-  return !NO_CONFIG_TYPES.includes(type) && type !== 'userTask' && type !== 'endEvent'
+const needRetryTimeout = (type?: string): boolean => {
+  return !NO_CONFIG_TYPES.includes(type ?? '') && type !== 'userTask' && type !== 'endEvent'
 }
 
 /** 底部解释面板文案，按节点类型聚合，末条统一句号收尾 */
-const configTips = computed(() => {
+const configTips = computed<string[]>(() => {
   if (!props.node) return [];
-  const tips = [];
+  const tips: string[] = [];
   if (props.node.type === 'llmTask') {
     tips.push('提示词中约定模型以 JSON 响应，并在输出声明中声明响应 JSON 的键，即可在下游节点引用对应字段；');
   }
@@ -435,7 +486,8 @@ const configTips = computed(() => {
   }
   if (tips.length) {
     const last = tips.length - 1;
-    tips[last] = tips[last].slice(0, -1) + '。';
+    const tail = tips[last];
+    if (tail) tips[last] = tail.slice(0, -1) + '。';
   }
   return tips;
 });
@@ -449,7 +501,7 @@ watch(() => props.node, (newNode) => {
     return;
   }
   if (newNode) {
-    const data = JSON.parse(JSON.stringify(newNode));
+    const data: WfFormModel = JSON.parse(JSON.stringify(newNode));
     if (!data.config) {
       data.config = {};
     }
@@ -466,22 +518,22 @@ watch(() => props.node, (newNode) => {
     }
     form.value = data;
   } else {
-    form.value = {};
+    form.value = { config: {} };
   }
 }, { immediate: true, deep: true });
 
-function emitUpdate() {
+function emitUpdate(): void {
   emit('update', form.value);
 }
 
 /** 节点名称：边输边同步到画布 */
-function handleNameInput(val) {
+function handleNameInput(val: string): void {
   form.value.name = val;
   emitUpdate();
 }
 
 /** 切换异常处理策略，默认值策略首次进入时预置一行text输出 */
-function handleStrategyChange(val) {
+function handleStrategyChange(val: string | number | boolean | undefined): void {
   const rows = form.value.config.defaultOutputs || [];
   if (val === 'defaultValue' && !rows.length) {
     form.value.config.defaultOutputs = [{ key: 'text', value: '' }];
@@ -489,49 +541,55 @@ function handleStrategyChange(val) {
   emitUpdate();
 }
 
-function addDefaultOutput() {
+function addDefaultOutput(): void {
   const rows = form.value.config.defaultOutputs || [];
   rows.push({ key: '', value: '' });
   form.value.config.defaultOutputs = rows;
   emitUpdate();
 }
 
-function removeDefaultOutput(idx) {
-  form.value.config.defaultOutputs.splice(idx, 1);
+function removeDefaultOutput(idx: number): void {
+  form.value.config.defaultOutputs?.splice(idx, 1);
   emitUpdate();
 }
 
 /** 表单字段选项，用于条件构建器的字段下拉选择，恒含需求文本裸键 input */
 const fieldOptions = computed(() => {
-  const options = props.formFields.map(f => ({ label: f.label, value: f.code }));
+  const options = props.formFields.map(f => ({ label: f.label ?? '', value: f.code ?? '' }));
   return [{ label: '需求文本', value: 'input' }, ...options];
 });
 
 /** 配置面板变量下拉的分组选项，经 provide 下发给各 VarField */
-const varGroups = computed(() => buildVarGroups(props.node, props.nodes, props.formFields));
-provide(WF_VARS_KEY, varGroups);
+const varGroups = computed<VarGroup[]>(() => {
+  // 表单字段行 label/code 可选，补齐为变量分组的必填形状
+  const groupFields = props.formFields.map(f => ({ label: f.label ?? '', code: f.code ?? '' }));
+  return buildVarGroups(props.node, props.nodes, groupFields);
+});
+// WF_VARS_KEY 为普通 Symbol，注入处按分组列表类型单点断言
+provide(WF_VARS_KEY as InjectionKey<ComputedRef<VarGroup[]>>, varGroups);
 
 /** 分支条件「节点数据」字段下拉，展示全部节点输出，value 为 SpEL 扁平直拼键 */
-const nodeFieldOptions = computed(() =>
+const nodeFieldOptions = computed<NodeFieldOption[]>(() =>
   props.edge ? buildNodeFieldOptions(props.nodes) : []
 );
 
-function getNodeName(nodeId) {
-  const n = props.nodes.find(n => n.id === nodeId);
+function getNodeName(nodeId?: string): string {
+  const n = props.nodes.find(item => item.id === nodeId);
   return n ? n.name : '未知节点';
 }
 
 /** 源节点配置了失败分支策略时，出边可标记为失败分支 */
-const canFailBranch = computed(() => {
-  if (!props.edge) return false;
-  const source = props.nodes.find(n => n.id === props.edge.source);
+const canFailBranch = computed<boolean>(() => {
+  const edge = props.edge;
+  if (!edge) return false;
+  const source = props.nodes.find(n => n.id === edge.source);
   return source?.config?.errorStrategy === 'failBranch';
 });
 
-const isFailEdge = computed(() => props.edge?.branchType === 'fail');
+const isFailEdge = computed<boolean>(() => props.edge?.branchType === 'fail');
 
 /** 失败分支开关：开启时独占同源失败标记并清空条件，关闭时恢复普通分支 */
-function handleFailSwitch(val) {
+function handleFailSwitch(val: string | number | boolean | undefined): void {
   const edge = props.edge;
   if (!edge) return;
   if (val) {
@@ -554,10 +612,10 @@ function handleFailSwitch(val) {
  * @param startId 起点节点 id
  * @returns {string[]} 可达节点 id 列表
  */
-function reachOrder(startId) {
-  const order = [];
-  const seen = new Set();
-  const queue = [startId];
+function reachOrder(startId: string): string[] {
+  const order: string[] = [];
+  const seen = new Set<string>();
+  const queue: string[] = [startId];
   while (queue.length) {
     const id = queue.shift();
     if (!id || seen.has(id)) continue;
@@ -574,12 +632,12 @@ function reachOrder(startId) {
  * 汇合到：本分支与兄弟分支最先走到一起的节点
  * 单出口连线没有兄弟分支，直接显示它的目标节点；分支各自收尾时显示本分支的结束节点
  */
-const joinName = computed(() => {
+const joinName = computed<string>(() => {
   const edge = props.edge;
   if (!edge) return '';
   const siblings = props.sequences.filter(e => e.source === edge.source && e.id !== edge.id);
   if (!siblings.length) return getNodeName(edge.target);
-  const others = new Set();
+  const others = new Set<string>();
   siblings.forEach(s => reachOrder(s.target).forEach(id => others.add(id)));
   const mine = reachOrder(edge.target);
   const joinId = mine.find(id => others.has(id));
@@ -594,11 +652,11 @@ const joinName = computed(() => {
  * 新建一行条件
  * @returns {{source: string, field: string, relation: string, value: string, logic: string}}
  */
-function newCondition() {
+function newCondition(): ConditionRow {
   return { source: 'form', field: '', relation: '', value: '', logic: '&&' };
 }
 
-const conditions = ref([newCondition()]);
+const conditions = ref<ConditionRow[]>([newCondition()]);
 
 /** 原表达式无法可视化解析时为 true，此时保留原表达式不被空条件覆盖 */
 const parseFailed = ref(false);
@@ -615,12 +673,12 @@ watch(() => props.edge, (edge) => {
   }
 }, { immediate: true });
 
-function addCondition() {
+function addCondition(): void {
   conditions.value.push(newCondition());
 }
 
 /** 删除一行条件，至少保留一行 */
-function removeCondition(idx) {
+function removeCondition(idx: number): void {
   if (conditions.value.length > 1) {
     conditions.value.splice(idx, 1);
     syncCondition();
@@ -628,8 +686,9 @@ function removeCondition(idx) {
 }
 
 /** 根据构建器状态生成条件表达式，并写回连线 */
-function syncCondition() {
-  if (!props.edge) {
+function syncCondition(): void {
+  const edge = props.edge;
+  if (!edge) {
     return;
   }
   const expr = buildCondition(conditions.value);
@@ -637,7 +696,7 @@ function syncCondition() {
   if (!expr && parseFailed.value) {
     return;
   }
-  props.edge.conditionExpression = expr;
+  edge.conditionExpression = expr;
 }
 
 /**
@@ -645,18 +704,19 @@ function syncCondition() {
  * @param rows 条件列表 [{ field, relation, value, logic }]
  * @returns {string} 如 ${amount > 80 && status == '1'}，无完整条件时返回空串
  */
-function buildCondition(rows) {
-  const fragments = [];
+function buildCondition(rows: ConditionRow[]): string {
+  const fragments: Array<{ logic: string; expr: string }> = [];
   rows.forEach((row) => {
     const fragment = buildFragment(row);
     if (fragment) {
       fragments.push({ logic: row.logic || '&&', expr: fragment });
     }
   });
-  if (!fragments.length) {
+  const first = fragments[0];
+  if (!first) {
     return '';
   }
-  return `\${${fragments.slice(1).reduce((acc, f) => `${acc} ${f.logic} ${f.expr}`, fragments[0].expr)}}`;
+  return `\${${fragments.slice(1).reduce((acc, f) => `${acc} ${f.logic} ${f.expr}`, first.expr)}}`;
 }
 
 /**
@@ -664,8 +724,8 @@ function buildCondition(rows) {
  * @param c 条件 { field, relation, value }
  * @returns {string} 如 amount > 80 / status == '1'，不完整时返回空串
  */
-function buildFragment(c) {
-  if (!c.field || !c.relation || c.value === undefined || c.value === '') {
+function buildFragment(c: ConditionRow): string {
+  if (!c.field || !c.relation || c.value === '') {
     return '';
   }
   const code = c.field;
@@ -683,7 +743,7 @@ function buildFragment(c) {
  * @param expr 条件表达式
  * @returns {Array|null} 条件列表，每行含 logic，无法解析时返回 null
  */
-function parseCondition(expr) {
+function parseCondition(expr?: string): ConditionRow[] | null {
   if (!expr) {
     return [newCondition()];
   }
@@ -692,9 +752,13 @@ function parseCondition(expr) {
     s = s.slice(2, -1);
   }
   const { parts, logics } = splitFragments(s);
-  const rows = [];
+  const rows: ConditionRow[] = [];
   for (let i = 0; i < parts.length; i++) {
-    const row = parseFragment(parts[i]);
+    const part = parts[i];
+    if (!part) {
+      return null;
+    }
+    const row = parseFragment(part);
     if (!row) {
       return null;
     }
@@ -709,9 +773,9 @@ function parseCondition(expr) {
  * @param s 表达式，不含 ${} 包裹
  * @returns {{parts: string[], logics: string[]}} 片段列表与各片段前的连接符
  */
-function splitFragments(s) {
-  const parts = [];
-  const logics = [];
+function splitFragments(s: string): SplitResult {
+  const parts: string[] = [];
+  const logics: string[] = [];
   let cur = '';
   let inQuote = false;
   for (let i = 0; i < s.length; i++) {
@@ -737,30 +801,30 @@ function splitFragments(s) {
  * @param frag 片段，如 amount > 80
  * @returns {{field: string, relation: string, value: string}|null} 无法解析时返回 null
  */
-function parseFragment(frag) {
-  const c = { source: 'form', field: '', relation: '', value: '', logic: '&&' };
+function parseFragment(frag: string): ConditionRow | null {
+  const c: ConditionRow = { source: 'form', field: '', relation: '', value: '', logic: '&&' };
   // 包含：field.contains('value')，字段支持节点ID前缀
   let m = frag.match(/^([\w.]+)\.contains\(['"](.*)['"]\)$/);
   if (m) {
-    c.field = m[1];
+    c.field = m[1] ?? '';
     c.relation = 'contains';
-    c.value = m[2];
+    c.value = m[2] ?? '';
     return fillSource(c);
   }
   // 带引号：field == 'value'
   m = frag.match(/^([\w.]+)\s*(==|!=|>=|<=|>|<)\s*['"](.*)['"]$/);
   if (m) {
-    c.field = m[1];
-    c.relation = m[2];
-    c.value = m[3];
+    c.field = m[1] ?? '';
+    c.relation = m[2] ?? '';
+    c.value = m[3] ?? '';
     return fillSource(c);
   }
   // 无引号：field > 80
   m = frag.match(/^([\w.]+)\s*(==|!=|>=|<=|>|<)\s*(.*)$/);
   if (m) {
-    c.field = m[1];
-    c.relation = m[2];
-    c.value = m[3];
+    c.field = m[1] ?? '';
+    c.relation = m[2] ?? '';
+    c.value = m[3] ?? '';
     return fillSource(c);
   }
   return null;
@@ -771,7 +835,7 @@ function parseFragment(frag) {
  * @param c 已解析的条件
  * @returns {object} 条件对象
  */
-function fillSource(c) {
+function fillSource(c: ConditionRow): ConditionRow {
   c.source = fieldOptions.value.some(f => f.value === c.field) ? 'form' : 'node';
   return c;
 }

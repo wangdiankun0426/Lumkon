@@ -19,20 +19,22 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {ref, computed} from 'vue';
-import {useStore} from 'vuex';
-import UserAvatar from '@/components/UserAvatar';
-import UserProfile from '@/components/UserProfile';
-import {useLogout} from '@/utils/useLogout.js';
+import UserAvatar from '@/components/UserAvatar/index.vue';
+import UserProfile from '@/components/UserProfile/index.vue';
+import {useLogout} from '@/utils/useLogout';
+import {useTypedStore} from '@/store/typed';
+import type {UserInfo} from '@/types/user';
 
-const store = useStore();
+const store = useTypedStore();
 
 const {handleLogout} = useLogout();
 
-const userInfo = computed(() => store.getters['user/getUserInfo'] || { id: undefined });
+// 未取到用户信息时兜底空对象，模板各字段均有 || 兜底
+const userInfo = computed<UserInfo>(() => (store.getters['user/getUserInfo'] || {}) as UserInfo);
 
-const userInfoVisible = ref(false);
+const userInfoVisible = ref<boolean>(false);
 </script>
 
 <style scoped lang="scss">

@@ -65,24 +65,34 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from 'vue'
-import { pageTaskTemplateListAPI, listTaskTemplateParamAPI } from '@/api/task/template.js'
-import {Delete} from "@element-plus/icons-vue";
+import { pageTaskTemplateListAPI, listTaskTemplateParamAPI } from '@/api/task/template'
+import { Delete } from "@element-plus/icons-vue";
+import { isOk } from '@/types/api'
+import type { FlowNode, FlowNodeTask } from '@/views/flowDesigner/nodes/index'
 import VarField from '../var/VarField.vue'
 
 defineOptions({ name: 'TaskConfig' })
 
-const props = defineProps({
-  // 当前节点
-  node: { type: Object, required: true },
-  // 全部节点任务配置（直接原地修改，随保存流程提交）
-  tasks: { type: Array, required: true }
-})
+/** 任务模板下拉项：后端行必有 id，映射时收口供 el-option 绑定 */
+type TemplateOption = {
+  /** 模板 id */
+  id: number;
+  /** 模板名称 */
+  name?: string;
+}
 
-const templateList = ref([])
+const props = defineProps<{
+  // 当前节点
+  node: FlowNode;
+  // 全部节点任务配置（直接原地修改，随保存流程提交）
+  tasks: FlowNodeTask[];
+}>()
+
+const templateList = ref<TemplateOption[]>([])
 // 拖拽排序：当前节点任务列表中被拖拽项的索引
-const dragIndex = ref(null)
+const dragIndex = ref<number | null>(null)
 
 // 当前节点的任务配置
 const nodeTasks = computed(() => props.tasks.filter(task => task.nodeId === props.node.id))
@@ -92,8 +102,8 @@ const nodeTasks = computed(() => props.tasks.filter(task => task.nodeId === prop
  */
 const loadTemplateList = () => {
   pageTaskTemplateListAPI({ pageNo: 1, pageSize: 100 }).then(res => {
-    if (res.code === 200 && res.data) {
-      templateList.value = res.data.rows || []
+    if (isOk(res) && res.data) {
+      templateList.value = (res.data.rows || []).map(item => ({ id: item.id ?? 0, name: item.name }))
     }
   }).catch(() => {})
 }
@@ -110,7 +120,7 @@ const addTask = () => {
  * 删除任务配置
  * @param task 任务配置
  */
-const removeTask = (task) => {
+const removeTask = (task: FlowNodeTask) => {
   const index = props.tasks.indexOf(task)
   if (index > -1) {
     props.tasks.splice(index, 1)
@@ -121,7 +131,7 @@ const removeTask = (task) => {
  * 拖拽开始
  * @param index 当前节点任务列表中的索引
  */
-const handleDragStart = (index) => {
+const handleDragStart = (index: number) => {
   dragIndex.value = index
 }
 
@@ -129,13 +139,14 @@ const handleDragStart = (index) => {
  * 拖拽放下：将拖拽任务移动到目标位置（操作全局任务配置数组）
  * @param index 当前节点任务列表中的目标索引
  */
-const handleDrop = (index) => {
+const handleDrop = (index: number) => {
   if (dragIndex.value === null || dragIndex.value === index) {
     dragIndex.value = null
     return
   }
   const fromTask = nodeTasks.value[dragIndex.value]
   const targetTask = nodeTasks.value[index]
+  if (!fromTask || !targetTask) return
   const fromIndex = props.tasks.indexOf(fromTask)
   const targetIndex = props.tasks.indexOf(targetTask)
   if (fromIndex > -1 && targetIndex > -1) {
@@ -149,16 +160,16 @@ const handleDrop = (index) => {
  * 任务模板切换后重新加载模板参数
  * @param task 任务配置
  */
-const handleTemplateChange = (task) => {
+const handleTemplateChange = (task: FlowNodeTask) => {
   const template = templateList.value.find(item => item.id === task.taskTemplateId)
-  task.taskTemplateName = template ? template.name : ''
+  task.taskTemplateName = template?.name ?? ''
   task.params = []
   if (!task.taskTemplateId) {
     return
   }
   listTaskTemplateParamAPI({ templateId: task.taskTemplateId }).then(res => {
-    if (res.code === 200 && res.data) {
-      task.params = (res.data || []).map(item => ({
+    if (isOk(res) && res.data) {
+      task.params = res.data.map(item => ({
         code: item.code,
         name: item.name,
         type: item.type,

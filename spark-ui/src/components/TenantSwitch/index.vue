@@ -37,44 +37,61 @@
   </el-drawer>
 </template>
 
-<script setup>
-import {queryMyTenantListAPI, switchTenantAPI} from '@/api/manage/sys/myTenant.js';
+<script setup lang="ts">
+import {queryMyTenantListAPI, switchTenantAPI} from '@/api/manage/sys/myTenant';
+import type { TenantRow } from '@/api/manage/sys/myTenant';
 import {ElMessage} from 'element-plus';
 import {computed, ref} from 'vue';
+import {isOk} from '@/types/api';
 
-const props = defineProps({
-  // 抽屉显隐
-  modelValue: { type: Boolean, default: false },
-  // 当前默认租户id
-  currentTenantId: { type: [Number, String], default: undefined },
+interface Props {
+  /**
+   * 抽屉显隐
+   */
+  modelValue?: boolean
+
+  /**
+   * 当前默认租户id
+   */
+  currentTenantId?: number | string
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: false,
+  currentTenantId: undefined
 });
 
-const emit = defineEmits(['update:modelValue']);
+const emit = defineEmits<{
+  /**
+   * 同步抽屉显隐
+   */
+  'update:modelValue': [value: boolean]
+}>();
 
-const drawerVisible = computed({
+const drawerVisible = computed<boolean>({
   get: () => props.modelValue,
   set: val => emit('update:modelValue', val),
 });
 
-const loading = ref(false);
-const tenantList = ref([]);
+const loading = ref<boolean>(false);
+const tenantList = ref<TenantRow[]>([]);
 
 /**
  * 判断是否为当前默认租户
  * @param id 租户id
- * @returns {boolean}
+ * @returns 是否为当前租户
  */
-function isCurrent(id) {
+function isCurrent(id: number): boolean {
   return Number(id) === Number(props.currentTenantId);
 }
 
 /**
  * 加载当前用户已加入且可用的租户
  */
-function loadTenantList() {
+function loadTenantList(): void {
   loading.value = true;
   queryMyTenantListAPI().then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return;
     }
     tenantList.value = res.data || [];
@@ -87,9 +104,9 @@ function loadTenantList() {
  * 切换默认租户
  * @param item 租户数据
  */
-function handleSwitch(item) {
+function handleSwitch(item: TenantRow): void {
   switchTenantAPI({ id: item.id }).then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return;
     }
     drawerVisible.value = false;

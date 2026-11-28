@@ -21,19 +21,22 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { FlowNode } from '@/views/flowDesigner/nodes/index'
+
 defineOptions({ name: 'UrgeConfig' })
 
-const props = defineProps({
-  node: { type: Object, required: true }
-})
+const props = defineProps<{
+  /** 当前节点，催办配置原地写回 */
+  node: FlowNode;
+}>()
 
 /**
  * 切换定时催办开关，开启时写入默认间隔
- * @param val
+ * @param val 开关回调值，绑定值为布尔故断言回布尔
  */
-function handleEnabledChange(val) {
-  props.node.urgeEnabled = val
+function handleEnabledChange(val: boolean | string | number): void {
+  props.node.urgeEnabled = val as boolean
   if (val && !props.node.urgeInterval) {
     props.node.urgeInterval = 8
   }
@@ -41,9 +44,9 @@ function handleEnabledChange(val) {
 
 /**
  * 修改催办间隔
- * @param val
+ * @param val 间隔值，清空时为 undefined
  */
-function handleIntervalChange(val) {
+function handleIntervalChange(val: number | undefined): void {
   props.node.urgeInterval = val || 8
 }
 </script>

@@ -93,42 +93,53 @@
   </el-drawer>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
-import { useStore } from 'vuex'
+import type { ScrollbarInstance } from 'element-plus'
 import { MagicStick, Cpu } from '@element-plus/icons-vue'
-import { useChatHistory, useChatImages } from '@/components/Chat/chatMessage.js'
-import { parseSticker } from '@/components/Chat/emojiData.js'
+import { useChatHistory, useChatImages } from '@/components/Chat/chatMessage'
+import { parseSticker } from '@/components/Chat/emojiData'
 import UserAvatar from '@/components/UserAvatar/index.vue'
 import LlmReferences from '@/components/Chat/llmReferences.vue'
 import WorkflowInstanceList from '@/components/Chat/workflowInstanceList.vue'
+import { useGetter } from '@/store/typed'
+import type { ChatMsgPageQuery } from '@/api/chat/msg'
 
-const props = defineProps({
-  modelValue: { type: Boolean, default: false },
-  title: { type: String, default: '聊天记录' },
-  spaceId: { type: [String, Number], default: null },
+const props = withDefaults(defineProps<{
+  modelValue?: boolean;
+  title?: string;
+  spaceId?: string | number | null;
   // 对方类型：agent=智能体，model=模型，user=用户，决定对方头像展示形式
-  targetType: { type: String, default: 'agent' }
+  targetType?: 'agent' | 'model' | 'user';
+}>(), {
+  modelValue: false,
+  title: '聊天记录',
+  spaceId: null,
+  targetType: 'agent'
 })
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits<{
+  (e: 'update:modelValue', visible: boolean): void;
+}>()
 
-const store = useStore()
-const userInfo = computed(() => store.getters['user/getUserInfo'])
+const userInfoGetter = useGetter('user/getUserInfo')
+// 抽屉内仅消费用户id，未登录场景按空对象处理
+const userInfo = computed(() => userInfoGetter.value || { id: undefined })
 
-const visible = computed({
+const visible = computed<boolean>({
   get: () => props.modelValue,
-  set: (val) => emit('update:modelValue', val)
+  set: (val: boolean) => emit('update:modelValue', val)
 })
 
-const scrollbarRef = ref(null)
+const scrollbarRef = ref<ScrollbarInstance | null>(null)
 const { resolveImageUrl, dispose: disposeImageUrls } = useChatImages()
 // 检索时间范围 [开始时间, 结束时间]
-const dateRange = ref(null)
+const dateRange = ref<[string, string] | null>(null)
 
 // 聊天记录列表与历史分页加载（向上滚动加载更早的历史）
-const spaceIdRef = computed(() => props.spaceId)
+// 父组件传入的空间id实际恒为数值，断言收窄供加载组合消费
+const spaceIdRef = computed<number | null>(() => props.spaceId as number | null)
 // 检索条件，传给分页接口
-const historyFilter = computed(() => {
+const historyFilter = computed<ChatMsgPageQuery>(() => {
   if (!dateRange.value || dateRange.value.length !== 2) {
     return {}
   }
@@ -150,7 +161,7 @@ const {
 /**
  * 抽屉打开时按 spaceId 加载聊天记录，检索条件重置
  */
-watch(visible, (isOpen) => {
+watch(visible, (isOpen: boolean) => {
   if (isOpen && props.spaceId) {
     dateRange.value = null
     loadChatRecords()
@@ -160,7 +171,7 @@ watch(visible, (isOpen) => {
 /**
  * 抽屉已打开时切换 spaceId 重新加载
  */
-watch(() => props.spaceId, (newId) => {
+watch(() => props.spaceId, (newId: string | number | null) => {
   if (visible.value && newId) {
     loadChatRecords()
   }
@@ -170,7 +181,7 @@ watch(() => props.spaceId, (newId) => {
  * 检索条件变化后重新加载聊天记录
  * @param range 所选时间范围，清空时为 null
  */
-function handleSearch(range) {
+function handleSearch(range?: [string, string] | null): void {
   dateRange.value = range || null
   loadChatRecords()
 }
@@ -178,7 +189,7 @@ function handleSearch(range) {
 /**
  * 加载聊天记录：打开时取最新一页，更早的历史由滚动到顶部时按页加载
  */
-function loadChatRecords() {
+function loadChatRecords(): void {
   resetHistory()
   loadMore().then(scrollToBottom)
 }

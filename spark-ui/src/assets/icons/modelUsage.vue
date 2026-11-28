@@ -6,3 +6,5 @@
     <path d="M704 224h128v608H704z" fill="#7aa7ff"/>
   </svg>
 </template>
+<script setup lang="ts">
+</script>

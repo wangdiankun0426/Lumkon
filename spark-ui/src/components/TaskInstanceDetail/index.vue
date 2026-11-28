@@ -25,28 +25,36 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { queryTaskInstanceDetailAPI } from '@/api/task/instance'
+import { queryTaskInstanceDetailAPI, type TaskInstanceResult } from '@/api/task/instance'
+import { isOk } from '@/types/api'
+import { parseAs } from '@/utils/json'
 
-const props = defineProps({
-  modelValue: { type: Boolean, default: false },
-  taskId: { type: [Number, String], default: undefined }
+const props = withDefaults(defineProps<{
+  modelValue?: boolean;
+  /** 运行契约允许 null，等价未传 */
+  taskId?: number | string | null;
+}>(), {
+  modelValue: false,
+  taskId: undefined,
 })
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean];
+}>()
 
-const visible = computed({
+const visible = computed<boolean>({
   get: () => props.modelValue,
-  set: v => emit('update:modelValue', v)
+  set: (v: boolean) => emit('update:modelValue', v)
 })
 
-const detail = ref({})
+const detail = ref<TaskInstanceResult>({})
 
 /**
  * 弹窗打开且 taskId 存在时加载任务实例详情
  */
 watch(
-  () => [props.modelValue, props.taskId],
+  () => [props.modelValue, props.taskId] as const,
   ([isOpen, taskId]) => {
     if (isOpen && taskId) {
       loadDetail(taskId)
@@ -59,10 +67,11 @@ watch(
 
 /**
  * 加载任务实例详情
+ * @param taskId 任务实例id
  */
-function loadDetail(taskId) {
-  queryTaskInstanceDetailAPI({ id: taskId }).then(res => {
-    if (res.code !== 200) return
+function loadDetail(taskId: number | string): void {
+  queryTaskInstanceDetailAPI({ id: Number(taskId) }).then(res => {
+    if (!isOk(res)) return
     detail.value = res.data || {}
   })
 }
@@ -72,10 +81,10 @@ function loadDetail(taskId) {
  * @param jsonStr JSON字符串
  * @returns 格式化后的JSON字符串
  */
-function formatJson(jsonStr) {
+function formatJson(jsonStr?: string): string {
   if (!jsonStr) return '暂无数据'
   try {
-    const obj = JSON.parse(jsonStr)
+    const obj = parseAs<unknown>(jsonStr)
     return JSON.stringify(obj, null, 2)
   } catch {
     return jsonStr

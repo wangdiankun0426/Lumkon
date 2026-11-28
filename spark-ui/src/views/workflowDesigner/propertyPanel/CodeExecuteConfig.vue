@@ -92,15 +92,16 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import PythonCode from '@/components/PythonCode/index.vue'
 import VarField from '../var/VarField.vue'
-import { DEFAULT_PYTHON_CODE, getNodeOutputs } from '@/views/workflowDesigner/nodes/index.js'
+import { DEFAULT_PYTHON_CODE, getNodeOutputs } from '@/views/workflowDesigner/nodes/index'
+import type { WfFormModel, WfNodeOutput } from '@/views/workflowDesigner/nodes/index'
 
-const props = defineProps({ form: { type: Object, required: true } })
-const emit = defineEmits(['update'])
+const props = defineProps<{ form: WfFormModel }>()
+const emit = defineEmits<{ update: [] }>()
 
 if (!Array.isArray(props.form.config.inputs)) {
   props.form.config.inputs = []
@@ -111,32 +112,36 @@ if (!Array.isArray(props.form.config.outputs)) {
 
 const editorVisible = ref(false)
 const draft = ref('')
-const editorRef = ref(null)
+const editorRef = ref<InstanceType<typeof PythonCode> | null>(null)
 
 /** 输出变量：声明的键拼接节点id生成引用变量 */
-const outputVar = computed(() => getNodeOutputs(props.form))
+const outputVar = computed<WfNodeOutput[]>(() => getNodeOutputs(props.form))
 
-function addInput() {
-  props.form.config.inputs.push({ name: '', value: '' })
+function addInput(): void {
+  const rows = props.form.config.inputs || []
+  rows.push({ name: '', value: '' })
+  props.form.config.inputs = rows
   emit('update')
 }
 
-function removeInput(index) {
-  props.form.config.inputs.splice(index, 1)
+function removeInput(index: number): void {
+  props.form.config.inputs?.splice(index, 1)
   emit('update')
 }
 
-function addOutput() {
-  props.form.config.outputs.push({ name: '', key: '' })
+function addOutput(): void {
+  const rows = props.form.config.outputs || []
+  rows.push({ name: '', key: '' })
+  props.form.config.outputs = rows
   emit('update')
 }
 
-function removeOutput(index) {
-  props.form.config.outputs.splice(index, 1)
+function removeOutput(index: number): void {
+  props.form.config.outputs?.splice(index, 1)
   emit('update')
 }
 
-function fallbackCopy(text, done) {
+function fallbackCopy(text: string, done: () => void): void {
   const ta = document.createElement('textarea')
   ta.value = text
   ta.style.position = 'fixed'
@@ -151,30 +156,30 @@ function fallbackCopy(text, done) {
   }
 }
 
-function openEditor() {
+function openEditor(): void {
   draft.value = props.form.config.code || ''
   editorVisible.value = true
 }
 
-function onEditorOpened() {
+function onEditorOpened(): void {
   editorRef.value?.focus()
 }
 
-function saveCode() {
+function saveCode(): void {
   props.form.config.code = draft.value
   emit('update')
   editorVisible.value = false
 }
 
-function resetDefault() {
+function resetDefault(): void {
   draft.value = DEFAULT_PYTHON_CODE
 }
 
-function clearCode() {
+function clearCode(): void {
   draft.value = ''
 }
 
-function copyCode() {
+function copyCode(): void {
   const done = () => ElMessage.success('脚本已复制')
   const text = props.form.config.code || ''
   if (navigator.clipboard && window.isSecureContext) {

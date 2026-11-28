@@ -35,12 +35,15 @@
     </el-form-item>
   </el-form>
 </template>
-<script setup>
+<script setup lang="ts">
+import type { WidgetConfig } from '../../formSchema';
+
 defineOptions({
   name: "customInputSetting"
 });
-const props = defineProps({
-  config: Object,
-})
+
+const props = defineProps<{
+  config: WidgetConfig;
+}>()
 
 </script>

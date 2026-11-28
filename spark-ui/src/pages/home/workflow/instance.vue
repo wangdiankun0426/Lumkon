@@ -73,32 +73,58 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Search } from '@element-plus/icons-vue'
-import { pageInstanceHistoryAPI } from '@/api/workflow/instance.js'
+import { pageInstanceHistoryAPI, type WfInstanceResult } from '@/api/workflow/instance'
+import { isOk } from '@/types/api'
 import WfInstanceDetailDialog from '@/components/WfInstanceDetailDialog/index.vue'
 
 const route = useRoute()
 const router = useRouter()
 
-/** 从工作流运行页带过来的模板 id */
+// 从工作流运行页带过来的模板 id
 const queryTemplateId = route.query.templateId ? Number(route.query.templateId) : undefined
 
-const query = ref({
+/**
+ * 运行实例分页查询条件
+ */
+interface WfHistoryQuery {
+  /**
+   * 页码
+   */
+  pageNo: number;
+
+  /**
+   * 每页条数
+   */
+  pageSize: number;
+
+  /**
+   * 模板 id
+   */
+  templateId?: number;
+
+  /**
+   * 运行状态
+   */
+  status?: number;
+}
+
+const query = ref<WfHistoryQuery>({
   pageNo: 1,
   pageSize: 30,
   templateId: queryTemplateId,
   status: undefined
 })
 const pageSizes = [30, 50, 100]
-const list = ref([])
-const total = ref(0)
-const loading = ref(false)
+const list = ref<WfInstanceResult[]>([])
+const total = ref<number>(0)
+const loading = ref<boolean>(false)
 
-const detailVisible = ref(false)
-const detailInstanceId = ref(null)
+const detailVisible = ref<boolean>(false)
+const detailInstanceId = ref<number | undefined>(undefined)
 
 onMounted(() => {
   loadList()
@@ -107,7 +133,7 @@ onMounted(() => {
 /**
  * 分页查询运行实例；清空筛选时不传空串，避免后端 Long 转换异常
  */
-async function loadList() {
+async function loadList(): Promise<void> {
   loading.value = true
   try {
     const res = await pageInstanceHistoryAPI({
@@ -116,7 +142,7 @@ async function loadList() {
       templateId: query.value.templateId || undefined,
       status: query.value.status || undefined
     })
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       list.value = res.data.rows || []
       total.value = res.data.total || 0
     }
@@ -125,28 +151,28 @@ async function loadList() {
   }
 }
 
-function handleSearch() {
+function handleSearch(): void {
   query.value.pageNo = 1
   loadList()
 }
 
-function handleSizeChange(size) {
+function handleSizeChange(size: number): void {
   query.value.pageSize = size
   query.value.pageNo = 1
   loadList()
 }
 
-function handleCurrentChange(pageNo) {
+function handleCurrentChange(pageNo: number): void {
   query.value.pageNo = pageNo
   loadList()
 }
 
-function handleOpenDetail(row) {
+function handleOpenDetail(row: WfInstanceResult): void {
   detailInstanceId.value = row.id
   detailVisible.value = true
 }
 
-function handleBack() {
+function handleBack(): void {
   // 带上模板 id，返回运行页时仍停在这个工作流上
   router.push({
     path: '/home/workflow',

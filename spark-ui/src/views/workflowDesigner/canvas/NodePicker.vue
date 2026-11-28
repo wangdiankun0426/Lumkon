@@ -46,34 +46,63 @@
   </teleport>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
-import { NODE_META, NODE_GROUPS, PICKER_TYPES } from '../nodes/index.js'
+import type { InputInstance } from 'element-plus'
+import { NODE_META, NODE_GROUPS, PICKER_TYPES } from '../nodes/index'
+import type { WfNodeKind, WfNodeMeta } from '../nodes/index'
 
 defineOptions({ name: 'WorkflowNodePicker' })
 
-const props = defineProps({
-  visible: { type: Boolean, default: false },
+/** 选择器分类条目 */
+interface PickerCategory {
+    /**
+     * 分类键，all 表示全部
+     */
+    name: string;
+
+    /**
+     * 分类标题
+     */
+    title: string;
+
+    /**
+     * 可选类型数
+     */
+    count: number;
+}
+
+const props = withDefaults(defineProps<{
+  /** 是否可见 */
+  visible?: boolean;
   /** 弹出位置（浏览器视口坐标） */
-  position: { type: Object, default: () => ({ x: 0, y: 0 }) }
+  position?: { x: number; y: number };
+}>(), {
+  visible: false,
+  position: () => ({ x: 0, y: 0 })
 })
 
-const emit = defineEmits(['pick', 'close'])
+const emit = defineEmits<{
+  /** 选中节点类型 */
+  pick: [type: WfNodeKind];
+  /** 关闭选择器 */
+  close: [];
+}>()
 
 const keyword = ref('')
 const activeCat = ref('all')
-const searchRef = ref(null)
+const searchRef = ref<InputInstance | null>(null)
 
-const categories = computed(() => {
-  const cats = [{ name: 'all', title: '全部', count: PICKER_TYPES.length }]
+const categories = computed<PickerCategory[]>(() => {
+  const cats: PickerCategory[] = [{ name: 'all', title: '全部', count: PICKER_TYPES.length }]
   NODE_GROUPS.forEach(g => {
     const count = PICKER_TYPES.filter(t => NODE_META[t].group === g.name).length
-    if (count) cats.push({ ...g, count })
+    if (count) cats.push({ name: g.name, title: g.title, count })
   })
   return cats
 })
 
-const filteredTypes = computed(() => {
+const filteredTypes = computed<WfNodeKind[]>(() => {
   let types = PICKER_TYPES
   if (activeCat.value !== 'all') {
     types = types.filter(t => NODE_META[t].group === activeCat.value)
@@ -88,7 +117,7 @@ const filteredTypes = computed(() => {
   return types
 })
 
-const metaOf = (type) => NODE_META[type] || {}
+const metaOf = (type: WfNodeKind): WfNodeMeta => NODE_META[type]
 
 const PICKER_W = 620
 const PICKER_H = 420
@@ -113,33 +142,35 @@ watch(() => props.visible, (val) => {
 
 onBeforeUnmount(removeGlobalListeners)
 
-function removeGlobalListeners() {
+function removeGlobalListeners(): void {
   document.removeEventListener('mousedown', onOutsideMouseDown, true)
   document.removeEventListener('keydown', onGlobalKeydown, true)
 }
 
-function onOutsideMouseDown(event) {
-  if (!event.target.closest('.node-picker')) {
+function onOutsideMouseDown(event: MouseEvent): void {
+  const el = event.target
+  if (el instanceof Element && !el.closest('.node-picker')) {
     close()
   }
 }
 
-function onGlobalKeydown(event) {
+function onGlobalKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     close()
   }
 }
 
-function pick(type) {
+function pick(type: WfNodeKind): void {
   emit('pick', type)
   close()
 }
 
-function close() {
+function close(): void {
   emit('close')
 }
 
-function onDragStart(event, type) {
+function onDragStart(event: DragEvent, type: WfNodeKind): void {
+  if (!event.dataTransfer) return
   event.dataTransfer.setData('nodeType', type)
   event.dataTransfer.effectAllowed = 'copy'
   close()

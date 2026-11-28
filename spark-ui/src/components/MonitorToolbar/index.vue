@@ -5,7 +5,7 @@
       :model-value="nodeKey"
       class="monitor-toolbar__node"
       placeholder="请选择节点"
-      @update:model-value="value => emit('update:nodeKey', value)"
+      @update:model-value="(value: string | number) => emit('update:nodeKey', value)"
     >
       <el-option v-if="allowAll" label="全部节点" value="">
         <span class="monitor-toolbar__dot is-online"></span>
@@ -15,7 +15,7 @@
         v-for="node in nodeList"
         :key="node.nodeKey"
         :label="node.nodeKey"
-        :value="node.nodeKey"
+        :value="getNodeValue(node)"
         :disabled="!node.online"
       >
         <span class="monitor-toolbar__dot" :class="node.online ? 'is-online' : 'is-offline'"></span>
@@ -26,7 +26,7 @@
     <el-radio-group
       :model-value="range"
       size="small"
-      @update:model-value="value => emit('update:range', value)"
+      @update:model-value="emitRange"
     >
       <el-radio-button
         v-for="option in RANGE_OPTIONS"
@@ -39,18 +39,48 @@
   </div>
 </template>
 
-<script setup>
-import { RANGE_OPTIONS } from '@/utils/monitorUtil.js'
+<script setup lang="ts">
+import { RANGE_OPTIONS } from '@/utils/monitorUtil'
+import type { MonitorNodeResult } from '@/api/monitor/monitor'
 
-defineProps({
-  showNode: { type: Boolean, default: true },
-  allowAll: { type: Boolean, default: false },
-  nodeList: { type: Array, default: () => [] },
-  nodeKey: { type: String, default: '' },
-  range: { type: String, default: '1h' }
+withDefaults(defineProps<{
+  showNode?: boolean;
+  allowAll?: boolean;
+  /** 节点列表 */
+  nodeList?: MonitorNodeResult[];
+  nodeKey?: string;
+  /** 时间区间标识，对应 RANGE_OPTIONS */
+  range?: string;
+}>(), {
+  showNode: true,
+  allowAll: false,
+  nodeList: () => [],
+  nodeKey: '',
+  range: '1h',
 })
 
-const emit = defineEmits(['update:nodeKey', 'update:range'])
+// 单选组与下拉回传的事件值为联合类型，父级按需取字符串
+const emit = defineEmits<{
+  'update:nodeKey': [value: string | number | boolean];
+  'update:range': [value: string | number | boolean];
+}>()
+
+/**
+ * el-option 的 value 类型不接受 undefined，nodeKey 后端列表必返，单点断言对齐
+ * @param node 节点数据
+ * @returns 节点 key
+ */
+function getNodeValue(node: MonitorNodeResult): string {
+  return node.nodeKey as string;
+}
+
+/**
+ * 单选组事件值声明含 undefined，实际选择只会回传选项值，透传前收口
+ * @param value 单选组回传值
+ */
+function emitRange(value: string | number | boolean | undefined): void {
+  emit('update:range', value as string | number | boolean);
+}
 </script>
 
 <style scoped lang="scss">

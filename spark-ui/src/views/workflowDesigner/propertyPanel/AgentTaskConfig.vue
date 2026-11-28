@@ -43,29 +43,32 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { pageAgentListAPI } from '@/api/llm/agent.js'
+import { pageAgentListAPI } from '@/api/llm/agent'
+import { isOk } from '@/types/api'
 import VarField from '../var/VarField.vue'
-import { getNodeOutputs } from '../nodes/index.js'
+import { getNodeOutputs } from '../nodes/index'
+import type { WfFormModel, WfNodeOutput } from '../nodes/index'
 
-const props = defineProps({ form: { type: Object, required: true } })
-const emit = defineEmits(['update'])
+const props = defineProps<{ form: WfFormModel }>()
+const emit = defineEmits<{ update: [] }>()
 
-const agentList = ref([])
+const agentList = ref<Array<{ id: number; name: string }>>([])
 onMounted(async () => {
   // 字典接口失败时保持空候选，不阻断面板挂载
   try {
     const res = await pageAgentListAPI({ page: false })
-    if (res && res.code === 200 && res.data?.rows) {
-      agentList.value = res.data.rows
+    if (isOk(res) && res.data.rows) {
+      // 后端字典行必带 id/name，单点收敛为选项必需形状
+      agentList.value = res.data.rows as Array<{ id: number; name: string }>
     }
   } catch (e) {
     agentList.value = []
   }
 })
 
-const outputVar = computed(() => getNodeOutputs(props.form))
+const outputVar = computed<WfNodeOutput[]>(() => getNodeOutputs(props.form))
 </script>
 
 <style scoped lang="scss">

@@ -139,33 +139,50 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref, nextTick, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { useStore } from 'vuex'
 import {
   Bell, BellFilled, Calendar, ChatDotRound, CirclePlusFilled, Coin, Cpu,
   Histogram, MagicStick, Plus, Promotion, Share, StarFilled, Tickets
 } from '@element-plus/icons-vue'
 import {
-  queryUsageTrendAPI, queryFlowCountAPI, queryRecommendAPI, queryOverviewAPI
+  queryUsageTrendAPI, queryFlowCountAPI, queryRecommendAPI, queryOverviewAPI,
+  type DashboardOverviewResult, type ModelUsageTrendResult, type FlowCountResult, type DashboardHotResult
 } from '@/api/home/home'
-import {pageMyTodoListAPI} from '@/api/flow/instance'
-import {pageTemplateListAPI} from '@/api/flow/template'
+import {pageMyTodoListAPI, type FlowInstanceResult} from '@/api/flow/instance'
+import {pageTemplateListAPI, type FlowTemplateResult} from '@/api/flow/template'
+import { isOk } from '@/types/api'
 import { useChart } from '@/utils/useChart'
 import { chartTokens } from '@/utils/chartTheme'
+import { useGetter } from '@/store/typed'
 import StatCard from '@/components/Dashboard/StatCard.vue'
 import RankCard from '@/components/Dashboard/RankCard.vue'
 
+/**
+ * 趋势按日聚合点
+ */
+interface TrendPoint {
+  /**
+   * 调用次数
+   */
+  callCount: number;
+
+  /**
+   * token 合计
+   */
+  totalTokens: number;
+}
+
 const router = useRouter()
-const store = useStore()
-const loading = ref(false)
+const loading = ref<boolean>(false)
 // 用量趋势独立时间范围，默认近一周
-const trendDays = ref(7)
+const trendDays = ref<number>(7)
 
-const userName = computed(() => store.getters['user/getUserInfo']?.name || '')
+const userInfoGetter = useGetter('user/getUserInfo');
+const userName = computed<string>(() => userInfoGetter.value?.name || '')
 
-const greetingText = computed(() => {
+const greetingText = computed<string>(() => {
   const hour = new Date().getHours()
   if (hour < 6) return '凌晨好'
   if (hour < 9) return '早上好'
@@ -175,20 +192,20 @@ const greetingText = computed(() => {
   return '晚上好'
 })
 
-const todayText = computed(() => {
+const todayText = computed<string>(() => {
   const week = ['日', '一', '二', '三', '四', '五', '六']
   const now = new Date()
   return `${now.getMonth() + 1}月${now.getDate()}日 星期${week[now.getDay()]}`
 })
 
-const overview = ref(null)
-const usageTrend = ref([])
-const todoList = ref([])
-const flowCount = ref({ todoCount: 0, doneCount: 0, applicationCount: 0, copyCount: 0 })
+const overview = ref<DashboardOverviewResult | null>(null)
+const usageTrend = ref<ModelUsageTrendResult[]>([])
+const todoList = ref<FlowInstanceResult[]>([])
+const flowCount = ref<FlowCountResult>({ todoCount: 0, doneCount: 0, applicationCount: 0, copyCount: 0 })
 // 待办数取流程四项统计的 todoCount，全页单一数据源
-const todoCount = computed(() => flowCount.value.todoCount || 0)
-const applyTemplates = ref([])
-const hotRecommend = ref([])
+const todoCount = computed<number>(() => flowCount.value.todoCount || 0)
+const applyTemplates = ref<FlowTemplateResult[]>([])
+const hotRecommend = ref<DashboardHotResult[]>([])
 
 const { elRef: trendChartRef, setOption: setTrendOption } = useChart()
 const { elRef: todoChartRef, setOption: setTodoOption } = useChart()
@@ -220,14 +237,17 @@ const flowLegend = computed(() => {
 /**
  * 加载用量趋势，时间范围由趋势卡选择器控制
  */
-function loadTrend() {
+function loadTrend(): Promise<void> {
   return queryUsageTrendAPI({ rangeDays: trendDays.value }).then(res => {
+    if (!isOk(res)) {
+      return
+    }
     usageTrend.value = res.data || []
     nextTick(() => renderTrend())
   })
 }
 
-function formatNumber(value) {
+function formatNumber(value: unknown): string {
   const num = Number(value || 0)
   if (num >= 100000000) return `${(num / 100000000).toFixed(1)}亿`
   if (num >= 10000) return `${(num / 10000).toFixed(1)}万`
@@ -237,25 +257,43 @@ function formatNumber(value) {
 /**
  * 加载工作台全部卡片，统计与推荐不限时间范围，趋势时间窗由 loadTrend 独立控制
  */
-function loadFixed() {
-  const tasks = [
-    queryOverviewAPI().then(res => { overview.value = res.data }),
+function loadFixed(): Promise<PromiseSettledResult<void>[]> {
+  const tasks: Promise<void>[] = [
+    queryOverviewAPI().then(res => {
+      if (isOk(res)) {
+        overview.value = res.data
+      }
+    }),
     loadTrend(),
-    pageMyTodoListAPI({pageNo: 1, pageSize: 8}).then(res => { todoList.value = res.data?.rows || [] }),
+    pageMyTodoListAPI({pageNo: 1, pageSize: 8}).then(res => {
+      if (isOk(res)) {
+        todoList.value = res.data?.rows || []
+      }
+    }),
     queryFlowCountAPI().then(res => {
-      flowCount.value = res.data || flowCount.value
+      if (isOk(res)) {
+        flowCount.value = res.data || flowCount.value
+      }
       nextTick(() => renderTodoChart())
     }),
-    pageTemplateListAPI({pageNo: 1, pageSize: 8}).then(res => { applyTemplates.value = res.data?.rows || [] }),
-    queryRecommendAPI().then(res => { hotRecommend.value = res.data || [] })
+    pageTemplateListAPI({pageNo: 1, pageSize: 8}).then(res => {
+      if (isOk(res)) {
+        applyTemplates.value = res.data?.rows || []
+      }
+    }),
+    queryRecommendAPI().then(res => {
+      if (isOk(res)) {
+        hotRecommend.value = res.data || []
+      }
+    })
   ]
   return Promise.allSettled(tasks)
 }
 
-function buildDateLabels() {
-  const labels = []
-  const fullLabels = []
-  const map = {}
+function buildDateLabels(): { labels: string[]; fullLabels: string[]; map: Record<string, TrendPoint> } {
+  const labels: string[] = []
+  const fullLabels: string[] = []
+  const map: Record<string, TrendPoint> = {}
   const now = new Date()
   for (let i = trendDays.value - 1; i >= 0; i--) {
     const d = new Date(now.getTime() - i * 24 * 3600 * 1000)
@@ -267,20 +305,21 @@ function buildDateLabels() {
   return { labels, fullLabels, map }
 }
 
-function renderTrend() {
+function renderTrend(): void {
   if (!usageTrend.value.length) {
     setTrendOption({})
     return
   }
   const { labels, fullLabels, map } = buildDateLabels()
   usageTrend.value.forEach(item => {
-    if (map[item.dt]) {
-      map[item.dt].callCount += Number(item.callCount || 0)
-      map[item.dt].totalTokens += Number(item.totalTokens || 0)
+    const point = item.dt ? map[item.dt] : undefined
+    if (point) {
+      point.callCount += Number(item.callCount || 0)
+      point.totalTokens += Number(item.totalTokens || 0)
     }
   })
-  const calls = fullLabels.map(full => map[full].callCount)
-  const tokensData = fullLabels.map(full => map[full].totalTokens)
+  const calls = fullLabels.map(full => map[full]?.callCount ?? 0)
+  const tokensData = fullLabels.map(full => map[full]?.totalTokens ?? 0)
   const tokens = chartTokens()
   setTrendOption({
     tooltip: { trigger: 'axis' },
@@ -348,7 +387,7 @@ function renderTrend() {
   })
 }
 
-function levelTagType(level) {
+function levelTagType(level?: number): 'primary' | 'success' | 'info' | 'warning' | 'danger' {
   if (level === 3) return 'danger'
   if (level === 2) return 'primary'
   return 'info'
@@ -357,12 +396,14 @@ function levelTagType(level) {
 /**
  * 待办时间：今天显示「今天 HH:mm」，其余显示「MM-DD HH:mm」
  */
-function todoTime(item) {
-  const raw = item.createTime || item.updateTime
+function todoTime(item: FlowInstanceResult): string {
+  // 后端 DTO 为 createdDt/updatedDt，原代码按 createTime/updateTime 取值，单点断言保持运行时行为
+  const extra = item as Record<string, unknown>;
+  const raw = extra.createTime || extra.updateTime
   if (!raw) return ''
   const d = new Date(String(raw).replace(/-/g, '/'))
   if (isNaN(d.getTime())) return ''
-  const pad = n => String(n).padStart(2, '0')
+  const pad = (n: number): string => String(n).padStart(2, '0')
   const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`
   const now = new Date()
   if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) {
@@ -371,7 +412,7 @@ function todoTime(item) {
   return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${hm}`
 }
 
-function renderTodoChart() {
+function renderTodoChart(): void {
   const c = flowCount.value
   const total = (c.todoCount || 0) + (c.doneCount || 0) + (c.applicationCount || 0) + (c.copyCount || 0)
   const tokens = chartTokens()
@@ -400,28 +441,28 @@ function renderTodoChart() {
   })
 }
 
-function goTodo() {
+function goTodo(): void {
   router.push('/home/flow/myTodo')
 }
 
-function goApply() {
+function goApply(): void {
   router.push('/home/flow/application')
 }
 
-function goModel() {
+function goModel(): void {
   router.push('/home/aichat')
 }
 
-function goAgent() {
+function goAgent(): void {
   router.push('/home/agent')
 }
 
-function goWorkflow() {
+function goWorkflow(): void {
   router.push('/home/workflow')
 }
 
 // option 颜色是构建期读取的计算值，主题切换后需重建
-function handleThemeChange() {
+function handleThemeChange(): void {
   nextTick(() => {
     renderTrend()
     renderTodoChart()

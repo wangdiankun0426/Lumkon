@@ -265,43 +265,162 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
 import {
   pageAgentListAPI,
   createAgentAPI,
   updateAgentAPI,
   queryAgentDetailAPI,
-  deleteAgentAPI
-} from '@/api/llm/agent.js'
-import { pageModelListAPI } from '@/api/llm/model.js'
-import { pageKnowledgeListAPI } from '@/api/kb/knowledge.js'
-import { pageGraphListAPI } from '@/api/kg/graph.js'
-import { pageMcpListAPI } from '@/api/llm/mcp.js'
-import { pageSkillListAPI } from '@/api/llm/skill.js'
-import { pageWorkflowListAPI } from '@/api/workflow/template.js'
+  deleteAgentAPI,
+  type AgentQuery,
+  type AgentRow,
+  type AgentSaveParams
+} from '@/api/llm/agent'
+import { pageModelListAPI, type ModelRow } from '@/api/llm/model'
+import { pageKnowledgeListAPI, type KnowledgeRow } from '@/api/kb/knowledge'
+import { pageGraphListAPI, type KgGraphRow } from '@/api/kg/graph'
+import { pageMcpListAPI, type McpRow } from '@/api/llm/mcp'
+import { pageSkillListAPI, type SkillRow } from '@/api/llm/skill'
+import { pageWorkflowListAPI, type WfTemplateQuery, type WfTemplateResult } from '@/api/workflow/template'
+import { isOk } from '@/types/api'
 import { Search, Plus } from '@element-plus/icons-vue'
 import InfoCard from '@/components/InfoCard/index.vue'
 import FormTip from '@/components/FormTip/index.vue'
 import Agent from "@/assets/icons/agent.vue";
 
-const agents = ref([])
-const total = ref(0)
+interface ToolOption {
+  /**
+   * 工具名称
+   */
+  label: string;
+
+  /**
+   * 工具编码
+   */
+  value: string;
+}
+
+interface CardAction {
+  /**
+   * 动作键
+   */
+  key: string;
+
+  /**
+   * 动作名称
+   */
+  label: string;
+
+  /**
+   * 图标名
+   */
+  icon: string;
+
+  /**
+   * 所需权限
+   */
+  perms?: string[];
+
+  /**
+   * 点击回调
+   */
+  onClick: () => void;
+}
+
+/**
+ * 表单本地类型：多选字段按控件形状定义为数组，提交时 join(',') 还原后端逗号分隔契约，与 tools/skills 现有写法一致
+ */
+interface AgentForm {
+  /**
+   * 智能体id，修改时有值
+   */
+  id?: number;
+
+  /**
+   * 名称
+   */
+  name?: string;
+
+  /**
+   * 语言模型id
+   */
+  chatModelId?: number;
+
+  /**
+   * 系统提示词
+   */
+  sysPrompt?: string;
+
+  /**
+   * 对话记忆大小
+   */
+  maxMessages?: number;
+
+  /**
+   * 单次提问工具调用上限
+   */
+  maxToolCalls?: number;
+
+  /**
+   * 工具编码列表
+   */
+  tools: string[];
+
+  /**
+   * 知识库id列表
+   */
+  kbIds: number[];
+
+  /**
+   * 知识图谱id列表
+   */
+  graphIds: number[];
+
+  /**
+   * MCP id列表
+   */
+  mcpIds: number[];
+
+  /**
+   * 技能id列表
+   */
+  skills: number[];
+
+  /**
+   * 工作流id列表
+   */
+  workflowIds: number[];
+
+  /**
+   * 描述
+   */
+  description?: string;
+
+  /**
+   * 状态，1启用 -1停用
+   */
+  status: number;
+}
+
+const agents = ref<AgentRow[]>([])
+const total = ref<number>(0)
 const pageSizes = [15, 30, 50]
-const keyword = ref('')
+const keyword = ref<string>('')
 // 分页查询条件
-const query = ref({
+const query = ref<AgentQuery>({
   pageNo: 1,
   pageSize: 15,
 })
 
 // 新增 / 修改 表单
-const formVisible = ref(false)
-const formTitle = ref('')
-const formRef = ref(null)
-const form = ref(createEmptyForm())
-const formRules = {
+const formVisible = ref<boolean>(false)
+const formTitle = ref<string>('')
+const formRef = ref<FormInstance | null>(null)
+const form = ref<AgentForm>(createEmptyForm())
+const formRules: FormRules<AgentForm> = {
   name: [{ required: true, trigger: 'blur', message: '请输入名称' }],
   chatModelId: [{ required: true, trigger: 'change', message: '请选择语言模型' }],
   sysPrompt: [{ required: true, trigger: 'blur', message: '请输入系统提示词' }],
@@ -310,21 +429,24 @@ const formRules = {
 }
 
 // 工具选项
-const toolOptions = [
+const toolOptions: ToolOption[] = [
   { label: '检索知识库', value: 'search_kb' },
   { label: '检索知识图谱', value: 'search_kg' },
   { label: '检索社区报告', value: 'search_community' },
 ]
 
-// 语言模型 / 知识库 / 知识图谱 / MCP / 技能 / 工作流 选项
-const modelOptions = ref([])
-const kbOptions = ref([])
-const graphOptions = ref([])
-const mcpOptions = ref([])
-const skillOptions = ref([])
-const workflowOptions = ref([])
+// 选项行 id 由后端列表接口必返，收窄为必填以对齐 el-option value 约束
+type WithId<T> = T & { id: number }
 
-let searchTimer = null
+// 语言模型 / 知识库 / 知识图谱 / MCP / 技能 / 工作流 选项
+const modelOptions = ref<WithId<ModelRow>[]>([])
+const kbOptions = ref<WithId<KnowledgeRow>[]>([])
+const graphOptions = ref<WithId<KgGraphRow>[]>([])
+const mcpOptions = ref<WithId<McpRow>[]>([])
+const skillOptions = ref<WithId<SkillRow>[]>([])
+const workflowOptions = ref<WithId<WfTemplateResult>[]>([])
+
+let searchTimer: ReturnType<typeof setTimeout> | null = null
 
 onMounted(() => {
   loadAgents()
@@ -358,7 +480,7 @@ watch(keyword, () => {
 /**
  * 构造空表单对象
  */
-function createEmptyForm() {
+function createEmptyForm(): AgentForm {
   return {
     id: undefined,
     name: undefined,
@@ -378,10 +500,37 @@ function createEmptyForm() {
 }
 
 /**
+ * 逗号分隔字符串解析为数值id列表
+ * @param raw 逗号分隔串
+ * @returns 数值id列表
+ */
+function parseIdList(raw: string | number[] | undefined): number[] {
+  if (Array.isArray(raw)) {
+    return raw.map(item => Number(item)).filter(id => id)
+  }
+  if (!raw) {
+    return []
+  }
+  return raw.split(',').map(id => Number(id)).filter(id => id)
+}
+
+/**
+ * 逗号分隔字符串解析为工具编码列表
+ * @param raw 逗号分隔串
+ * @returns 工具编码列表
+ */
+function parseToolList(raw: string | string[] | undefined): string[] {
+  if (Array.isArray(raw)) {
+    return raw
+  }
+  return raw ? raw.split(',').filter(t => t) : []
+}
+
+/**
  * 分页查询智能体列表，携带名称关键字
  */
-function loadAgents() {
-  const params = {
+function loadAgents(): void {
+  const params: AgentQuery = {
     pageNo: query.value.pageNo,
     pageSize: query.value.pageSize,
   }
@@ -389,18 +538,17 @@ function loadAgents() {
     params.name = keyword.value
   }
   pageAgentListAPI(params).then(res => {
-    if (res.data && res.data.rows) {
-      agents.value = res.data.rows
-      total.value = res.data.total || 0
-    }
+    if (!isOk(res) || !res.data.rows) return
+    agents.value = res.data.rows
+    total.value = res.data.total || 0
   })
 }
 
 /**
  * 切换每页条数，回到第一页重新查询
- * @param size
+ * @param size 每页条数
  */
-function handleSizeChange(size) {
+function handleSizeChange(size: number): void {
   query.value.pageSize = size
   query.value.pageNo = 1
   loadAgents()
@@ -408,18 +556,18 @@ function handleSizeChange(size) {
 
 /**
  * 切换页码重新查询
- * @param pageNo
+ * @param pageNo 页码
  */
-function handleCurrentChange(pageNo) {
+function handleCurrentChange(pageNo: number): void {
   query.value.pageNo = pageNo
   loadAgents()
 }
 
 /**
  * 卡片底部工具栏按钮
- * @param agent
+ * @param agent 智能体行数据
  */
-function cardActions(agent) {
+function cardActions(agent: AgentRow): CardAction[] {
   return [
     { key: 'edit', label: '修改', icon: 'Edit', perms: ['llm:agent:update'], onClick: () => handleOpenUpdateForm(agent) },
     { key: 'delete', label: '删除', icon: 'Delete', perms: ['llm:agent:delete'], onClick: () => handleDelete(agent) }
@@ -429,74 +577,70 @@ function cardActions(agent) {
 /**
  * 加载语言模型选项列表
  */
-function loadModelOptions() {
+function loadModelOptions(): void {
   pageModelListAPI({ page: false, type: 1 }).then(res => {
-    if (res.code === 200 && res.data) {
-      modelOptions.value = res.data.rows || []
-    }
+    if (!isOk(res) || !res.data) return
+    modelOptions.value = (res.data.rows || []) as WithId<ModelRow>[]
   })
 }
 
 /**
  * 加载知识库选项列表
  */
-function loadKbOptions() {
+function loadKbOptions(): void {
   pageKnowledgeListAPI({ page: false }).then(res => {
-    if (res.code === 200 && res.data) {
-      kbOptions.value = res.data.rows || []
-    }
+    if (!isOk(res) || !res.data) return
+    kbOptions.value = (res.data.rows || []) as WithId<KnowledgeRow>[]
   })
 }
 
 /**
  * 加载知识图谱选项列表
  */
-function loadGraphOptions() {
+function loadGraphOptions(): void {
   pageGraphListAPI({ page: false }).then(res => {
-    if (res.code === 200 && res.data) {
-      graphOptions.value = res.data.rows || []
-    }
+    if (!isOk(res) || !res.data) return
+    graphOptions.value = (res.data.rows || []) as WithId<KgGraphRow>[]
   })
 }
 
 /**
  * 加载 MCP 服务选项列表
  */
-function loadMcpOptions() {
+function loadMcpOptions(): void {
   pageMcpListAPI({ page: false }).then(res => {
-    if (res.code === 200 && res.data) {
-      mcpOptions.value = res.data.rows || []
-    }
+    if (!isOk(res) || !res.data) return
+    mcpOptions.value = (res.data.rows || []) as WithId<McpRow>[]
   })
 }
 
 /**
  * 加载技能选项列表（仅查询启用技能）
  */
-function loadSkillOptions() {
+function loadSkillOptions(): void {
   pageSkillListAPI({ page: false, status: 1 }).then(res => {
-    if (res.code === 200 && res.data) {
-      skillOptions.value = res.data.rows || []
-    }
+    if (!isOk(res) || !res.data) return
+    skillOptions.value = (res.data.rows || []) as WithId<SkillRow>[]
   })
 }
 
 /**
  * 加载工作流选项列表，仅已发布且启用的工作流可作为工具
  */
-function loadWorkflowOptions() {
-  pageWorkflowListAPI({ page: false }).then(res => {
-    if (res.code === 200 && res.data) {
-      const rows = res.data.rows || []
-      workflowOptions.value = rows.filter(w => w.status === 1 && w.revId)
-    }
+function loadWorkflowOptions(): void {
+  // page 为 BaseQuery 分页开关，api 层查询类型未声明，交叉类型补充入参
+  const params: WfTemplateQuery & { page?: boolean } = { page: false }
+  pageWorkflowListAPI(params).then(res => {
+    if (!isOk(res) || !res.data) return
+    const rows = res.data.rows || []
+    workflowOptions.value = rows.filter(w => w.status === 1 && w.revId) as WithId<WfTemplateResult>[]
   })
 }
 
 /**
  * 打开新建表单
  */
-function handleOpenCreateForm() {
+function handleOpenCreateForm(): void {
   form.value = createEmptyForm()
   formTitle.value = '新增 Agent'
   formVisible.value = true
@@ -504,11 +648,11 @@ function handleOpenCreateForm() {
 
 /**
  * 打开修改表单，先拉取详情回填
- * @param agent
+ * @param agent 智能体行数据
  */
-function handleOpenUpdateForm(agent) {
+function handleOpenUpdateForm(agent: AgentRow): void {
   queryAgentDetailAPI({ id: agent.id }).then(res => {
-    if (!res.data) return
+    if (!isOk(res) || !res.data) return
     const d = res.data
     form.value = {
       id: d.id,
@@ -517,15 +661,15 @@ function handleOpenUpdateForm(agent) {
       sysPrompt: d.sysPrompt,
       maxMessages: d.maxMessages,
       maxToolCalls: d.maxToolCalls ?? 20,
-      // 将逗号分隔的字符串转换为数组
-      tools: d.tools ? d.tools.split(',').filter(t => t) : [],
-      kbIds: Array.isArray(d.kbIds) ? d.kbIds : (d.kbIds ? String(d.kbIds).split(',').map(id => Number(id)).filter(id => id) : []),
-      graphIds: Array.isArray(d.graphIds) ? d.graphIds : (d.graphIds ? String(d.graphIds).split(',').map(id => Number(id)).filter(id => id) : []),
-      mcpIds: Array.isArray(d.mcpIds) ? d.mcpIds : (d.mcpIds ? String(d.mcpIds).split(',').map(id => Number(id)).filter(id => id) : []),
-      skills: Array.isArray(d.skills) ? d.skills : (d.skills ? String(d.skills).split(',').map(id => Number(id)).filter(id => id) : []),
-      workflowIds: Array.isArray(d.workflowIds) ? d.workflowIds : (d.workflowIds ? String(d.workflowIds).split(',').map(id => Number(id)).filter(id => id) : []),
+      // 详情返回逗号分隔字符串，回填为多选控件数组
+      tools: parseToolList(d.tools),
+      kbIds: parseIdList(d.kbIds),
+      graphIds: parseIdList(d.graphIds),
+      mcpIds: parseIdList(d.mcpIds),
+      skills: parseIdList(d.skills),
+      workflowIds: parseIdList(d.workflowIds),
       description: d.description,
-      status: d.status,
+      status: d.status ?? 1,
     }
     formTitle.value = '修改 Agent'
     formVisible.value = true
@@ -535,7 +679,7 @@ function handleOpenUpdateForm(agent) {
 /**
  * 关闭表单
  */
-function handleCloseForm() {
+function handleCloseForm(): void {
   form.value = createEmptyForm()
   if (formRef.value) {
     formRef.value.clearValidate()
@@ -547,38 +691,36 @@ function handleCloseForm() {
 /**
  * 提交表单（新增 / 修改）
  */
-function handleSubmitForm() {
-  formRef.value.validate(valid => {
+function handleSubmitForm(): void {
+  formRef.value?.validate(valid => {
     if (!valid) return
-    // 将工具/技能数组转换为逗号分隔的字符串
-    const toolsStr = Array.isArray(form.value.tools) ? form.value.tools.join(',') : form.value.tools
-    const skillsStr = Array.isArray(form.value.skills) ? form.value.skills.join(',') : form.value.skills
-    const data = {
+    // 后端契约为逗号分隔字符串，与 tools/skills 一致统一在提交处 join(',')
+    const data: AgentSaveParams = {
       id: form.value.id,
       name: form.value.name,
       chatModelId: form.value.chatModelId,
       sysPrompt: form.value.sysPrompt,
       maxMessages: form.value.maxMessages,
       maxToolCalls: form.value.maxToolCalls,
-      tools: toolsStr,
-      kbIds: form.value.kbIds,
-      graphIds: form.value.graphIds,
-      mcpIds: form.value.mcpIds,
-      skills: skillsStr,
-      workflowIds: form.value.workflowIds,
+      tools: form.value.tools.join(','),
+      kbIds: form.value.kbIds.join(','),
+      graphIds: form.value.graphIds.join(','),
+      mcpIds: form.value.mcpIds.join(','),
+      skills: form.value.skills.join(','),
+      workflowIds: form.value.workflowIds.join(','),
       description: form.value.description,
       status: form.value.status,
     }
     if (!data.id) {
       createAgentAPI(data).then(res => {
-        if (res.code !== 200) return
+        if (!isOk(res)) return
         ElMessage.success('智能体创建成功')
         handleCloseForm()
         loadAgents()
       })
     } else {
       updateAgentAPI(data).then(res => {
-        if (res.code !== 200) return
+        if (!isOk(res)) return
         ElMessage.success('智能体修改成功')
         handleCloseForm()
         loadAgents()
@@ -589,20 +731,20 @@ function handleSubmitForm() {
 
 /**
  * 删除智能体
- * @param agent
+ * @param agent 智能体行数据
  */
-function handleDelete(agent) {
+function handleDelete(agent: AgentRow): void {
   ElMessageBox.confirm('是否确定删除此条智能体?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     deleteAgentAPI({ id: agent.id }).then(res => {
-      if (res.code !== 200) return
+      if (!isOk(res)) return
       ElMessage.success('删除智能体成功')
       // 删除当前页最后一条时回退上一页，避免停留在空页
-      if (agents.value.length === 1 && query.value.pageNo > 1) {
-        query.value.pageNo -= 1
+      if (agents.value.length === 1 && (query.value.pageNo || 1) > 1) {
+        query.value.pageNo = (query.value.pageNo || 1) - 1
       }
       loadAgents()
     })

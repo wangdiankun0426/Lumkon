@@ -142,24 +142,63 @@
 
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import FormTip from '@/components/FormTip/index.vue'
 import AssigneeSelector from './propertyPanel/AssigneeSelector.vue'
 import PermissionConfig from './propertyPanel/PermissionConfig.vue'
 import UrgeConfig from './propertyPanel/UrgeConfig.vue'
 import TaskConfig from './propertyPanel/TaskConfig.vue'
+import type { FlowFieldOption, FlowNode, FlowNodeTask, FlowSequence } from '@/views/flowDesigner/nodes/index'
 
-const props = defineProps({
-  node: { type: Object, default: null },
+/** 选中的分支：edge 为分支所在的真实连线对象 */
+type FlowBranch = {
+  /** 分支连线 */
+  edge: FlowSequence;
+  /** 所属分支节点 id */
+  gatewayId?: string;
+  /** 汇合节点 id */
+  joinId?: string | null;
+}
+
+/** 条件构建器单行 */
+type ConditionRow = {
+  /** 条件来源，恒为表单值 */
+  source: string;
+  /** 字段编码 */
+  field: string;
+  /** 关系符 */
+  relation: string;
+  /** 条件值 */
+  value: string;
+  /** 与上一行的连接符，首行忽略 */
+  logic: string;
+}
+
+const props = withDefaults(defineProps<{
+  /** 选中节点 */
+  node?: FlowNode | null;
   /** 选中的分支：{ edge, gatewayId, joinId }，edge 为分支所在的真实连线对象 */
-  branch: { type: Object, default: null },
-  nodes: { type: Array, default: () => [] },
-  fieldOptions: { type: Array, default: () => [] },
-  nodeTasks: { type: Array, default: () => [] }
+  branch?: FlowBranch | null;
+  /** 全部节点，分支信息展示用 */
+  nodes?: FlowNode[];
+  /** 表单字段选项（label/value） */
+  fieldOptions?: FlowFieldOption[];
+  /** 全部节点任务配置 */
+  nodeTasks?: FlowNodeTask[];
+}>(), {
+  node: null,
+  branch: null,
+  nodes: () => [],
+  fieldOptions: () => [],
+  nodeTasks: () => []
 })
 
-const emit = defineEmits(['delete-node', 'delete-branch', 'close'])
+const emit = defineEmits<{
+  'delete-node': [id: string];
+  'delete-branch': [];
+  close: [];
+}>()
 
 /** 开始/结束节点：流程端点，不允许删除，面板不展示删除按钮 */
 const isEndpoint = computed(() =>
@@ -167,37 +206,32 @@ const isEndpoint = computed(() =>
 )
 
 /** 底部解释面板文案，按节点类型聚合，末条统一句号收尾 */
-const configTips = computed(() => {
+const configTips = computed<string[]>(() => {
   if (!props.node) return []
-  const tips = []
+  const tips: string[] = []
   if (props.node.type === 'userTask') {
     tips.push('定时催办开启之后，创建任务实例进行催办；')
     tips.push('节点停留超过催办间隔后，每隔该时长自动向当前审批人发送催办通知；')
   }
   tips.push('节点任务在流程到达当前节点时开始执行；')
   const last = tips.length - 1
-  tips[last] = tips[last].slice(0, -1) + '。'
+  const lastTip = tips[last]
+  if (lastTip) tips[last] = lastTip.slice(0, -1) + '。'
   return tips
 })
 
 /**
  * 新建一行条件
- * @returns {{field: string, relation: string, value: string, logic: string}}
+ * @returns 空条件行
  */
-function newCondition() {
+function newCondition(): ConditionRow {
   return { source: 'form', field: '', relation: '', value: '', logic: '&&' }
 }
 
-/**
- * 条件构建器状态：多条件列表
- * @type {Ref<UnwrapRef<{field: string, relation: string, value: string, logic: string}[]>>}
- */
-const conditions = ref([newCondition()])
+/** 条件构建器状态：多条件列表 */
+const conditions = ref<ConditionRow[]>([newCondition()])
 
-/**
- * 原表达式无法可视化解析时为 true，此时保留原表达式不被空条件覆盖
- * @type {Ref<UnwrapRef<boolean>>}
- */
+/** 原表达式无法可视化解析时为 true，此时保留原表达式不被空条件覆盖 */
 const parseFailed = ref(false)
 
 /**
@@ -221,9 +255,9 @@ const gatewayName = computed(() => getNodeName(props.branch?.gatewayId) || '条�
 const joinName = computed(() => getNodeName(props.branch?.joinId) || '流程结束')
 
 /** 获取节点名称用于分支信息展示 */
-function getNodeName(refId) {
+function getNodeName(refId?: string | null) {
   const n = props.nodes.find(el => el.id === refId)
-  return n ? n.name : ''
+  return n ? n.name || '' : ''
 }
 
 /** 添加一行条件 */
@@ -232,7 +266,7 @@ function addCondition() {
 }
 
 /** 删除一行条件（至少保留一行） */
-function removeCondition(idx) {
+function removeCondition(idx: number) {
   if (conditions.value.length > 1) {
     conditions.value.splice(idx, 1)
     syncCondition()
@@ -254,11 +288,11 @@ function syncCondition() {
 
 /**
  * 生成 Flowable SpEL 条件表达式（多条件以 且/或 连接）
- * @param rows 条件列表 [{ field, relation, value, logic }]
- * @returns {string} 如 ${amount > 80 && status == '1'}，无完整条件时返回空串
+ * @param rows 条件列表
+ * @returns 如 ${amount > 80 && status == '1'}，无完整条件时返回空串
  */
-function buildCondition(rows) {
-  const fragments = [];
+function buildCondition(rows: ConditionRow[]): string {
+  const fragments: { logic: string; expr: string }[] = [];
   rows.forEach((row) => {
     const fragment = buildFragment(row);
     if (fragment) {
@@ -268,15 +302,19 @@ function buildCondition(rows) {
   if (!fragments.length) {
     return '';
   }
-  return `\${${fragments.slice(1).reduce((acc, f) => `${acc} ${f.logic} ${f.expr}`, fragments[0].expr)}}`;
+  const first = fragments[0]
+  if (!first) {
+    return '';
+  }
+  return `\${${fragments.slice(1).reduce((acc, f) => `${acc} ${f.logic} ${f.expr}`, first.expr)}}`;
 }
 
 /**
  * 生成单个条件片段（不带 ${} 包裹）
- * @param c 条件 { field, relation, value }
- * @returns {string} 如 amount > 80 / status == '1'，不完整时返回空串
+ * @param c 条件
+ * @returns 如 amount > 80 / status == '1'，不完整时返回空串
  */
-function buildFragment(c) {
+function buildFragment(c: ConditionRow): string {
   if (!c.field || !c.relation || c.value === undefined || c.value === '') {
     return '';
   }
@@ -293,9 +331,9 @@ function buildFragment(c) {
 /**
  * 解析条件表达式回填构建器
  * @param expr 条件表达式
- * @returns {Array|null} 条件列表（每行含 logic），无法解析时返回 null
+ * @returns 条件列表（每行含 logic），无法解析时返回 null
  */
-function parseCondition(expr) {
+function parseCondition(expr?: string): ConditionRow[] | null {
   if (!expr) {
     return [newCondition()];
   }
@@ -304,9 +342,13 @@ function parseCondition(expr) {
     s = s.slice(2, -1);
   }
   const { parts, logics } = splitFragments(s);
-  const rows = [];
+  const rows: ConditionRow[] = [];
   for (let i = 0; i < parts.length; i++) {
-    const row = parseFragment(parts[i]);
+    const part = parts[i];
+    if (part === undefined) {
+      continue;
+    }
+    const row = parseFragment(part);
     if (!row) {
       return null;
     }
@@ -319,11 +361,11 @@ function parseCondition(expr) {
 /**
  * 在顶层按 && / || 拆分表达式（引号内的连接符不拆分）
  * @param s 表达式（不含 ${} 包裹）
- * @returns {{parts: string[], logics: string[]}} 片段列表与各片段前的连接符（logics[i] 位于 parts[i] 与 parts[i+1] 之间）
+ * @returns 片段列表与各片段前的连接符（logics[i] 位于 parts[i] 与 parts[i+1] 之间）
  */
-function splitFragments(s) {
-  const parts = [];
-  const logics = [];
+function splitFragments(s: string): { parts: string[]; logics: string[] } {
+  const parts: string[] = [];
+  const logics: string[] = [];
   let cur = '';
   let inQuote = false;
   for (let i = 0; i < s.length; i++) {
@@ -347,32 +389,32 @@ function splitFragments(s) {
 /**
  * 解析单个条件片段
  * @param frag 片段（如 amount > 80）
- * @returns {{field: string, relation: string, value: string}|null} 无法解析时返回 null
+ * @returns 条件行，无法解析时返回 null
  */
-function parseFragment(frag) {
-  const c = { source: 'form', field: '', relation: '', value: '', logic: '&&' };
+function parseFragment(frag: string): ConditionRow | null {
+  const c: ConditionRow = { source: 'form', field: '', relation: '', value: '', logic: '&&' };
   // 包含：field.contains('value')
   let m = frag.match(/^([\w]+)\.contains\(['"](.*)['"]\)$/);
   if (m) {
-    c.field = m[1];
+    c.field = m[1] ?? '';
     c.relation = 'contains';
-    c.value = m[2];
+    c.value = m[2] ?? '';
     return c;
   }
   // 带引号：field == 'value'
   m = frag.match(/^([\w]+)\s*(==|!=|>=|<=|>|<)\s*['"](.*)['"]$/);
   if (m) {
-    c.field = m[1];
-    c.relation = m[2];
-    c.value = m[3];
+    c.field = m[1] ?? '';
+    c.relation = m[2] ?? '';
+    c.value = m[3] ?? '';
     return c;
   }
   // 无引号：field > 80
   m = frag.match(/^([\w]+)\s*(==|!=|>=|<=|>|<)\s*(.*)$/);
   if (m) {
-    c.field = m[1];
-    c.relation = m[2];
-    c.value = m[3];
+    c.field = m[1] ?? '';
+    c.relation = m[2] ?? '';
+    c.value = m[3] ?? '';
     return c;
   }
   return null;

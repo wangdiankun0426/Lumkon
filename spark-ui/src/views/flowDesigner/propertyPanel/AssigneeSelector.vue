@@ -72,17 +72,25 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, watch } from 'vue'
 import SelectUser from '@/components/SelectUser/index.vue'
 import SelectDept from '@/components/SelectDept/index.vue'
 import SelectRole from '@/components/SelectRole/index.vue'
+import type { FlowNode, FlowFieldOption } from '@/views/flowDesigner/nodes/index'
 
 defineOptions({ name: 'AssigneeSelector' })
 
-const props = defineProps({
-  node: { type: Object, required: true },
-  fieldOptions: { type: Array, default: () => [] }
+/** 选择组件双向值形状，与 SelectUser/SelectDept/SelectRole 的入参一致 */
+type SelectedValue = number | string | Array<number | string> | null
+
+const props = withDefaults(defineProps<{
+  /** 当前节点，审批人字段原地写回 */
+  node: FlowNode;
+  /** 表单字段选项（label/value/type） */
+  fieldOptions?: FlowFieldOption[];
+}>(), {
+  fieldOptions: () => []
 })
 
 const assigneeTypeOptions = [
@@ -105,12 +113,13 @@ const approveTypeOptions = [
  * 将逗号分隔的 assignee 转为数组，供 SelectUser/SelectDept/SelectRole 使用
  */
 const assigneeArray = computed({
-  get() {
+  get(): number[] {
     if (!props.node.assignee) return []
     return String(props.node.assignee).split(',').map(id => Number(id)).filter(Boolean)
   },
-  set(val) {
-    props.node.assignee = (val || []).join(',')
+  set(val: SelectedValue) {
+    // 多选场景回调恒为 id 数组，非数组按空值处理
+    props.node.assignee = Array.isArray(val) ? val.join(',') : ''
   }
 })
 
@@ -125,7 +134,7 @@ const filteredFieldOptions = computed(() => {
 })
 
 /** 切换审批人类型时，清空 assignee 和 assigneeLabel */
-function handleTypeChange(val) {
+function handleTypeChange(val: string): void {
   props.node.assignee = ''
   props.node.assigneeLabel = ''
   if (val === '1' || val === '2') {
@@ -135,7 +144,7 @@ function handleTypeChange(val) {
 }
 
 /** 选择用户/部门/角色后，更新 label 为名称列表 */
-function handleShowValue(names) {
+function handleShowValue(names: string | string[]): void {
   if (Array.isArray(names)) {
     props.node.assigneeLabel = names.join('、')
   } else {
@@ -144,10 +153,10 @@ function handleShowValue(names) {
 }
 
 /** 选择表单字段后，更新 label 为字段标题 */
-function handleFieldChange(val) {
+function handleFieldChange(val?: string): void {
   if (val) {
     const find = props.fieldOptions.find(item => item.value === val)
-    props.node.assigneeLabel = find ? find.label : val
+    props.node.assigneeLabel = find ? find.label || val : val
   } else {
     props.node.assigneeLabel = ''
   }
@@ -159,7 +168,7 @@ watch(() => props.node.assignee, (val) => {
     const type = props.node.assigneeType
     if (type === '6') {
       const find = props.fieldOptions.find(item => item.value === val)
-      if (find) props.node.assigneeLabel = find.label
+      if (find?.label) props.node.assigneeLabel = find.label
     }
   }
 }, { immediate: false })

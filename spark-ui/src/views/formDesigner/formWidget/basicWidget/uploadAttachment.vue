@@ -76,24 +76,114 @@
   </el-form-item>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { downloadAttachmentAPI } from '@/api/dms/attachment.js'
-import { saveBlob } from '@/utils/download.js'
-import { chunkUploadFile } from '@/utils/chunkUploadUtil.js'
-import { useWidgetEventBridge } from '@/components/FormView/formEvent.js'
+import type { UploadRawFile, UploadRequestOptions } from 'element-plus'
+import { downloadAttachmentAPI } from '@/api/dms/attachment'
+import { saveBlob } from '@/utils/download'
+import { chunkUploadFile } from '@/utils/chunkUploadUtil'
+import type { WidgetConfig } from '../../formSchema'
+import type { WidgetEventPayload } from '@/components/FormView/formEvent'
+import { useWidgetEventBridge } from '@/components/FormView/formEvent'
+import { tryParseAs } from '@/utils/json'
 
 defineOptions({
   name: "customUploadAttachment"
 })
 
-const props = defineProps({
-  widget: Object,
-})
-const emit = defineEmits(['widget-event'])
-const { emitEvent, emitChange } = useWidgetEventBridge(props.widget, emit)
+/**
+ * 画布消费配置：value 为附件id或逗号串，showValue 为附件信息 JSON 串
+ */
+interface UploadWidgetConfig extends WidgetConfig {
+  /**
+   * 业务值
+   */
+  value?: string | number | null;
+
+  /**
+   * 附件信息 JSON 数组字符串
+   */
+  showValue?: string | null;
+}
+
+/**
+ * 画布消费的组件对象
+ */
+interface UploadWidget {
+  /**
+   * 组件类型
+   */
+  type: string;
+
+  /**
+   * 组件配置
+   */
+  config: UploadWidgetConfig;
+}
+
+/**
+ * 附件列表行，上传成功或从 showValue 回显后维护
+ */
+interface AttachmentItem {
+  /**
+   * 附件id
+   */
+  id: number;
+
+  /**
+   * 附件名称
+   */
+  name: string;
+
+  /**
+   * 可读大小
+   */
+  sizeStr?: string;
+
+  /**
+   * 上传人名称
+   */
+  ownerName?: string;
+
+  /**
+   * 上传时间
+   */
+  createdDt?: string;
+}
+
+/**
+ * 分片上传工具返回的附件字段，工具返回 unknown 在此单点收窄
+ */
+interface UploadedAttachment {
+  /**
+   * 附件id
+   */
+  id: number;
+
+  /**
+   * 附件名称
+   */
+  name: string;
+
+  /**
+   * 可读大小
+   */
+  sizeStr?: string;
+
+  /**
+   * 上传人名称
+   */
+  ownerName?: string;
+}
+
+const props = defineProps<{
+  widget: UploadWidget;
+}>()
+const emit = defineEmits<{ 'widget-event': [payload: WidgetEventPayload] }>()
+// 事件桥接回调按 string 事件名声明，本组件仅抛 widget-event，包装对齐签名
+const { emitEvent, emitChange } = useWidgetEventBridge(props.widget, (_event, payload) => emit('widget-event', payload))
 
 const router = useRouter()
 
@@ -101,38 +191,35 @@ const router = useRouter()
 //   value：附件id（单选为单个ID，多选为逗号串），用于业务关联与下载
 //   showValue：附件信息 JSON 数组字符串，如 [{"id":1,"name":"a.pdf","sizeStr":"1MB","ownerName":"张三","createdDt":"2026-08-20 15:00:00"}]
 // 附件列表（含名称/大小/上传人/上传时间），由上传接口返回数据直接维护
-const fileList = ref([])
+const fileList = ref<AttachmentItem[]>([])
 // 上传中状态：控制上传按钮禁用与进度展示
 const uploading = ref(false)
 const uploadPercent = ref(0)
 const uploadStatusText = ref('')
 const uploadFailed = ref(false)
 // 断点续传状态
-const lastUploadId = ref(undefined)
-const lastFile = ref(undefined)
+const lastUploadId = ref<string | undefined>(undefined)
+const lastFile = ref<UploadRawFile | undefined>(undefined)
 
 // 是否可续传：有保存的 uploadId 且上传失败
 const canResume = computed(() => {
-  return lastUploadId.value && lastFile.value && uploadFailed.value && !uploading.value
+  return !!(lastUploadId.value && lastFile.value && uploadFailed.value && !uploading.value)
 })
 
 /**
  * 初始化附件列表：从 showValue（JSON数组）回显，兼容旧的逗号串名称格式
  */
-const initFileList = () => {
+const initFileList = (): void => {
   fileList.value = []
   const showValue = props.widget.config.showValue
   if (!showValue) {
     return
   }
-  try {
-    const list = JSON.parse(showValue)
-    if (Array.isArray(list)) {
-      fileList.value = list.filter(item => item && item.id != null)
-      return
-    }
-  } catch (e) {
-    // 非JSON格式，按旧格式（逗号串名称）处理
+  // 解析失败或非数组返回 null，落到旧格式分支，与原 try/catch 行为一致
+  const list = tryParseAs<AttachmentItem[]>(showValue)
+  if (Array.isArray(list)) {
+    fileList.value = list.filter(item => item && item.id != null)
+    return
   }
   const ids = String(props.widget.config.value == null ? '' : props.widget.config.value)
       .split(',').filter(Boolean)
@@ -144,7 +231,7 @@ initFileList()
 /**
  * 同步表单值并抛值改变事件：value 为附件id，showValue 为附件信息 JSON 数组字符串
  */
-const syncConfigValue = () => {
+const syncConfigValue = (): void => {
   const ids = fileList.value.map(file => file.id)
   if (ids.length === 0) {
     props.widget.config.value = null
@@ -152,7 +239,7 @@ const syncConfigValue = () => {
     emitChange()
     return
   }
-  props.widget.config.value = props.widget.config.multiple ? ids.join(',') : ids[0]
+  props.widget.config.value = props.widget.config.multiple ? ids.join(',') : (ids[0] ?? null)
   props.widget.config.showValue = JSON.stringify(fileList.value)
   emitChange()
 }
@@ -160,19 +247,19 @@ const syncConfigValue = () => {
 /**
  * 格式化时间为 yyyy-MM-dd HH:mm:ss
  * @param date 时间对象
- * @returns {string} 格式化时间
+ * @returns 格式化时间
  */
-const formatTime = (date) => {
-  const pad = n => String(n).padStart(2, '0')
+const formatTime = (date: Date): string => {
+  const pad = (n: number) => String(n).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
 
 /**
  * 上传前校验：单选限制一个附件
  * @param file 待上传文件
- * @returns {boolean}
+ * @returns 是否继续上传
  */
-function beforeUpload(file) {
+function beforeUpload(file: UploadRawFile): boolean {
   if (!props.widget.config.multiple && fileList.value.length > 0) {
     ElMessage.warning('只能上传一个附件，请先删除已上传的附件')
     return false
@@ -189,7 +276,7 @@ function beforeUpload(file) {
  * @param file 待上传文件
  * @param uploadId 续传会话id（可选）
  */
-async function doUpload(file, uploadId) {
+async function doUpload(file: UploadRawFile, uploadId?: string): Promise<void> {
   uploading.value = true
   uploadPercent.value = 0
   uploadStatusText.value = uploadId ? '继续上传中...' : '准备上传...'
@@ -207,7 +294,7 @@ async function doUpload(file, uploadId) {
       onProgress: (progress) => {
         uploadPercent.value = progress.percent
       }
-    })
+    }) as UploadedAttachment
     // 上传成功，清除续传状态
     lastUploadId.value = undefined
     lastFile.value = undefined
@@ -234,14 +321,14 @@ async function doUpload(file, uploadId) {
  * 自定义上传：分片上传文件，成功后存入附件列表
  * @param option 上传选项（含 file）
  */
-function handleUploadRequest(option) {
-  doUpload(option.file)
+function handleUploadRequest(option: UploadRequestOptions): Promise<void> {
+  return doUpload(option.file)
 }
 
 /**
  * 继续上传：使用保存的 uploadId 续传
  */
-function handleResume() {
+function handleResume(): void {
   if (lastUploadId.value && lastFile.value) {
     doUpload(lastFile.value, lastUploadId.value)
   }
@@ -251,27 +338,33 @@ function handleResume() {
  * 移除已上传附件（仅移除表单值关联，不删除系统附件记录）
  * @param index 附件下标
  */
-function handleRemove(index) {
+function handleRemove(index: number): void {
   fileList.value.splice(index, 1)
   syncConfigValue()
 }
 
 /**
  * 预览附件（新开标签页，复用系统文档预览页）
- * @param file 附件信息（含 id）
+ * @param file 表格插槽行，实际为附件列表项
  */
-function handlePreview(file) {
+function handlePreview(file: Partial<AttachmentItem>): void {
   const { href } = router.resolve({ path: '/document/preview', query: { id: file.id } })
   window.open(href, '_blank')
 }
 
 /**
  * 下载已上传附件
- * @param file 附件信息（含 id、name）
+ * @param file 表格插槽行，实际为附件列表项
  */
-function handleDownload(file) {
+function handleDownload(file: Partial<AttachmentItem>): void {
+  if (file.id == null) {
+    return
+  }
   downloadAttachmentAPI({ id: file.id }).then(blob => {
-    saveBlob(blob, file.name)
+    if (!blob) {
+      return
+    }
+    saveBlob(blob, file.name ?? '')
   }).catch(() => {
     ElMessage.error('附件下载失败')
   })

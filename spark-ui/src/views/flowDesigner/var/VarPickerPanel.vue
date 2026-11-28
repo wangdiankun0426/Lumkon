@@ -49,16 +49,25 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, nextTick } from 'vue'
+import type { InputInstance } from 'element-plus'
+import type { VarGroup, VarItem } from './flowVariables'
 
 defineOptions({ name: 'FlowVarPickerPanel' })
 
-const props = defineProps({
-  groups: { type: Array, default: () => [] },
-  selected: { type: Array, default: () => [] }
+const props = withDefaults(defineProps<{
+  /** 变量分组列表 */
+  groups?: VarGroup[];
+  /** 已选变量串，命中的条目打勾 */
+  selected?: string[];
+}>(), {
+  groups: () => [],
+  selected: () => []
 })
-const emit = defineEmits(['select'])
+const emit = defineEmits<{
+  select: [item: VarItem];
+}>()
 
 // 页签固定展示，未绑定表单时表单页签为空
 const TABS = [
@@ -68,8 +77,8 @@ const TABS = [
 ]
 
 const keyword = ref('')
-const activeType = ref('form')
-const searchRef = ref(null)
+const activeType = ref<string>('form')
+const searchRef = ref<InputInstance | null>(null)
 
 onMounted(() => nextTick(() => searchRef.value?.focus()))
 
@@ -88,9 +97,10 @@ const filteredGroups = computed(() => {
       .filter(g => g.items.length)
 })
 
-const firstMatch = computed(() => {
+const firstMatch = computed<VarItem | null>(() => {
   for (const g of filteredGroups.value) {
-    if (g.items.length) return g.items[0]
+    const item = g.items[0]
+    if (item) return item
   }
   return null
 })
@@ -99,7 +109,7 @@ function insertFirst() {
   if (firstMatch.value) emit('select', firstMatch.value)
 }
 
-function isSelected(item) {
+function isSelected(item: VarItem) {
   return props.selected.includes(item.value)
 }
 </script>

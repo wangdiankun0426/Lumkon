@@ -140,22 +140,47 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import type { LocationQueryValue } from 'vue-router'
 import { Loading, InfoFilled, RefreshRight } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { pageDocumentChunkListAPI, pageDocumentChunkQAListAPI, getDocumentChunkStatsAPI, rechunkDocumentAPI, updateChunkAPI } from '@/api/dms/documentChunk.js'
-import { queryDocumentDetailAPI } from '@/api/dms/document.js'
+import {
+  pageDocumentChunkListAPI,
+  pageDocumentChunkQAListAPI,
+  getDocumentChunkStatsAPI,
+  rechunkDocumentAPI,
+  updateChunkAPI,
+  type DocumentChunkQARow,
+  type DocumentChunkRow,
+  type DocumentChunkStats
+} from '@/api/dms/documentChunk'
+import { queryDocumentDetailAPI } from '@/api/dms/document'
+import { isOk } from '@/types/api'
+
+/**
+ * 路由查询参数解析为数值id，非法值返回 null
+ * @param raw 路由查询参数原始值
+ * @returns 数值id
+ */
+function parseRouteId(raw: LocationQueryValue | LocationQueryValue[] | undefined): number | null {
+  const text = Array.isArray(raw) ? raw[0] : raw
+  if (!text) {
+    return null
+  }
+  const parsed = Number(text)
+  return Number.isFinite(parsed) ? parsed : null
+}
 
 const route = useRoute()
-const documentId = computed(() => route.query.id)
-const documentName = ref('')
-const chunkStats = ref({})
-const rechunkLoading = ref(false)
+const documentId = computed<number | null>(() => parseRouteId(route.query.id))
+const documentName = ref<string>('')
+const chunkStats = ref<DocumentChunkStats>({})
+const rechunkLoading = ref<boolean>(false)
 
 // 分块策略映射
-const strategyMap = {
+const strategyMap: Record<string, string> = {
   'paragraph': '按段落分割',
   'line': '按行分割',
   'sentence': '按句子分割',
@@ -164,35 +189,33 @@ const strategyMap = {
 }
 
 const chunkQuery = ref({
-  id: undefined,
   pageNo: 1,
   pageSize: 20
 })
-const chunkList = ref([])
-const chunkTotal = ref(0)
-const chunkLoading = ref(false)
+const chunkList = ref<DocumentChunkRow[]>([])
+const chunkTotal = ref<number>(0)
+const chunkLoading = ref<boolean>(false)
 const chunkPageSizes = [10, 20, 50, 100]
 
-const selectedChunkIndex = ref(undefined)
-const selectedChunk = computed(() => chunkList.value.find(c => c.chunkIndex === selectedChunkIndex.value))
+const selectedChunkIndex = ref<number | undefined>(undefined)
+const selectedChunk = computed<DocumentChunkRow | undefined>(() => chunkList.value.find(c => c.chunkIndex === selectedChunkIndex.value))
 
 const chunkQAQuery = ref({
-  id: undefined,
-  chunkIndex: undefined,
+  chunkIndex: undefined as number | undefined,
   pageNo: 1,
   pageSize: 20
 })
-const chunkQAList = ref([])
-const chunkQATotal = ref(0)
-const chunkQALoading = ref(false)
+const chunkQAList = ref<DocumentChunkQARow[]>([])
+const chunkQATotal = ref<number>(0)
+const chunkQALoading = ref<boolean>(false)
 const chunkQAPageSizes = [10, 20, 50, 100]
 
 // 编辑分块
-const editDialogVisible = ref(false)
-const editLoading = ref(false)
-const editForm = ref({ docId: undefined, chunkIndex: undefined, content: '' })
+const editDialogVisible = ref<boolean>(false)
+const editLoading = ref<boolean>(false)
+const editForm = ref({ docId: undefined as number | undefined, chunkIndex: undefined as number | undefined, content: '' })
 
-watch(documentId, (val) => {
+watch(documentId, (val: number | null) => {
   if (!val) return
   loadDocumentDetail()
   loadChunkList()
@@ -201,28 +224,33 @@ watch(documentId, (val) => {
 
 /**
  * 获取策略名称
+ * @param strategy 策略编码
+ * @returns 策略中文名
  */
-function getStrategyName(strategy) {
-  return strategyMap[strategy] || strategy || '未知'
+function getStrategyName(strategy: string | undefined): string {
+  return (strategy && strategyMap[strategy]) || strategy || '未知'
 }
 
 /**
  * 加载文档详情
  */
-function loadDocumentDetail() {
-  queryDocumentDetailAPI({ id: documentId.value }).then(res => {
-    if (res.code !== 200) return
-    documentName.value = res.data.name
+function loadDocumentDetail(): void {
+  const id = documentId.value
+  if (id === null) return
+  queryDocumentDetailAPI({ id }).then(res => {
+    if (!isOk(res) || !res.data) return
+    documentName.value = res.data.name ?? ''
   })
 }
 
 /**
  * 加载分块统计信息
  */
-function loadChunkStats() {
-  if (!documentId.value) return
-  getDocumentChunkStatsAPI(documentId.value).then(res => {
-    if (res.code === 200) {
+function loadChunkStats(): void {
+  const id = documentId.value
+  if (id === null) return
+  getDocumentChunkStatsAPI(id).then(res => {
+    if (isOk(res)) {
       chunkStats.value = res.data || {}
     }
   })
@@ -231,15 +259,18 @@ function loadChunkStats() {
 /**
  * 重新分块
  */
-function handleRechunk() {
+function handleRechunk(): void {
+  const id = documentId.value
+  if (id === null) return
   ElMessageBox.confirm('确定要重新分块该文档吗？这将删除现有分块并重新处理。', '确认重新分块', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
     rechunkLoading.value = true
-    rechunkDocumentAPI(documentId.value).then(res => {
-      if (res.code === 200) {
+    rechunkDocumentAPI(id).then(res => {
+      // 失败分支需读取 message，保留内联判断不用 isOk
+      if (res && res.code === 200) {
         ElMessage.success('重新分块任务已提交')
         // 刷新分块列表
         setTimeout(() => {
@@ -247,7 +278,7 @@ function handleRechunk() {
           loadChunkStats()
         }, 1000)
       } else {
-        ElMessage.error(res.message || '重新分块失败')
+        ElMessage.error((res && res.message) || '重新分块失败')
       }
     }).finally(() => {
       rechunkLoading.value = false
@@ -261,9 +292,9 @@ function handleRechunk() {
  * 打开编辑分块对话框
  * @param chunk 分块对象
  */
-function handleEditChunk(chunk) {
+function handleEditChunk(chunk: DocumentChunkRow): void {
   editForm.value = {
-    docId: documentId.value,
+    docId: documentId.value ?? undefined,
     chunkIndex: chunk.chunkIndex,
     content: chunk.content || ''
   }
@@ -273,20 +304,24 @@ function handleEditChunk(chunk) {
 /**
  * 保存编辑后的分块内容
  */
-function handleSaveChunk() {
+function handleSaveChunk(): void {
+  const docId = editForm.value.docId
+  const chunkIndex = editForm.value.chunkIndex
   if (!editForm.value.content || !editForm.value.content.trim()) {
     ElMessage.warning('分块内容不能为空')
     return
   }
+  if (docId == null || chunkIndex == null) return
   editLoading.value = true
-  updateChunkAPI(editForm.value).then(res => {
-    if (res.code === 200) {
+  updateChunkAPI({ docId, chunkIndex, content: editForm.value.content }).then(res => {
+    // 失败分支需读取 message，保留内联判断不用 isOk
+    if (res && res.code === 200) {
       ElMessage.success('分块内容已更新，重新向量化任务已提交')
       editDialogVisible.value = false
       loadChunkList()
       loadChunkStats()
     } else {
-      ElMessage.error(res.message || '保存失败')
+      ElMessage.error((res && res.message) || '保存失败')
     }
   }).finally(() => {
     editLoading.value = false
@@ -296,10 +331,12 @@ function handleSaveChunk() {
 /**
  * 加载分片列表
  */
-function loadChunkList() {
+function loadChunkList(): void {
+  const id = documentId.value
+  if (id === null) return
   chunkLoading.value = true
-  chunkQuery.value.id = documentId.value
-  pageDocumentChunkListAPI(chunkQuery.value).then(res => {
+  pageDocumentChunkListAPI({ id, pageNo: chunkQuery.value.pageNo, pageSize: chunkQuery.value.pageSize }).then(res => {
+    if (!isOk(res)) return
     chunkList.value = res.data.rows || []
     chunkTotal.value = res.data.total || 0
     selectedChunkIndex.value = undefined
@@ -314,10 +351,9 @@ function loadChunkList() {
  * 选中分片并加载其 QA
  * @param chunk 分片对象
  */
-function handleSelectChunk(chunk) {
+function handleSelectChunk(chunk: DocumentChunkRow): void {
   selectedChunkIndex.value = chunk.chunkIndex
   chunkQAQuery.value = {
-    id: documentId.value,
     chunkIndex: chunk.chunkIndex,
     pageNo: 1,
     pageSize: chunkQAQuery.value.pageSize
@@ -328,9 +364,13 @@ function handleSelectChunk(chunk) {
 /**
  * 加载分片 QA 列表
  */
-function loadChunkQAList() {
+function loadChunkQAList(): void {
+  const id = documentId.value
+  const chunkIndex = chunkQAQuery.value.chunkIndex
+  if (id === null || chunkIndex == null) return
   chunkQALoading.value = true
-  pageDocumentChunkQAListAPI(chunkQAQuery.value).then(res => {
+  pageDocumentChunkQAListAPI({ id, chunkIndex, pageNo: chunkQAQuery.value.pageNo, pageSize: chunkQAQuery.value.pageSize }).then(res => {
+    if (!isOk(res)) return
     chunkQAList.value = res.data.rows || []
     chunkQATotal.value = res.data.total || 0
   }).finally(() => {
@@ -340,9 +380,9 @@ function loadChunkQAList() {
 
 /**
  * 分片分页数量变更
- * @param pageSize
+ * @param pageSize 每页数量
  */
-function handleChunkPageChangeSize(pageSize) {
+function handleChunkPageChangeSize(pageSize: number): void {
   chunkQuery.value.pageSize = pageSize
   chunkQuery.value.pageNo = 1
   loadChunkList()
@@ -350,18 +390,18 @@ function handleChunkPageChangeSize(pageSize) {
 
 /**
  * 分片分页页码变更
- * @param pageNo
+ * @param pageNo 页码
  */
-function handleChunkPageChangeNo(pageNo) {
+function handleChunkPageChangeNo(pageNo: number): void {
   chunkQuery.value.pageNo = pageNo
   loadChunkList()
 }
 
 /**
  * 分片 QA 分页数量变更
- * @param pageSize
+ * @param pageSize 每页数量
  */
-function handleChunkQAPageChangeSize(pageSize) {
+function handleChunkQAPageChangeSize(pageSize: number): void {
   chunkQAQuery.value.pageSize = pageSize
   chunkQAQuery.value.pageNo = 1
   loadChunkQAList()
@@ -369,9 +409,9 @@ function handleChunkQAPageChangeSize(pageSize) {
 
 /**
  * 分片 QA 分页页码变更
- * @param pageNo
+ * @param pageNo 页码
  */
-function handleChunkQAPageChangeNo(pageNo) {
+function handleChunkQAPageChangeNo(pageNo: number): void {
   chunkQAQuery.value.pageNo = pageNo
   loadChunkQAList()
 }

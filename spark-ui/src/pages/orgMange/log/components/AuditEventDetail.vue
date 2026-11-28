@@ -37,29 +37,60 @@
   </el-drawer>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {computed} from 'vue'
-import {formatDate} from '@/utils/dateUtil.js'
+import {formatDate as formatDateBase} from '@/utils/dateUtil'
+import type { AuditEventRow } from '@/api/manage/audit/auditEvent'
 
-const props = defineProps({
-  modelValue: {type: Boolean, default: false},
-  eventData: {type: Object, default: null},
-  loading: {type: Boolean, default: false}
+/**
+ * 模板直调入口，事件时间等字段可空，透传保持原运行时行为
+ * @param value 时间值
+ * @param args 格式参数
+ * @returns 格式化文本
+ */
+function formatDate(value?: string | null, args?: string): string {
+  return formatDateBase(value as string | number | Date, args)
+}
+
+/**
+ * 事件详情抽屉参数
+ */
+interface AuditEventDetailProps {
+  /**
+   * 抽屉显隐
+   */
+  modelValue?: boolean;
+
+  /**
+   * 事件详情数据，加载中为 null
+   */
+  eventData?: AuditEventRow | null;
+
+  /**
+   * 加载态
+   */
+  loading?: boolean;
+}
+
+const props = withDefaults(defineProps<AuditEventDetailProps>(), {
+  modelValue: false,
+  eventData: null,
+  loading: false
 })
-const emit = defineEmits(['update:modelValue'])
-const drawerVisible = computed({
+const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
+const drawerVisible = computed<boolean>({
   get: () => props.modelValue,
   set: value => emit('update:modelValue', value)
 })
-const actorText = computed(() => {
+const actorText = computed<string>(() => {
   if (!props.eventData) return ''
   return props.eventData.actorName || props.eventData.attemptAccount || '未认证主体'
 })
-const resourceText = computed(() => {
+const resourceText = computed<string>(() => {
   if (!props.eventData) return ''
   return props.eventData.resourceName || props.eventData.resourceId || '无'
 })
-const resultTagType = computed(() => {
+const resultTagType = computed<'success' | 'warning' | 'danger'>(() => {
   if (props.eventData?.result === 'SUCCESS') return 'success'
   if (props.eventData?.result === 'DENIED') return 'warning'
   return 'danger'
@@ -74,9 +105,9 @@ const diffRows = computed(() => {
 /**
  * 展示差异值并保留对象结构
  * @param value 字段值
- * @returns {string} 展示文本
+ * @returns 展示文本
  */
-function formatValue(value) {
+function formatValue(value: unknown): string {
   if (value === undefined || value === null) return '未记录'
   return typeof value === 'object' ? JSON.stringify(value) : String(value)
 }

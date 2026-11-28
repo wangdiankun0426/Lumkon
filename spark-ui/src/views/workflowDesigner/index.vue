@@ -124,51 +124,70 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useRoute, onBeforeRouteLeave } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { queryWorkflowDetailAPI } from '@/api/workflow/template.js';
-import { queryFormFieldListAPI } from '@/api/form/formField.js';
-import { saveVersionAPI, queryVersionDetailAPI } from '@/api/workflow/version.js';
+import { queryWorkflowDetailAPI } from '@/api/workflow/template';
+import { queryFormFieldListAPI } from '@/api/form/formField';
+import type { FormFieldResult } from '@/api/form/formField';
+import { saveVersionAPI, queryVersionDetailAPI } from '@/api/workflow/version';
+import { isOk } from '@/types/api';
+import { parseAs } from '@/utils/json';
 import CanvasIndex from '@/views/workflowDesigner/canvas/index.vue';
-import { NODE_META, NODE_SIZE, DEFAULT_PYTHON_CODE } from '@/views/workflowDesigner/nodes/index.js';
+import { getNodeMeta, NODE_SIZE, DEFAULT_PYTHON_CODE } from '@/views/workflowDesigner/nodes/index';
+import type { WfDagNode, WfDagEdge, WfNodeKind, WfNodeConfig, WfFormModel } from '@/views/workflowDesigner/nodes/index';
 import PropertyDrawer from '@/views/workflowDesigner/PropertyDrawer.vue';
 import WorkflowPreview from '@/components/WorkflowPreview/index.vue';
 import Workflow from "@/assets/icons/workflow.vue";
 
-const route = useRoute();
-const workflowId = ref(null);
-const workflowName = ref('');
-const revId = ref(null);
-const revNum = ref('');
-const nodes = ref([]);
-const sequences = ref([]);
-const selectedNodeId = ref(null);
+/**
+ * DAG JSON 结构，版本 dagJson 与流程 JSON 抽屉共用
+ */
+interface WfDagJson {
+    /**
+     * 节点列表
+     */
+    nodes?: WfDagNode[];
 
-const selectedNode = ref(null);
-const selectedEdge = ref(null);
-const formFields = ref([]);
+    /**
+     * 连线列表
+     */
+    sequences?: WfDagEdge[];
+}
+
+const route = useRoute();
+const workflowId = ref<number | null>(null);
+const workflowName = ref('');
+const revId = ref<number | null>(null);
+const revNum = ref('');
+const nodes = ref<WfDagNode[]>([]);
+const sequences = ref<WfDagEdge[]>([]);
+const selectedNodeId = ref<string | null>(null);
+
+const selectedNode = ref<WfDagNode | null>(null);
+const selectedEdge = ref<WfDagEdge | null>(null);
+const formFields = ref<FormFieldResult[]>([]);
 const jsonVisible = ref(false);
 /** 流程图预览弹窗：只读展示当前编辑态，无需先保存 */
 const previewVisible = ref(false);
 
 /** 画布连线条件标签用：表单字段 label/value 映射 */
 const fieldOptionsForCanvas = computed(() =>
-  formFields.value.map(f => ({ label: f.label, value: f.code }))
+  formFields.value.map(f => ({ label: f.label ?? '', value: f.code ?? '' }))
 );
 
 /** 仅高亮的连线（点线不弹面板，只做选中态，用于露出连线中点的插入按钮） */
-const focusedEdgeId = ref(null);
+const focusedEdgeId = ref<string | null>(null);
 
 /** 需要整体滚进可视区的一组节点（创建条件分支后露出 分支→占位→结束 全貌） */
-const revealIds = ref([]);
+const revealIds = ref<string[]>([]);
 
 /** 选中连线 id */
-const selectedEdgeId = computed(() => selectedEdge.value?.id || focusedEdgeId.value || null);
+const selectedEdgeId = computed<string | null>(() => selectedEdge.value?.id || focusedEdgeId.value || null);
 
 /** 校验状态：必须存在开始与结束节点 */
-const validateText = computed(() => {
+const validateText = computed<string>(() => {
   const hasStart = nodes.value.some(n => n.type === 'startEvent');
   const hasEnd = nodes.value.some(n => n.type === 'endEvent');
   if (!hasStart && !hasEnd) return '缺少开始与结束节点';
@@ -190,7 +209,7 @@ const validateOk = computed(() => validateText.value === '校验通过');
 const canvasWidth = ref(1600);
 const canvasHeight = ref(900);
 
-function calcCanvasSize() {
+function calcCanvasSize(): void {
   // 右侧多留一截：属性面板是浮层（340），留出可滚动空间让最右节点也能被滚出来
   const PADDING_X = 420;
   const PADDING_Y = 220;
@@ -206,9 +225,10 @@ function calcCanvasSize() {
 watch(() => nodes.value.length, () => calcCanvasSize());
 
 onMounted(() => {
-  const id = route.params.id;
-  const rev = route.params.revId;
-  if (id) {
+  const rawId = route.params.id;
+  const id = rawId ? Number(rawId) : NaN;
+  const rev = rawId ? String(route.params.revId ?? '') : '';
+  if (rawId && Number.isFinite(id)) {
     workflowId.value = id;
     loadWorkflowData(id, rev);
   } else {
@@ -217,26 +237,26 @@ onMounted(() => {
   }
 });
 
-async function loadWorkflowData(id, rev) {
+async function loadWorkflowData(id: number, rev: string): Promise<void> {
   const res = await queryWorkflowDetailAPI({ id });
-  if (res.code === 200 && res.data) {
-    workflowName.value = res.data.name;
+  if (isOk(res) && res.data) {
+    workflowName.value = res.data.name ?? '';
     revNum.value = res.data.revNum || '';
-    revId.value = res.data.revId;
+    revId.value = res.data.revId ?? null;
     // 加载绑定输入表单的字段定义（start节点属性面板展示用）
     if (res.data.formId) {
       const fRes = await queryFormFieldListAPI({ formId: res.data.formId });
-      if (fRes.code === 200 && fRes.data) {
+      if (isOk(fRes) && fRes.data) {
         formFields.value = fRes.data;
       }
     }
   }
-  const loadRevId = (rev && rev !== '0') ? rev : revId.value;
+  const loadRevId = (rev && rev !== '0') ? Number(rev) : revId.value;
   if (loadRevId) {
     const vRes = await queryVersionDetailAPI({ id: loadRevId });
-    if (vRes.code === 200 && vRes.data && vRes.data.dagJson) {
+    if (isOk(vRes) && vRes.data && vRes.data.dagJson) {
       try {
-        const dag = JSON.parse(vRes.data.dagJson);
+        const dag = parseAs<WfDagJson>(vRes.data.dagJson);
         nodes.value = dag.nodes || [];
         sequences.value = dag.sequences || [];
         if (rev && rev !== '0') { revId.value = Number(rev); }
@@ -254,7 +274,7 @@ async function loadWorkflowData(id, rev) {
 // 节点 ID 形如 n_<时间戳>；同毫秒批量创建时递增时间戳避让，保证不撞车且不带序号后缀
 let idSeed = 0;
 
-function genNodeId() {
+function genNodeId(): string {
   let stamp = Date.now();
   let id = 'n_' + stamp;
   while (nodes.value.some(n => n.id === id)) {
@@ -264,21 +284,21 @@ function genNodeId() {
   return id;
 }
 
-function genEdgeId() { idSeed += 1; return 's_' + Date.now() + '_' + idSeed; }
+function genEdgeId(): string { idSeed += 1; return 's_' + Date.now() + '_' + idSeed; }
 
-function findNodeById(id) {
+function findNodeById(id?: string): WfDagNode | null {
   return nodes.value.find(n => n.id === id) || null;
 }
 
 /**
  * 创建节点：默认位置、默认配置
  */
-function createNode(type, x, y, fixedId) {
-  const meta = NODE_META[type] || {};
-  const newNode = {
+function createNode(type: string, x: number, y: number, fixedId?: string): WfDagNode {
+  const meta = getNodeMeta(type);
+  const newNode: WfDagNode = {
     id: fixedId || genNodeId(),
     type,
-    name: meta.name || type,
+    name: meta?.name || type,
     x: Math.round(x),
     y: Math.round(y),
     config: getDefaultConfig(type)
@@ -287,7 +307,7 @@ function createNode(type, x, y, fixedId) {
   return newNode;
 }
 
-function handleDropNode(type, x, y) {
+function handleDropNode(type: string, x: number, y: number): void {
   const node = createNode(type, x - NODE_SIZE.width / 2, y - NODE_SIZE.height / 2);
   if (type === 'exclusiveGateway') {
     attachGatewayBranches(node);
@@ -307,7 +327,7 @@ const DEFAULT_NODE_X = 520;
 const DEFAULT_NODE_Y = 380;
 const DEFAULT_COL_GAP = 40;
 
-function ensureDefaultNodes() {
+function ensureDefaultNodes(): void {
   if (nodes.value.length) return;
   // 骨架固定用 n_0 / n_1，便于识别端点；其余节点仍走时间戳 ID
   const start = createNode('startEvent', DEFAULT_NODE_X, DEFAULT_NODE_Y, 'n_0');
@@ -316,7 +336,7 @@ function ensureDefaultNodes() {
   calcCanvasSize();
 }
 
-function getDefaultConfig(type) {
+function getDefaultConfig(type: string): WfNodeConfig {
   switch (type) {
     case 'startEvent':
       return {};
@@ -350,15 +370,15 @@ function getDefaultConfig(type) {
 
 // 选中与面板
 
-function handleSelectNode(node) {
+function handleSelectNode(node: WfDagNode | null): void {
   const nodeId = node ? node.id : null;
   selectedNodeId.value = nodeId;
-  selectedNode.value = nodeId ? nodes.value.find(n => n.id === nodeId) : null;
+  selectedNode.value = nodeId ? nodes.value.find(n => n.id === nodeId) ?? null : null;
   selectedEdge.value = null;
   focusedEdgeId.value = null;
 }
 
-function handleSelectEdge(edge) {
+function handleSelectEdge(edge: WfDagEdge | null): void {
   selectedEdge.value = edge;
   focusedEdgeId.value = null;
   if (edge) {
@@ -368,7 +388,7 @@ function handleSelectEdge(edge) {
 }
 
 /** 点连线本身：只高亮、不弹面板；分支配置从线上的「分支条件」标签进入 */
-function handleFocusEdge(edge) {
+function handleFocusEdge(edge: WfDagEdge | null): void {
   if (!edge) return;
   // 已经在这条连线的分支配置面板上时，保持面板不收起
   if (selectedEdge.value && selectedEdge.value.id === edge.id) return;
@@ -378,18 +398,18 @@ function handleFocusEdge(edge) {
   selectedNode.value = null;
 }
 
-function handleClosePanel() {
+function handleClosePanel(): void {
   selectedNodeId.value = null;
   selectedNode.value = null;
   selectedEdge.value = null;
   focusedEdgeId.value = null;
 }
 
-function handleUpdateNode(updatedNode) {
+function handleUpdateNode(updatedNode: WfFormModel): void {
   const idx = nodes.value.findIndex(n => n.id === updatedNode.id);
   if (idx >= 0) {
     // 策略离开失败分支时清除该节点出边上的失败标记
-    const prevStrategy = nodes.value[idx].config?.errorStrategy;
+    const prevStrategy = nodes.value[idx]?.config?.errorStrategy;
     const nextStrategy = updatedNode.config?.errorStrategy;
     if (prevStrategy === 'failBranch' && nextStrategy !== 'failBranch') {
       sequences.value.forEach(e => {
@@ -398,18 +418,19 @@ function handleUpdateNode(updatedNode) {
         }
       });
     }
-    nodes.value[idx] = { ...updatedNode };
-    selectedNode.value = nodes.value[idx];
+    // 面板表单是节点深拷贝，整体替换后单点收敛回画布节点结构
+    nodes.value[idx] = { ...updatedNode } as WfDagNode;
+    selectedNode.value = nodes.value[idx] ?? null;
   }
 }
 
 // 节点增删改
 
-function handleDeleteNode(nodeId) {
+function handleDeleteNode(nodeId: string): void {
   const node = findNodeById(nodeId);
   if (node && ['startEvent', 'endEvent'].includes(node.type)) return;
   // 级联清理：只剩空占位下游时一并删除，避免分支节点消失后留下孤立占位
-  const removed = new Set([nodeId]);
+  const removed = new Set<string>([nodeId]);
   let changed = true;
   while (changed) {
     changed = false;
@@ -434,17 +455,17 @@ function handleDeleteNode(nodeId) {
 /**
  * 占位节点原地替换为真实节点：保留 id / 位置 / 已有连线
  */
-function handleReplaceNode(nodeId, type) {
+function handleReplaceNode(nodeId: string, type: WfNodeKind): void {
   const node = findNodeById(nodeId);
   if (!node || node.type !== 'placeholder') return;
-  const meta = NODE_META[type] || {};
+  const meta = getNodeMeta(type);
   node.type = type;
-  node.name = meta.name || type;
+  node.name = meta?.name || type;
   node.config = getDefaultConfig(type);
   if (type === 'exclusiveGateway') {
     // 占位原来的出线（→ 汇合点）改由两条新分支承接，否则会多出一条直连
     const outIdx = sequences.value.findIndex(e => e.source === node.id);
-    const joinId = outIdx >= 0 ? sequences.value[outIdx].target : null;
+    const joinId = outIdx >= 0 ? sequences.value[outIdx]?.target : null;
     if (outIdx >= 0) sequences.value.splice(outIdx, 1);
     attachGatewayBranches(node, { joinId });
   }
@@ -455,11 +476,11 @@ function handleReplaceNode(nodeId, type) {
 }
 
 /** 网格吸附：对齐 8px */
-function snapToGrid(value) {
+function snapToGrid(value: number): number {
   return Math.round(value / 8) * 8;
 }
 
-function handleMoveNode(nodeId, x, y) {
+function handleMoveNode(nodeId: string, x: number, y: number): void {
   const node = nodes.value.find(n => n.id === nodeId);
   if (node) {
     node.x = snapToGrid(x);
@@ -470,14 +491,14 @@ function handleMoveNode(nodeId, x, y) {
 // 插入节点：三个 ＋ 入口共用
 
 /** 清空选中：分支节点创建后不弹属性面板（配置在连线上） */
-function clearSelection() {
+function clearSelection(): void {
   selectedNodeId.value = null;
   selectedNode.value = null;
   selectedEdge.value = null;
   focusedEdgeId.value = null;
 }
 
-function selectNewNode(node) {
+function selectNewNode(node: WfDagNode): void {
   selectedNodeId.value = node.id;
   selectedNode.value = node;
   selectedEdge.value = null;
@@ -491,11 +512,11 @@ const BRANCH_GAP_X = 148;
 const BRANCH_DY = 100;
 
 /** 占位节点：类型未定，点击后弹出选择器原地替换 */
-function createPlaceholder(x, y) {
+function createPlaceholder(x: number, y: number): WfDagNode {
   return createNode('placeholder', x, y);
 }
 
-function addBranchEdge(gateway, node, condition) {
+function addBranchEdge(gateway: WfDagNode, node: WfDagNode, condition?: string): void {
   sequences.value.push({
     id: genEdgeId(),
     source: gateway.id,
@@ -511,7 +532,7 @@ function addBranchEdge(gateway, node, condition) {
  * @param excludeIds 不参与重叠判断的节点（分支节点本身、刚建的占位）
  * @returns {number} 可用的 y 坐标
  */
-function findFreeY(x, startY, excludeIds) {
+function findFreeY(x: number, startY: number, excludeIds: string[]): number {
   const occupied = nodes.value.filter(n => !excludeIds.includes(n.id));
   const step = NODE_SIZE.height + 22;
   let y = snapToGrid(startY);
@@ -531,7 +552,7 @@ function findFreeY(x, startY, excludeIds) {
  * @param gateway 分支节点
  * @param joinId 指定的汇合点 id
  */
-function findJoinNode(gateway, joinId) {
+function findJoinNode(gateway: WfDagNode, joinId?: string | null): WfDagNode | null {
   const picked = joinId ? findNodeById(joinId) : null;
   if (picked && picked.id !== gateway.id) return picked;
   return nodes.value.find(n => n.type === 'endEvent' && n.id !== gateway.id) || null;
@@ -545,7 +566,7 @@ function findJoinNode(gateway, joinId) {
  * @param options.joinId 汇合点 id，插到已有连线上时传原下游节点
  * @param options.carryCondition 原连线上的条件表达式，转移到第一条分支
  */
-function attachGatewayBranches(gateway, { joinId = null, carryCondition = '' } = {}) {
+function attachGatewayBranches(gateway: WfDagNode, { joinId = null, carryCondition = '' }: { joinId?: string | null; carryCondition?: string } = {}): void {
   const join = findJoinNode(gateway, joinId);
   const branchX = snapToGrid(gateway.x + NODE_SIZE.width + BRANCH_GAP_X);
   const joinX = snapToGrid(branchX + NODE_SIZE.width + INSERT_GAP);
@@ -577,15 +598,14 @@ function attachGatewayBranches(gateway, { joinId = null, carryCondition = '' } =
   }
   calcCanvasSize();
   // 分支节点的配置都在连线上，创建后不弹属性面板，改为把整条分支滚进可视区
-  revealIds.value = [gateway.id, upper.id, lower.id, join ? join.id : null].filter(Boolean);
-  return { upper, lower, join };
+  revealIds.value = [gateway.id, upper.id, lower.id, join ? join.id : null].filter((id): id is string => !!id);
 }
 
 /** 插入节点时给下游让位的偏移量：卡片宽度 + 列间距 */
 const INSERT_GAP = 40;
 
 /** 把 x 不小于基准线的节点整体右移，避免插入的卡片压住下游（按 id 跳过新节点：响应式数组里拿到的是 Proxy） */
-function shiftDownstream(baseX, skipNode) {
+function shiftDownstream(baseX: number, skipNode: WfDagNode): void {
   const shift = NODE_SIZE.width + INSERT_GAP;
   const skipId = skipNode && skipNode.id;
   nodes.value.forEach(n => {
@@ -600,12 +620,12 @@ function shiftDownstream(baseX, skipNode) {
  * @param node 新建的节点
  * @param source 触发创建的上游节点
  */
-function resolveDefaultTarget(node, source) {
+function resolveDefaultTarget(node: WfDagNode, source: WfDagNode | null): WfDagNode | null {
   if (source && source.type === 'exclusiveGateway') {
     const sibling = sequences.value
       .filter(e => e.source === source.id && e.target !== node.id)
       .map(e => sequences.value.find(x => x.source === e.target))
-      .find(Boolean);
+      .find((e): e is WfDagEdge => !!e);
     const joinNode = sibling ? findNodeById(sibling.target) : null;
     if (joinNode && joinNode.id !== node.id) return joinNode;
   }
@@ -613,7 +633,7 @@ function resolveDefaultTarget(node, source) {
 }
 
 /** 汇合点必须排在新节点右侧，否则连线会往回勾：先把下游整体右推一列 */
-function ensureTargetRightOf(node, target) {
+function ensureTargetRightOf(node: WfDagNode, target: WfDagNode): void {
   const needX = snapToGrid(node.x + NODE_SIZE.width + INSERT_GAP);
   if (target.x >= needX) return;
   const baseX = target.x;
@@ -629,7 +649,7 @@ function ensureTargetRightOf(node, target) {
  * @param node 新建的节点
  * @param source 触发创建的上游节点
  */
-function connectDefaultTarget(node, source) {
+function connectDefaultTarget(node: WfDagNode | null, source: WfDagNode | null): void {
   if (!node) return;
   // 端点是流程边界，占位节点的出口由分支逻辑负责
   if (['startEvent', 'endEvent', 'placeholder'].includes(node.type)) return;
@@ -644,7 +664,7 @@ function connectDefaultTarget(node, source) {
 /**
  * 入口一：插入到节点之后；仅有一条出线时自动插在中间并改接连线
  */
-function insertAfter(sourceId, type) {
+function insertAfter(sourceId: string, type: WfNodeKind): void {
   const source = findNodeById(sourceId);
   if (!source) return;
   const outgoing = sequences.value.filter(e => e.source === sourceId);
@@ -663,7 +683,7 @@ function insertAfter(sourceId, type) {
   const node = createNode(type, x, y);
   if (nextEdge && target && outgoing.length === 1) {
     sequences.value.splice(nextEdgeIndex, 1);
-    const headEdge = { id: genEdgeId(), source: sourceId, target: node.id, conditionExpression: '' };
+    const headEdge: WfDagEdge = { id: genEdgeId(), source: sourceId, target: node.id, conditionExpression: '' };
     if (nextEdge.branchType === 'fail') headEdge.branchType = 'fail';
     sequences.value.push(headEdge);
     if (type === 'exclusiveGateway') {
@@ -688,10 +708,11 @@ function insertAfter(sourceId, type) {
 /**
  * 入口二：插入到连线中间，原连线拆成两段
  */
-function insertOnEdge(edgeId, type) {
+function insertOnEdge(edgeId: string, type: WfNodeKind): void {
   const edgeIndex = sequences.value.findIndex(e => e.id === edgeId);
   if (edgeIndex < 0) return;
   const edge = sequences.value[edgeIndex];
+  if (!edge) return;
   const source = findNodeById(edge.source);
   const target = findNodeById(edge.target);
   if (!source || !target) return;
@@ -699,7 +720,7 @@ function insertOnEdge(edgeId, type) {
   const y = source.y + (target.y - source.y) / 2;
   const node = createNode(type, x, y);
   sequences.value.splice(edgeIndex, 1);
-  const headEdge = { id: genEdgeId(), source: edge.source, target: node.id, conditionExpression: edge.conditionExpression || '' };
+  const headEdge: WfDagEdge = { id: genEdgeId(), source: edge.source, target: node.id, conditionExpression: edge.conditionExpression || '' };
   if (edge.branchType === 'fail') headEdge.branchType = 'fail';
   sequences.value.push(headEdge);
   if (type === 'exclusiveGateway') {
@@ -720,7 +741,7 @@ function insertOnEdge(edgeId, type) {
 /**
  * 入口三：双击空白放置，出口默认接到结束节点
  */
-function handlePlaceNode(type, x, y) {
+function handlePlaceNode(type: WfNodeKind, x: number, y: number): void {
   const node = createNode(type, x, y);
   if (type === 'exclusiveGateway') {
     attachGatewayBranches(node);
@@ -736,10 +757,10 @@ function handlePlaceNode(type, x, y) {
 const jsonText = ref('');
 
 /** 序列化：只保留持久化需要的结构，剔除渲染派生字段 */
-function buildDag() {
+function buildDag(): WfDagJson {
   return {
     nodes: nodes.value.map(n => {
-      const node = {
+      const node: WfDagNode = {
         id: n.id,
         type: n.type,
         name: n.name,
@@ -751,7 +772,7 @@ function buildDag() {
       return node;
     }),
     sequences: sequences.value.map(e => {
-      const edge = { id: e.id, source: e.source, target: e.target };
+      const edge: WfDagEdge = { id: e.id, source: e.source, target: e.target };
       if (e.name) edge.name = e.name;
       if (e.conditionExpression) edge.conditionExpression = e.conditionExpression;
       if (e.branchType === 'fail') edge.branchType = 'fail';
@@ -761,16 +782,16 @@ function buildDag() {
 }
 
 /** 预览数据：与保存提交的结构一致，取当前编辑态 */
-const previewDag = computed(() => buildDag());
+const previewDag = computed<WfDagJson>(() => buildDag());
 
 /** 打开抽屉：填入当前编辑态数据（与保存提交的内容一致） */
-function handleOpenJson() {
+function handleOpenJson(): void {
   jsonText.value = JSON.stringify(buildDag(), null, 2);
   jsonVisible.value = true;
 }
 
 /** 复制当前 JSON */
-function handleCopyJson() {
+function handleCopyJson(): void {
   const text = JSON.stringify(buildDag(), null, 2);
   const done = () => ElMessage.success('已复制流程JSON');
   if (navigator.clipboard && window.isSecureContext) {
@@ -781,7 +802,7 @@ function handleCopyJson() {
 }
 
 /** 剪贴板不可用时的兜底复制 */
-function fallbackCopy(text, done) {
+function fallbackCopy(text: string, done: () => void): void {
   const ta = document.createElement('textarea');
   ta.value = text;
   ta.style.position = 'fixed';
@@ -797,10 +818,10 @@ function fallbackCopy(text, done) {
 }
 
 /** 应用 JSON：整体覆盖当前节点/连线 */
-function handleApplyJson() {
-  let dag;
+function handleApplyJson(): void {
+  let dag: WfDagJson;
   try {
-    dag = JSON.parse(jsonText.value);
+    dag = parseAs<WfDagJson>(jsonText.value);
   } catch (e) {
     ElMessage.warning('JSON格式有误，请检查后重试');
     return;
@@ -821,28 +842,29 @@ function handleApplyJson() {
   ElMessage.success('已应用流程JSON');
 }
 
-function handleConnectNodes(sourceId, targetId) {
+function handleConnectNodes(sourceId: string, targetId: string): void {
   if (sourceId === targetId) return;
   const exists = sequences.value.find(e => e.source === sourceId && e.target === targetId);
   if (exists) return;
   sequences.value.push({ id: genEdgeId(), source: sourceId, target: targetId, conditionExpression: '' });
 }
 
-function handleDeleteEdge(edgeId) {
+function handleDeleteEdge(edgeId: string): void {
   sequences.value = sequences.value.filter(e => e.id !== edgeId);
   if (selectedEdge.value?.id === edgeId) { selectedEdge.value = null; }
 }
 
-function handleDeleteSelectedEdge() {
-  if (selectedEdge.value) {
-    handleDeleteEdge(selectedEdge.value.id);
+function handleDeleteSelectedEdge(): void {
+  const edge = selectedEdge.value;
+  if (edge) {
+    handleDeleteEdge(edge.id);
     ElMessage.success('连线已删除');
   }
 }
 
 const showClearConfirm = ref(false);
 
-function confirmClear() {
+function confirmClear(): void {
   nodes.value = [];
   sequences.value = [];
   selectedNodeId.value = null;
@@ -856,7 +878,7 @@ function confirmClear() {
 
 const saving = ref(false);
 
-async function handleSaveVersion(silent) {
+async function handleSaveVersion(silent?: boolean): Promise<boolean> {
   if (!workflowId.value) {
     if (!silent) ElMessage.warning('请先从工作流列表进入设计器');
     return false;
@@ -865,19 +887,21 @@ async function handleSaveVersion(silent) {
   try {
     const dagJson = JSON.stringify({ nodes: nodes.value, sequences: sequences.value });
     const res = await saveVersionAPI({ templateId: workflowId.value, dagJson });
-    if (res.code === 200) {
+    // 失败提示在 isOk 收窄前取,负分支会被收窄为无值类型
+    const failMessage = res?.message || '';
+    if (isOk(res)) {
       const detailRes = await queryWorkflowDetailAPI({ id: workflowId.value });
-      if (detailRes.code === 200 && detailRes.data) {
-        revNum.value = detailRes.data.revNum;
-        revId.value = detailRes.data.revId;
+      if (isOk(detailRes) && detailRes.data) {
+        revNum.value = detailRes.data.revNum ?? '';
+        revId.value = detailRes.data.revId ?? null;
       }
       if (!silent) ElMessage.success('保存成功');
       return true;
     }
-    if (!silent) ElMessage.error('保存失败');
+    if (!silent) ElMessage.error(failMessage || '保存失败');
     return false;
   } catch (e) {
-    if (!silent) ElMessage.error('保存异常: ' + (e.message || ''));
+    if (!silent) ElMessage.error('保存异常: ' + (e instanceof Error ? e.message : ''));
     return false;
   } finally {
     saving.value = false;

@@ -38,9 +38,10 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import VarField from '../var/VarField.vue'
+import type { WfFormModel } from '../nodes/index'
 
-const props = defineProps({ form: { type: Object, required: true } })
-const emit = defineEmits(['update'])
+const props = defineProps<{ form: WfFormModel }>()
+const emit = defineEmits<{ update: [] }>()
 </script>

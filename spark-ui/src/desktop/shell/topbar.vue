@@ -73,45 +73,49 @@
   </header>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {ref, computed, onMounted, onBeforeUnmount} from 'vue';
 import {useRouter} from 'vue-router';
-import {useStore} from 'vuex';
 import {Bell, Key, Moon, OfficeBuilding, Sunny, SwitchButton} from '@element-plus/icons-vue';
-import {queryMyMessageCountAPI} from '@/api/manage/sys/message.js';
+import {queryMyMessageCountAPI} from '@/api/manage/sys/message';
 import {getTheme, setTheme} from '@/utils/themeUtil';
-import {useLogout} from '@/utils/useLogout.js';
+import type {ThemeName} from '@/utils/themeUtil';
+import {useLogout} from '@/utils/useLogout';
 import {checkPermi} from '@/utils/permissionUtil';
-import TenantSwitch from '@/components/TenantSwitch';
-import McpToken from '@/components/McpToken';
-import MessageCenter from '@/components/MessageCenter';
+import {useTypedStore} from '@/store/typed';
+import type {UserInfo} from '@/types/user';
+import TenantSwitch from '@/components/TenantSwitch/index.vue';
+import McpToken from '@/components/McpToken/index.vue';
+import MessageCenter from '@/components/MessageCenter/index.vue';
 import brandLogoLight from '@/assets/images/logo-light.png';
 import brandLogoDark from '@/assets/images/logo.png';
 import SettingsEntry from '../components/settingsEntry.vue';
 import WindowControls from '../components/windowControls.vue';
 
 const router = useRouter();
-const store = useStore();
+const store = useTypedStore();
 
 const {handleLogout} = useLogout();
 
 const appVersion = __APP_VERSION__;
 
-const userInfo = computed(() => store.getters['user/getUserInfo'] || { id: undefined });
+// 未取到用户信息时兜底空对象，模板各字段均有 || 兜底
+const userInfo = computed<UserInfo>(() => (store.getters['user/getUserInfo'] || {}) as UserInfo);
 
-const messageVisible = ref(false);
-const tenantSwitchVisible = ref(false);
-const mcpTokenVisible = ref(false);
+const messageVisible = ref<boolean>(false);
+const tenantSwitchVisible = ref<boolean>(false);
+const mcpTokenVisible = ref<boolean>(false);
 
-const currentTheme = ref(getTheme());
-const brandLogo = computed(() => (currentTheme.value === 'light' ? brandLogoLight : brandLogoDark));
+const currentTheme = ref<ThemeName>(getTheme());
+const brandLogo = computed<string>(() => (currentTheme.value === 'light' ? brandLogoLight : brandLogoDark));
 
-function handleThemeChange(e) {
-  currentTheme.value = e.detail;
+function handleThemeChange(e: Event): void {
+  // app-theme-change 为 setTheme 派发的自定义事件，detail 携带主题名
+  currentTheme.value = (e as CustomEvent<ThemeName>).detail;
 }
 
 // 与 Web 导航栏同一个开关行为：setTheme 会派发 app-theme-change，这里再同步本地状态
-function toggleTheme() {
+function toggleTheme(): void {
   currentTheme.value = currentTheme.value === 'light' ? 'dark' : 'light';
   setTheme(currentTheme.value);
 }
@@ -125,17 +129,17 @@ onBeforeUnmount(() => {
   window.removeEventListener('app-theme-change', handleThemeChange);
 });
 
-const unreadTotal = ref(0);
+const unreadTotal = ref<number>(0);
 
-function loadMessageCount() {
+function loadMessageCount(): void {
   queryMyMessageCountAPI().then(res => {
-    if (res.code === 200 && res.data) {
+    if (res?.code === 200 && res.data) {
       unreadTotal.value = res.data.unread || 0;
     }
   }).catch(() => {});
 }
 
-function goHome() {
+function goHome(): void {
   const defaultPath = store.getters['permission/defaultPath'];
   if (defaultPath) {
     router.push(defaultPath).catch(() => {});

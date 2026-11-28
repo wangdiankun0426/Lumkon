@@ -58,17 +58,24 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { pageWorkflowListAPI } from '@/api/workflow/template.js'
+import { pageWorkflowListAPI } from '@/api/workflow/template'
+import type { WfTemplateQuery } from '@/api/workflow/template'
+import { isOk } from '@/types/api'
 import VarField from '../var/VarField.vue'
-import { getNodeOutputs } from '../nodes/index.js'
+import { getNodeOutputs } from '../nodes/index'
+import type { WfFormModel, WfNodeOutput } from '../nodes/index'
 
-const props = defineProps({
-  form: { type: Object, required: true },
-  workflowId: { type: [String, Number], default: null }
+const props = withDefaults(defineProps<{
+  /** 节点表单态 */
+  form: WfFormModel;
+  /** 当前工作流id，排除自递归 */
+  workflowId?: string | number | null;
+}>(), {
+  workflowId: null
 })
-const emit = defineEmits(['update'])
+const emit = defineEmits<{ update: [] }>()
 
 if (props.form.config.maxIterations === undefined || props.form.config.maxIterations === null) {
   props.form.config.maxIterations = 10
@@ -77,14 +84,17 @@ if (!props.form.config.failStrategy) {
   props.form.config.failStrategy = 'abort'
 }
 
-const workflowList = ref([])
+const workflowList = ref<Array<{ id: number; name?: string; status?: number; revId?: number }>>([])
 onMounted(async () => {
   // 字典接口失败时保持空候选，不阻断面板挂载
   try {
-    const res = await pageWorkflowListAPI({ page: false })
-    if (res && res.code === 200 && res.data?.rows) {
+    // page 为服务端分页开关参数，DTO 查询类型未声明，单点扩展类型透传
+    const wfQuery: WfTemplateQuery & { page?: boolean } = { page: false }
+    const res = await pageWorkflowListAPI(wfQuery)
+    if (isOk(res) && res.data.rows) {
       // 排除当前工作流自身，避免迭代直接自递归
-      workflowList.value = res.data.rows.filter(w =>
+      // 后端字典行必带 id/name，单点收敛为选项必需形状
+      workflowList.value = (res.data.rows as Array<{ id: number; name?: string; status?: number; revId?: number }>).filter(w =>
         w.status === 1 && w.revId && String(w.id) !== String(props.workflowId)
       )
     }
@@ -93,7 +103,7 @@ onMounted(async () => {
   }
 })
 
-const outputVar = computed(() => getNodeOutputs(props.form))
+const outputVar = computed<WfNodeOutput[]>(() => getNodeOutputs(props.form))
 </script>
 
 <style scoped lang="scss">

@@ -126,10 +126,11 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted, watch, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import type { FormInstance, FormRules } from 'element-plus';
 import {
   pageWorkflowListAPI,
   createWorkflowAPI,
@@ -137,41 +138,74 @@ import {
   deleteWorkflowAPI,
   queryWorkflowDetailAPI,
   exportWorkflowAPI,
-  importWorkflowAPI
-} from '@/api/workflow/template.js';
-import { queryFormListAPI } from '@/api/form/form.js';
+  importWorkflowAPI,
+  type WfTemplateQuery,
+  type WfTemplateResult,
+  type WfTemplateSaveParams
+} from '@/api/workflow/template';
+import { queryFormListAPI, type FormResult } from '@/api/form/form';
+import { isOk } from '@/types/api';
 import FormTemplateDrawer from '@/components/FormTemplateDrawer/index.vue';
 import InfoCard from '@/components/InfoCard/index.vue';
 import FormTip from '@/components/FormTip/index.vue';
 import { Search, Plus } from '@element-plus/icons-vue';
 import Workflow from "@/assets/icons/workflow.vue";
 
+interface CardAction {
+  /**
+   * 动作键
+   */
+  key: string;
+
+  /**
+   * 动作名称
+   */
+  label: string;
+
+  /**
+   * 图标名
+   */
+  icon: string;
+
+  /**
+   * 所需权限
+   */
+  perms?: string[];
+
+  /**
+   * 点击回调
+   */
+  onClick: () => void;
+}
+
 const router = useRouter();
-const keyword = ref('');
-const workflowList = ref([]);
-const total = ref(0);
+const keyword = ref<string>('');
+const workflowList = ref<WfTemplateResult[]>([]);
+const total = ref<number>(0);
 const pageSizes = [15, 30, 50];
 // 分页查询条件
-const query = ref({
+const query = ref<WfTemplateQuery>({
   pageNo: 1,
   pageSize: 15,
 });
 
 // 新增/修改表单
-const formVisible = ref(false);
-const formTitle = ref('');
-const formRef = ref(null);
-const form = ref(createEmptyForm());
-const formRules = {
+const formVisible = ref<boolean>(false);
+const formTitle = ref<string>('');
+const formRef = ref<FormInstance | null>(null);
+const form = ref<WfTemplateSaveParams>(createEmptyForm());
+const formRules: FormRules<WfTemplateSaveParams> = {
   name: [{ required: true, trigger: 'blur', message: '请输入工作流名称' }]
 };
 
-const formOptions = ref([]);
+// 选项行 id 由后端列表接口必返，收窄为必填以对齐 el-option value 约束
+type WithId<T> = T & { id: number };
+const formOptions = ref<WithId<FormResult>[]>([]);
 // 表单模板抽屉显隐
-const formTemplateVisible = ref(false);
-const importInputRef = ref(null);
+const formTemplateVisible = ref<boolean>(false);
+const importInputRef = ref<HTMLInputElement | null>(null);
 
-let searchTimer = null;
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
 onMounted(() => {
   loadList();
@@ -193,7 +227,7 @@ watch(keyword, () => {
 /**
  * 构造空表单对象
  */
-function createEmptyForm() {
+function createEmptyForm(): WfTemplateSaveParams {
   return {
     id: undefined,
     name: undefined,
@@ -206,35 +240,33 @@ function createEmptyForm() {
 /**
  * 加载工作流输入表单选项
  */
-function loadFormOptions() {
+function loadFormOptions(): void {
   queryFormListAPI({ type: 4, page: false }).then(res => {
-    if (res.code === 200 && res.data) {
-      formOptions.value = res.data;
-    }
+    if (!isOk(res) || !res.data) return;
+    formOptions.value = res.data as WithId<FormResult>[];
   });
 }
 
 /**
  * 分页查询工作流列表，携带名称关键字
  */
-async function loadList() {
-  const params = {
+async function loadList(): Promise<void> {
+  const params: WfTemplateQuery = {
     pageNo: query.value.pageNo,
     pageSize: query.value.pageSize,
     name: keyword.value || undefined,
   };
   const res = await pageWorkflowListAPI(params);
-  if (res.code === 200 && res.data) {
-    workflowList.value = res.data.rows || [];
-    total.value = res.data.total || 0;
-  }
+  if (!isOk(res)) return;
+  workflowList.value = res.data.rows || [];
+  total.value = res.data.total || 0;
 }
 
 /**
  * 切换每页条数，回到第一页重新查询
- * @param size
+ * @param size 每页条数
  */
-function handleSizeChange(size) {
+function handleSizeChange(size: number): void {
   query.value.pageSize = size;
   query.value.pageNo = 1;
   loadList();
@@ -242,18 +274,18 @@ function handleSizeChange(size) {
 
 /**
  * 切换页码重新查询
- * @param pageNo
+ * @param pageNo 页码
  */
-function handleCurrentChange(pageNo) {
+function handleCurrentChange(pageNo: number): void {
   query.value.pageNo = pageNo;
   loadList();
 }
 
 /**
  * 卡片底部工具栏按钮
- * @param item
+ * @param item 工作流行数据
  */
-function cardActions(item) {
+function cardActions(item: WfTemplateResult): CardAction[] {
   return [
     { key: 'record', label: '运行记录', icon: 'Files', onClick: () => handleOpenRecord(item) },
     { key: 'designer', label: '设计流程', icon: 'SetUp',onClick: () => handleOpenDesigner(item) },
@@ -265,11 +297,11 @@ function cardActions(item) {
 
 /**
  * 导出工作流DSL为YAML文件
- * @param item
+ * @param item 工作流行数据
  */
-async function handleExport(item) {
+async function handleExport(item: WfTemplateResult): Promise<void> {
   const res = await exportWorkflowAPI({ id: item.id });
-  if (res.code !== 200) return;
+  if (!isOk(res) || !res.data) return;
   const blob = new Blob([res.data], { type: 'text/yaml;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -282,24 +314,27 @@ async function handleExport(item) {
 /**
  * 触发隐藏文件选择框选取待导入的YAML
  */
-function handleTriggerImport() {
-  importInputRef.value.click();
+function handleTriggerImport(): void {
+  importInputRef.value?.click();
 }
 
 /**
  * 读取选中的YAML文本并导入新建模板
  * @param event 文件选择事件
  */
-function handleImportFile(event) {
-  const file = event.target.files[0];
+function handleImportFile(event: Event): void {
+  const input = event.target instanceof HTMLInputElement ? event.target : null;
+  const file = input?.files?.[0];
   // 清空value保证重复选择同一文件仍能触发change
-  event.target.value = '';
+  if (input) {
+    input.value = '';
+  }
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
-    const dsl = reader.result;
+    const dsl = typeof reader.result === 'string' ? reader.result : '';
     importWorkflowAPI({ dsl }).then(res => {
-      if (res.code === 200) {
+      if (isOk(res)) {
         ElMessage.success('导入成功，模板默认停用，请检查流程并按需选择输入表单后启用');
         loadList();
       }
@@ -310,17 +345,17 @@ function handleImportFile(event) {
 
 /**
  * 查看该工作流的运行记录
- * @param item
+ * @param item 工作流行数据
  */
-function handleOpenRecord(item) {
+function handleOpenRecord(item: WfTemplateResult): void {
   router.push({ path: '/llm/workflow/instance', query: { templateId: item.id } });
 }
 
 /**
  * 打开工作流设计器
- * @param item
+ * @param item 工作流行数据
  */
-function handleOpenDesigner(item) {
+function handleOpenDesigner(item: WfTemplateResult): void {
   const revId = item.revId || 0;
   window.open('/workflow/designer/' + item.id + '/' + revId);
 }
@@ -328,7 +363,7 @@ function handleOpenDesigner(item) {
 /**
  * 打开新建表单
  */
-function handleOpenCreateForm() {
+function handleOpenCreateForm(): void {
   form.value = createEmptyForm();
   formTitle.value = '新增工作流';
   formVisible.value = true;
@@ -336,28 +371,27 @@ function handleOpenCreateForm() {
 
 /**
  * 打开修改表单，先拉取详情回填
- * @param item
+ * @param item 工作流行数据
  */
-function handleOpenUpdateForm(item) {
+function handleOpenUpdateForm(item: WfTemplateResult): void {
   queryWorkflowDetailAPI({ id: item.id }).then(res => {
-    if (res.code === 200 && res.data) {
-      form.value = {
-        id: res.data.id,
-        name: res.data.name,
-        description: res.data.description,
-        status: res.data.status,
-        formId: res.data.formId,
-      };
-      formTitle.value = '修改 WorkFlow';
-      formVisible.value = true;
-    }
+    if (!isOk(res) || !res.data) return;
+    form.value = {
+      id: res.data.id,
+      name: res.data.name,
+      description: res.data.description,
+      status: res.data.status,
+      formId: res.data.formId,
+    };
+    formTitle.value = '修改 WorkFlow';
+    formVisible.value = true;
   });
 }
 
 /**
  * 关闭表单
  */
-function handleCloseForm() {
+function handleCloseForm(): void {
   form.value = createEmptyForm();
   if (formRef.value) {
     formRef.value.clearValidate();
@@ -369,10 +403,10 @@ function handleCloseForm() {
 /**
  * 提交表单（新增 / 修改基本信息）
  */
-function handleSubmitForm() {
-  formRef.value.validate(valid => {
+function handleSubmitForm(): void {
+  formRef.value?.validate(valid => {
     if (!valid) return;
-    const data = {
+    const data: WfTemplateSaveParams = {
       id: form.value.id,
       name: form.value.name,
       description: form.value.description,
@@ -381,7 +415,7 @@ function handleSubmitForm() {
     };
     if (!data.id) {
       createWorkflowAPI(data).then(res => {
-        if (res.code === 200) {
+        if (isOk(res)) {
           ElMessage.success('创建成功');
           handleCloseForm();
           loadList();
@@ -389,7 +423,7 @@ function handleSubmitForm() {
       });
     } else {
       updateWorkflowAPI(data).then(res => {
-        if (res.code === 200) {
+        if (isOk(res)) {
           ElMessage.success('修改成功');
           handleCloseForm();
           loadList();
@@ -401,23 +435,22 @@ function handleSubmitForm() {
 
 /**
  * 删除工作流
- * @param item
+ * @param item 工作流行数据
  */
-function handleDelete(item) {
+function handleDelete(item: WfTemplateResult): void {
   ElMessageBox.confirm('是否确定删除此Workflow?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     deleteWorkflowAPI({ id: item.id }).then(res => {
-      if (res.code === 200) {
-        ElMessage.success('删除成功');
-        // 删除当前页最后一条时回退上一页，避免停留在空页
-        if (workflowList.value.length === 1 && query.value.pageNo > 1) {
-          query.value.pageNo -= 1;
-        }
-        loadList();
+      if (!isOk(res)) return;
+      ElMessage.success('删除成功');
+      // 删除当前页最后一条时回退上一页，避免停留在空页
+      if (workflowList.value.length === 1 && (query.value.pageNo || 1) > 1) {
+        query.value.pageNo = (query.value.pageNo || 1) - 1;
       }
+      loadList();
     });
   }).catch(() => {});
 }

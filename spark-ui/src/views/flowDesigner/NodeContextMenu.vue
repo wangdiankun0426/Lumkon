@@ -26,25 +26,51 @@
   </teleport>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import type { CSSProperties } from 'vue'
+import type { FlowCanvasNode, FlowNodeKind } from './nodes/index'
 
 defineOptions({ name: 'NodeContextMenu' })
 
-const props = defineProps({
-  visible: { type: Boolean, default: false },
+/** 可插入的节点类型条目，元数据取自 NODE_META */
+type InsertableItem = {
+  /** 节点类型 */
+  type: FlowNodeKind;
+  /** 展示名称 */
+  name?: string;
+  /** 图标名 */
+  icon?: string;
+  /** 主题色 */
+  color?: string;
+  /** 淡彩底色 */
+  bgColor?: string;
+}
+
+const props = withDefaults(defineProps<{
+  visible?: boolean;
   /** 鼠标视口坐标 */
-  x: { type: Number, default: 0 },
-  y: { type: Number, default: 0 },
+  x?: number;
+  /** 鼠标视口坐标纵值 */
+  y?: number;
   /** 当前右键的节点 */
-  node: { type: Object, default: null },
-  /** 可插入的节点类型 [{ type, name, icon, color, bgColor }] */
-  insertable: { type: Array, default: () => [] }
+  node?: FlowCanvasNode | null;
+  /** 可插入的节点类型列表 */
+  insertable?: InsertableItem[];
+}>(), {
+  visible: false,
+  x: 0,
+  y: 0,
+  node: null,
+  insertable: () => []
 })
 
-const emit = defineEmits(['pick', 'update:visible'])
+const emit = defineEmits<{
+  pick: [type: FlowNodeKind];
+  'update:visible': [visible: boolean];
+}>()
 
-const menuRef = ref(null)
+const menuRef = ref<HTMLDivElement | null>(null)
 const offsetX = ref(0)
 const offsetY = ref(0)
 
@@ -58,7 +84,7 @@ const headText = computed(() => {
 })
 
 /** 视口边界内定位：右侧/下方放不下时整体回退 */
-const menuStyle = computed(() => ({
+const menuStyle = computed<CSSProperties>(() => ({
   left: offsetX.value + 'px',
   top: offsetY.value + 'px'
 }))
@@ -82,15 +108,17 @@ watch(() => props.visible, (visible) => {
 }, { immediate: true })
 
 /** 点击菜单外部或滚动时关闭 */
-const onDocMouseDown = (event) => {
+const onDocMouseDown = (event: Event) => {
   if (!props.visible) return
-  if (menuRef.value && menuRef.value.contains(event.target)) return
+  if (menuRef.value && event.target instanceof Node && menuRef.value.contains(event.target)) return
   emit('update:visible', false)
 }
 
 onMounted(() => {
   document.addEventListener('mousedown', onDocMouseDown, true)
-  window.addEventListener('scroll', () => props.visible && emit('update:visible', false), true)
+  window.addEventListener('scroll', () => {
+    if (props.visible) emit('update:visible', false)
+  }, true)
 })
 
 onBeforeUnmount(() => {

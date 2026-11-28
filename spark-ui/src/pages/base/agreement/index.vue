@@ -18,14 +18,14 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { agreementMap } from '@/utils/agreementDoc'
 
 const route = useRoute()
 
-const doc = computed(() => agreementMap[route.query.type] || agreementMap.service)
+const doc = computed(() => (route.query.type === 'privacy' ? agreementMap.privacy : agreementMap.service))
 </script>
 
 <style scoped lang="scss">

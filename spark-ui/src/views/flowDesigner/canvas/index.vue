@@ -177,60 +177,103 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 // 模块级计数器：保证多实例 marker id 唯一
 let canvasUid = 0
 </script>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import type { Component, CSSProperties } from 'vue'
 import { Plus } from '@element-plus/icons-vue'
-import { NODE_META as BUILTIN_NODE_META } from '@/views/flowDesigner/nodes/index.js'
-import { formatConditionLines } from '@/views/flowDesigner/utils/flowCondition.js'
+import { nodeMetaOf } from '@/views/flowDesigner/nodes/index'
+import type { FlowCanvasNode, FlowCanvasSequence } from '@/views/flowDesigner/nodes/index'
+import type { FlowNode } from '@/views/flowDesigner/nodes/index'
+import { formatConditionLines } from '@/views/flowDesigner/utils/flowCondition'
+import type { ConditionFieldOption } from '@/views/flowDesigner/utils/flowCondition'
+import type { FlowLayoutLane } from '@/views/flowDesigner/utils/flowLayout'
 
 defineOptions({ name: 'DesignerCanvas' })
 
-const props = defineProps({
-  nodes: { type: Array, default: () => [] },
-  sequences: { type: Array, default: () => [] },
+/** 连线端点锚位 */
+type AnchorDir = 'left' | 'right' | 'top' | 'bottom'
+/** 带方向的锚点坐标 */
+type AnchorPoint = { x: number; y: number; dir: AnchorDir }
+/** 折线端点坐标 */
+type Point = { x: number; y: number }
+
+const props = withDefaults(defineProps<{
+  /** 节点列表 */
+  nodes?: FlowCanvasNode[];
+  /** 连线列表 */
+  sequences?: FlowCanvasSequence[];
   /** 连线源/目标字段名（FlowDesigner 用 sourceRef/targetRef） */
-  sourceKey: { type: String, default: 'source' },
-  targetKey: { type: String, default: 'target' },
-  selectedNodeId: { type: String, default: null },
-  selectedEdgeId: { type: String, default: null },
-  readonly: { type: Boolean, default: false },
+  sourceKey?: string;
+  /** 连线目标字段名 */
+  targetKey?: string;
+  /** 选中节点 id */
+  selectedNodeId?: string | null;
+  /** 选中连线 id */
+  selectedEdgeId?: string | null;
+  /** 只读模式 */
+  readonly?: boolean;
   /**
    * 自动布局模式：节点位置由流程顺序推导，禁止拖动与手动连线，
    * 支持右键菜单添加上下文节点、节点下沿 ＋ 快捷添加
    */
-  autoLayout: { type: Boolean, default: false },
+  autoLayout?: boolean;
   /** 分支泳道条件标签（仅自动布局模式使用） */
-  lanes: { type: Array, default: () => [] },
+  lanes?: unknown[];
   /** 裸画布：不承担滚动容器，由父级决定尺寸（只读预览使用） */
-  bare: { type: Boolean, default: false },
-  canvasWidth: { type: Number, default: 2000 },
-  canvasHeight: { type: Number, default: 1000 },
+  bare?: boolean;
+  /** 画布内容宽 */
+  canvasWidth?: number;
+  /** 画布内容高 */
+  canvasHeight?: number;
   /** 节点类型组件映射（type → 组件） */
-  nodeComponents: { type: Object, default: () => ({}) },
+  nodeComponents?: Record<string, Component>;
   /** 表单字段选项（label/value），用于分支条件标签的字段编码翻译 */
-  fieldOptions: { type: Array, default: () => [] },
+  fieldOptions?: ConditionFieldOption[];
   /** 不绘制的连线 id（空分支的占位连线，避免出现默认连到结束节点的线） */
-  hiddenEdgeIds: { type: Array, default: () => [] }
+  hiddenEdgeIds?: string[];
+}>(), {
+  nodes: () => [],
+  sequences: () => [],
+  sourceKey: 'source',
+  targetKey: 'target',
+  selectedNodeId: null,
+  selectedEdgeId: null,
+  readonly: false,
+  autoLayout: false,
+  lanes: () => [],
+  bare: false,
+  canvasWidth: 2000,
+  canvasHeight: 1000,
+  nodeComponents: () => ({}),
+  fieldOptions: () => [],
+  hiddenEdgeIds: () => []
 })
 
-const emit = defineEmits([
-  'select-node', 'select-edge', 'select-branch',
-  'move-node', 'connect', 'delete-edge', 'drop-node',
-  'node-contextmenu', 'add-after', 'add-branch',
+const emit = defineEmits<{
+  'select-node': [node: FlowCanvasNode | null];
+  'select-edge': [edge: FlowCanvasSequence | null];
+  'select-branch': [lane: FlowLayoutLane];
+  'move-node': [nodeId: string | undefined, x: number, y: number];
+  'connect': [sourceId: string | undefined, targetId: string];
+  'delete-edge': [edgeId: string | undefined];
+  'drop-node': [type: string, x: number, y: number];
+  'node-contextmenu': [payload: { node: FlowCanvasNode; event: MouseEvent }];
+  'add-after': [node: FlowCanvasNode, event: MouseEvent];
+  'add-branch': [lane: FlowLayoutLane, event: MouseEvent];
   /** 缩放比例变化（父级状态栏/缩放条展示用） */
-  'zoom-change'
-])
+  'zoom-change': [scale: number];
+}>()
 
-const canvasRef = ref(null)
+const canvasRef = ref<HTMLDivElement | null>(null)
 // 节点拖拽状态
-const dragging = ref(null)
+const dragging = ref<{ nodeId: string | undefined; offsetX: number; offsetY: number } | null>(null)
 // 连线拖拽状态
-const connecting = ref(null)
+const connecting = ref<{ sourceId: string | undefined; from: Point; to: Point } | null>(null)
 
 /** 画布缩放比例，范围 0.4 ~ 2 */
 const scale = ref(1)
@@ -248,7 +291,11 @@ const sizerW = computed(() => Math.round(canvasW.value * scale.value))
 const sizerH = computed(() => Math.round(canvasH.value * scale.value))
 
 /** 自动布局下的分支条件标签（未配置条件时保留占位，便于在画布上定位） */
-const visibleLanes = computed(() => (props.autoLayout ? props.lanes : []))
+const visibleLanes = computed<FlowLayoutLane[]>(() => {
+  // 入参为 flowLayout 输出的泳道数组，断言回结构类型消费几何与文案字段
+  const laneList = props.lanes as FlowLayoutLane[]
+  return props.autoLayout ? laneList : []
+})
 
 /**
  * 编辑态的空分支占位卡：只读预览不展示占位卡，直接呈现真实连线
@@ -263,7 +310,7 @@ const SLOT_NODE_PREFIX = '__slot-'
 
 /** 占位卡虚拟节点表：id -> 几何信息，仅供连线锚点计算使用 */
 const slotNodeMap = computed(() => {
-  const map = new Map()
+  const map = new Map<string, FlowCanvasNode>()
   pendingLanes.value.forEach(lane => {
     map.set(SLOT_NODE_PREFIX + lane.key, {
       id: SLOT_NODE_PREFIX + lane.key,
@@ -279,13 +326,13 @@ const slotNodeMap = computed(() => {
 /** 实际绘制的连线：编辑态过滤掉空分支的占位连线（改由占位卡的两段连线表示） */
 const visibleSequences = computed(() => {
   if (props.readonly || !props.hiddenEdgeIds.length) return props.sequences
-  const hidden = new Set(props.hiddenEdgeIds)
-  return props.sequences.filter(edge => !hidden.has(edge.id))
+  const hidden = new Set<string>(props.hiddenEdgeIds)
+  return props.sequences.filter(edge => !edge.id || !hidden.has(edge.id))
 })
 
 /** 空分支占位卡的两段连线：分支节点 → 占位卡 → 汇合点 */
-const slotEdges = computed(() => {
-  const edges = []
+const slotEdges = computed<FlowCanvasSequence[]>(() => {
+  const edges: FlowCanvasSequence[] = []
   pendingLanes.value.forEach(lane => {
     const slotId = SLOT_NODE_PREFIX + lane.key
     if (lane.gatewayId) {
@@ -314,15 +361,18 @@ onMounted(() => {
 const markerId = 'cn-arrow-' + (++canvasUid)
 
 /** 鼠标事件坐标换算为内容坐标（含滚动偏移与缩放） */
-function getCanvasPoint(event) {
-  const rect = canvasRef.value.getBoundingClientRect()
+function getCanvasPoint(event: MouseEvent): Point {
+  const el = canvasRef.value
+  // 事件均由画布内部触发，画布实例必已挂载
+  if (!el) return { x: 0, y: 0 }
+  const rect = el.getBoundingClientRect()
   return {
-    x: (event.clientX - rect.left + canvasRef.value.scrollLeft) / scale.value,
-    y: (event.clientY - rect.top + canvasRef.value.scrollTop) / scale.value
+    x: (event.clientX - rect.left + el.scrollLeft) / scale.value,
+    y: (event.clientY - rect.top + el.scrollTop) / scale.value
   }
 }
 
-/* ---------------- 画布缩放（左下角缩放条 / Ctrl + 滚轮） ---------------- */
+// 画布缩放（左下角缩放条 / Ctrl + 滚轮）
 
 /** 缩放上下限 */
 const ZOOM_MIN = 0.4
@@ -334,7 +384,7 @@ const ZOOM_MAX = 2
  * @param anchorX 缩放锚点（相对画布左上角，缺省时以内容左上角为锚点）
  * @param anchorY 缩放锚点纵坐标
  */
-function applyZoom(next, anchorX, anchorY) {
+function applyZoom(next: number, anchorX?: number, anchorY?: number): void {
   const clamped = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(next * 100) / 100))
   const el = canvasRef.value
   if (el && anchorX !== undefined && anchorY !== undefined) {
@@ -351,69 +401,84 @@ function applyZoom(next, anchorX, anchorY) {
 }
 
 /** Ctrl + 滚轮：以鼠标位置为锚点缩放（只读预览由外层容器负责缩放，不在这里处理） */
-function handleWheelZoom(event) {
+function handleWheelZoom(event: WheelEvent): void {
   if (props.readonly || props.bare) return
-  const rect = canvasRef.value.getBoundingClientRect()
+  const el = canvasRef.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
   const factor = event.deltaY < 0 ? 1.1 : 1 / 1.1
   applyZoom(scale.value * factor, event.clientX - rect.left, event.clientY - rect.top)
 }
 
-function zoomIn() {
+function zoomIn(): void {
   applyZoom(scale.value + 0.1)
 }
 
-function zoomOut() {
+function zoomOut(): void {
   applyZoom(scale.value - 0.1)
 }
 
-function resetZoom() {
+function resetZoom(): void {
   applyZoom(1)
 }
 
 // 供父级左下角缩放条调用
 defineExpose({ zoomIn, zoomOut, resetZoom, scale })
 
+/** 元数据消费视图：未登记类型回空对象走兜底渲染 */
+type NodeMetaView = { name?: string; icon?: string; color?: string; bgColor?: string; width?: number; height?: number }
+
 /** 节点类型元数据（名称/尺寸/图标/配色），样式由节点类型组件负责 */
-function getNodeMeta(type) {
-  return BUILTIN_NODE_META[type] || {}
+function getNodeMeta(type?: string): NodeMetaView {
+  return nodeMetaOf(type) ?? {}
 }
 
-function getNodeIcon(type) {
+function getNodeIcon(type?: string): string {
   const icon = getNodeMeta(type).icon || 'Circle'
   return icon.charAt(0).toUpperCase() + icon.slice(1)
 }
 
 /** 当前节点类型对应的独立组件（未配置则为 null，走兜底渲染） */
-function getNodeComponent(type) {
-  return props.nodeComponents[type] || null
+function getNodeComponent(type?: string): Component | null {
+  return (type ? props.nodeComponents[type] : undefined) ?? null
 }
 
-function getNodeSize(node) {
-  const meta = getNodeMeta(node.type)
+/**
+ * 几何断言：画布入参为宽松节点形状，坐标与尺寸字段由布局与设计器写入保证存在，
+ * 锚点/定位算术处统一按设计器形状消费
+ */
+function toGeoNode(node: FlowCanvasNode): FlowNode {
+  return node as FlowNode
+}
+
+function getNodeSize(node: FlowCanvasNode) {
+  const geo = toGeoNode(node)
+  const meta = getNodeMeta(geo.type)
   return {
-    width: node.width || meta.width || 160,
-    height: node.height || meta.height || 60
+    width: geo.width || meta.width || 160,
+    height: geo.height || meta.height || 60
   }
 }
 
 /** 节点定位与尺寸；视觉样式（背景/边框/选中高亮）由节点类型组件负责 */
-function nodeStyle(node) {
+function nodeStyle(node: FlowCanvasNode): CSSProperties {
+  const geo = toGeoNode(node)
   const { width, height } = getNodeSize(node)
   return {
-    left: node.x + 'px',
-    top: node.y + 'px',
-    width: width + 'px',
-    height: height + 'px'
+    left: `${geo.x}px`,
+    top: `${geo.y}px`,
+    width: `${width}px`,
+    height: `${height}px`
   }
 }
 
 // 节点选中
-function handleSelectNode(node) {
+function handleSelectNode(node: FlowCanvasNode): void {
   emit('select-node', node)
 }
 
 /** 节点右键：交给上层弹出「添加节点」菜单 */
-function handleNodeContext(event, node) {
+function handleNodeContext(event: MouseEvent, node: FlowCanvasNode): void {
   if (props.readonly) return
   emit('node-contextmenu', { node, event })
 }
@@ -421,36 +486,46 @@ function handleNodeContext(event, node) {
 // 连线计算（锚点 + 折线）
 
 /** 节点查找：真实节点优先，空分支占位卡按虚拟节点参与连线计算 */
-function findNode(id) {
-  return props.nodes.find(n => n.id === id) || slotNodeMap.value.get(id) || null
+function findNode(id?: string): FlowCanvasNode | null {
+  const found = props.nodes.find(n => n.id === id) || (id ? slotNodeMap.value.get(id) : undefined)
+  return found || null
 }
 
-function getEdgeSource(edge) { return edge[props.sourceKey] }
-function getEdgeTarget(edge) { return edge[props.targetKey] }
+/** 读取连线端点：起止键名由 sourceKey / targetKey 动态传入，取值即节点 id 字符串 */
+function getEdgeSource(edge: FlowCanvasSequence): string | undefined {
+  return edge[props.sourceKey] as string | undefined
+}
 
-function getNodeAnchorPoints(node) {
+function getEdgeTarget(edge: FlowCanvasSequence): string | undefined {
+  return edge[props.targetKey] as string | undefined
+}
+
+function getNodeAnchorPoints(node: FlowCanvasNode) {
+  const geo = toGeoNode(node)
   const { width, height } = getNodeSize(node)
   return {
-    left: { x: node.x, y: node.y + height / 2 },
-    right: { x: node.x + width, y: node.y + height / 2 },
-    top: { x: node.x + width / 2, y: node.y },
-    bottom: { x: node.x + width / 2, y: node.y + height }
+    left: { x: geo.x, y: geo.y + height / 2 },
+    right: { x: geo.x + width, y: geo.y + height / 2 },
+    top: { x: geo.x + width / 2, y: geo.y },
+    bottom: { x: geo.x + width / 2, y: geo.y + height }
   }
 }
 
 /** 根据两节点相对位置自动选择连线出/入方向 */
-function getAnchorPoints(source, target) {
+function getAnchorPoints(source: FlowCanvasNode, target: FlowCanvasNode) {
+  const sGeo = toGeoNode(source)
+  const tGeo = toGeoNode(target)
   const sW = getNodeSize(source).width
   const sH = getNodeSize(source).height
   const tW = getNodeSize(target).width
   const tH = getNodeSize(target).height
   const s = getNodeAnchorPoints(source)
   const t = getNodeAnchorPoints(target)
-  const verticalClearance = target.y - (source.y + sH)
-  const revVerticalClearance = source.y - (target.y + tH)
-  const horizontalClearance = target.x - (source.x + sW)
-  const revHorizontalClearance = source.x - (target.x + tW)
-  let sourcePoint, targetPoint
+  const verticalClearance = tGeo.y - (sGeo.y + sH)
+  const revVerticalClearance = sGeo.y - (tGeo.y + tH)
+  const horizontalClearance = tGeo.x - (sGeo.x + sW)
+  const revHorizontalClearance = sGeo.x - (tGeo.x + tW)
+  let sourcePoint: AnchorPoint, targetPoint: AnchorPoint
   if (verticalClearance > 20) {
     sourcePoint = { ...s.bottom, dir: 'bottom' }; targetPoint = { ...t.top, dir: 'top' }
   } else if (revVerticalClearance > 20) {
@@ -460,8 +535,8 @@ function getAnchorPoints(source, target) {
   } else if (revHorizontalClearance > 20) {
     sourcePoint = { ...s.left, dir: 'left' }; targetPoint = { ...t.right, dir: 'right' }
   } else {
-    const dx = (target.x + tW / 2) - (source.x + sW / 2)
-    const dy = (target.y + tH / 2) - (source.y + sH / 2)
+    const dx = (tGeo.x + tW / 2) - (sGeo.x + sW / 2)
+    const dy = (tGeo.y + tH / 2) - (sGeo.y + sH / 2)
     if (Math.abs(dx) > Math.abs(dy)) {
       if (dx > 0) { sourcePoint = { ...s.right, dir: 'right' }; targetPoint = { ...t.left, dir: 'left' } }
       else { sourcePoint = { ...s.left, dir: 'left' }; targetPoint = { ...t.right, dir: 'right' } }
@@ -483,20 +558,23 @@ function getAnchorPoints(source, target) {
 const CORNER_RADIUS = 10
 
 /** 坐标取一位小数，避免路径字符串过长 */
-const round1 = (num) => Math.round(num * 10) / 10
+const round1 = (num: number): number => Math.round(num * 10) / 10
 
 /**
  * 折线路径：每个拐角用二次贝塞尔做圆角，半径不超过相邻线段长度的一半
  * @param points 折点序列（首尾为端点）
  * @returns SVG path d
  */
-function roundedPolyline(points) {
+function roundedPolyline(points: Point[]): string {
   if (points.length < 2) return ''
-  let d = `M ${round1(points[0].x)} ${round1(points[0].y)}`
+  const first = points[0]
+  if (!first) return ''
+  let d = `M ${round1(first.x)} ${round1(first.y)}`
   for (let i = 1; i < points.length - 1; i++) {
     const prev = points[i - 1]
     const curr = points[i]
     const next = points[i + 1]
+    if (!prev || !curr || !next) continue
     const inLen = Math.hypot(curr.x - prev.x, curr.y - prev.y)
     const outLen = Math.hypot(next.x - curr.x, next.y - curr.y)
     const radius = Math.min(CORNER_RADIUS, inLen / 2, outLen / 2)
@@ -516,12 +594,12 @@ function roundedPolyline(points) {
     d += ` Q ${round1(curr.x)} ${round1(curr.y)} ${round1(to.x)} ${round1(to.y)}`
   }
   const last = points[points.length - 1]
-  d += ` L ${round1(last.x)} ${round1(last.y)}`
+  if (last) d += ` L ${round1(last.x)} ${round1(last.y)}`
   return d
 }
 
 /** 生成连线路径（圆角折线） */
-function getEdgePath(edge) {
+function getEdgePath(edge: FlowCanvasSequence): string {
   const source = findNode(getEdgeSource(edge))
   const target = findNode(getEdgeTarget(edge))
   if (!source || !target) return ''
@@ -547,7 +625,7 @@ function getEdgePath(edge) {
 }
 
 /** 连线名称标签位置（中点上方） */
-function getEdgeLabelPosition(edge) {
+function getEdgeLabelPosition(edge: FlowCanvasSequence): Point {
   const source = findNode(getEdgeSource(edge))
   const target = findNode(getEdgeTarget(edge))
   if (!source || !target) return { x: 0, y: 0 }
@@ -556,25 +634,25 @@ function getEdgeLabelPosition(edge) {
 }
 
 /** 分支条件标签位置（中点下方，无名称标签时上移） */
-function getConditionLabelPosition(edge) {
+function getConditionLabelPosition(edge: FlowCanvasSequence): Point {
   const pos = getEdgeLabelPosition(edge)
   return { x: pos.x, y: edge.name ? pos.y + 20 : pos.y + 8 }
 }
 
 /** 判断连线是否为条件分支连线（源节点为排他网关且配置了走向条件） */
-function isConditionEdge(edge) {
+function isConditionEdge(edge: FlowCanvasSequence): boolean {
   const source = findNode(getEdgeSource(edge))
   if (!source || source.type !== 'exclusiveGateway') return false
   return !!edge.conditionExpression
 }
 
 /** 条件表达式转多行可读文案（解析逻辑与分支泳道标签共用） */
-function formatEdgeConditionLines(edge) {
+function formatEdgeConditionLines(edge: FlowCanvasSequence): string[] {
   if (!isConditionEdge(edge)) return []
   return formatConditionLines(edge.conditionExpression, props.fieldOptions)
 }
 
-function getConnectingPath() {
+function getConnectingPath(): string {
   if (!connecting.value) return ''
   const { from, to } = connecting.value
   const midX = (from.x + to.x) / 2
@@ -585,51 +663,52 @@ function getConnectingPath() {
  * 连线选中：自动布局模式下连线不可选，分支条件统一从泳道条件标签进入配置
  * （保留旧设计器的手动连线交互）
  */
-function handleSelectEdge(edge) {
+function handleSelectEdge(edge: FlowCanvasSequence): void {
   if (props.autoLayout) return
   emit('select-edge', edge)
 }
 
 /** 双击删除连线：自动布局模式下连线结构由流程顺序推导，不允许删除 */
-function handleDeleteEdge(edge) {
+function handleDeleteEdge(edge: FlowCanvasSequence): void {
   if (props.autoLayout) return
   emit('delete-edge', edge.id)
 }
 
 /** 泳道条件标签点击：打开该分支的配置面板 */
-function handleSelectBranch(lane) {
+function handleSelectBranch(lane: FlowLayoutLane): void {
   if (props.readonly || lane.pending) return
   emit('select-branch', lane)
 }
 
 // 节点拖拽（自动布局模式下位置由流程顺序决定，不可拖动）
-function handleNodeMouseDown(event, node) {
+function handleNodeMouseDown(event: MouseEvent, node: FlowCanvasNode): void {
   if (props.readonly || props.autoLayout) return
   if (event.button !== 0) return
+  const geo = toGeoNode(node)
   const pt = getCanvasPoint(event)
   dragging.value = {
-    nodeId: node.id,
-    offsetX: pt.x - node.x,
-    offsetY: pt.y - node.y
+    nodeId: geo.id,
+    offsetX: pt.x - geo.x,
+    offsetY: pt.y - geo.y
   }
   document.addEventListener('mousemove', onNodeMouseMove)
   document.addEventListener('mouseup', onNodeMouseUp)
 }
 
-function onNodeMouseMove(event) {
+function onNodeMouseMove(event: MouseEvent): void {
   if (!dragging.value) return
   const pt = getCanvasPoint(event)
   emit('move-node', dragging.value.nodeId, pt.x - dragging.value.offsetX, pt.y - dragging.value.offsetY)
 }
 
-function onNodeMouseUp() {
+function onNodeMouseUp(): void {
   document.removeEventListener('mousemove', onNodeMouseMove)
   document.removeEventListener('mouseup', onNodeMouseUp)
   dragging.value = null
 }
 
 // 连线创建：从节点四周连接点拖到目标节点
-function startConnect(node, dir, event) {
+function startConnect(node: FlowCanvasNode, dir: AnchorDir, event: MouseEvent): void {
   event.stopPropagation()
   if (props.readonly) return
   const points = getNodeAnchorPoints(node)
@@ -643,19 +722,19 @@ function startConnect(node, dir, event) {
   document.addEventListener('mouseup', onConnectMouseUp)
 }
 
-function onConnectMouseMove(event) {
+function onConnectMouseMove(event: MouseEvent): void {
   if (!connecting.value) return
   const pt = getCanvasPoint(event)
   connecting.value.to = { x: pt.x, y: pt.y }
 }
 
-function onConnectMouseUp(event) {
+function onConnectMouseUp(event: MouseEvent): void {
   document.removeEventListener('mousemove', onConnectMouseMove)
   document.removeEventListener('mouseup', onConnectMouseUp)
   if (connecting.value) {
     const pt = getCanvasPoint(event)
     const target = findNodeAtPosition(pt)
-    if (target && target.id !== connecting.value.sourceId) {
+    if (target && target.id && target.id !== connecting.value.sourceId) {
       emit('connect', connecting.value.sourceId, target.id)
     }
     connecting.value = null
@@ -663,11 +742,13 @@ function onConnectMouseUp(event) {
 }
 
 /** 根据内容坐标查找命中的节点 */
-function findNodeAtPosition(pt) {
+function findNodeAtPosition(pt: Point): FlowCanvasNode | null {
   for (let i = props.nodes.length - 1; i >= 0; i--) {
     const node = props.nodes[i]
+    if (!node) continue
+    const geo = toGeoNode(node)
     const { width, height } = getNodeSize(node)
-    if (pt.x >= node.x && pt.x <= node.x + width && pt.y >= node.y && pt.y <= node.y + height) {
+    if (pt.x >= geo.x && pt.x <= geo.x + width && pt.y >= geo.y && pt.y <= geo.y + height) {
       return node
     }
   }
@@ -675,19 +756,19 @@ function findNodeAtPosition(pt) {
 }
 
 // 画布空白点击：取消选中
-function handleCanvasMouseDown() {
+function handleCanvasMouseDown(): void {
   emit('select-node', null)
   emit('select-edge', null)
 }
 
 // 拖放新节点
-function handleDragOver(event) {
+function handleDragOver(event: DragEvent): void {
   if (!props.readonly && !props.autoLayout) event.preventDefault()
 }
 
-function handleDrop(event) {
+function handleDrop(event: DragEvent): void {
   if (props.readonly || props.autoLayout) return
-  const type = event.dataTransfer.getData('nodeType')
+  const type = event.dataTransfer?.getData('nodeType')
   if (!type) return
   const pt = getCanvasPoint(event)
   emit('drop-node', type, Math.round(pt.x), Math.round(pt.y))

@@ -80,8 +80,8 @@
               :background="true"
               layout="total, sizes, prev, pager, next, jumper"
               :total="templateTotal"
-              @size-change="s => { templateQuery.pageSize = s; handleGetTemplateList(); }"
-              @current-change="p => { templateQuery.pageNo = p; handleGetTemplateList(); }"
+              @size-change="(s: number) => { templateQuery.pageSize = s; handleGetTemplateList(); }"
+              @current-change="(p: number) => { templateQuery.pageNo = p; handleGetTemplateList(); }"
           />
         </div>
       </div>
@@ -194,9 +194,10 @@
   </el-drawer>
 </template>
 
-<script setup>
-import { getCurrentInstance, nextTick, ref } from 'vue';
+<script setup lang="ts">
+import { nextTick, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import type { FormInstance, FormRules, TableInstance } from 'element-plus';
 import { Search, Refresh, Plus, EditPen, Delete } from '@element-plus/icons-vue';
 import {
   pageTaskTemplateListAPI,
@@ -207,31 +208,43 @@ import {
   createTaskTemplateParamAPI,
   updateTaskTemplateParamAPI,
   deleteTaskTemplateParamAPI,
+  type TaskTemplateResult,
+  type TaskTemplateParamResult,
+  type TaskTemplateQuery,
+  type TaskTemplateSaveParams,
+  type TaskTemplateParamSaveParams,
 } from '@/api/task/template';
+import { isOk } from '@/types/api';
 
-defineProps({
-  modelValue: { type: Boolean, default: false },
-  title: { type: String, default: '任务模板' }
+withDefaults(defineProps<{
+  modelValue?: boolean;
+  title?: string;
+}>(), {
+  modelValue: false,
+  title: '任务模板',
 })
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean];
+}>()
 
 /**
  * 外部 v-model 显隐控制
- * @param visible
+ * @param visible 显隐值
  */
-function onUpdate(visible) {
+function onUpdate(visible: boolean): void {
   emit('update:modelValue', visible)
 }
 
-const { proxy } = getCurrentInstance();
-const templateTableRef = ref(null);
-const templateQuery = ref({ pageNo: 1, pageSize: 30, name: undefined, taskType: undefined });
-const templateTotal = ref(0);
+const templateTableRef = ref<TableInstance | null>(null);
+const templateFormRef = ref<FormInstance | null>(null);
+const paramFormRef = ref<FormInstance | null>(null);
+const templateQuery = ref<TaskTemplateQuery>({ pageNo: 1, pageSize: 30, name: undefined, taskType: undefined });
+const templateTotal = ref<number>(0);
 const pageSizes = [30, 50, 100];
-const templateList = ref([]);
-const selectedTemplate = ref(null);
-const paramList = ref([]);
-const paramLoading = ref(false);
+const templateList = ref<TaskTemplateResult[]>([]);
+const selectedTemplate = ref<TaskTemplateResult | null>(null);
+const paramList = ref<TaskTemplateParamResult[]>([]);
+const paramLoading = ref<boolean>(false);
 
 const taskTypeOptions = [
   { label: '流程催办任务', value: 1 },
@@ -242,18 +255,18 @@ const paramTypeOptions = [
   { label: '表单数据', value: 2 },
 ];
 
-const templateFormVisible = ref(false);
-const templateFormTitle = ref('');
-const templateForm = ref({ id: undefined, name: undefined, taskType: undefined, remark: undefined });
-const templateFormRules = {
+const templateFormVisible = ref<boolean>(false);
+const templateFormTitle = ref<string>('');
+const templateForm = ref<TaskTemplateSaveParams>({ id: undefined, name: undefined, taskType: undefined, remark: undefined });
+const templateFormRules: FormRules<TaskTemplateSaveParams> = {
   name: [{ required: true, trigger: "blur", message: "请输入任务名称" }],
   taskType: [{ required: true, trigger: "change", message: "请选择任务类型" }],
 };
 
-const paramFormVisible = ref(false);
-const paramFormTitle = ref('');
-const paramForm = ref({ id: undefined, templateId: undefined, name: undefined, code: undefined, type: undefined });
-const paramFormRules = {
+const paramFormVisible = ref<boolean>(false);
+const paramFormTitle = ref<string>('');
+const paramForm = ref<TaskTemplateParamSaveParams>({ id: undefined, templateId: undefined, name: undefined, code: undefined, type: undefined });
+const paramFormRules: FormRules<TaskTemplateParamSaveParams> = {
   name: [{ required: true, trigger: "blur", message: "请输入参数名称" }],
   code: [{ required: true, trigger: "blur", message: "请输入参数编码" }],
   type: [{ required: true, trigger: "change", message: "请选择参数类型" }],
@@ -264,30 +277,32 @@ handleGetTemplateList();
 /**
  * 分页查询任务模板列表
  */
-function handleGetTemplateList() {
+function handleGetTemplateList(): void {
   pageTaskTemplateListAPI(templateQuery.value).then(res => {
-    if (res.code === 200 && res.data) {
-      templateList.value = res.data.rows || [];
-      templateTotal.value = res.data.total;
-      // 重新选中之前选中的模板，保持右侧参数面板联动
-      nextTick(() => {
-        if (selectedTemplate.value && selectedTemplate.value.id) {
-          const match = templateList.value.find(item => item.id === selectedTemplate.value.id);
-          templateTableRef.value.setCurrentRow(match || null);
-          if (!match) {
-            selectedTemplate.value = null;
-            paramList.value = [];
-          }
-        }
-      });
+    if (!isOk(res)) {
+      return;
     }
+    templateList.value = res.data.rows || [];
+    templateTotal.value = res.data.total;
+    // 重新选中之前选中的模板，保持右侧参数面板联动
+    nextTick(() => {
+      const current = selectedTemplate.value;
+      if (current && current.id) {
+        const match = templateList.value.find(item => item.id === current.id);
+        templateTableRef.value?.setCurrentRow(match ?? undefined);
+        if (!match) {
+          selectedTemplate.value = null;
+          paramList.value = [];
+        }
+      }
+    });
   });
 }
 
 /**
  * 重置查询条件
  */
-function handleResetTemplateQuery() {
+function handleResetTemplateQuery(): void {
   templateQuery.value = {
     pageNo: 1,
     pageSize: 30,
@@ -301,7 +316,7 @@ function handleResetTemplateQuery() {
  * 选中任务模板，加载其参数列表
  * @param row 当前选中行
  */
-function handleSelectTemplate(row) {
+function handleSelectTemplate(row: TaskTemplateResult | null): void {
   if (!row) {
     selectedTemplate.value = null;
     paramList.value = [];
@@ -315,10 +330,11 @@ function handleSelectTemplate(row) {
  * 查询任务模板参数列表
  * @param templateId 模板id
  */
-function handleGetParamList(templateId) {
+function handleGetParamList(templateId?: number): void {
   paramLoading.value = true;
-  listTaskTemplateParamAPI({ templateId }).then(res => {
-    if (res.code === 200 && res.data) {
+  // 选中模板行主键必有值
+  listTaskTemplateParamAPI({ templateId: templateId as number }).then(res => {
+    if (isOk(res) && res.data) {
       paramList.value = res.data;
     }
     paramLoading.value = false;
@@ -328,7 +344,7 @@ function handleGetParamList(templateId) {
 /**
  * 打开创建任务模板表单
  */
-function handleOpenCreateTemplate() {
+function handleOpenCreateTemplate(): void {
   templateForm.value = {
     id: undefined,
     name: undefined,
@@ -343,7 +359,7 @@ function handleOpenCreateTemplate() {
  * 打开修改任务模板表单
  * @param row 模板数据
  */
-function handleOpenUpdateTemplate(row) {
+function handleOpenUpdateTemplate(row: TaskTemplateResult): void {
   templateForm.value = {
     id: row.id,
     name: row.name,
@@ -357,15 +373,15 @@ function handleOpenUpdateTemplate(row) {
 /**
  * 提交任务模板表单（新增/修改）
  */
-function handleSubmitTemplateForm() {
-  proxy.$refs.templateFormRef.validate(valid => {
+function handleSubmitTemplateForm(): void {
+  templateFormRef.value?.validate(valid => {
     if (!valid) {
       return;
     }
-    const data = { ...templateForm.value };
+    const data: TaskTemplateSaveParams = { ...templateForm.value };
     const api = data.id ? updateTaskTemplateAPI : createTaskTemplateAPI;
     api(data).then(res => {
-      if (res.code !== 200) {
+      if (!isOk(res)) {
         return;
       }
       ElMessage.success(data.id ? "修改任务模板成功" : "创建任务模板成功");
@@ -378,7 +394,7 @@ function handleSubmitTemplateForm() {
 /**
  * 关闭任务模板表单
  */
-function handleCloseTemplateForm() {
+function handleCloseTemplateForm(): void {
   templateForm.value = { id: undefined, name: undefined, taskType: undefined, remark: undefined };
   templateFormTitle.value = "";
   templateFormVisible.value = false;
@@ -388,14 +404,14 @@ function handleCloseTemplateForm() {
  * 删除任务模板
  * @param id 模板id
  */
-function handleDeleteTemplate(id) {
+function handleDeleteTemplate(id?: number): void {
   ElMessageBox.confirm('是否确定删除此任务模板及其下参数?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     deleteTaskTemplateAPI({ id }).then(res => {
-      if (res.code !== 200) {
+      if (!isOk(res)) {
         return;
       }
       ElMessage.success("删除任务模板成功");
@@ -411,7 +427,7 @@ function handleDeleteTemplate(id) {
 /**
  * 打开创建任务模板参数表单
  */
-function handleOpenCreateParam() {
+function handleOpenCreateParam(): void {
   if (!selectedTemplate.value) {
     ElMessage.warning("请先选择任务模板");
     return;
@@ -431,7 +447,7 @@ function handleOpenCreateParam() {
  * 打开修改任务模板参数表单
  * @param row 参数数据
  */
-function handleOpenUpdateParam(row) {
+function handleOpenUpdateParam(row: TaskTemplateParamResult): void {
   paramForm.value = {
     id: row.id,
     templateId: row.templateId,
@@ -446,15 +462,15 @@ function handleOpenUpdateParam(row) {
 /**
  * 提交任务模板参数表单（新增/修改）
  */
-function handleSubmitParamForm() {
-  proxy.$refs.paramFormRef.validate(valid => {
+function handleSubmitParamForm(): void {
+  paramFormRef.value?.validate(valid => {
     if (!valid) {
       return;
     }
-    const data = { ...paramForm.value };
+    const data: TaskTemplateParamSaveParams = { ...paramForm.value };
     const api = data.id ? updateTaskTemplateParamAPI : createTaskTemplateParamAPI;
     api(data).then(res => {
-      if (res.code !== 200) {
+      if (!isOk(res)) {
         return;
       }
       ElMessage.success(data.id ? "修改任务模板参数成功" : "创建任务模板参数成功");
@@ -469,7 +485,7 @@ function handleSubmitParamForm() {
 /**
  * 关闭任务模板参数表单
  */
-function handleCloseParamForm() {
+function handleCloseParamForm(): void {
   paramForm.value = {
     id: undefined,
     templateId: undefined,
@@ -485,14 +501,14 @@ function handleCloseParamForm() {
  * 删除任务模板参数
  * @param id 参数id
  */
-function handleDeleteParam(id) {
+function handleDeleteParam(id?: number): void {
   ElMessageBox.confirm('是否确定删除此任务模板参数?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     deleteTaskTemplateParamAPI({ id }).then(res => {
-      if (res.code !== 200) {
+      if (!isOk(res)) {
         return;
       }
       ElMessage.success("删除任务模板参数成功");

@@ -20,22 +20,51 @@
   </el-form-item>
 </template>
 
-<script setup>
-import { useWidgetEventBridge } from '@/components/FormView/formEvent.js';
+<script setup lang="ts">
+import type { WidgetConfig } from '../../formSchema';
+import type { WidgetEventPayload } from '@/components/FormView/formEvent';
+import { useWidgetEventBridge } from '@/components/FormView/formEvent';
 
 defineOptions({
   name: "customTextarea"
 });
-const props = defineProps({
-  widget: Object,
-});
-const emit = defineEmits(['widget-event']);
-const { emitEvent, emitChange } = useWidgetEventBridge(props.widget, emit);
+
+/**
+ * 画布消费配置：value 收窄为 el-input 值域
+ */
+interface TextareaWidgetConfig extends WidgetConfig {
+  /**
+   * 业务值
+   */
+  value?: string | number | null;
+}
+
+/**
+ * 画布消费的组件对象
+ */
+interface TextareaWidget {
+  /**
+   * 组件类型
+   */
+  type: string;
+
+  /**
+   * 组件配置
+   */
+  config: TextareaWidgetConfig;
+}
+
+const props = defineProps<{
+  widget: TextareaWidget;
+}>();
+const emit = defineEmits<{ 'widget-event': [payload: WidgetEventPayload] }>();
+// 事件桥接回调按 string 事件名声明，本组件仅抛 widget-event，包装对齐签名
+const { emitEvent, emitChange } = useWidgetEventBridge(props.widget, (_event, payload) => emit('widget-event', payload));
 
 /**
  * 补充showValue并抛值改变事件
  */
-function handleChangeShowValue() {
+function handleChangeShowValue(): void {
   props.widget.config.showValue = props.widget.config.value;
   emitChange();
 }

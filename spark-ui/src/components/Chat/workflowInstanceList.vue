@@ -20,23 +20,27 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
 import { Connection, ArrowRight } from '@element-plus/icons-vue'
 import WfInstanceDetailDialog from '@/components/WfInstanceDetailDialog/index.vue'
+import type { ChatMsgAttRow } from '@/api/chat/msg'
 
-defineProps({
-  instances: { type: Array, default: () => [] }
+withDefaults(defineProps<{
+  // 工作流实例附件列表，元素对齐 ChatMsgAttRow，objId 为实例id
+  instances?: ChatMsgAttRow[]
+}>(), {
+  instances: () => []
 })
 
-const detailVisible = ref(false)
-const currentInstanceId = ref(null)
+const detailVisible = ref<boolean>(false)
+const currentInstanceId = ref<number | null>(null)
 
 /**
  * 打开工作流实例实时详情
  * @param item 工作流实例附件
  */
-function openDetail(item) {
+function openDetail(item: ChatMsgAttRow): void {
   if (!item || !item.objId) {
     return
   }

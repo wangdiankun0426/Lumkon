@@ -108,41 +108,73 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { DataLine, PieChart, Histogram, Timer } from '@element-plus/icons-vue'
 import StatCard from '@/components/Dashboard/StatCard.vue'
 import MonitorToolbar from '@/components/MonitorToolbar/index.vue'
-import { useChart } from '@/utils/useChart.js'
-import { chartTokens } from '@/utils/chartTheme.js'
-import { RANGE_OPTIONS, buildTimeRange, formatMs, parseJson } from '@/utils/monitorUtil.js'
+import { useChart } from '@/utils/useChart'
+import { chartTokens } from '@/utils/chartTheme'
+import { RANGE_OPTIONS, buildTimeRange, formatMs, parseJson } from '@/utils/monitorUtil'
 import {
-  queryNodeListAPI, queryApiSummaryAPI, queryApiTrendAPI, queryUriStatsAPI, queryLatestDruidAPI
-} from '@/api/monitor/monitor.js'
+  queryNodeListAPI, queryApiSummaryAPI, queryApiTrendAPI, queryUriStatsAPI, queryLatestDruidAPI,
+  type MonitorNodeResult, type MonitorApiTrendResult, type MonitorUriStatResult, type MonitorDruidSnapshot
+} from '@/api/monitor/monitor'
+import { isOk } from '@/types/api'
 
 const REFRESH_INTERVAL = 30000
 
-const nodeList = ref([])
-const nodeKey = ref('')
-const range = ref('1h')
-const summary = ref(null)
-const trend = ref([])
-const uriStats = ref([])
-const uriTotal = ref(0)
+/**
+ * Druid 慢 SQL 分组，sqlJson 解析结构
+ */
+interface SqlGroupItem {
+  /**
+   * JDBC 连接地址
+   */
+  name?: string;
+
+  /**
+   * 分组内慢 SQL 列表
+   */
+  sqlList?: Record<string, unknown>[];
+}
+
+/**
+ * 慢 SQL 行，原始字段透传并补充节点与数据源
+ */
+type SlowSqlRow = Record<string, unknown> & {
+  /**
+   * 节点标识
+   */
+  nodeKey?: string;
+
+  /**
+   * 数据源显示名
+   */
+  dataSource?: string;
+};
+
+const nodeList = ref<MonitorNodeResult[]>([])
+const nodeKey = ref<string>('')
+const range = ref<string>('1h')
+const summary = ref<MonitorApiTrendResult | null>(null)
+const trend = ref<MonitorApiTrendResult[]>([])
+const uriStats = ref<MonitorUriStatResult[]>([])
+const uriTotal = ref<number>(0)
 const uriQuery = ref({ pageNo: 1, pageSize: 10 })
-const slowSqlList = ref([])
+const slowSqlList = ref<SlowSqlRow[]>([])
 const slowSqlQuery = ref({ pageNo: 1, pageSize: 10 })
-const slowSqlPage = computed(() => {
+const slowSqlPage = computed<SlowSqlRow[]>(() => {
   const start = (slowSqlQuery.value.pageNo - 1) * slowSqlQuery.value.pageSize
   return slowSqlList.value.slice(start, start + slowSqlQuery.value.pageSize)
 })
 
-const avgQps = computed(() => {
+const avgQps = computed<string | number>(() => {
   if (!summary.value?.totalCount) return 0
-  const option = RANGE_OPTIONS.find(item => item.value === range.value) || RANGE_OPTIONS[0]
-  return (summary.value.totalCount / (option.hours * 3600)).toFixed(2)
+  const option = RANGE_OPTIONS.find(item => item.value === range.value) ?? RANGE_OPTIONS[0]
+  return (summary.value.totalCount / ((option?.hours ?? 1) * 3600)).toFixed(2)
 })
-const errorRate = computed(() => {
+const errorRate = computed<string>(() => {
   if (!summary.value?.totalCount) return '0.00'
   const errors = (summary.value.count4xx || 0) + (summary.value.count5xx || 0)
   return ((errors / summary.value.totalCount) * 100).toFixed(2)
@@ -151,21 +183,21 @@ const errorRate = computed(() => {
 const { elRef: trendElRef, setOption: setTrendOption } = useChart()
 const { elRef: codeElRef, setOption: setCodeOption } = useChart()
 
-let timer = null
+let timer: ReturnType<typeof setInterval> | undefined
 
 // 主题切换后重建 option，图表色取自构建期 CSS 变量计算值
-function handleThemeChange() {
+function handleThemeChange(): void {
   renderTrendChart()
   renderCodeChart()
 }
 
 onMounted(async () => {
   const nodeRes = await queryNodeListAPI()
-  if (nodeRes.code === 200) nodeList.value = nodeRes.data || []
+  if (isOk(nodeRes)) nodeList.value = nodeRes.data || []
   const defaultNode = nodeList.value.find(node => node.online)
   if (defaultNode && !nodeKey.value) {
     // 默认选中第一个在线节点，nodeKey watcher 会触发首次加载
-    nodeKey.value = defaultNode.nodeKey
+    nodeKey.value = defaultNode.nodeKey ?? ''
   } else {
     loadData()
     loadUriStats()
@@ -191,13 +223,13 @@ watch([nodeKey, range], () => loadData())
 /**
  * 加载汇总、趋势与慢SQL（按时间范围）
  */
-function loadData() {
-  const query = { ...buildTimeRange(range.value), nodeKey: nodeKey.value }
-  queryApiSummaryAPI(query).then(res => {
-    if (res.code === 200) summary.value = res.data
+function loadData(): void {
+  const rangeQuery = { ...buildTimeRange(range.value), nodeKey: nodeKey.value }
+  queryApiSummaryAPI(rangeQuery).then(res => {
+    if (isOk(res)) summary.value = res.data
   })
-  queryApiTrendAPI(query).then(res => {
-    if (res.code !== 200) return
+  queryApiTrendAPI(rangeQuery).then(res => {
+    if (!isOk(res)) return
     trend.value = res.data || []
     renderTrendChart()
     renderCodeChart()
@@ -208,10 +240,10 @@ function loadData() {
 /**
  * 加载全量URI聚合统计（分页，按调用次数倒排）
  */
-function loadUriStats() {
+function loadUriStats(): void {
   const query = { ...uriQuery.value, nodeKey: nodeKey.value }
   queryUriStatsAPI(query).then(res => {
-    if (res.code !== 200 || !res.data) return
+    if (!isOk(res) || !res.data) return
     uriStats.value = res.data.rows || []
     uriTotal.value = res.data.total || 0
   })
@@ -220,7 +252,7 @@ function loadUriStats() {
 /**
  * 切换每页条数后回到第一页
  */
-function handleUriSizeChange() {
+function handleUriSizeChange(): void {
   uriQuery.value.pageNo = 1
   loadUriStats()
 }
@@ -228,10 +260,10 @@ function handleUriSizeChange() {
 /**
  * 加载节点慢SQL快照，未选节点时聚合全部在线节点
  */
-function loadSlowSql() {
+function loadSlowSql(): void {
   if (nodeKey.value) {
     queryLatestDruidAPI({ nodeKey: nodeKey.value }).then(res => {
-      slowSqlList.value = parseSlowSql(res.data, nodeKey.value)
+      slowSqlList.value = parseSlowSql(res?.data, nodeKey.value)
       slowSqlQuery.value.pageNo = 1
     })
     return
@@ -251,11 +283,11 @@ function loadSlowSql() {
  * 解析单节点 Druid 慢 SQL 快照
  * @param snapshot 节点快照
  * @param currentNodeKey 节点标识
- * @returns {*[]}
+ * @returns 慢SQL行
  */
-function parseSlowSql(snapshot, currentNodeKey) {
+function parseSlowSql(snapshot: MonitorDruidSnapshot | null | undefined, currentNodeKey?: string): SlowSqlRow[] {
   if (!snapshot?.sqlJson) return []
-  const groupList = parseJson(snapshot.sqlJson) || []
+  const groupList = (parseJson(snapshot.sqlJson) as SqlGroupItem[] | null) || []
   return groupList.flatMap(group =>
       (group.sqlList || []).map(item => ({
         ...item,
@@ -268,7 +300,7 @@ function parseSlowSql(snapshot, currentNodeKey) {
 /**
  * 渲染QPS与平均耗时双轴图
  */
-function renderTrendChart() {
+function renderTrendChart(): void {
   const data = trend.value
   const tokens = chartTokens()
   const labels = data.map(item => item.snapshotDt?.substring(11, 16))
@@ -304,9 +336,9 @@ function renderTrendChart() {
 /**
  * 渲染状态码分布饼图
  */
-function renderCodeChart() {
+function renderCodeChart(): void {
   const tokens = chartTokens()
-  const sum = key => trend.value.reduce((total, item) => total + (item[key] || 0), 0)
+  const sum = (key: 'count2xx' | 'count3xx' | 'count4xx' | 'count5xx') => trend.value.reduce((total, item) => total + (item[key] || 0), 0)
   setCodeOption({
     tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
     legend: { bottom: 0, textStyle: { fontSize: 12 } },
@@ -328,12 +360,12 @@ function renderCodeChart() {
 /**
  * 从JDBC URL提取库名作为数据源显示名
  * @param url 连接地址
- * @returns {string}
+ * @returns 显示名
  */
-function shortDataSourceName(url) {
+function shortDataSourceName(url?: string): string {
   if (!url) return ''
   const tail = url.substring(url.lastIndexOf('/') + 1)
-  return tail.split('?')[0]
+  return tail.split('?')[0] ?? ''
 }
 </script>
 

@@ -92,36 +92,53 @@
   </el-drawer>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, watch, computed } from 'vue';
 import { ElMessage } from 'element-plus';
-import FormView from '@/components/FormView';
-import { collectFormValues, validateFormValues } from '@/views/formDesigner/formSchema.js';
-import { runWorkflowAPI, queryInstanceDetailAPI, queryInstanceNodesAPI } from '@/api/workflow/instance.js';
-import { queryWorkflowDetailAPI } from '@/api/workflow/template';
+import FormView from '@/components/FormView/index.vue';
+import { collectFormValues, validateFormValues, type FormSchema } from '@/views/formDesigner/formSchema';
+import {
+  runWorkflowAPI,
+  queryInstanceDetailAPI,
+  queryInstanceNodesAPI,
+  type WfInstanceResult,
+  type WfInstanceNodeResult,
+  type WfRunValueParams
+} from '@/api/workflow/instance';
+import { queryWorkflowDetailAPI, type WfTemplateResult } from '@/api/workflow/template';
+import { parseAs } from '@/utils/json';
 
-const props = defineProps({ modelValue: Boolean, workflow: Object });
-const emit = defineEmits(['update:modelValue', 'success']);
+const props = withDefaults(defineProps<{
+  modelValue?: boolean;
+  workflow?: WfTemplateResult | null;
+}>(), {
+  modelValue: false,
+  workflow: null,
+});
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean];
+  success: [];
+}>();
 
-const visible = computed({
+const visible = computed<boolean>({
   get: () => props.modelValue,
-  set: (val) => emit('update:modelValue', val)
+  set: (val: boolean) => emit('update:modelValue', val)
 });
 
-const formJson = ref(null);
-const formId = ref(null);
-const formRevId = ref(null);
-const inputText = ref('');
-const running = ref(false);
-const runStatus = ref(null);
-const runDetail = ref(null);
-const nodes = ref([]);
+const formJson = ref<FormSchema | null>(null);
+const formId = ref<number | null>(null);
+const formRevId = ref<number | null>(null);
+const inputText = ref<string>('');
+const running = ref<boolean>(false);
+const runStatus = ref<number | null>(null);
+const runDetail = ref<WfInstanceResult | null>(null);
+const nodes = ref<WfInstanceNodeResult[]>([]);
 
 /** 解析节点参数并返回可展示文本 */
-function getNodeText(n) {
+function getNodeText(n?: string): string {
   if (!n) return '';
   try {
-    const out = JSON.parse(n);
+    const out = parseAs<Record<string, unknown>>(n);
     if (typeof out.text === 'string' && out.text) {
       return out.text;
     }
@@ -132,7 +149,7 @@ function getNodeText(n) {
   }
 }
 
-watch(() => props.workflow, async (w) => {
+watch(() => props.workflow, async (w: WfTemplateResult | null | undefined) => {
   if (!w) return;
   formJson.value = null;
   formId.value = null;
@@ -144,18 +161,18 @@ watch(() => props.workflow, async (w) => {
   // 加载模板详情，取绑定的输入表单定义
   if (w.id) {
     const dRes = await queryWorkflowDetailAPI({ id: w.id });
-    if (dRes.code === 200 && dRes.data && dRes.data.formJson) {
-      formId.value = dRes.data.formId;
+    if (dRes && dRes.code === 200 && dRes.data && dRes.data.formJson) {
+      formId.value = dRes.data.formId ?? null;
       formRevId.value = dRes.data.formRevId || null;
       try {
-        formJson.value = JSON.parse(dRes.data.formJson);
+        formJson.value = parseAs<FormSchema>(dRes.data.formJson);
       } catch (e) { /* ignore */ }
     }
   }
 });
 
-async function handleRun() {
-  let values = [];
+async function handleRun(): Promise<void> {
+  let values: WfRunValueParams[] = [];
   const hasFormWidgets = formJson.value && formJson.value.widgetList && formJson.value.widgetList.length > 0;
   if (hasFormWidgets) {
     const validation = validateFormValues(formJson.value, '运行');
@@ -163,7 +180,8 @@ async function handleRun() {
       ElMessage.warning(validation.message);
       return;
     }
-    values = collectFormValues(formJson.value);
+    // 表单值协议与运行入参一致，收集结果直接透传
+    values = collectFormValues(formJson.value) as WfRunValueParams[];
   } else if (!inputText.value.trim()) {
     ElMessage.warning('请输入工作流任务内容');
     return;
@@ -176,23 +194,24 @@ async function handleRun() {
 
   try {
     const res = await runWorkflowAPI({
-      templateId: props.workflow.id,
-      formId: formId.value,
-      formRevId: formRevId.value,
+      // 运行按钮位于工作流选择上下文中，模板主键必有值
+      templateId: props.workflow?.id as number,
+      formId: formId.value ?? undefined,
+      formRevId: formRevId.value ?? undefined,
       values,
       inputText: inputText.value || undefined
     });
-    if (res.code === 200 && res.data?.id) {
+    if (res && res.code === 200 && res.data?.id) {
       // 轮询查询运行结果
       const instanceId = res.data.id;
       let retries = 30;
       while (retries > 0) {
-        await new Promise(r => setTimeout(r, 1000));
+        await new Promise<void>(r => setTimeout(r, 1000));
         const detailRes = await queryInstanceDetailAPI({ id: instanceId });
-        if (detailRes.code === 200 && detailRes.data) {
+        if (detailRes && detailRes.code === 200 && detailRes.data) {
           const inst = detailRes.data;
           if (inst.status !== 1) {
-            runStatus.value = inst.status;
+            runStatus.value = inst.status ?? null;
             runDetail.value = inst;
             break;
           }
@@ -202,18 +221,18 @@ async function handleRun() {
       if (runDetail.value) {
         // 加载节点执行日志，直接展示
         const nRes = await queryInstanceNodesAPI({ instanceId });
-        if (nRes.code === 200 && nRes.data) {
+        if (nRes && nRes.code === 200 && nRes.data) {
           nodes.value = nRes.data;
         }
       }
     }
   } catch (e) {
-    ElMessage.error('运行出错: ' + (e.message || '未知错误'));
+    ElMessage.error('运行出错: ' + (e instanceof Error ? e.message : String(e)));
   }
   running.value = false;
 }
 
-function handleClose() { emit('update:modelValue', false); emit('success'); }
+function handleClose(): void { emit('update:modelValue', false); emit('success'); }
 </script>
 
 <style scoped lang="scss">

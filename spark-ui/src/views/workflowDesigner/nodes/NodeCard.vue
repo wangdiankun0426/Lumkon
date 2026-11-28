@@ -15,21 +15,29 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
-import { NODE_META, getNodeSummary } from './index.js'
+import { getNodeMeta, getNodeSummary } from './index'
+import type { WfNodeLike, WfNodeMeta } from './index'
 
 defineOptions({ name: 'WorkflowNodeCard' })
 
-const props = defineProps({
-  node: { type: Object, required: true },
-  selected: { type: Boolean, default: false }
+const props = withDefaults(defineProps<{
+  /** 节点数据 */
+  node: WfNodeLike;
+  /** 是否选中 */
+  selected?: boolean;
+}>(), {
+  selected: false
 })
 
-const meta = computed(() => NODE_META[props.node.type] || {})
-const summary = computed(() => getNodeSummary(props.node))
+/** 未注册类型的空元数据 */
+const EMPTY_META: Partial<WfNodeMeta> = {}
+
+const meta = computed<Partial<WfNodeMeta>>(() => getNodeMeta(props.node.type) || EMPTY_META)
+const summary = computed<string>(() => getNodeSummary(props.node))
 /** 分支占位节点：虚线空卡，点击后选择真实节点类型 */
-const isPlaceholder = computed(() => props.node.type === 'placeholder')
+const isPlaceholder = computed<boolean>(() => props.node.type === 'placeholder')
 </script>
 
 <style scoped lang="scss">

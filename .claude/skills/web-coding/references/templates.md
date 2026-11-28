@@ -58,21 +58,23 @@
   </div>
 </template>
 
-<script setup>
-import {pageXxxListAPI, createXxxAPI, updateXxxAPI, deleteXxxAPI} from '@/api/xxx/xxx.js';
+<script setup lang="ts">
+import {pageXxxListAPI, createXxxAPI, updateXxxAPI, deleteXxxAPI, type XxxRow, type XxxForm} from '@/api/xxx/xxx';
 import {ElMessage, ElMessageBox} from 'element-plus';
-import {getCurrentInstance, nextTick, ref} from 'vue';
+import type {FormInstance, FormRules} from 'element-plus';
+import {nextTick, ref} from 'vue';
+import {isOk} from '@/types/api';
 import FormTip from '@/components/FormTip/index.vue';
 
-const { proxy } = getCurrentInstance();
-const list = ref([]);
-const total = ref(0);
-const loading = ref(false);
+const formRef = ref<FormInstance | null>(null);
+const list = ref<XxxRow[]>([]);
+const total = ref<number>(0);
+const loading = ref<boolean>(false);
 const query = ref({ pageNo: 1, pageSize: 10 });
-const formVisible = ref(false);
-const formTitle = ref(undefined);
-const form = ref({ id: undefined, name: undefined });
-const formRules = {
+const formVisible = ref<boolean>(false);
+const formTitle = ref<string>('');
+const form = ref<XxxForm>({ name: '' });
+const formRules: FormRules<XxxForm> = {
   name: [{ required: true, trigger: "blur", message: "请输入名称" }]
 };
 
@@ -81,10 +83,11 @@ getList();
 /**
  * 分页查询列表
  */
-function getList() {
+function getList(): void {
   loading.value = true;
   pageXxxListAPI(query.value).then(res => {
-    list.value = res.data.rows;
+    if (!isOk(res)) return;
+    list.value = res.data.rows || [];
     total.value = res.data.total;
     loading.value = false;
   })
@@ -93,28 +96,28 @@ function getList() {
 /**
  * 提交表单（新增/修改）
  */
-function submitForm() {
-  proxy.$refs.formRef.validate(valid => {
-    if (!valid) return;
-    const data = { ...form.value };
-    const api = data.id ? updateXxxAPI : createXxxAPI;
-    api(data).then(res => {
-      if (res.code !== 200) return;
-      ElMessage.success(data.id ? "修改成功" : "创建成功");
-      closeForm();
-      getList();
-    })
-  });
+async function submitForm(): Promise<void> {
+  const valid = await formRef.value?.validate().catch(() => false);
+  if (!valid) return;
+  const data = { ...form.value };
+  const api = data.id ? updateXxxAPI : createXxxAPI;
+  api(data).then(res => {
+    if (!isOk(res)) return;
+    ElMessage.success(data.id ? "修改成功" : "创建成功");
+    closeForm();
+    getList();
+  })
 }
 
 /**
  * 删除数据（带确认）
  */
-function deleteRow(id) {
+function deleteRow(id: number): void {
   ElMessageBox.confirm('是否确定删除?', '提示', {
     confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning',
   }).then(() => {
     deleteXxxAPI({ id }).then(res => {
+      if (!isOk(res)) return;
       ElMessage.success("删除成功");
       getList();
     })
@@ -127,12 +130,12 @@ function deleteRow(id) {
 ```
 
 **页面规范**：
-- 结构严格：`<template>` → `<script setup>` → `<style scoped lang="scss">`
+- 结构严格：`<template>` → `<script setup lang="ts">` → `<style scoped lang="scss">`
 - 顶层容器 `class="app-container"`（布局容器/弹窗/全屏预览除外）
 - 分页数据取自 `res.data.rows` / `res.data.total`
-- 表单校验用 `proxy.$refs.xxxRef.validate`，校验规则 `{ required, trigger: "blur", message }`（中文）
-- 删除用 `ElMessageBox.confirm`，成功用 `ElMessage.success`，失败由 request.js 统一提示
-- 图标：`<el-icon><Plus /></el-icon>`，图标组件从 `@element-plus/icons-vue` 按需导入（已在 main.js 全局注册可直接用 `<Plus />`）
+- 表单校验用模板 ref：`const formRef = ref<FormInstance | null>(null)` + `<el-form ref="formRef">`，禁止 `getCurrentInstance().proxy.$refs`；校验规则 `{ required, trigger: "blur", message }`（中文）
+- 删除用 `ElMessageBox.confirm`，成功用 `ElMessage.success`，失败由 request.ts 统一提示
+- 图标：`<el-icon><Plus /></el-icon>`，图标组件从 `@element-plus/icons-vue` 按需导入（已在 main.ts 全局注册可直接用 `<Plus />`）
 - 新增/修改编辑表单统一用左侧抽屉（`<el-drawer>` + `direction="ltr"`，参考 `role.vue`/`user.vue`/`dept.vue`），新建与"修改"操作打开同款抽屉
 - 函数加中文 JSDoc 注释，注释在代码上方；只写一眼看不出来的核心信息（注释规范见 SKILL.md）
 
@@ -160,54 +163,74 @@ function deleteRow(id) {
 - 设计器浮层属性面板同样适用：解释面板放内容区底部，文案按节点类型用 computed 聚合成字符串数组传 `:tips`（先例 `views/workflowDesigner/PropertyDrawer.vue` 与 `views/flowDesigner/PropertyDrawer.vue` 的 `configTips`，末条标点归一在 computed 里做）
 - 动态状态反馈（如条件表达式解析失败警告、校验问题清单）不属于字段解释，保留原有警示样式
 
-## 2. API 模板（参考 `api/system/user.js`）
+## 2. API 模板（参考 `api/manage/sys/user.ts`）
 
-```js
-import request from '@/api/request'
+```ts
+import { request } from '@/api/request';
+import type { ApiResult, PageData } from '@/types/api';
+
+/**
+ * 用户列表行
+ */
+export interface UserRow {
+  /**
+   * 用户id
+   */
+  id: number;
+
+  /**
+   * 姓名
+   */
+  name: string;
+}
 
 /**
  * 分页查询用户列表
  * @param query 查询参数
- * @returns {Promise<AxiosResponse<any>>}
+ * @returns 分页信封
  */
-export function pageUserListAPI(query) {
-  return request({
+export function pageUserListAPI(query: UserQuery): Promise<ApiResult<PageData<UserRow>> | undefined> {
+  return request<PageData<UserRow>>({
     url: '/system/user/pageList',
     method: 'get',
     params: query
-  })
+  });
 }
 
 /**
  * 创建用户
  * @param data 表单数据
- * @returns {Promise<AxiosResponse<any>>}
+ * @returns 新用户id信封
  */
-export function createUserAPI(data) {
-  return request({
+export function createUserAPI(data: UserForm): Promise<ApiResult<number> | undefined> {
+  return request<number>({
     url: '/system/user/create',
     method: 'post',
     params: data
-  })
+  });
 }
 ```
 
 - 命名 `功能+API`：`pageXxxListAPI` / `createXxxAPI` / `updateXxxAPI` / `deleteXxxAPI` / `xxxDetailAPI` / `xxxTreeAPI`
 - GET 与 POST **都用 `params`**；例外：文件上传、大文本保存（拼 URL 后可能超 8KB 触发 431），改用 `data` 且后端对应加 `@RequestBody`
-- 每个函数加中文 JSDoc
+- 每函数显式返回 `Promise<ApiResult<DTO> | undefined>`；blob 下载用 `requestBlob` 返回 `Promise<Blob | undefined>`；分页 data 用 `PageData<Row>`；无数据写接口 DTO 用 `null`
+- DTO/Query 在本文件 export、逐字段中文块注释，字段以后端 bean/controller 查证为准禁止臆造；后端 `@JsonInclude(NON_NULL)` 的可空字段设可选 `?:`
+- 每个函数加中文 JSDoc（只写描述不写类型标签）
 - URL 与后端 `@RequestMapping` 保持一致
 
-## 3. 路由注册（参考 `router/index.js`）
+## 3. 路由注册（参考 `router/index.ts`）
 
-- 模块路由文件：`src/router/modules/<模块>.routes.js`，导出路由数组
-- 在 `router/index.js` 导入并注入 `layoutRoutes[0].children`（`...xxxRoutes`）
+- 模块路由文件：`src/router/<模块>.routes.ts`，导出 `const routes: RouteRecordRaw[]`
+- 在 `router/index.ts` 导入并注入 `layoutRoutes[0].children`（`...xxxRoutes`）
 - 页面级路由设置 `meta.title`（中文，用于页面标题与菜单）
 - 组件懒加载：`component: () => import('@/pages/xxx/index')`
 - 后台管理路由挂 `/manage` 下，可达性由后端菜单动态路由决定，未授权路径落 `/noPermission`
 
-```js
-// router/modules/xxx.routes.js
-export default [
+```ts
+// router/xxx.routes.ts
+import type { RouteRecordRaw } from 'vue-router';
+
+const routes: RouteRecordRaw[] = [
   {
     path: '/xxx',
     name: 'xxx',
@@ -217,14 +240,18 @@ export default [
       { path: '/xxx/index', name: 'xxx', component: () => import('@/pages/xxx/index') }
     ]
   }
-]
+];
+
+export default routes;
 ```
+
+meta 可用字段已在 `src/types/router.d.ts` 增强：`title` / `icon` / `code` / `hidden`。
 
 ## 4. Vuex 模块
 
-- 新模块必须 `namespaced: true`，并在 `store/index.js` 注册
-- 登录态与 token 在 `user` 模块（`store.getters['user/getToken']`，`store.dispatch('user/login', ...)`）
-- 页面通过 `useStore()` 访问
+- 新模块必须 `namespaced: true`，并在 `store/index.ts` 注册；state 用工厂函数，mutations/actions/getters 标注 `MutationTree<S>`/`ActionTree<S, RootState>`/`GetterTree<S, RootState>`
+- 登录态与 token 在 `user` 模块，getter 键表在 `store/typed.ts` 的 `SparkGetters`（新增 getter 必须登记）
+- 组件读 getter 用 `useGetter('user/getToken')`，非组件用 `getTyped(...)`，dispatch 字符串键保留
 
 ## 5. 性能与质量
 

@@ -170,23 +170,66 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 
-const props = defineProps({
-  // 错误码，同时决定插画与强调色：403 走琥珀，其余走品牌蓝
-  code: { type: String, default: '404' },
-  titleMain: { type: String, default: '' },
-  titleEm: { type: String, default: '' },
-  titleAfter: { type: String, default: '' },
-  desc: { type: String, default: '' },
-  // 二选一：404 用请求 ID，403 用所需权限名
-  requestId: { type: String, default: '' },
-  metaTag: { type: String, default: '' },
-  metaHint: { type: String, default: '' }
+/**
+ * 错误页展示参数
+ */
+interface ErrorPageProps {
+  /**
+   * 错误码，同时决定插画与强调色，403 走琥珀，其余走品牌蓝
+   */
+  code?: string;
+
+  /**
+   * 标题主文字
+   */
+  titleMain?: string;
+
+  /**
+   * 标题强调文字
+   */
+  titleEm?: string;
+
+  /**
+   * 标题后置文字
+   */
+  titleAfter?: string;
+
+  /**
+   * 错误描述
+   */
+  desc?: string;
+
+  /**
+   * 请求 ID，404 场景展示
+   */
+  requestId?: string;
+
+  /**
+   * 所需权限名，403 场景展示
+   */
+  metaTag?: string;
+
+  /**
+   * 附加提示文字
+   */
+  metaHint?: string;
+}
+
+const props = withDefaults(defineProps<ErrorPageProps>(), {
+  code: '404',
+  titleMain: '',
+  titleEm: '',
+  titleAfter: '',
+  desc: '',
+  requestId: '',
+  metaTag: '',
+  metaHint: ''
 });
 
-const isForbidden = computed(() => props.code === '403');
+const isForbidden = computed<boolean>(() => props.code === '403');
 </script>
 
 <style lang="scss" scoped>

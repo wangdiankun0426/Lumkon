@@ -229,25 +229,78 @@
   </div>
 </template>
 
-<script setup>
-import { getCurrentInstance, ref } from 'vue';
+<script setup lang="ts">
+import { ref } from 'vue';
+import type { CSSProperties } from 'vue';
 import { useRoute, onBeforeRouteUpdate, useRouter } from 'vue-router';
+import type { RouteLocationNormalized } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import type { FormInstance, FormRules, TableInstance } from 'element-plus';
 import { Search, ArrowLeft } from '@element-plus/icons-vue';
 import {
   pageEntityListAPI,
   createEntityAPI,
   updateEntityAPI,
-  deleteEntityAPI
-} from '@/api/kg/entity.js';
-import { queryGraphDetailAPI } from '@/api/kg/graph.js';
+  deleteEntityAPI,
+  type KgEntityPageQuery,
+  type KgEntityRow,
+  type KgEntitySaveParams
+} from '@/api/kg/entity';
+import { queryGraphDetailAPI } from '@/api/kg/graph';
+import { isOk } from '@/types/api';
+import { tryParseAs } from '@/utils/json';
 
-const { proxy } = getCurrentInstance();
+type EntityQuery = KgEntityPageQuery & {
+  /**
+   * 排序条件，键为列名值为 asc 或 desc，BaseQuery 通用字段
+   */
+  sorts: Record<string, string | null>;
+};
+
+interface EntityForm {
+  /**
+   * 实体id，修改时有值
+   */
+  id?: number;
+
+  /**
+   * 图谱id
+   */
+  graphId?: number;
+
+  /**
+   * 实体名称
+   */
+  name: string;
+
+  /**
+   * 实体类型
+   */
+  type: string;
+
+  /**
+   * 实体描述
+   */
+  description: string;
+
+  /**
+   * 状态，1有效 0无效
+   */
+  status: number;
+}
+
+interface HeaderCellData {
+  /**
+   * 列对象，仅消费 property 与 order
+   */
+  column: { property?: string; order?: string | null };
+}
+
 const route = useRoute();
 const router = useRouter();
 
 // 查询条件
-const query = ref({
+const query = ref<EntityQuery>({
   pageNo: 1,
   pageSize: 30,
   graphId: route.query.graphId ? Number(route.query.graphId) : undefined,
@@ -261,16 +314,20 @@ const searchFlag = ref({
   type: false,
   status: false,
 });
-const total = ref(0);
+const total = ref<number>(0);
 const pageSizes = [30, 50, 100];
-const entityList = ref([]);
+const entityList = ref<KgEntityRow[]>([]);
 
 // 表单
-const formVisible = ref(false);
-const formTitle = ref('');
-const formRef = ref(null);
+const formVisible = ref<boolean>(false);
+const formTitle = ref<string>('');
+const formRef = ref<FormInstance | null>(null);
+const tableRef = ref<TableInstance | null>(null);
 
-function getDefaultFormData() {
+/**
+ * 获取表单默认值
+ */
+function getDefaultFormData(): EntityForm {
   return {
     id: undefined,
     graphId: query.value.graphId,
@@ -280,9 +337,9 @@ function getDefaultFormData() {
     status: 1,
   };
 }
-const form = ref(getDefaultFormData());
+const form = ref<EntityForm>(getDefaultFormData());
 
-const formRules = {
+const formRules: FormRules<EntityForm> = {
   name: [
     { required: true, message: '请输入名称', trigger: 'blur' },
     { max: 128, message: '名称不能超过 128 个字符', trigger: 'blur' },
@@ -296,39 +353,34 @@ const formRules = {
 };
 
 // 实体类型选项（基于当前 graphId 从图谱详情中加载）
-const entityTypeOptions = ref([]);
+const entityTypeOptions = ref<string[]>([]);
 // 当前图谱名称（头部标题展示）
-const graphName = ref('');
+const graphName = ref<string>('');
 
 /**
- * 解析 schema 字符串为数组
- * @param {string} schemaStr
- * @returns {Array}
+ * 解析 schema 字符串为类型名数组
+ * @param schemaStr 图谱 schema JSON 串
+ * @returns 类型名列表，非法内容返回空数组
  */
-function parseSchema(schemaStr) {
+function parseSchema(schemaStr: string | undefined): string[] {
   if (!schemaStr) return [];
-  try {
-    const parsed = JSON.parse(schemaStr);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (e) {
-    return [];
-  }
+  const parsed = tryParseAs<unknown>(schemaStr);
+  return Array.isArray(parsed) ? parsed as string[] : [];
 }
 
 /**
  * 按当前 graphId 加载图谱详情，解析实体类型选项
  */
-function loadGraphSchema() {
+function loadGraphSchema(): void {
   if (!query.value.graphId) {
     entityTypeOptions.value = [];
     graphName.value = '';
     return;
   }
   queryGraphDetailAPI({ id: query.value.graphId }).then(res => {
-    if (res.code === 200 && res.data) {
-      graphName.value = res.data.name || '';
-      entityTypeOptions.value = parseSchema(res.data.entityTypes);
-    }
+    if (!isOk(res) || !res.data) return
+    graphName.value = res.data.name || '';
+    entityTypeOptions.value = parseSchema(res.data.entityTypes);
   });
 }
 
@@ -345,7 +397,7 @@ function handleBack() {
 /**
  * 监听路由 graphId 变化（从图谱卡片跳转过来时会触发），同步查询条件与表单默认值
  */
-onBeforeRouteUpdate(to => {
+onBeforeRouteUpdate((to: RouteLocationNormalized) => {
   const gid = to.query.graphId ? Number(to.query.graphId) : undefined;
   query.value.graphId = gid;
   form.value.graphId = gid;
@@ -357,9 +409,10 @@ onBeforeRouteUpdate(to => {
 /**
  * 查询实体列表
  */
-function handleGetEntityList() {
+function handleGetEntityList(): void {
   pageEntityListAPI(query.value).then(res => {
-    entityList.value = (res.data.rows || []);
+    if (!isOk(res)) return;
+    entityList.value = res.data.rows || [];
     total.value = res.data.total;
   });
 }
@@ -367,7 +420,7 @@ function handleGetEntityList() {
 /**
  * 重置查询条件
  */
-function handleResetQuery() {
+function handleResetQuery(): void {
   query.value.pageNo = 1;
   query.value.pageSize = 30;
   query.value.name = undefined;
@@ -377,8 +430,7 @@ function handleResetQuery() {
   searchFlag.value.type = false;
   searchFlag.value.status = false;
   // 清除排序状态
-  const columns = proxy.$refs.tableRef.store.states.columns.value;
-  columns.forEach((column) => {
+  tableRef.value?.store.states.columns.value.forEach((column) => {
     column.order = null;
   });
   query.value.sorts = {};
@@ -387,29 +439,30 @@ function handleResetQuery() {
 
 /**
  * 分页查询更改数量
- * @param pageSize
+ * @param pageSize 每页数量
  */
-function handlePageChangeSize(pageSize) {
+function handlePageChangeSize(pageSize: number): void {
   query.value.pageSize = pageSize;
   handleGetEntityList();
 }
 
 /**
  * 分页查询更改页码
- * @param pageNo
+ * @param pageNo 页码
  */
-function handlePageChangeNo(pageNo) {
+function handlePageChangeNo(pageNo: number): void {
   query.value.pageNo = pageNo;
   handleGetEntityList();
 }
 
 /**
  * 多选排序表头样式
- * @param data
+ * @param data 表头单元格数据
+ * @returns 单元格样式，仅改列状态不附加样式
  */
-function handleHeaderCellClass(data) {
+function handleHeaderCellClass(data: HeaderCellData): CSSProperties {
   const property = data.column.property;
-  const order = query.value.sorts[property];
+  const order = property ? query.value.sorts[property] : undefined;
   if (order === 'asc') {
     data.column.order = 'ascending';
   } else if (order === 'desc') {
@@ -417,21 +470,21 @@ function handleHeaderCellClass(data) {
   } else {
     data.column.order = null;
   }
+  return {};
 }
 
 /**
  * 处理排序
- * @param column
- * @param prop
- * @param order
+ * @param param0 排序事件，仅消费 prop 与 order，清空排序时 prop 为 null
  */
-function handleSortChange({ column, prop, order }) {
+function handleSortChange({ prop, order }: { prop?: string | null; order?: string | null }): void {
+  const key = prop || '';
   if (order === 'ascending') {
-    query.value.sorts[prop] = 'asc';
+    query.value.sorts[key] = 'asc';
   } else if (order === 'descending') {
-    query.value.sorts[prop] = 'desc';
+    query.value.sorts[key] = 'desc';
   } else {
-    query.value.sorts[prop] = null;
+    query.value.sorts[key] = null;
   }
   handleGetEntityList();
 }
@@ -439,7 +492,7 @@ function handleSortChange({ column, prop, order }) {
 /**
  * 打开新建表单
  */
-function handleOpenCreateForm() {
+function handleOpenCreateForm(): void {
   Object.assign(form.value, getDefaultFormData());
   formTitle.value = '新建实体';
   formVisible.value = true;
@@ -447,9 +500,9 @@ function handleOpenCreateForm() {
 
 /**
  * 打开修改表单
- * @param row
+ * @param row 实体行数据
  */
-function handleOpenUpdateForm(row) {
+function handleOpenUpdateForm(row: KgEntityRow): void {
   Object.assign(form.value, getDefaultFormData(), row);
   formTitle.value = '修改实体';
   formVisible.value = true;
@@ -458,7 +511,7 @@ function handleOpenUpdateForm(row) {
 /**
  * 关闭表单
  */
-function handleCloseForm() {
+function handleCloseForm(): void {
   Object.assign(form.value, getDefaultFormData());
   formTitle.value = '';
   formVisible.value = false;
@@ -467,10 +520,10 @@ function handleCloseForm() {
 /**
  * 提交表单
  */
-function handleSubmitForm() {
-  proxy.$refs.formRef.validate(valid => {
+function handleSubmitForm(): void {
+  formRef.value?.validate(valid => {
     if (!valid) return;
-    const data = {
+    const data: KgEntitySaveParams = {
       id: form.value.id,
       graphId: form.value.graphId,
       name: form.value.name,
@@ -480,14 +533,14 @@ function handleSubmitForm() {
     };
     if (!data.id) {
       createEntityAPI(data).then(res => {
-        if (res.code !== 200) return;
+        if (!isOk(res)) return;
         ElMessage.success('创建成功');
         handleCloseForm();
         handleGetEntityList();
       });
     } else {
       updateEntityAPI(data).then(res => {
-        if (res.code !== 200) return;
+        if (!isOk(res)) return;
         ElMessage.success('修改成功');
         handleCloseForm();
         handleGetEntityList();
@@ -498,16 +551,16 @@ function handleSubmitForm() {
 
 /**
  * 删除实体
- * @param id
+ * @param id 实体id
  */
-function handleDelete(id) {
+function handleDelete(id: number): void {
   ElMessageBox.confirm('是否确定删除此条实体?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     deleteEntityAPI({ id }).then(res => {
-      if (res.code !== 200) return;
+      if (!isOk(res)) return;
       ElMessage.success('删除成功');
       handleGetEntityList();
     });

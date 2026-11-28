@@ -14,3 +14,5 @@
     <circle cx="33" cy="33.5" r="4" fill="#ffffff"/>
   </svg>
 </template>
+<script setup lang="ts">
+</script>

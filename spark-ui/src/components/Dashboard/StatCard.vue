@@ -15,15 +15,46 @@
   </div>
 </template>
 
-<script setup>
-defineProps({
-  label: { type: String, default: '' },
-  value: { type: [String, Number], default: '--' },
-  unit: { type: String, default: '' },
-  sub: { type: String, default: '' },
-  type: { type: String, default: 'primary' },
-  // 右上角角标文字
-  badge: { type: String, default: '' }
+<script setup lang="ts">
+interface Props {
+  /**
+   * 指标名称
+   */
+  label?: string
+
+  /**
+   * 指标数值
+   */
+  value?: string | number
+
+  /**
+   * 数值单位
+   */
+  unit?: string
+
+  /**
+   * 底部补充说明
+   */
+  sub?: string
+
+  /**
+   * 配色档位，对应 is-{type} 样式类
+   */
+  type?: string
+
+  /**
+   * 右上角角标文字
+   */
+  badge?: string
+}
+
+withDefaults(defineProps<Props>(), {
+  label: '',
+  value: '--',
+  unit: '',
+  sub: '',
+  type: 'primary',
+  badge: ''
 })
 </script>
 

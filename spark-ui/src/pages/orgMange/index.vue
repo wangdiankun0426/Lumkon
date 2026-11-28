@@ -13,11 +13,11 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import RailToggle from '@/components/RailToggle/index.vue';
 import SidebarMenu from '@/components/SidebarMenu/index.vue';
-import {railMini, railWidth, railWidthMini} from '@/utils/railUtil.js';
-import {useModuleMenus} from '@/utils/useModuleMenus.js';
+import {railMini, railWidth, railWidthMini} from '@/utils/railUtil';
+import {useModuleMenus} from '@/utils/useModuleMenus';
 
 const {sidebarItems} = useModuleMenus();
 </script>

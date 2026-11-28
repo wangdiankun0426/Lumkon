@@ -51,37 +51,46 @@
   </el-drawer>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { downloadDocumentAPI } from '@/api/dms/document.js'
+import { downloadDocumentAPI } from '@/api/dms/document'
 import {
   pageDocumentVersionListAPI,
-  rollbackDocumentVersionAPI, deleteDocumentVersionAPI, downloadDocumentVersionAPI
-} from '@/api/dms/documentVersion.js'
-import { saveBlob } from '@/utils/download.js'
+  rollbackDocumentVersionAPI, deleteDocumentVersionAPI, downloadDocumentVersionAPI,
+  type DocumentVersionResult
+} from '@/api/dms/documentVersion'
+import { isOk } from '@/types/api'
+import { saveBlob } from '@/utils/download'
 
-const props = defineProps({
-  modelValue: { type: Boolean, default: false },
-  docId: { type: [String, Number], default: undefined }
+const props = withDefaults(defineProps<{
+  modelValue?: boolean;
+  /** 运行契约允许 null，等价未传 */
+  docId?: string | number | null;
+}>(), {
+  modelValue: false,
+  docId: undefined,
 })
 
-const emit = defineEmits(['update:modelValue', 'success'])
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean];
+  success: [];
+}>()
 
 const router = useRouter()
 
-const drawerVisible = computed({
+const drawerVisible = computed<boolean>({
   get: () => props.modelValue,
-  set: val => emit('update:modelValue', val)
+  set: (val: boolean) => emit('update:modelValue', val)
 })
 
 // 版本列表查询
 const versionQuery = ref({ pageNo: 1, pageSize: 15 })
-const versionList = ref([])
-const total = ref(0)
+const versionList = ref<DocumentVersionResult[]>([])
+const total = ref<number>(0)
 
-watch(() => props.modelValue, (val) => {
+watch(() => props.modelValue, (val: boolean) => {
   if (val) {
     versionQuery.value.pageNo = 1
     handleGetVersionList()
@@ -91,17 +100,23 @@ watch(() => props.modelValue, (val) => {
 /**
  * 查询版本列表
  */
-function handleGetVersionList() {
-  pageDocumentVersionListAPI({ ...versionQuery.value, docId: props.docId }).then(res => {
-    versionList.value = res.data.rows
+function handleGetVersionList(): void {
+  // docId 未传或为 null 时不请求版本列表
+  if (props.docId == null) {
+    return
+  }
+  pageDocumentVersionListAPI({ ...versionQuery.value, docId: Number(props.docId) }).then(res => {
+    if (!isOk(res)) return
+    versionList.value = res.data.rows || []
     total.value = res.data.total
   })
 }
 
 /**
  * 分页变更
+ * @param pageNo 页码
  */
-function handlePageChangeNo(pageNo) {
+function handlePageChangeNo(pageNo: number): void {
   versionQuery.value.pageNo = pageNo
   handleGetVersionList()
 }
@@ -110,7 +125,7 @@ function handlePageChangeNo(pageNo) {
  * 打开版本预览（新开标签页）
  * @param row 版本行
  */
-function handlePreview(row) {
+function handlePreview(row: DocumentVersionResult): void {
   const { href } = router.resolve({
     path: '/document/preview',
     query: { id: props.docId, versionId: row.id }
@@ -122,11 +137,17 @@ function handlePreview(row) {
  * 下载版本文件
  * @param row 版本行
  */
-function handleDownload(row) {
+function handleDownload(row: DocumentVersionResult): void {
   const request = row.currentFlag
-      ? downloadDocumentAPI({ id: props.docId, ext: row.ext })
-      : downloadDocumentVersionAPI({ id: row.id, ext: row.ext })
-  request.then(blob => saveBlob(blob, row.name)).catch(() => {
+      ? downloadDocumentAPI({ id: Number(props.docId), ext: row.ext ?? '' })
+      : downloadDocumentVersionAPI({ id: row.id as number, ext: row.ext ?? '' })
+  request.then(blob => {
+    if (!blob || blob.size === 0) {
+      ElMessage.error('版本文件下载失败')
+      return
+    }
+    saveBlob(blob, row.name || '')
+  }).catch(() => {
     ElMessage.error('版本文件下载失败')
   })
 }
@@ -135,14 +156,14 @@ function handleDownload(row) {
  * 回滚到历史版本
  * @param row 版本行
  */
-function handleRollback(row) {
+function handleRollback(row: DocumentVersionResult): void {
   ElMessageBox.confirm(`确定回滚到版本 V${row.versionNo} 吗？当前版本将保存为历史版本。`, '确认回滚', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
-    rollbackDocumentVersionAPI({ id: row.id }).then(res => {
-      if (res.code !== 200) return
+    rollbackDocumentVersionAPI({ id: row.id as number }).then(res => {
+      if (!isOk(res)) return
       ElMessage.success('回滚成功')
       handleGetVersionList()
       emit('success')
@@ -154,14 +175,14 @@ function handleRollback(row) {
  * 删除历史版本
  * @param row 版本行
  */
-function handleDelete(row) {
+function handleDelete(row: DocumentVersionResult): void {
   ElMessageBox.confirm(`确定删除版本 V${row.versionNo} 吗？删除后不可恢复。`, '确认删除', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
-    deleteDocumentVersionAPI({ id: row.id }).then(res => {
-      if (res.code !== 200) return
+    deleteDocumentVersionAPI({ id: row.id as number }).then(res => {
+      if (!isOk(res)) return
       ElMessage.success('删除版本成功')
       handleGetVersionList()
     })
@@ -171,7 +192,7 @@ function handleDelete(row) {
 /**
  * 关闭抽屉
  */
-function handleClose() {
+function handleClose(): void {
   drawerVisible.value = false
 }
 </script>

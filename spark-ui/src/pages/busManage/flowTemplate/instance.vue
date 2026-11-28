@@ -126,8 +126,8 @@
         :background="true"
         layout="total, sizes, prev, pager, next, jumper"
         :total="total"
-        @size-change="s => { query.pageSize = s; handleGetList(); }"
-        @current-change="p => { query.pageNo = p; handleGetList(); }"
+        @size-change="(s: number) => { query.pageSize = s; handleGetList(); }"
+        @current-change="(p: number) => { query.pageNo = p; handleGetList(); }"
     />
     <!--流程实例详情抽屉-->
     <flow-detail-drawer
@@ -191,8 +191,8 @@
           :background="true"
           layout="total, sizes, prev, pager, next, jumper"
           :total="taskTotal"
-          @size-change="s => { taskQuery.pageSize = s; handleGetTaskList(); }"
-          @current-change="p => { taskQuery.pageNo = p; handleGetTaskList(); }"
+          @size-change="(s: number) => { taskQuery.pageSize = s; handleGetTaskList(); }"
+          @current-change="(p: number) => { taskQuery.pageNo = p; handleGetTaskList(); }"
       />
     </el-drawer>
     <!--任务实例详情弹窗-->
@@ -237,34 +237,97 @@
   </div>
 </template>
 
-<script setup>
-import { getCurrentInstance, ref } from 'vue';
+<script setup lang="ts">
+import { ref } from 'vue';
 import {useRoute, useRouter} from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { pageInstanceListAPI, showInstanceDetailAPI, adminApprovalFlowInstanceAPI, queryInstanceAssigneeListAPI, replaceFlowInstanceAssigneeAPI } from '@/api/flow/instance.js';
-import { pageTaskInstanceListAPI } from '@/api/task/instance.js';
+import type { TableInstance, CellStyle } from 'element-plus';
+import {
+  pageInstanceListAPI, showInstanceDetailAPI, adminApprovalFlowInstanceAPI, queryInstanceAssigneeListAPI, replaceFlowInstanceAssigneeAPI,
+  type FlowInstanceResult,
+  type FlowInstanceNodeResult,
+  type FlowInstanceAssigneeResult,
+  type FlowAssigneeReplaceParams,
+  type FlowReplaceAssigneeParams
+} from '@/api/flow/instance';
+import { pageTaskInstanceListAPI, type TaskInstanceResult } from '@/api/task/instance';
 import TaskInstanceDetail from '@/components/TaskInstanceDetail/index.vue';
 import {ArrowLeft, CircleClose, Refresh, Search, Select, Switch} from '@element-plus/icons-vue';
+import { isOk } from '@/types/api';
 import FlowDetailDrawer from '@/components/FlowDetailDrawer/index.vue';
 import SelectUser from '@/components/SelectUser/index.vue';
-import {isOrgAdmin, isSysAdmin} from '@/utils/permissionUtil.js';
+import {isOrgAdmin, isSysAdmin} from '@/utils/permissionUtil';
+import type { FormSchema } from '@/views/formDesigner/formSchema';
+import { parseAs } from '@/utils/json';
 
-const { proxy } = getCurrentInstance();
+/**
+ * 流程实例列表分页查询条件，sorts 值清空时删除键位
+ */
+interface FlowInstancePageQuery {
+  /**
+   * 页码
+   */
+  pageNo: number;
+
+  /**
+   * 每页条数
+   */
+  pageSize: number;
+
+  /**
+   * 实例名称
+   */
+  name?: string;
+
+  /**
+   * 实例状态
+   */
+  status?: number;
+
+  /**
+   * 模板 id，自流程模板卡片进入时过滤
+   */
+  templateId?: number;
+
+  /**
+   * 列排序映射
+   */
+  sorts: Record<string, string>;
+}
+
+
+/**
+ * 替换审批人行，追加新审批人选择
+ */
+interface ReplaceAssigneeItem extends FlowInstanceAssigneeResult {
+  /**
+   * 新审批人用户id
+   */
+  targetUserId?: number;
+}
+
+// el-table 内部 store 结构的最小形态，用于还原列排序标记
+type TableStoreLike = { store?: { states?: { columns?: { value?: { order: string | null }[] } } } };
+
+// 空表单Schema占位，与关闭态一致
+const EMPTY_FORM_SCHEMA: FormSchema = { formConfig: {}, widgetList: [] };
+
 const route = useRoute();
 const isAdmin = isSysAdmin() || isOrgAdmin();
-const query = ref({
+const tableRef = ref<TableInstance | null>(null);
+const query = ref<FlowInstancePageQuery>({
   pageNo: 1,
   pageSize: 30,
   name: undefined,
   status: undefined,
   // 从流程模板卡片「记录」进入时按对应模板过滤
-  templateId: route.query.templateId || undefined,
+  templateId: route.query.templateId ? Number(route.query.templateId) || undefined : undefined,
   sorts: {}
 });
-const searchFlag = ref({ name: false, status: false });
-const total = ref(0);
+const searchFlag = ref<{ name: boolean; status: boolean }>({ name: false, status: false });
+const total = ref<number>(0);
 const pageSizes = [30, 50, 100];
-const tableList = ref([]);
+const tableList = ref<FlowInstanceResult[]>([]);
 const statusOptions = [
   { label: '待处理', value: 1 },
   { label: '审批中', value: 2 },
@@ -278,18 +341,20 @@ handleGetList();
 /**
  * 重置查询条件
  */
-function handleResetQuery() {
+function handleResetQuery(): void {
   query.value = {
     pageNo: 1,
     pageSize: 30,
     name: undefined,
     status: undefined,
-    templateId: route.query.templateId || undefined,
+    templateId: route.query.templateId ? Number(route.query.templateId) || undefined : undefined,
     sorts: {}
   };
   searchFlag.value.name = false;
   searchFlag.value.status = false;
-  let columns = proxy.$refs.tableRef.store.states.columns.value;
+  // 通过组件内部 store 清空列排序标记，避免触发 sort-change 重复查询
+  const storeLike = tableRef.value as unknown as TableStoreLike | null;
+  const columns = storeLike?.store?.states?.columns?.value || [];
   columns.forEach(col => { col.order = null; });
   handleGetList();
 }
@@ -297,117 +362,125 @@ function handleResetQuery() {
 /**
  * 查询流程实例列表
  */
-async function handleGetList() {
-  query.value.templateId = route.query.templateId || undefined;
+async function handleGetList(): Promise<void> {
+  query.value.templateId = route.query.templateId ? Number(route.query.templateId) || undefined : undefined;
   const res = await pageInstanceListAPI(query.value);
-  if (res.code === 200 && res.data) {
+  if (isOk(res) && res.data) {
     tableList.value = res.data.rows || [];
     total.value = res.data.total;
   }
 }
 
-/**
- * 表头排序状态还原
- */
-function handleHeaderCellClass(data) {
-  const order = query.value.sorts[data.column.property];
-  if (order === 'asc') {
-    data.column.order = 'ascending';
-  } else if (order === 'desc') {
-    data.column.order = 'descending';
-  } else {
-    data.column.order = null;
+// 表头样式回调，借用其调用时机还原排序箭头，返回空样式无视觉影响
+const handleHeaderCellClass: CellStyle<FlowInstanceResult> = (data) => {
+  if (data.column.property) {
+    const order = query.value.sorts[data.column.property];
+    if (order === 'asc') {
+      data.column.order = 'ascending';
+    } else if (order === 'desc') {
+      data.column.order = 'descending';
+    } else {
+      data.column.order = null;
+    }
   }
-}
+  return {};
+};
 
 /**
  * 处理排序
  */
-function handleSortChange({ prop, order }) {
+function handleSortChange({ prop, order }: { prop: string | null; order: 'ascending' | 'descending' | null }): void {
+  if (!prop) {
+    return;
+  }
   if (order === 'ascending') {
     query.value.sorts[prop] = 'asc';
   } else if (order === 'descending') {
     query.value.sorts[prop] = 'desc';
   } else {
-    query.value.sorts[prop] = null;
+    // axios 会跳过 null 值，删除键位与原置 null 等效
+    delete query.value.sorts[prop];
   }
   handleGetList();
 }
 
-const detailVisible = ref(false);
-const formJson = ref({});
-const bpmJson = ref({});
-const nodes = ref([]);
-const instanceName = ref('');
-const instanceDescription = ref('');
-const instanceApplicant = ref('');
-const instanceDeptName = ref('');
-const instanceLevel = ref(1);
-const instanceRevNum = ref('');
+const detailVisible = ref<boolean>(false);
+const formJson = ref<FormSchema>(EMPTY_FORM_SCHEMA);
+const bpmJson = ref<Record<string, unknown>>({});
+const nodes = ref<FlowInstanceNodeResult[]>([]);
+const instanceName = ref<string>('');
+const instanceDescription = ref<string>('');
+const instanceApplicant = ref<string>('');
+const instanceDeptName = ref<string>('');
+const instanceLevel = ref<number>(1);
+const instanceRevNum = ref<string>('');
 
 /**
  * 打开流程实例详情
  * @param row 行数据
  */
-function handleOpenDetail(row) {
+function handleOpenDetail(row: FlowInstanceResult): void {
   showInstanceDetailAPI({ id: row.id }).then(res => {
-    if (res.code === 200) {
-      formJson.value = JSON.parse(res.data.formJson);
-      bpmJson.value = JSON.parse(res.data.bpmJson);
-      nodes.value = res.data.nodes;
-      instanceName.value = res.data.name || '';
-      instanceDescription.value = res.data.description || '';
-      instanceApplicant.value = res.data.createdByName || '';
-      instanceDeptName.value = res.data.deptName || '';
-      instanceLevel.value = res.data.level;
-      instanceRevNum.value = res.data.revNum || '';
-      const values = res.data.values;
-      if (values.length === 0) {
-        detailVisible.value = true;
+    if (!isOk(res) || !res.data.formJson || !res.data.bpmJson) {
+      return;
+    }
+    formJson.value = parseAs<FormSchema>(res.data.formJson);
+    bpmJson.value = parseAs<Record<string, unknown>>(res.data.bpmJson);
+    nodes.value = res.data.nodes || [];
+    instanceName.value = res.data.name || '';
+    instanceDescription.value = res.data.description || '';
+    instanceApplicant.value = res.data.createdByName || '';
+    instanceDeptName.value = res.data.deptName || '';
+    instanceLevel.value = res.data.level ?? 1;
+    instanceRevNum.value = res.data.revNum || '';
+    const values = res.data.values || [];
+    if (values.length === 0) {
+      detailVisible.value = true;
+      return;
+    }
+    // 给模板中的字段赋值
+    const codes = values.map(value => value.code);
+    formJson.value.widgetList.forEach(widget => {
+      const index = codes.indexOf(widget.config.code);
+      if (index === -1) {
         return;
       }
-      // 给模板中的字段赋值
-      const codes = values.map(value => value.code);
-      formJson.value.widgetList.forEach(widget => {
-        const index = codes.indexOf(widget.config.code);
-        if (index === -1) {
-          return;
-        }
-        const value = values[index].value;
-        const showValue = values[index].showValue;
-        widget.config.value = value;
-        widget.config.showValue = showValue;
-      });
-      detailVisible.value = true;
-    }
+      const matched = values[index];
+      if (!matched) {
+        return;
+      }
+      widget.config.value = matched.value;
+      widget.config.showValue = matched.showValue;
+    });
+    detailVisible.value = true;
   });
 }
 
 /**
  * 关闭流程实例详情
  */
-function handleCloseDetail() {
-  formJson.value = {};
+function handleCloseDetail(): void {
+  formJson.value = EMPTY_FORM_SCHEMA;
   bpmJson.value = {};
   nodes.value = [];
   detailVisible.value = false;
 }
 
-const taskListVisible = ref(false);
-const taskListTitle = ref('');
-const taskList = ref([]);
-const taskQuery = ref({ pageNo: 1, pageSize: 10, objId: undefined });
-const taskTotal = ref(0);
+const taskListVisible = ref<boolean>(false);
+const taskListTitle = ref<string>('');
+const taskList = ref<TaskInstanceResult[]>([]);
+const taskQuery = ref({ pageNo: 1, pageSize: 10, objId: undefined as number | undefined });
+const taskTotal = ref<number>(0);
 const taskPageSizes = [10, 30, 50];
-const taskDetailVisible = ref(false);
-const taskDetailId = ref(undefined);
+const taskDetailVisible = ref<boolean>(false);
+const taskDetailId = ref<number | undefined>(undefined);
 
 /**
  * 查询流程任务列表
  */
-function handleGetTaskList() {
+function handleGetTaskList(): void {
   pageTaskInstanceListAPI(taskQuery.value).then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       taskList.value = res.data.rows || [];
       taskTotal.value = res.data.total;
     }
@@ -418,7 +491,7 @@ function handleGetTaskList() {
  * 打开流程任务列表抽屉
  * @param row 行数据
  */
-function handleOpenTaskList(row) {
+function handleOpenTaskList(row: FlowInstanceResult): void {
   taskQuery.value.pageNo = 1;
   taskQuery.value.objId = row.id;
   taskListTitle.value = '流程任务 - ' + (row.name || row.id);
@@ -430,13 +503,13 @@ function handleOpenTaskList(row) {
  * 打开任务实例详情弹窗
  * @param row 行数据
  */
-function handleOpenTaskDetail(row) {
+function handleOpenTaskDetail(row: TaskInstanceResult): void {
   taskDetailId.value = row.id;
   taskDetailVisible.value = true;
 }
 
 // 管理员干预审批动作配置
-const adminApprovalConfig = {
+const adminApprovalConfig: Record<number, { title: string; successMessage: string }> = {
   3: { title: '通过', successMessage: '审批通过成功' },
   4: { title: '驳回', successMessage: '审批驳回成功' }
 };
@@ -446,26 +519,24 @@ const adminApprovalConfig = {
  * @param row 行数据
  * @param status 审批状态 3通过 4驳回
  */
-function handleAdminApproval(row, status) {
+function handleAdminApproval(row: FlowInstanceResult, status: number): void {
   const config = adminApprovalConfig[status];
-  if (!isAdmin || row.status !== 2 || !config) {
+  if (!isAdmin || row.status !== 2 || !config || row.id === undefined) {
     return;
   }
+  const instanceId = row.id;
   ElMessageBox.prompt('请输入审批意见', config.title, {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     inputType: 'textarea',
-    inputProps: {
-      rows: 4,
-      placeholder: '选填'
-    }
+    // inputProps 在 Element Plus 运行时无效（消息框内部不读取），删除以对齐类型
   }).then(({ value }) => {
     adminApprovalFlowInstanceAPI({
-      id: row.id,
+      id: instanceId,
       status: status,
       discuss: value
     }).then(res => {
-      if (res.code === 200) {
+      if (isOk(res)) {
         ElMessage.success(config.successMessage);
         handleGetList();
       }
@@ -476,20 +547,20 @@ function handleAdminApproval(row, status) {
 }
 
 // 替换审批人弹窗状态
-const replaceVisible = ref(false);
-const replaceMode = ref('oneToOne');
-const replaceLoading = ref(false);
-const replacing = ref(false);
-const replaceRow = ref({});
-const replaceList = ref([]);
-const batchTargetIds = ref([]);
+const replaceVisible = ref<boolean>(false);
+const replaceMode = ref<string>('oneToOne');
+const replaceLoading = ref<boolean>(false);
+const replacing = ref<boolean>(false);
+const replaceRow = ref<FlowInstanceResult>({});
+const replaceList = ref<ReplaceAssigneeItem[]>([]);
+const batchTargetIds = ref<number[]>([]);
 
 /**
  * 打开替换审批人弹窗
  * @param row 行数据
  */
-function handleOpenReplace(row) {
-  if (!isAdmin || row.status !== 2) {
+function handleOpenReplace(row: FlowInstanceResult): void {
+  if (!isAdmin || row.status !== 2 || row.id === undefined) {
     return;
   }
   replaceRow.value = row;
@@ -499,7 +570,7 @@ function handleOpenReplace(row) {
   replaceVisible.value = true;
   replaceLoading.value = true;
   queryInstanceAssigneeListAPI({ instanceId: row.id }).then(res => {
-    if (res.code === 200) {
+    if (isOk(res)) {
       const list = res.data || [];
       replaceList.value = list.map(item => ({ ...item, targetUserId: undefined }));
     }
@@ -512,11 +583,17 @@ function handleOpenReplace(row) {
 /**
  * 提交替换审批人
  */
-function confirmReplace() {
+function confirmReplace(): void {
+  if (replaceRow.value.id === undefined) {
+    return;
+  }
   if (replaceMode.value === 'oneToOne') {
-    const replacements = replaceList.value
-        .filter(item => item.targetUserId)
-        .map(item => ({ sourceId: item.id, targetUserId: item.targetUserId }));
+    const replacements: FlowAssigneeReplaceParams[] = [];
+    replaceList.value.forEach(item => {
+      if (item.id !== undefined && item.targetUserId !== undefined && item.targetUserId !== null) {
+        replacements.push({ sourceId: item.id, targetUserId: item.targetUserId });
+      }
+    });
     if (replacements.length === 0) {
       ElMessage.warning('请至少选择一位替换审批人');
       return;
@@ -533,17 +610,17 @@ function confirmReplace() {
     ElMessage.warning('请选择新的审批人');
     return;
   }
-  handleSubmitReplace({ id: replaceRow.value.id, assigneeIds: batchTargetIds.value });
+  handleSubmitReplace({ id: replaceRow.value.id, assigneeIds: [...batchTargetIds.value] });
 }
 
 /**
  * 调用替换审批人接口
  * @param data 提交参数
  */
-function handleSubmitReplace(data) {
+function handleSubmitReplace(data: FlowReplaceAssigneeParams): void {
   replacing.value = true;
   replaceFlowInstanceAssigneeAPI(data).then(res => {
-    if (res.code === 200) {
+    if (isOk(res)) {
       ElMessage.success('替换审批人成功');
       replaceVisible.value = false;
       handleGetList();
@@ -558,7 +635,7 @@ const router = useRouter();
 /**
  * 返回上一页
  */
-function handleBack() {
+function handleBack(): void {
   router.back();
 }
 </script>

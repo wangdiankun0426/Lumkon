@@ -267,49 +267,77 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
 import {
   pageKnowledgeListAPI,
   createKnowledgeAPI,
   updateKnowledgeAPI,
-  deleteKnowledgeAPI
-} from '@/api/kb/knowledge.js'
-import { pageModelListAPI } from '@/api/llm/model.js'
+  deleteKnowledgeAPI,
+  type KnowledgeQuery,
+  type KnowledgeRow,
+  type KnowledgeSaveParams
+} from '@/api/kb/knowledge'
+import { pageModelListAPI, type ModelRow } from '@/api/llm/model'
+import { isOk } from '@/types/api'
 import {Search, Plus} from '@element-plus/icons-vue'
 import InfoCard from '@/components/InfoCard/index.vue'
 import FormTip from '@/components/FormTip/index.vue'
 import Knowledge from "@/assets/icons/knowledge.vue";
 
+interface CardAction {
+  /**
+   * 动作键
+   */
+  key: string;
+
+  /**
+   * 动作名称
+   */
+  label: string;
+
+  /**
+   * 图标名
+   */
+  icon: string;
+
+  /**
+   * 所需权限
+   */
+  perms?: string[];
+
+  /**
+   * 点击回调
+   */
+  onClick: () => void;
+}
+
 const router = useRouter()
 
-const knowledgeList = ref([])
-const total = ref(0)
+const knowledgeList = ref<KnowledgeRow[]>([])
+const total = ref<number>(0)
 const pageSizes = [15, 30, 50]
-const keyword = ref('')
+const keyword = ref<string>('')
 // 分页查询条件
-const query = ref({
+const query = ref<KnowledgeQuery>({
   pageNo: 1,
   pageSize: 15,
 })
 
-let searchTimer = null
+let searchTimer: ReturnType<typeof setTimeout> | null = null
 
 // 新增 / 修改 表单
-const formVisible = ref(false)
-const formTitle = ref('')
-const formRef = ref(null)
+const formVisible = ref<boolean>(false)
+const formTitle = ref<string>('')
+const formRef = ref<FormInstance | null>(null)
 
 /**
  * 获取表单默认值
- * @returns {{id: undefined, name: string, status: number, description: string,
- *   vectorModelId: undefined, rerankModelId: undefined, parentChunkSize: number,
- *   childChunkSize: number, parentOverlap: number, childOverlap: number,
- *   chunkStrategy: string, enableQa: number, retrieveTopK: number, minSimilarity: number}}
  */
-function getDefaultFormData() {
+function getDefaultFormData(): KnowledgeSaveParams {
   return {
     id: undefined,
     name: '',
@@ -327,9 +355,9 @@ function getDefaultFormData() {
     status: 1,
   };
 }
-const form = ref(getDefaultFormData());
+const form = ref<KnowledgeSaveParams>(getDefaultFormData());
 
-const formRules = {
+const formRules: FormRules<KnowledgeSaveParams> = {
   name: [
     { required: true, message: '请输入名称', trigger: 'blur' },
     { max: 128, message: '名称不能超过 128 个字符', trigger: 'blur' },
@@ -345,30 +373,31 @@ const formRules = {
   ],
 };
 
+// 选项行 id 由后端列表接口必返，收窄为必填以对齐 el-option value 约束
+type WithId<T> = T & { id: number };
+
 // 向量模型选项
-const vectorModelOptions = ref([]);
+const vectorModelOptions = ref<WithId<ModelRow>[]>([]);
 // 排序模型选项
-const rerankModelOptions = ref([]);
+const rerankModelOptions = ref<WithId<ModelRow>[]>([]);
 
 /**
  * 加载向量模型选项列表（仅查询向量模型类型）
  */
-function loadVectorModelOptions() {
+function loadVectorModelOptions(): void {
   pageModelListAPI({ page: false, type: 2 }).then(res => {
-    if (res.code === 200 && res.data) {
-      vectorModelOptions.value = res.data.rows || [];
-    }
+    if (!isOk(res) || !res.data) return;
+    vectorModelOptions.value = (res.data.rows || []) as WithId<ModelRow>[];
   });
 }
 
 /**
  * 加载排序模型选项列表（仅查询排序模型类型）
  */
-function loadRerankModelOptions() {
+function loadRerankModelOptions(): void {
   pageModelListAPI({ page: false, type: 3 }).then(res => {
-    if (res.code === 200 && res.data) {
-      rerankModelOptions.value = res.data.rows || [];
-    }
+    if (!isOk(res) || !res.data) return;
+    rerankModelOptions.value = (res.data.rows || []) as WithId<ModelRow>[];
   });
 }
 
@@ -400,8 +429,8 @@ watch(keyword, () => {
 /**
  * 分页查询知识库列表
  */
-function loadKnowledgeList() {
-  const params = {
+function loadKnowledgeList(): void {
+  const params: KnowledgeQuery = {
     pageNo: query.value.pageNo,
     pageSize: query.value.pageSize,
   }
@@ -409,18 +438,17 @@ function loadKnowledgeList() {
     params.name = keyword.value
   }
   pageKnowledgeListAPI(params).then(res => {
-    if (res.code === 200 && res.data) {
-      knowledgeList.value = res.data.rows || []
-      total.value = res.data.total || 0
-    }
+    if (!isOk(res)) return
+    knowledgeList.value = res.data.rows || []
+    total.value = res.data.total || 0
   })
 }
 
 /**
  * 切换每页条数，回到第一页重新查询
- * @param size
+ * @param size 每页条数
  */
-function handleSizeChange(size) {
+function handleSizeChange(size: number): void {
   query.value.pageSize = size
   query.value.pageNo = 1
   loadKnowledgeList()
@@ -428,18 +456,18 @@ function handleSizeChange(size) {
 
 /**
  * 切换页码重新查询
- * @param pageNo
+ * @param pageNo 页码
  */
-function handleCurrentChange(pageNo) {
+function handleCurrentChange(pageNo: number): void {
   query.value.pageNo = pageNo
   loadKnowledgeList()
 }
 
 /**
  * 卡片底部工具栏按钮
- * @param item
+ * @param item 知识库行数据
  */
-function cardActions(item) {
+function cardActions(item: KnowledgeRow): CardAction[] {
   return [
     { key: 'document', label: '文档', icon: 'Document', onClick: () => handleOpenDocument(item) },
     { key: 'edit', label: '修改', icon: 'Edit', perms: ['kb:knowledge:update'], onClick: () => handleOpenUpdateForm(item) },
@@ -449,16 +477,16 @@ function cardActions(item) {
 
 /**
  * 打开知识库的文档列表页
- * @param item
+ * @param item 知识库行数据
  */
-function handleOpenDocument(item) {
+function handleOpenDocument(item: KnowledgeRow): void {
   router.push({ path: '/llm/knowledge/document', query: { prtId: item.id } })
 }
 
 /**
  * 打开新建表单
  */
-function handleOpenCreateForm() {
+function handleOpenCreateForm(): void {
   Object.assign(form.value, getDefaultFormData());
   formTitle.value = '新增知识库';
   formVisible.value = true;
@@ -466,9 +494,9 @@ function handleOpenCreateForm() {
 
 /**
  * 打开修改表单
- * @param item
+ * @param item 知识库行数据
  */
-function handleOpenUpdateForm(item) {
+function handleOpenUpdateForm(item: KnowledgeRow): void {
   Object.assign(form.value, getDefaultFormData(), item);
   formTitle.value = '修改知识库';
   formVisible.value = true;
@@ -477,7 +505,7 @@ function handleOpenUpdateForm(item) {
 /**
  * 关闭表单
  */
-function handleCloseForm() {
+function handleCloseForm(): void {
   Object.assign(form.value, getDefaultFormData());
   formTitle.value = '';
   formVisible.value = false;
@@ -486,20 +514,20 @@ function handleCloseForm() {
 /**
  * 提交表单（新增 / 修改）
  */
-function handleSubmitForm() {
-  formRef.value.validate(valid => {
+function handleSubmitForm(): void {
+  formRef.value?.validate(valid => {
     if (!valid) return;
-    const data = { ...form.value };
+    const data: KnowledgeSaveParams = { ...form.value };
     if (!data.id) {
       createKnowledgeAPI(data).then(res => {
-        if (res.code !== 200) return;
+        if (!isOk(res)) return;
         ElMessage.success('创建成功');
         handleCloseForm();
         loadKnowledgeList();
       });
     } else {
       updateKnowledgeAPI(data).then(res => {
-        if (res.code !== 200) return;
+        if (!isOk(res)) return;
         ElMessage.success('修改成功');
         handleCloseForm();
         loadKnowledgeList();
@@ -510,20 +538,20 @@ function handleSubmitForm() {
 
 /**
  * 删除知识库
- * @param item
+ * @param item 知识库行数据
  */
-function handleDelete(item) {
+function handleDelete(item: KnowledgeRow): void {
   ElMessageBox.confirm('是否确定删除此条知识库?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     deleteKnowledgeAPI({ id: item.id }).then(res => {
-      if (res.code !== 200) return;
+      if (!isOk(res)) return;
       ElMessage.success('删除成功');
       // 删除当前页最后一条时回退上一页，避免停留在空页
-      if (knowledgeList.value.length === 1 && query.value.pageNo > 1) {
-        query.value.pageNo -= 1
+      if (knowledgeList.value.length === 1 && (query.value.pageNo || 1) > 1) {
+        query.value.pageNo = (query.value.pageNo || 1) - 1
       }
       loadKnowledgeList();
     });

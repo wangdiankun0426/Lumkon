@@ -113,7 +113,7 @@
               v-model="form.parentCode"
               :data="parentOptions"
               node-key="code"
-              :props="{ label: 'name', value: 'code', children: 'children' }"
+              :props="menuParentTreeProps"
               check-strictly
               :render-after-expand="false"
               clearable
@@ -188,11 +188,13 @@
   </div>
 </template>
 
-<script setup>
-import {treeMenuAPI, detailMenuAPI, createMenuAPI, updateMenuAPI, deleteMenuAPI} from '@/api/manage/sys/menu.js';
-import {resolveIcon} from '@/utils/iconRegistry.js';
+<script setup lang="ts">
+import {treeMenuAPI, detailMenuAPI, createMenuAPI, updateMenuAPI, deleteMenuAPI, type MenuForm, type MenuRow, type MenuTreeRow} from '@/api/manage/sys/menu';
+import {resolveIcon} from '@/utils/iconRegistry';
 import {ElMessage, ElMessageBox} from 'element-plus';
+import type { FormInstance, FormRules, TableInstance } from 'element-plus';
 import {computed, ref, watch} from 'vue';
+import { isOk } from '@/types/api';
 
 const typeOptions = [
   {value: 1, label: '模块'},
@@ -206,24 +208,26 @@ const platformOptions = [
   {value: 2, label: '公共菜单'},
   {value: 3, label: '组织菜单'},
 ];
-const menuTree = ref([]);
-const menuTableRef = ref();
-const searchKeyword = ref('');
-const moduleCode = ref('');
-const isAllExpanded = ref(true);
-const loading = ref(false);
-const formVisible = ref(false);
-const formTitle = ref(undefined);
-const formRef = ref();
-const formParentType = ref(undefined);
-const form = ref({
+// 上级菜单树字段映射，value 键透传给后端无关字段，EP 类型未收录故收口到脚本常量
+const menuParentTreeProps: Record<string, string> = {label: 'name', value: 'code', children: 'children'};
+const menuTree = ref<MenuTreeRow[]>([]);
+const menuTableRef = ref<TableInstance | null>(null);
+const searchKeyword = ref<string>('');
+const moduleCode = ref<string>('');
+const isAllExpanded = ref<boolean>(true);
+const loading = ref<boolean>(false);
+const formVisible = ref<boolean>(false);
+const formTitle = ref<string | undefined>(undefined);
+const formRef = ref<FormInstance | null>(null);
+const formParentType = ref<number | undefined>(undefined);
+const form = ref<MenuForm>({
   id: undefined, name: undefined, parentCode: '', code: undefined, type: 1,
   perms: undefined, path: undefined, component: undefined, icon: undefined,
   orderNum: 99, visible: 1, status: 1, platform: 0,
 });
 // 校验规则随菜单类型动态变化，菜单需路由组件、按钮需权限串
-const formRules = computed(() => {
-  const rules = {
+const formRules = computed<FormRules<MenuForm>>(() => {
+  const rules: FormRules<MenuForm> = {
     name: [{required: true, trigger: 'blur', message: '请输入菜单名称'}],
     code: [{required: true, trigger: 'blur', message: '请输入标识码'}],
     type: [{required: true, trigger: 'change', message: '请选择菜单类型'}],
@@ -256,16 +260,18 @@ const formTypeOptions = computed(() => {
   return typeOptions.filter(item => item.value === 3 || item.value === 4);
 });
 // 上级菜单选项排除自身子树，防止选自身或后代成环
-const parentOptions = computed(() => {
+const parentOptions = computed<MenuTreeRow[]>(() => {
   if (!form.value.id || !form.value.code) {
     return menuTree.value;
   }
   return filterExcludeCode(menuTree.value, form.value.code);
 });
-// 模块下拉选项取菜单树顶级节点
-const moduleOptions = computed(() => menuTree.value.map(node => ({code: node.code, name: node.name})));
+// 模块下拉选项取菜单树顶级节点，编码为空的节点不可作候选
+const moduleOptions = computed(() => menuTree.value.flatMap(node =>
+    node.code ? [{code: node.code, name: node.name}] : []
+));
 // 模块筛选与关键字检索叠加，命中节点保留完整子树，未命中祖先仅保留命中路径
-const displayTree = computed(() => {
+const displayTree = computed<MenuTreeRow[]>(() => {
   let nodes = menuTree.value;
   if (moduleCode.value) {
     nodes = nodes.filter(node => node.code === moduleCode.value);
@@ -286,10 +292,12 @@ getMenuTree();
 /**
  * 查询菜单管理树
  */
-function getMenuTree() {
+function getMenuTree(): void {
   loading.value = true;
   treeMenuAPI().then(res => {
-    menuTree.value = res.data || [];
+    if (isOk(res)) {
+      menuTree.value = res.data || [];
+    }
     loading.value = false;
   })
 }
@@ -298,9 +306,9 @@ function getMenuTree() {
  * 排除指定标识码节点及其子树
  * @param nodes 菜单树
  * @param excludeCode 排除的标识码
- * @returns {Array}
+ * @returns 过滤后的树
  */
-function filterExcludeCode(nodes, excludeCode) {
+function filterExcludeCode(nodes: MenuTreeRow[] | undefined, excludeCode: string): MenuTreeRow[] {
   return (nodes || [])
       .filter(node => node.code !== excludeCode)
       .map(node => ({...node, children: filterExcludeCode(node.children, excludeCode)}));
@@ -310,10 +318,10 @@ function filterExcludeCode(nodes, excludeCode) {
  * 按关键字过滤菜单树，匹配名称、标识码与权限串
  * @param nodes 菜单树
  * @param keyword 小写关键字
- * @returns {Array}
+ * @returns 过滤后的树
  */
-function filterMenuTree(nodes, keyword) {
-  const result = [];
+function filterMenuTree(nodes: MenuTreeRow[] | undefined, keyword: string): MenuTreeRow[] {
+  const result: MenuTreeRow[] = [];
   for (const node of nodes || []) {
     const name = (node.name || '').toLowerCase();
     const code = (node.code || '').toLowerCase();
@@ -333,7 +341,7 @@ function filterMenuTree(nodes, keyword) {
 /**
  * 切换全部展开/折叠
  */
-function toggleExpandAll() {
+function toggleExpandAll(): void {
   if (!menuTableRef.value) {
     return;
   }
@@ -346,10 +354,10 @@ function toggleExpandAll() {
  * @param rows 菜单树
  * @param expanded 是否展开
  */
-function toggleExpandRows(rows, expanded) {
+function toggleExpandRows(rows: MenuTreeRow[] | undefined, expanded: boolean): void {
   (rows || []).forEach(row => {
     if (row.children && row.children.length > 0) {
-      menuTableRef.value.toggleRowExpansion(row, expanded);
+      menuTableRef.value?.toggleRowExpansion(row, expanded);
       toggleExpandRows(row.children, expanded);
     }
   });
@@ -359,12 +367,12 @@ function toggleExpandRows(rows, expanded) {
  * 打开新建菜单抽屉
  * @param parentRow 上级菜单行，为空则建顶级模块
  */
-function openCreateForm(parentRow) {
+function openCreateForm(parentRow?: Partial<MenuTreeRow> | null): void {
   formParentType.value = parentRow ? parentRow.type : undefined;
   // 模块下建分组、分组下建菜单、菜单下默认按钮
   form.value = {
-    id: undefined, name: undefined, parentCode: parentRow ? parentRow.code : '', code: undefined,
-    type: parentRow ? (parentRow.type === 3 ? 4 : parentRow.type + 1) : 1,
+    id: undefined, name: undefined, parentCode: parentRow ? parentRow.code ?? '' : '', code: undefined,
+    type: parentRow ? (parentRow.type === 3 ? 4 : (parentRow.type ?? 1) + 1) : 1,
     perms: undefined, path: undefined, component: undefined, icon: undefined,
     orderNum: 99, visible: 1, status: 1,
     platform: parentRow ? parentRow.platform : 0,
@@ -377,10 +385,10 @@ function openCreateForm(parentRow) {
  * 打开修改菜单抽屉
  * @param row 菜单行
  */
-function openUpdateForm(row) {
+function openUpdateForm(row: Partial<MenuRow>): void {
   formParentType.value = undefined;
   detailMenuAPI({id: row.id}).then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return;
     }
     const menu = res.data;
@@ -398,43 +406,42 @@ function openUpdateForm(row) {
 /**
  * 关闭菜单抽屉
  */
-function closeForm() {
+function closeForm(): void {
   formVisible.value = false;
 }
 
 /**
  * 提交菜单表单（新增/修改）
  */
-function submitForm() {
-  formRef.value.validate(valid => {
-    if (!valid) {
+async function submitForm(): Promise<void> {
+  const valid = await formRef.value?.validate().catch(() => false);
+  if (!valid) {
+    return;
+  }
+  const data = {...form.value};
+  const api = data.id ? updateMenuAPI : createMenuAPI;
+  api(data).then(res => {
+    if (!isOk(res)) {
       return;
     }
-    const data = {...form.value};
-    const api = data.id ? updateMenuAPI : createMenuAPI;
-    api(data).then(res => {
-      if (res.code !== 200) {
-        return;
-      }
-      ElMessage.success(data.id ? '修改成功' : '创建成功');
-      closeForm();
-      getMenuTree();
-    })
-  });
+    ElMessage.success(data.id ? '修改成功' : '创建成功');
+    closeForm();
+    getMenuTree();
+  })
 }
 
 /**
  * 删除菜单
  * @param row 菜单行
  */
-function deleteRow(row) {
+function deleteRow(row: Partial<MenuTreeRow>): void {
   ElMessageBox.confirm('是否确定删除菜单【' + row.name + '】?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     deleteMenuAPI({id: row.id}).then(res => {
-      if (res.code !== 200) {
+      if (!isOk(res)) {
         return;
       }
       ElMessage.success('删除成功');
@@ -447,9 +454,9 @@ function deleteRow(row) {
 /**
  * 菜单类型名称
  * @param type 类型值
- * @returns {string}
+ * @returns 类型名称
  */
-function typeName(type) {
+function typeName(type?: number): string {
   const item = typeOptions.find(o => o.value === type);
   return item ? item.label : '未知';
 }
@@ -457,9 +464,9 @@ function typeName(type) {
 /**
  * 菜单类型标签配色
  * @param type 类型值
- * @returns {string}
+ * @returns 标签类型
  */
-function typeTagType(type) {
+function typeTagType(type?: number): 'primary' | 'info' | 'success' | 'warning' {
   if (type === 1) {
     return 'primary';
   }
@@ -475,9 +482,9 @@ function typeTagType(type) {
 /**
  * 平台归属名称
  * @param platform 平台值
- * @returns {string}
+ * @returns 平台名称
  */
-function platformName(platform) {
+function platformName(platform?: number): string {
   const item = platformOptions.find(o => o.value === platform);
   return item ? item.label : '未知';
 }

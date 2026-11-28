@@ -79,49 +79,89 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {ref, computed} from "vue";
 import {useRouter} from "vue-router";
-import {pageMyMessageListAPI, queryMyMessageCountAPI, readMessageAPI} from "@/api/manage/sys/message.js";
+import {pageMyMessageListAPI, queryMyMessageCountAPI, readMessageAPI} from "@/api/manage/sys/message";
+import type { MessageQuery, MessageRow } from "@/api/manage/sys/message";
 import {Loading, Right, Select} from "@element-plus/icons-vue";
+import {isOk} from "@/types/api";
 
-const props = defineProps({
-  modelValue: { type: Boolean, default: false }
+interface Props {
+  /**
+   * 弹窗显隐
+   */
+  modelValue?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: false
 });
 
-const emit = defineEmits(['update:modelValue', 'read']);
+const emit = defineEmits<{
+  /**
+   * 同步弹窗显隐
+   */
+  'update:modelValue': [value: boolean]
+
+  /**
+   * 消息已读，通知外部刷新角标
+   */
+  'read': []
+}>();
+
+// 消息页签标识
+type MessageTabKey = 'unread' | 'read';
+
+// 页签展示项
+interface MessageTab {
+  /**
+   * 页签标识
+   */
+  key: MessageTabKey;
+
+  /**
+   * 页签文案
+   */
+  label: string;
+
+  /**
+   * 页签计数
+   */
+  count: number;
+}
 
 const router = useRouter();
 
-const visible = computed({
+const visible = computed<boolean>({
   get: () => props.modelValue,
   set: val => emit('update:modelValue', val)
 });
 
-const messageList = ref([]);
+const messageList = ref<MessageRow[]>([]);
 // 弹窗默认展示未读，按服务端 filterType 过滤
-const messageTab = ref('unread');
-const messageCount = ref({ unread: 0, readCount: 0 });
-const messageQuery = ref({ pageNo: 1, pageSize: 8, filterType: 'unread' });
-const messageTotal = ref(0);
-const messageBodyRef = ref(null);
+const messageTab = ref<MessageTabKey>('unread');
+const messageCount = ref<{ unread: number; readCount: number }>({ unread: 0, readCount: 0 });
+const messageQuery = ref<MessageQuery>({ pageNo: 1, pageSize: 8, filterType: 'unread' });
+const messageTotal = ref<number>(0);
+const messageBodyRef = ref<HTMLElement | null>(null);
 // 正在标记已读的消息 id，防止重复提交
-const readingId = ref(null);
+const readingId = ref<number | null>(null);
 let messageRequestMark = 0;
 
-const messageTabs = computed(() => [
+const messageTabs = computed<MessageTab[]>(() => [
   { key: 'unread', label: '未读', count: messageCount.value.unread || 0 },
   { key: 'read', label: '已读', count: messageCount.value.readCount || 0 }
 ]);
 
-const emptyMessageText = computed(() => (messageTab.value === 'unread' ? '暂无未读消息' : '暂无已读消息'));
+const emptyMessageText = computed<string>(() => (messageTab.value === 'unread' ? '暂无未读消息' : '暂无已读消息'));
 
 /**
  * 拉取我的消息分类计数，用于弹窗页签与外部角标
  */
-function loadMessageCount() {
+function loadMessageCount(): void {
   queryMyMessageCountAPI().then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       messageCount.value = { unread: res.data.unread || 0, readCount: res.data.readCount || 0 };
     }
   }).catch(() => {});
@@ -130,14 +170,14 @@ function loadMessageCount() {
 /**
  * 按分页参数加载我的消息
  */
-function loadMessageList() {
+function loadMessageList(): void {
   const requestMark = ++messageRequestMark;
   pageMyMessageListAPI(messageQuery.value).then(res => {
     // 快速翻页时丢弃过期响应 避免旧数据覆盖新数据
     if (requestMark !== messageRequestMark) {
       return;
     }
-    if (res.code !== 200 || !res.data) {
+    if (!isOk(res) || !res.data) {
       messageList.value = [];
       messageTotal.value = 0;
       return;
@@ -149,8 +189,9 @@ function loadMessageList() {
 
 /**
  * 翻页
+ * @param pageNo 目标页码
  */
-function handleMessagePageChange(pageNo) {
+function handleMessagePageChange(pageNo: number): void {
   messageQuery.value.pageNo = pageNo;
   loadMessageList();
   if (messageBodyRef.value) {
@@ -162,7 +203,7 @@ function handleMessagePageChange(pageNo) {
  * 切换消息页签，未读与已读分别向服务端按状态分页查询
  * @param key 页签标识
  */
-function switchMessageTab(key) {
+function switchMessageTab(key: MessageTabKey): void {
   if (messageTab.value === key) {
     return;
   }
@@ -178,7 +219,7 @@ function switchMessageTab(key) {
 /**
  * 弹窗展开时加载消息，默认回到未读页签
  */
-function loadNavMessageData() {
+function loadNavMessageData(): void {
   messageTab.value = 'unread';
   messageQuery.value.pageNo = 1;
   messageQuery.value.filterType = 'unread';
@@ -190,7 +231,7 @@ function loadNavMessageData() {
  * 从当前未读列表移除已读消息，并同步分页总数
  * @param item 消息
  */
-function removeUnreadRow(item) {
+function removeUnreadRow(item: MessageRow): void {
   const index = messageList.value.findIndex(row => row.id === item.id);
   if (index === -1) {
     return;
@@ -199,7 +240,7 @@ function removeUnreadRow(item) {
   messageTotal.value = Math.max(messageTotal.value - 1, 0);
   // 当前页被移空但仍有余量时回补，避免停留在空列表
   if (!messageList.value.length && messageTotal.value > 0) {
-    messageQuery.value.pageNo = Math.max(messageQuery.value.pageNo - 1, 1);
+    messageQuery.value.pageNo = Math.max((messageQuery.value.pageNo ?? 1) - 1, 1);
     loadMessageList();
   }
 }
@@ -207,14 +248,14 @@ function removeUnreadRow(item) {
 /**
  * 标记单条消息已读，成功后同步列表与未读计数
  * @param item 消息
- * @returns {Promise}
+ * @returns 标记结果
  */
-function markMessageRead(item) {
+function markMessageRead(item: MessageRow): Promise<void> {
   if (item.readFlag !== 0 || !item.id) {
     return Promise.resolve();
   }
   return readMessageAPI({id: item.id}).then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return;
     }
     item.readFlag = 1;
@@ -231,7 +272,7 @@ function markMessageRead(item) {
  * 点击已读按钮标记消息已读
  * @param item 消息
  */
-function handleReadMessage(item) {
+function handleReadMessage(item: MessageRow): void {
   if (item.readFlag !== 0 || readingId.value !== null) {
     return;
   }
@@ -244,9 +285,9 @@ function handleReadMessage(item) {
 /**
  * 消息是否可点击跳转
  * @param refId 消息关联标识
- * @returns {boolean}
+ * @returns 是否可跳转
  */
-function isClickableMessage(refId) {
+function isClickableMessage(refId: number | undefined): boolean {
   return Number(refId) % 100 === 7 || Number(refId) % 100 === 9 || Number(refId) % 100 === 12 || Number(refId) % 100 === 18;
 }
 
@@ -254,7 +295,7 @@ function isClickableMessage(refId) {
  * 消息点击跳转
  * @param item 消息
  */
-function handleMessageClick(item) {
+function handleMessageClick(item: MessageRow): void {
   markMessageRead(item);
   const refId = item.refId;
   if (refId === undefined || refId === null) {

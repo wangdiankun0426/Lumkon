@@ -12,16 +12,43 @@
   </el-alert>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 
-const props = defineProps({
-  tips: { type: Array, default: () => [] },
-  warnTips: { type: Array, default: () => [] }
+interface Props {
+  /**
+   * 普通提示文案行
+   */
+  tips?: string[]
+
+  /**
+   * 警示提示文案行，渲染为警告色
+   */
+  warnTips?: string[]
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  tips: () => [],
+  warnTips: () => []
 })
 
-const tipLines = computed(() => {
-  const lines = props.tips.map(text => ({ text, warn: false }))
+/**
+ * 提示行，文本与是否警示
+ */
+interface TipLine {
+  /**
+   * 提示文本
+   */
+  text: string
+
+  /**
+   * 是否警示色
+   */
+  warn: boolean
+}
+
+const tipLines = computed<TipLine[]>(() => {
+  const lines: TipLine[] = props.tips.map(text => ({ text, warn: false }))
   props.warnTips.forEach(text => lines.push({ text, warn: true }))
   return lines
 })

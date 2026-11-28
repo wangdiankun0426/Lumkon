@@ -54,10 +54,11 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { pageMyReviewListAPI } from '@/api/workflow/instance.js'
+import { pageMyReviewListAPI, type WfInstanceReviewResult } from '@/api/workflow/instance'
+import { isOk } from '@/types/api'
 import WfInstanceDetailDialog from '@/components/WfInstanceDetailDialog/index.vue'
 
 const route = useRoute()
@@ -67,12 +68,12 @@ const query = ref({
   pageSize: 30
 })
 const pageSizes = [30, 50, 100]
-const list = ref([])
-const total = ref(0)
-const loading = ref(false)
+const list = ref<WfInstanceReviewResult[]>([])
+const total = ref<number>(0)
+const loading = ref<boolean>(false)
 
-const detailVisible = ref(false)
-const detailInstanceId = ref(null)
+const detailVisible = ref<boolean>(false)
+const detailInstanceId = ref<number | undefined>(undefined)
 
 onMounted(() => {
   loadList()
@@ -86,14 +87,14 @@ onMounted(() => {
 /**
  * 分页查询待我审核实例
  */
-async function loadList() {
+async function loadList(): Promise<void> {
   loading.value = true
   try {
     const res = await pageMyReviewListAPI({
       pageNo: query.value.pageNo,
       pageSize: query.value.pageSize
     })
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       list.value = res.data.rows || []
       total.value = res.data.total || 0
     }
@@ -102,30 +103,30 @@ async function loadList() {
   }
 }
 
-function handleResetQuery() {
+function handleResetQuery(): void {
   query.value.pageNo = 1
   query.value.pageSize = 30
   loadList()
 }
 
-/** 保持当前页重新拉取 */
-function handleRefresh() {
+// 保持当前页重新拉取
+function handleRefresh(): void {
   loadList()
 }
 
-function handleSizeChange(size) {
+function handleSizeChange(size: number): void {
   query.value.pageSize = size
   query.value.pageNo = 1
   loadList()
 }
 
-function handleCurrentChange(pageNo) {
+function handleCurrentChange(pageNo: number): void {
   query.value.pageNo = pageNo
   loadList()
 }
 
-/** 行点击打开详情弹窗，审核操作在弹窗底部进行 */
-function handleRowOpen(row) {
+// 行点击打开详情弹窗，审核操作在弹窗底部进行
+function handleRowOpen(row: WfInstanceReviewResult): void {
   detailInstanceId.value = row.instanceId
   detailVisible.value = true
 }

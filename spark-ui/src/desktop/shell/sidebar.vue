@@ -25,10 +25,10 @@
   </aside>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {computed} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
-import {useModuleMenus} from '@/utils/useModuleMenus.js';
+import {useModuleMenus} from '@/utils/useModuleMenus';
 import AccountCard from '../components/accountCard.vue';
 
 const router = useRouter();
@@ -36,7 +36,7 @@ const route = useRoute();
 const {sidebarItems} = useModuleMenus();
 
 // 子页面归属到最长前缀匹配的菜单项
-const activePath = computed(() => {
+const activePath = computed<string>(() => {
   const path = route.path;
   let matched = '';
   sidebarItems.value.forEach(entry => {
@@ -50,7 +50,7 @@ const activePath = computed(() => {
   return matched;
 });
 
-function go(path) {
+function go(path: string): void {
   if (route.path === path) {
     return;
   }

@@ -8,6 +8,6 @@
   />
 </template>
 
-<script setup>
+<script setup lang="ts">
 import ErrorPage from './errorPage.vue';
 </script>

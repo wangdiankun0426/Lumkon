@@ -38,12 +38,35 @@
     </el-form-item>
   </el-form>
 </template>
-<script setup>
+<script setup lang="ts">
+import type { WidgetConfig } from '../../formSchema';
+
 defineOptions({
   name: "customNumberSetting"
 });
-const props = defineProps({
-  config: Object,
-})
+
+/**
+ * 设置面板消费配置：边界值按 el-input-number 数值形状编辑
+ */
+interface NumberSettingConfig extends WidgetConfig {
+  /**
+   * 数字下限
+   */
+  min?: number | null;
+
+  /**
+   * 数字上限
+   */
+  max?: number | null;
+
+  /**
+   * 数字步进
+   */
+  step?: number | null;
+}
+
+const props = defineProps<{
+  config: NumberSettingConfig;
+}>()
 
 </script>

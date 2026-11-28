@@ -74,35 +74,50 @@
   </el-drawer>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus, Delete } from '@element-plus/icons-vue'
-import { queryEvalSetDetailAPI, saveEvalItemsAPI } from '@/api/kb/eval.js'
-import { pageDocumentListAPI } from '@/api/dms/document.js'
+import { queryEvalSetDetailAPI, saveEvalItemsAPI, type KbEvalSetRow, type EvalItemParams } from '@/api/kb/eval'
+import { pageDocumentListAPI, type DocumentQuery, type DocumentResult } from '@/api/dms/document'
+import { isOk } from '@/types/api'
 import FormTip from '@/components/FormTip/index.vue'
 
-const emit = defineEmits(['saved'])
+interface EvalEditRow {
+  /**
+   * 评估问题
+   */
+  question: string;
 
-const visible = ref(false)
-const loading = ref(false)
-const saving = ref(false)
-const setId = ref(null)
-const setName = ref('')
-const kbId = ref(null)
-const editRows = ref([])
-const docOptions = ref([])
+  /**
+   * 期望文档id列表
+   */
+  expectDocIdList: number[];
+}
 
-const drawerTitle = computed(() => `题目管理 - ${setName.value}`)
+const emit = defineEmits<{ (e: 'saved'): void }>()
+
+const visible = ref<boolean>(false)
+const loading = ref<boolean>(false)
+const saving = ref<boolean>(false)
+const setId = ref<number | null>(null)
+const setName = ref<string>('')
+const kbId = ref<number | null>(null)
+const editRows = ref<EvalEditRow[]>([])
+// 选项行 id 由后端列表接口必返，收窄为必填以对齐 el-option value 约束
+type WithId<T> = T & { id: number }
+const docOptions = ref<WithId<DocumentResult>[]>([])
+
+const drawerTitle = computed<string>(() => `题目管理 - ${setName.value}`)
 
 /**
  * 打开题目管理抽屉并加载题目与文档选项
  * @param setRow 评测集行数据
  */
-function open(setRow) {
-  setId.value = setRow.id
-  setName.value = setRow.name
-  kbId.value = setRow.kbId
+function open(setRow: KbEvalSetRow): void {
+  setId.value = setRow.id ?? null
+  setName.value = setRow.name ?? ''
+  kbId.value = setRow.kbId ?? null
   editRows.value = []
   docOptions.value = []
   visible.value = true
@@ -115,13 +130,13 @@ function open(setRow) {
 /**
  * 加载评测集题目并转为可编辑行
  */
-function loadItems() {
+function loadItems(): void {
   loading.value = true
-  queryEvalSetDetailAPI({ id: setId.value }).then(res => {
-    if (res.code !== 200 || !res.data) return
+  queryEvalSetDetailAPI({ id: setId.value ?? undefined }).then(res => {
+    if (!isOk(res) || !res.data) return
     const items = res.data.items || []
     editRows.value = items.map(item => ({
-      question: item.question,
+      question: item.question ?? '',
       expectDocIdList: splitDocIds(item.expectDocIds),
     }))
   }).finally(() => {
@@ -132,25 +147,28 @@ function loadItems() {
 /**
  * 加载知识库下的文档选项
  */
-function loadDocOptions() {
-  pageDocumentListAPI({ page: false, prtId: kbId.value }).then(res => {
-    if (res.code === 200 && res.data) {
-      docOptions.value = res.data.rows || []
-    }
+function loadDocOptions(): void {
+  const query: DocumentQuery & { page?: boolean } = { page: false, prtId: kbId.value ?? undefined }
+  pageDocumentListAPI(query).then(res => {
+    if (!isOk(res)) return
+    docOptions.value = (res.data.rows || []) as WithId<DocumentResult>[]
   })
 }
 
 /**
  * 期望文档id串转数字数组
  * @param docIds 逗号分隔的文档id串
- * @returns {number[]}
+ * @returns 文档id数组
  */
-function splitDocIds(docIds) {
+function splitDocIds(docIds: string | undefined): number[] {
   if (!docIds) return []
   return docIds.split(',').filter(id => id).map(id => Number(id))
 }
 
-function handleAddRow() {
+/**
+ * 追加一道空题
+ */
+function handleAddRow(): void {
   editRows.value.push({ question: '', expectDocIdList: [] })
 }
 
@@ -158,26 +176,26 @@ function handleAddRow() {
  * 删除题目行
  * @param idx 行下标
  */
-function handleRemoveRow(idx) {
+function handleRemoveRow(idx: number): void {
   editRows.value.splice(idx, 1)
 }
 
 /**
  * 全量保存题目
  */
-function handleSave() {
+function handleSave(): void {
   const blankRow = editRows.value.find(row => !row.question || !row.question.trim())
   if (blankRow) {
     ElMessage.warning('请填写每道题的评估问题')
     return
   }
-  const items = editRows.value.map(row => ({
+  const items: EvalItemParams[] = editRows.value.map(row => ({
     question: row.question.trim(),
     expectDocIds: row.expectDocIdList.join(','),
   }))
   saving.value = true
-  saveEvalItemsAPI({ setId: setId.value, items }).then(res => {
-    if (res.code !== 200) return
+  saveEvalItemsAPI({ setId: setId.value ?? undefined, items }).then(res => {
+    if (!isOk(res)) return
     ElMessage.success('保存成功')
     visible.value = false
     emit('saved')

@@ -69,22 +69,27 @@
     </template>
   </el-drawer>
 </template>
-<script setup>
+<script setup lang="ts">
 import {ref} from 'vue';
 import widgetPanel from './widgetPanel/index.vue';
 import formWidget from './formWidget/index.vue';
 import settingPanel from './settingPanel/index.vue';
 import FormView from '../../components/FormView/index.vue';
-import { buildFormTemplate, validateFormSchema } from '@/views/formDesigner/formSchema.js';
-import {queryFormJsonAPI, saveFormJsonAPI} from '@/api/form/form.js';
+import { buildFormTemplate, validateFormSchema } from '@/views/formDesigner/formSchema';
+import type { DesignerFormConfig, DesignerState, DesignerWidget, FormSchema } from '@/views/formDesigner/formSchema';
+import type { FormQuery, FormSaveParams } from '@/api/form/form';
+import {queryFormJsonAPI, saveFormJsonAPI} from '@/api/form/form';
 import { useRoute, useRouter } from 'vue-router';
 import {ElMessage} from "element-plus";
+import { isOk } from '@/types/api';
+import { tryParseAs } from '@/utils/json';
 const route = useRoute();
 const router = useRouter();
-const id = route.params.id;
+// 路由参数为字符串，接口按数值 id 绑定
+const id = Number(route.params.id);
 // 路由带版本号时编辑指定版本，不带版本号时编辑当前最新版本
-const revId = route.params.revId;
-const designer = ref({
+const revId = route.params.revId ? Number(route.params.revId) : undefined;
+const designer = ref<DesignerState>({
   widgetList: [],
   formConfig: {
     position: "right",
@@ -95,51 +100,65 @@ const designer = ref({
 const viewFormVisible = ref(false);
 const formKey = ref(0);
 // 预览表单数据：预览时事件动作会改写 config，必须用深拷贝，否则会被保存时落库
-const previewForm = ref(null);
+const previewForm = ref<DesignerState>();
 const jsonVisible = ref(false);
 const jsonText = ref('');
 
 handleGetFormJson();
 
 /**
+ * 模板Schema转设计器状态，键已在 validateFormSchema 中收敛
+ * @param schema 模板Schema
+ * @param selectedId 初始选中下标
+ * @returns 设计器状态
+ */
+function toDesignerState(schema: FormSchema, selectedId: number | null): DesignerState {
+  return {
+    // 校验通过的模板编码必为非空字符串，收窄为设计器组件形状
+    widgetList: schema.widgetList as DesignerWidget[],
+    // 校验通过的 formConfig 仅画布已知键被消费，收窄为设计器形状
+    formConfig: schema.formConfig as DesignerFormConfig,
+    selectedId: selectedId,
+  };
+}
+
+/**
  * 获取表单json
  * 路由带版本号时查指定版本，不带版本号时后端默认取表单当前版本
  */
-function handleGetFormJson() {
+function handleGetFormJson(): void {
   if (!id) {
     return
   }
-  const query = {
+  const query: FormQuery = {
     id: id,
   }
   if (revId) {
     query.revId = revId
   }
   queryFormJsonAPI(query).then(res => {
-    if(res.data) {
-      let form;
-      try {
-        form = JSON.parse(res.data);
-      } catch (e) {
-        ElMessage.warning("表单JSON格式有误，请检查后重试");
-        return;
-      }
-      const validation = validateFormSchema(form);
-      if (!validation.valid) {
-        ElMessage.warning(validation.message);
-        return;
-      }
-      designer.value = buildFormTemplate(form);
-      // 打开设计器默认选中第一个组件，右侧设置面板可直接编辑；无组件时不选
-      designer.value.selectedId = designer.value.widgetList.length > 0 ? 0 : null;
+    if (!isOk(res) || !res.data) {
+      return;
     }
+    const form = tryParseAs<FormSchema>(res.data);
+    if (!form) {
+      ElMessage.warning("表单JSON格式有误，请检查后重试");
+      return;
+    }
+    const validation = validateFormSchema(form);
+    if (!validation.valid) {
+      ElMessage.warning(validation.message);
+      return;
+    }
+    // 打开设计器默认选中第一个组件，右侧设置面板可直接编辑；无组件时不选
+    designer.value = toDesignerState(buildFormTemplate(form), form.widgetList.length > 0 ? 0 : null);
   });
 }
 
 /**
  * 清空组件列表
  */
-function handleClearWidget() {
+function handleClearWidget(): void {
   designer.value = {
     widgetList: [],
     formConfig: {
@@ -153,7 +172,7 @@ function handleClearWidget() {
 /**
  * 保存表单
  */
-function handleSaveForm() {
+function handleSaveForm(): void {
   if (!id) {
     return
   }
@@ -162,12 +181,12 @@ function handleSaveForm() {
     ElMessage.warning(validation.message);
     return;
   }
-  const form = {
+  const form: FormSaveParams = {
     id: id,
     formJson: JSON.stringify(buildFormTemplate(designer.value)),
   }
   saveFormJsonAPI(form).then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return;
     }
     ElMessage.success("保存成功");
@@ -180,14 +199,14 @@ function handleSaveForm() {
 /**
  * 预览表单
  */
-function handleViewForm() {
+function handleViewForm(): void {
   const validation = validateFormSchema(designer.value);
   if (!validation.valid) {
     ElMessage.warning(validation.message);
     return;
   }
   // 预览使用独立模板，避免事件动作污染画布数据后被保存落库
-  previewForm.value = buildFormTemplate(designer.value);
+  previewForm.value = toDesignerState(buildFormTemplate(designer.value), null);
   formKey.value++;
   viewFormVisible.value = true;
 }
@@ -195,16 +214,22 @@ function handleViewForm() {
 /**
  * 当前表单可移植的JSON：组件列表与表单配置，不含选中态
  */
-function buildFormJson() {
+function buildFormJson(): FormSchema {
   return buildFormTemplate(designer.value);
 }
 
-function handleOpenJson() {
+/**
+ * 打开JSON抽屉并填入当前表单JSON
+ */
+function handleOpenJson(): void {
   jsonText.value = JSON.stringify(buildFormJson(), null, 2);
   jsonVisible.value = true;
 }
 
-function handleCopyJson() {
+/**
+ * 复制当前表单JSON到剪贴板
+ */
+function handleCopyJson(): void {
   const text = JSON.stringify(buildFormJson(), null, 2);
   const done = () => ElMessage.success("已复制表单JSON");
   if (navigator.clipboard && window.isSecureContext) {
@@ -214,7 +239,12 @@ function handleCopyJson() {
   }
 }
 
-function fallbackCopy(text, done) {
+/**
+ * 剪贴板API不可用时的降级复制
+ * @param text 文本内容
+ * @param done 成功回调
+ */
+function fallbackCopy(text: string, done: () => void): void {
   const ta = document.createElement('textarea');
   ta.value = text;
   ta.style.position = 'fixed';
@@ -232,21 +262,19 @@ function fallbackCopy(text, done) {
 /**
  * 应用JSON替换当前表单：整体覆盖组件列表与表单配置，不保留原有组件
  */
-function handleApplyJson() {
-  let json;
-  try {
-    json = JSON.parse(jsonText.value);
-  } catch (e) {
+function handleApplyJson(): void {
+  const json = tryParseAs<FormSchema | FormSchema['widgetList']>(jsonText.value);
+  if (json === null) {
     ElMessage.warning("JSON格式有误，请检查后重试");
     return;
   }
   // 兼容只粘贴组件数组的情况
-  const source = Array.isArray(json) ? { widgetList: json } : json;
-  if (!source || !Array.isArray(source.widgetList) || source.widgetList.length === 0) {
+  const source = Array.isArray(json) ? { widgetList: json, formConfig: undefined } : json;
+  if (!source.widgetList || !Array.isArray(source.widgetList) || source.widgetList.length === 0) {
     ElMessage.warning("JSON中没有可应用的组件");
     return;
   }
-  const candidate = {
+  const candidate: FormSchema = {
     widgetList: source.widgetList,
     formConfig: source.formConfig === undefined ? designer.value.formConfig : source.formConfig,
   };
@@ -256,8 +284,9 @@ function handleApplyJson() {
     return;
   }
   const template = buildFormTemplate(candidate);
-  designer.value.widgetList = template.widgetList;
-  designer.value.formConfig = template.formConfig;
+  // 校验通过的模板收窄为设计器形状
+  designer.value.widgetList = template.widgetList as DesignerWidget[];
+  designer.value.formConfig = template.formConfig as DesignerFormConfig;
   designer.value.selectedId = null;
   jsonText.value = JSON.stringify(buildFormJson(), null, 2);
   ElMessage.success("已应用" + template.widgetList.length + "个组件");

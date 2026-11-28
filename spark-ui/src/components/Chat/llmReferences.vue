@@ -18,13 +18,16 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { useRouter } from 'vue-router'
-import DocumentIcon from '@/components/DocumentIcon'
+import DocumentIcon from '@/components/DocumentIcon/index.vue'
+import type { ChatMsgAttRow } from '@/api/chat/msg'
 
-defineProps({
+withDefaults(defineProps<{
   // 后端返回的引用文档列表 [{ objId, objName, score }]
-  references: { type: Array, default: () => [] }
+  references?: ChatMsgAttRow[]
+}>(), {
+  references: () => []
 })
 
 const router = useRouter()
@@ -32,7 +35,7 @@ const router = useRouter()
 /**
  * 从文件名提取扩展名（不含 .），无后缀返回空串
  */
-function getExt(fileName) {
+function getExt(fileName?: string): string {
   if (!fileName) return ''
   const idx = fileName.lastIndexOf('.')
   if (idx < 0 || idx === fileName.length - 1) return ''
@@ -42,7 +45,7 @@ function getExt(fileName) {
 /**
  * 点击引用文档，新标签页打开预览
  */
-function handlePreview(ref) {
+function handlePreview(ref: ChatMsgAttRow): void {
   if (!ref || !ref.objId) {
     return
   }

@@ -130,29 +130,36 @@
   </div>
 </template>
 
-<script setup>
-import {getCurrentInstance, ref, onMounted} from 'vue';
+<script setup lang="ts">
+import {ref, onMounted} from 'vue';
 import {
   approvalFlowInstanceAPI,
   pageMyTodoListAPI, showInstanceDetailAPI,
   transferFlowInstanceAPI, addSignFlowInstanceAPI,
-  copyFlowInstanceAPI
+  copyFlowInstanceAPI,
+  type FlowInstanceResult,
+  type FlowInstanceNodeResult
 } from '@/api/flow/instance';
 import { Search } from '@element-plus/icons-vue';
-import FlowDetailDrawer from '@/components/FlowDetailDrawer';
+import { isOk } from '@/types/api';
+import FlowDetailDrawer from '@/components/FlowDetailDrawer/index.vue';
 import SelectUser from '@/components/SelectUser/index.vue';
 import {ElMessage, ElMessageBox} from "element-plus";
 import { useRoute } from 'vue-router';
+import type { FormSchema } from '@/views/formDesigner/formSchema';
+import { parseAs } from '@/utils/json';
 
-const { proxy } = getCurrentInstance();
+// 空表单Schema占位，与关闭态一致
+const EMPTY_FORM_SCHEMA: FormSchema = { formConfig: {}, widgetList: [] };
+
 const route = useRoute();
 const instanceQuery = ref({
   pageNo: 1,
   pageSize: 30,
 });
-const total = ref(0);
+const total = ref<number>(0);
 const pageSizes = [30,50,100];
-const instanceList = ref([]);
+const instanceList = ref<FlowInstanceResult[]>([]);
 
 handleGetInstanceList();
 
@@ -167,7 +174,7 @@ onMounted(() => {
 /**
  * 重置查询条件
  * */
-function handleResetInstanceQuery() {
+function handleResetInstanceQuery(): void {
   instanceQuery.value.pageNo = 1;
   instanceQuery.value.pageSize = 15;
   handleGetInstanceList();
@@ -176,12 +183,13 @@ function handleResetInstanceQuery() {
 /**
  * 关闭流程详情抽屉
  * */
-function handleCloseFlowDetail() {
-  formJson.value = {};
+function handleCloseFlowDetail(): void {
+  formJson.value = EMPTY_FORM_SCHEMA;
   bpmJson.value = {};
   nodes.value = [];
   nodeId.value = undefined;
-  nodePermission.value = undefined;
+  // 位运算展示条件用 0 表示无权限，与 undefined 语义一致
+  nodePermission.value = 0;
   instanceId.value = undefined;
   flowDetailVisible.value = false;
   detailActiveTab.value = 'form';
@@ -197,17 +205,18 @@ function handleCloseFlowDetail() {
  * 审批流程实例
  * @param status 审批状态 3-通过 4-驳回
  */
-const handleApprovalFlowInstance = (status) => {
+const handleApprovalFlowInstance = (status: number): void => {
   ElMessageBox.prompt('请输入审批意见', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     inputType: 'textarea',
-    inputProps: {
-      rows: 4
-    },
+    // inputProps 在 Element Plus 运行时无效（消息框内部不读取），删除以对齐类型
     inputPattern: /\S/,
     inputErrorMessage: '审批原因不能为空'
   }).then(({ value }) => {
+    if (instanceId.value === undefined || nodeId.value === undefined) {
+      return;
+    }
     const data = {
       id: instanceId.value,
       status: status,
@@ -215,7 +224,7 @@ const handleApprovalFlowInstance = (status) => {
       discuss: value
     }
     approvalFlowInstanceAPI(data).then(res => {
-      if (res.code === 200) {
+      if (isOk(res)) {
         ElMessage.success('审批成功');
         handleCloseFlowDetail();
         handleGetInstanceList();
@@ -229,10 +238,10 @@ const handleApprovalFlowInstance = (status) => {
 /**
  * 查询列表
  */
-function handleGetInstanceList() {
+function handleGetInstanceList(): void {
   pageMyTodoListAPI(instanceQuery.value).then(res => {
-    if (res.data !== undefined) {
-      instanceList.value = res.data.rows;
+    if (isOk(res) && res.data) {
+      instanceList.value = res.data.rows || [];
       total.value = res.data.total;
     } else {
       instanceList.value = [];
@@ -245,7 +254,7 @@ function handleGetInstanceList() {
  * 分页查询更改数量
  * @param pageSize
  */
-function handlePageChangeSize(pageSize) {
+function handlePageChangeSize(pageSize: number): void {
   instanceQuery.value.pageSize = pageSize;
   handleGetInstanceList();
 }
@@ -254,7 +263,7 @@ function handlePageChangeSize(pageSize) {
  * 分页查询更改页码
  * @param pageNo
  */
-function handlePageChangeNo(pageNo) {
+function handlePageChangeNo(pageNo: number): void {
   instanceQuery.value.pageNo = pageNo;
   handleGetInstanceList();
 }
@@ -263,34 +272,38 @@ function handlePageChangeNo(pageNo) {
  * 点击行打开对应流程
  * @param row
  */
-function handleRowClick(row) {
+function handleRowClick(row: FlowInstanceResult): void {
   handleOpenInstance(row.id);
 }
 
 // 转办/加签弹窗状态
-const operateDialogVisible = ref(false);
-const dialogType = ref('transfer');
-const selectedUserIds = ref(null);
-const operating = ref(false);
+const operateDialogVisible = ref<boolean>(false);
+const dialogType = ref<string>('transfer');
+const selectedUserIds = ref<number[] | number | undefined>(undefined);
+const operating = ref<boolean>(false);
 
 /**
  * 打开转办/加签选人弹窗
  * @param type transfer-转办 addSign-加签
  */
-function openOperateDialog(type) {
+function openOperateDialog(type: string): void {
   dialogType.value = type;
-  selectedUserIds.value = type === 'transfer' ? null : [];
+  selectedUserIds.value = type === 'transfer' ? undefined : [];
   operateDialogVisible.value = true;
 }
 
 /**
  * 确认转办/加签/抄送
  */
-function confirmOperate() {
-  const ids = Array.isArray(selectedUserIds.value) ? selectedUserIds.value : [selectedUserIds.value];
+function confirmOperate(): void {
+  // 单选取值为标量，按原形状包装为数组
+  const ids: number[] = Array.isArray(selectedUserIds.value) ? [...selectedUserIds.value] : (selectedUserIds.value === undefined ? [] : [selectedUserIds.value]);
   if (!ids.length) {
-    const tipMap = { transfer: '请选择转办人', addSign: '请选择加签人', copy: '请选择抄送人' };
+    const tipMap: Record<string, string> = { transfer: '请选择转办人', addSign: '请选择加签人', copy: '请选择抄送人' };
     ElMessage.warning(tipMap[dialogType.value] || '请选择人员');
+    return;
+  }
+  if (instanceId.value === undefined || nodeId.value === undefined) {
     return;
   }
   operating.value = true;
@@ -300,7 +313,7 @@ function confirmOperate() {
       nodeId: nodeId.value,
       userIds: ids
     }).then(res => {
-      if (res.code === 200) {
+      if (isOk(res)) {
         ElMessage.success('抄送成功');
         operateDialogVisible.value = false;
       }
@@ -314,7 +327,7 @@ function confirmOperate() {
       nodeId: nodeId.value,
       assigneeIds: ids
     }).then(res => {
-      if (res.code === 200) {
+      if (isOk(res)) {
         ElMessage.success(dialogType.value === 'transfer' ? '转办成功' : '加签成功');
         operateDialogVisible.value = false;
         handleCloseFlowDetail();
@@ -326,62 +339,65 @@ function confirmOperate() {
   }
 }
 
-const formJson = ref({});
-const bpmJson = ref({});
-const flowDetailVisible = ref(false);
-const detailActiveTab = ref('form');
-const nodes = ref([]);
-const nodeId = ref(undefined);
-const nodePermission = ref(undefined);
-const instanceName = ref('');
-const instanceDescription = ref('');
-const instanceId = ref(undefined);
-const instanceApplicant = ref('');
-const instanceDeptName = ref('');
-const instanceLevel = ref(1);
-const instanceRevNum = ref('');
+const formJson = ref<FormSchema>(EMPTY_FORM_SCHEMA);
+const bpmJson = ref<Record<string, unknown>>({});
+const flowDetailVisible = ref<boolean>(false);
+const detailActiveTab = ref<string>('form');
+const nodes = ref<FlowInstanceNodeResult[]>([]);
+const nodeId = ref<number | undefined>(undefined);
+const nodePermission = ref<number>(0);
+const instanceName = ref<string>('');
+const instanceDescription = ref<string>('');
+const instanceId = ref<number | undefined>(undefined);
+const instanceApplicant = ref<string>('');
+const instanceDeptName = ref<string>('');
+const instanceLevel = ref<number>(1);
+const instanceRevNum = ref<string>('');
 
 /**
  * 打开流程模板
  * @param id
  */
-function handleOpenInstance(id) {
+function handleOpenInstance(id?: number): void {
   const query = {
     id: id,
   }
   showInstanceDetailAPI(query).then(res => {
-    if (res.code === 200) {
-      formJson.value = JSON.parse(res.data.formJson);
-      bpmJson.value = JSON.parse(res.data.bpmJson);
-      nodes.value = res.data.nodes;
-      instanceId.value = res.data.id;
-      instanceName.value = res.data.name || '';
-      instanceDescription.value = res.data.description || '';
-      nodeId.value = res.data.nodeId;
-      nodePermission.value = res.data.permission;
-      instanceApplicant.value = res.data.createdByName || '';
-      instanceDeptName.value = res.data.deptName || '';
-      instanceLevel.value = res.data.level;
-      instanceRevNum.value = res.data.revNum || '';
-      const values = res.data.values;
-      if (values.length === 0) {
-        flowDetailVisible.value = true;
-        return ;
-      }
-      // 给模板中的字段赋值
-      const codes = values.map(value => value.code);
-      formJson.value.widgetList.forEach(widget => {
-        const index = codes.indexOf(widget.config.code);
-        if (index === -1) {
-          return;
-        }
-        const value = values[index].value;
-        const showValue = values[index].showValue;
-        widget.config.value = value;
-        widget.config.showValue = showValue;
-      })
-      flowDetailVisible.value = true;
+    if (!isOk(res) || !res.data.formJson || !res.data.bpmJson) {
+      return;
     }
+    formJson.value = parseAs<FormSchema>(res.data.formJson);
+    bpmJson.value = parseAs<Record<string, unknown>>(res.data.bpmJson);
+    nodes.value = res.data.nodes || [];
+    instanceId.value = res.data.id;
+    instanceName.value = res.data.name || '';
+    instanceDescription.value = res.data.description || '';
+    nodeId.value = res.data.nodeId;
+    nodePermission.value = res.data.permission ?? 0;
+    instanceApplicant.value = res.data.createdByName || '';
+    instanceDeptName.value = res.data.deptName || '';
+    instanceLevel.value = res.data.level ?? 1;
+    instanceRevNum.value = res.data.revNum || '';
+    const values = res.data.values || [];
+    if (values.length === 0) {
+      flowDetailVisible.value = true;
+      return ;
+    }
+    // 给模板中的字段赋值
+    const codes = values.map(item => item.code);
+    formJson.value.widgetList.forEach(widget => {
+      const index = codes.indexOf(widget.config.code);
+      if (index === -1) {
+        return;
+      }
+      const matched = values[index];
+      if (!matched) {
+        return;
+      }
+      widget.config.value = matched.value;
+      widget.config.showValue = matched.showValue;
+    })
+    flowDetailVisible.value = true;
   }).catch(e => {})
 }
 </script>

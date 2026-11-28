@@ -172,23 +172,69 @@
   </div>
 </template>
 
-<script setup>
-import {getValidateCodeAPI, getSmsCodeAPI, getEmailCodeAPI, getSessionAPI, getEncryptKeyAPI} from '@/api/manage/auth/login.js';
-import { des } from '@/utils/encryptUtil.js';
-import { AGREEMENT_VERSION } from '@/utils/agreementDoc.js';
-import { localStorageKey } from '@/utils/keyUtils.js';
+<script setup lang="ts">
+import {getValidateCodeAPI, getSmsCodeAPI, getEmailCodeAPI, getSessionAPI, getEncryptKeyAPI, type LoginForm} from '@/api/manage/auth/login';
+import { des } from '@/utils/encryptUtil';
+import { AGREEMENT_VERSION } from '@/utils/agreementDoc';
+import { localStorageKey } from '@/utils/keyUtils';
+import { tryParseAs } from '@/utils/json';
 import Validate from '@/assets/icons/validate.vue';
-import { ref, getCurrentInstance, onMounted } from "vue";
+import { ref, onMounted } from "vue";
 import { useRouter } from 'vue-router';
-import { useStore } from "vuex";
-import { isDesktop } from '@desktop/env.js';
+import type { FormInstance, FormRules } from 'element-plus';
+import { useTypedStore } from '@/store/typed';
+import { isOk, type ApiResult } from '@/types/api';
+import type { LoginData } from '@/types/user';
+import { isDesktop } from '@desktop/env';
 import AuthBrandPanel from './components/AuthBrandPanel.vue';
 import AuthPanel from './components/AuthPanel.vue';
 
 const router = useRouter();
-const { proxy } = getCurrentInstance();
+const store = useTypedStore();
 
-const loginForm = ref({
+/**
+ * 页面登录表单状态，账号字段名为 username，提交时映射接口 loginName
+ */
+interface LoginFormState {
+  /**
+   * 账号
+   */
+  username?: string;
+
+  /**
+   * 密码明文
+   */
+  password?: string;
+
+  /**
+   * 手机号
+   */
+  phone?: string;
+
+  /**
+   * 邮箱
+   */
+  email?: string;
+
+  /**
+   * 验证码标识
+   */
+  validateId?: string;
+
+  /**
+   * 验证码值
+   */
+  validateValue?: string;
+
+  /**
+   * 登录类型，1 账号密码 2 短信 3 邮箱
+   */
+  loginType: number;
+}
+
+const loginRef = ref<FormInstance | null>(null);
+
+const loginForm = ref<LoginFormState>({
   username: undefined,
   password: undefined,
   phone: undefined,
@@ -198,7 +244,7 @@ const loginForm = ref({
   loginType: 1
 });
 
-const loginFormRules = {
+const loginFormRules: FormRules<LoginFormState> = {
   username: [{ required: true, trigger: "blur", message: "请输入您的账号" }],
   password: [{ required: true, trigger: "blur", message: "请输入您的密码" }],
   validateValue: [
@@ -206,28 +252,29 @@ const loginFormRules = {
     { min: 4, max: 4, trigger: "blur", message: "验证码为4位字符" }
   ],
 };
-const loading = ref(false);
-const validateImg = ref(undefined);
-const count = ref(0);
-const timer = ref(null);
+const loading = ref<boolean>(false);
+const validateImg = ref<string | undefined>(undefined);
+const count = ref<number>(0);
+// 倒计时句柄不进模板，用普通变量
+let timerId: ReturnType<typeof setInterval> | undefined;
 
 /**
  * 读取本地协议同意凭证，版本不一致视为未同意
  */
-function getStoredAgreed() {
-  const record = JSON.parse(localStorage.getItem(localStorageKey.AGREEMENT_KEY) || 'null');
+function getStoredAgreed(): boolean {
+  const record = tryParseAs<{ version?: string }>(localStorage.getItem(localStorageKey.AGREEMENT_KEY));
   return !!(record && record.version === AGREEMENT_VERSION);
 }
 
-const agreed = ref(getStoredAgreed());
+const agreed = ref<boolean>(getStoredAgreed());
 
 // 未勾选协议提交时，在勾选区内联红字提示，不弹 toast
-const agreementError = ref(false);
+const agreementError = ref<boolean>(false);
 
 /**
  * 勾选时持久化同意凭证，取消时移除
  */
-function onAgreeChange(value) {
+function onAgreeChange(value: boolean | string | number): void {
   if (value) {
     localStorage.setItem(localStorageKey.AGREEMENT_KEY, JSON.stringify({version: AGREEMENT_VERSION, time: Date.now()}));
     agreementError.value = false;
@@ -240,7 +287,7 @@ function onAgreeChange(value) {
  * 新标签打开协议文本页
  * @param type service 用户服务协议 / privacy 隐私政策
  */
-function openAgreement(type) {
+function openAgreement(type: string): void {
   const { href } = router.resolve({ path: '/agreement', query: { type } });
   window.open(href, '_blank');
 }
@@ -250,22 +297,22 @@ getValidateImg();
 /**
  * 获取邮箱验证码
  */
-function getEmailCode() {
+function getEmailCode(): void {
   const param = {
-    email: loginForm.value.email
+    email: loginForm.value.email || ''
   }
   getEmailCodeAPI(param).then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return;
     }
     loginForm.value.validateId = res.data.uuid
     count.value = 60;
-    clearInterval(timer.value); // 清除之前的计时器
-    timer.value = setInterval(() => {
+    clearInterval(timerId); // 清除之前的计时器
+    timerId = setInterval(() => {
       if (count.value > 0) {
         count.value -= 1;
       } else {
-        clearInterval(timer.value); // 计时结束，清除计时器
+        clearInterval(timerId); // 计时结束，清除计时器
       }
     }, 1000);
   })
@@ -274,24 +321,24 @@ function getEmailCode() {
 /**
  * 获取短信验证码
  */
-function getSmsCode() {
+function getSmsCode(): void {
   const param = {
-    phone: loginForm.value.phone
+    phone: loginForm.value.phone || ''
   }
   getSmsCodeAPI(param).then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return;
     }
     loginForm.value.validateId = res.data.uuid
     count.value = 60;
     // 清除之前的计时器
-    clearInterval(timer.value);
-    timer.value = setInterval(() => {
+    clearInterval(timerId);
+    timerId = setInterval(() => {
       if (count.value > 0) {
         count.value -= 1;
       } else {
         // 计时结束，清除计时器
-        clearInterval(timer.value);
+        clearInterval(timerId);
       }
     }, 1000);
   })
@@ -301,21 +348,22 @@ function getSmsCode() {
  * 切换登录类型
  * @param type
  */
-function switchLoginType(type) {
+function switchLoginType(type: number): void {
   loginForm.value.loginType = type;
 }
 
 /**
  * 获取验证码
  */
-function getValidateImg() {
+function getValidateImg(): void {
   getValidateCodeAPI().then(res => {
+    if (!isOk(res)) {
+      return;
+    }
     validateImg.value = "data:image/gif;base64," + res.data.img;
     loginForm.value.validateId = res.data.uuid;
   });
 }
-
-const store = useStore();
 
 // 到达登录页即清残留凭证，避免 601 跳登录后被守卫误判已登录而循环跳转
 onMounted(() => {
@@ -326,69 +374,61 @@ onMounted(() => {
 /**
  * 提交登录表单
  */
-function submitLoginForm() {
-  proxy.$refs.loginRef.validate(async valid => {
-    if (valid) {
-      if (!agreed.value) {
-        agreementError.value = true;
-        return;
-      }
-      loading.value = true;
-      const data = {};
-      if (loginForm.value.loginType === 1) {
-        // 申请一次性加密密钥
-        const keyResult = await getEncryptKeyAPI();
-        if (keyResult.code !== 200) {
-          loading.value = false;
-          return;
-        }
-        data.loginName = loginForm.value.username;
-        data.password = des(loginForm.value.password, keyResult.data.key);
-        data.keyId = keyResult.data.keyId;
-        data.validateId = loginForm.value.validateId;
-        data.validateValue = loginForm.value.validateValue;
-        data.loginType = loginForm.value.loginType;
-        data.loginPlatform = isDesktop ? 3 : 1;
-      } else if (loginForm.value.loginType === 2) {
-        data.phone = loginForm.value.phone;
-        data.validateId = loginForm.value.validateId;
-        data.validateValue = loginForm.value.validateValue;
-        data.loginType = loginForm.value.loginType;
-        data.loginPlatform = isDesktop ? 3 : 1;
-      } else if (loginForm.value.loginType === 3) {
-        data.email = loginForm.value.email;
-        data.validateId = loginForm.value.validateId;
-        data.validateValue = loginForm.value.validateValue;
-        data.loginType = loginForm.value.loginType;
-        data.loginPlatform = isDesktop ? 3 : 1;
-      }
-      store.dispatch('user/login', {loginForm: data}).then(res => {
-        if (res.code === 200) {
-          getSessionAPI().then(res => {
-            if (!res || res.code !== 200 || !res.data) {
-              loading.value = false
-              return
-            }
-            store.dispatch('user/setUserInfo', { userInfo: res.data })
-            router.push({ path: '/' })
-          })
-        } else {
-          if (res.code === 604) {
-            getValidateImg();
-          }
-          loading.value = false;
-        }
-      }).finally(() => {
-        loading.value = false;
-      })
+async function submitLoginForm(): Promise<void> {
+  const valid = await loginRef.value?.validate().catch(() => false);
+  if (!valid) {
+    return;
+  }
+  if (!agreed.value) {
+    agreementError.value = true;
+    return;
+  }
+  loading.value = true;
+  const data: LoginForm = {
+    loginType: loginForm.value.loginType,
+    loginPlatform: isDesktop ? 3 : 1
+  };
+  if (loginForm.value.loginType === 1) {
+    // 申请一次性加密密钥
+    const keyResult = await getEncryptKeyAPI();
+    if (!isOk(keyResult)) {
+      loading.value = false;
+      return;
     }
-  });
+    data.loginName = loginForm.value.username;
+    data.password = des(loginForm.value.password || '', keyResult.data.key);
+    data.keyId = keyResult.data.keyId;
+    data.validateId = loginForm.value.validateId;
+    data.validateValue = loginForm.value.validateValue;
+  } else if (loginForm.value.loginType === 2) {
+    data.phone = loginForm.value.phone;
+    data.validateId = loginForm.value.validateId;
+    data.validateValue = loginForm.value.validateValue;
+  } else if (loginForm.value.loginType === 3) {
+    data.email = loginForm.value.email;
+    data.validateId = loginForm.value.validateId;
+    data.validateValue = loginForm.value.validateValue;
+  }
+  // 登录 action 透传接口信封
+  const res = await store.dispatch('user/login', {loginForm: data}) as ApiResult<LoginData> | undefined;
+  if (res && res.code === 200) {
+    const sessionRes = await getSessionAPI();
+    if (isOk(sessionRes) && sessionRes.data) {
+      store.dispatch('user/setUserInfo', { userInfo: sessionRes.data });
+      router.push({ path: '/' });
+    }
+  } else {
+    if (res && res.code === 604) {
+      getValidateImg();
+    }
+  }
+  loading.value = false;
 }
 
 /**
  * 跳转注册页
  */
-function goRegister() {
+function goRegister(): void {
   router.push('/register');
 }
 </script>

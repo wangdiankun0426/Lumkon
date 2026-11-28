@@ -202,36 +202,134 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
 import {
   pageSkillListAPI,
   querySkillDetailAPI,
   createSkillAPI,
   updateSkillAPI,
-  deleteSkillAPI
-} from '@/api/llm/skill.js'
+  deleteSkillAPI,
+  type SkillQuery,
+  type SkillRow,
+  type SkillSaveParams
+} from '@/api/llm/skill'
+import { isOk } from '@/types/api'
 import { Search, Plus, Close } from '@element-plus/icons-vue'
 import Skill from "@/assets/icons/skill.vue";
 import InfoCard from '@/components/InfoCard/index.vue'
 import FormTip from '@/components/FormTip/index.vue'
 
-const skills = ref([])
-const total = ref(0)
+interface SkillFileEdit {
+  /**
+   * 文件虚拟路径
+   */
+  filePath: string;
+
+  /**
+   * 文件用途描述
+   */
+  description?: string;
+
+  /**
+   * 文件内容
+   */
+  content?: string;
+
+  /**
+   * 排序
+   */
+  sort?: number;
+}
+
+interface SkillForm {
+  /**
+   * 技能id，修改时有值
+   */
+  id?: number;
+
+  /**
+   * 名称
+   */
+  name?: string;
+
+  /**
+   * 一句话描述
+   */
+  description?: string;
+
+  /**
+   * 主文件内容
+   */
+  content?: string;
+
+  /**
+   * 状态，1启用 -1停用
+   */
+  status: number;
+
+  /**
+   * 技能文件列表
+   */
+  files: SkillFileEdit[];
+}
+
+interface FileForm {
+  /**
+   * 文件路径
+   */
+  filePath?: string;
+
+  /**
+   * 用途描述
+   */
+  description?: string;
+}
+
+interface CardAction {
+  /**
+   * 动作键
+   */
+  key: string;
+
+  /**
+   * 动作名称
+   */
+  label: string;
+
+  /**
+   * 图标名
+   */
+  icon: string;
+
+  /**
+   * 所需权限
+   */
+  perms?: string[];
+
+  /**
+   * 点击回调
+   */
+  onClick: () => void;
+}
+
+const skills = ref<SkillRow[]>([])
+const total = ref<number>(0)
 const pageSizes = [15, 30, 50]
-const keyword = ref('')
+const keyword = ref<string>('')
 // 分页查询条件
-const query = ref({
+const query = ref<SkillQuery>({
   pageNo: 1,
   pageSize: 15,
 })
 
 // 新增 / 修改 表单
-const formVisible = ref(false)
-const formTitle = ref('')
-const formRef = ref(null)
-const form = ref({
+const formVisible = ref<boolean>(false)
+const formTitle = ref<string>('')
+const formRef = ref<FormInstance | null>(null)
+const form = ref<SkillForm>({
   id: undefined,
   name: undefined,
   description: undefined,
@@ -239,7 +337,7 @@ const form = ref({
   status: 1,
   files: [],
 })
-const formRules = {
+const formRules: FormRules<SkillForm> = {
   name: [{ required: true, trigger: 'blur', message: '请输入技能名称' }],
   description: [{ required: true, trigger: 'blur', message: '请输入技能描述' }],
   content: [{ required: true, trigger: 'blur', message: '请输入主文件内容' }],
@@ -247,17 +345,17 @@ const formRules = {
 
 // 主文件在文件列表面板中的固定标识
 const MAIN_FILE = 'SKILL.md'
-const activeFile = ref(MAIN_FILE)
+const activeFile = ref<string>(MAIN_FILE)
 // 编辑器内容需随当前选中文件读写，v-model 无法直接绑到动态目标
-const editorContent = computed({
+const editorContent = computed<string>({
   get() {
     if (activeFile.value === MAIN_FILE) {
-      return form.value.content
+      return form.value.content ?? ''
     }
     const file = form.value.files.find(f => f.filePath === activeFile.value)
-    return file ? file.content : ''
+    return file ? (file.content ?? '') : ''
   },
-  set(val) {
+  set(val: string) {
     if (activeFile.value === MAIN_FILE) {
       form.value.content = val
       return
@@ -270,18 +368,18 @@ const editorContent = computed({
 })
 
 // 添加技能文件弹窗
-const fileDialogVisible = ref(false)
-const fileFormRef = ref(null)
-const fileForm = ref({
+const fileDialogVisible = ref<boolean>(false)
+const fileFormRef = ref<FormInstance | null>(null)
+const fileForm = ref<FileForm>({
   filePath: undefined,
   description: undefined,
 })
-const fileFormRules = {
+const fileFormRules: FormRules<FileForm> = {
   filePath: [{ required: true, trigger: 'blur', message: '请输入文件路径' }],
   description: [{ required: true, trigger: 'blur', message: '请输入用途描述' }],
 }
 
-let searchTimer = null
+let searchTimer: ReturnType<typeof setTimeout> | null = null
 
 onMounted(() => {
   loadSkills()
@@ -309,8 +407,8 @@ watch(keyword, () => {
 /**
  * 分页查询技能列表，携带名称关键字
  */
-function loadSkills() {
-  const params = {
+function loadSkills(): void {
+  const params: SkillQuery = {
     pageNo: query.value.pageNo,
     pageSize: query.value.pageSize,
   }
@@ -318,18 +416,17 @@ function loadSkills() {
     params.name = keyword.value
   }
   pageSkillListAPI(params).then(res => {
-    if (res.data && res.data.rows) {
-      skills.value = res.data.rows
-      total.value = res.data.total || 0
-    }
+    if (!isOk(res) || !res.data.rows) return
+    skills.value = res.data.rows
+    total.value = res.data.total || 0
   })
 }
 
 /**
  * 切换每页条数，回到第一页重新查询
- * @param size
+ * @param size 每页条数
  */
-function handleSizeChange(size) {
+function handleSizeChange(size: number): void {
   query.value.pageSize = size
   query.value.pageNo = 1
   loadSkills()
@@ -337,18 +434,18 @@ function handleSizeChange(size) {
 
 /**
  * 切换页码重新查询
- * @param pageNo
+ * @param pageNo 页码
  */
-function handleCurrentChange(pageNo) {
+function handleCurrentChange(pageNo: number): void {
   query.value.pageNo = pageNo
   loadSkills()
 }
 
 /**
  * 卡片底部工具栏按钮
- * @param skill
+ * @param skill 技能行数据
  */
-function cardActions(skill) {
+function cardActions(skill: SkillRow): CardAction[] {
   return [
     { key: 'edit', label: '修改', icon: 'Edit', perms: ['llm:skill:update'], onClick: () => handleOpenUpdateForm(skill) },
     { key: 'delete', label: '删除', icon: 'Delete', perms: ['llm:skill:delete'], onClick: () => handleDelete(skill) }
@@ -371,7 +468,7 @@ function resetForm() {
 /**
  * 打开新建表单
  */
-function handleOpenCreateForm() {
+function handleOpenCreateForm(): void {
   resetForm()
   formTitle.value = '新增技能'
   formVisible.value = true
@@ -379,18 +476,18 @@ function handleOpenCreateForm() {
 
 /**
  * 打开修改表单（拉取技能全文回填）
- * @param skill
+ * @param skill 技能行数据
  */
-function handleOpenUpdateForm(skill) {
+function handleOpenUpdateForm(skill: SkillRow): void {
   querySkillDetailAPI({ id: skill.id }).then(res => {
-    if (!res.data) return
+    if (!isOk(res) || !res.data) return
     form.value.id = res.data.id
     form.value.name = res.data.name
     form.value.description = res.data.description
     form.value.content = res.data.content
-    form.value.status = res.data.status
+    form.value.status = res.data.status ?? 1
     form.value.files = (res.data.files || []).map(file => ({
-      filePath: file.filePath,
+      filePath: file.filePath ?? '',
       description: file.description,
       content: file.content,
       sort: file.sort,
@@ -404,7 +501,7 @@ function handleOpenUpdateForm(skill) {
 /**
  * 关闭表单
  */
-function handleCloseForm() {
+function handleCloseForm(): void {
   resetForm()
   formTitle.value = ''
   formVisible.value = false
@@ -414,14 +511,14 @@ function handleCloseForm() {
  * 切换当前编辑的文件
  * @param filePath 文件标识
  */
-function handleSwitchFile(filePath) {
+function handleSwitchFile(filePath: string): void {
   activeFile.value = filePath
 }
 
 /**
  * 打开添加文件弹窗
  */
-function handleOpenFileDialog() {
+function handleOpenFileDialog(): void {
   fileForm.value.filePath = undefined
   fileForm.value.description = undefined
   fileDialogVisible.value = true
@@ -430,10 +527,10 @@ function handleOpenFileDialog() {
 /**
  * 确认添加技能文件，加入文件列表并切换为当前编辑文件
  */
-function handleConfirmAddFile() {
-  fileFormRef.value.validate(valid => {
+function handleConfirmAddFile(): void {
+  fileFormRef.value?.validate(valid => {
     if (!valid) return
-    const filePath = fileForm.value.filePath.trim()
+    const filePath = (fileForm.value.filePath ?? '').trim()
     if (filePath === MAIN_FILE) {
       ElMessage.warning('SKILL.md 为主文件，请直接在文件列表中编辑')
       return
@@ -444,7 +541,7 @@ function handleConfirmAddFile() {
     }
     form.value.files.push({
       filePath,
-      description: fileForm.value.description.trim(),
+      description: (fileForm.value.description ?? '').trim(),
       content: '',
       sort: form.value.files.length + 1,
     })
@@ -457,7 +554,7 @@ function handleConfirmAddFile() {
  * 删除技能文件
  * @param filePath 文件路径
  */
-function handleRemoveFile(filePath) {
+function handleRemoveFile(filePath: string): void {
   ElMessageBox.confirm('是否确定删除该文件?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
@@ -473,8 +570,8 @@ function handleRemoveFile(filePath) {
 /**
  * 提交表单（新增 / 修改），技能文件序列化为JSON随表单提交
  */
-function handleSubmitForm() {
-  formRef.value.validate(valid => {
+function handleSubmitForm(): void {
+  formRef.value?.validate(valid => {
     if (!valid) return
     const emptyFile = form.value.files.find(f => !f.content || !f.content.trim())
     if (emptyFile) {
@@ -482,7 +579,7 @@ function handleSubmitForm() {
       activeFile.value = emptyFile.filePath
       return
     }
-    const data = {
+    const data: SkillSaveParams = {
       id: form.value.id,
       name: form.value.name,
       description: form.value.description,
@@ -492,14 +589,14 @@ function handleSubmitForm() {
     }
     if (!data.id) {
       createSkillAPI(data).then(res => {
-        if (res.code !== 200) return
+        if (!isOk(res)) return
         ElMessage.success('技能创建成功')
         handleCloseForm()
         loadSkills()
       })
     } else {
       updateSkillAPI(data).then(res => {
-        if (res.code !== 200) return
+        if (!isOk(res)) return
         ElMessage.success('技能修改成功')
         handleCloseForm()
         loadSkills()
@@ -510,20 +607,20 @@ function handleSubmitForm() {
 
 /**
  * 删除技能
- * @param skill
+ * @param skill 技能行数据
  */
-function handleDelete(skill) {
+function handleDelete(skill: SkillRow): void {
   ElMessageBox.confirm('是否确定删除此条技能?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     deleteSkillAPI({ id: skill.id }).then(res => {
-      if (res.code !== 200) return
+      if (!isOk(res)) return
       ElMessage.success('删除技能成功')
       // 删除当前页最后一条时回退上一页，避免停留在空页
-      if (skills.value.length === 1 && query.value.pageNo > 1) {
-        query.value.pageNo -= 1
+      if (skills.value.length === 1 && (query.value.pageNo || 1) > 1) {
+        query.value.pageNo = (query.value.pageNo || 1) - 1
       }
       loadSkills()
     })

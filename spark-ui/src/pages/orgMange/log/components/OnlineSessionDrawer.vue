@@ -31,22 +31,25 @@
   </el-drawer>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {computed, reactive, ref, watch} from 'vue'
 import {ElMessage, ElMessageBox} from 'element-plus'
-import {pageOnlineSessionListAPI} from '@/api/manage/audit/auditEvent.js'
-import {forceLogoutAPI} from '@/api/manage/auth/login.js'
-import {formatDate} from '@/utils/dateUtil.js'
+import {pageOnlineSessionListAPI, type OnlineSessionRow} from '@/api/manage/audit/auditEvent'
+import {forceLogoutAPI} from '@/api/manage/auth/login'
+import {formatDate} from '@/utils/dateUtil'
+import { isOk } from '@/types/api'
 
-const props = defineProps({
-  modelValue: {type: Boolean, default: false}
+const props = withDefaults(defineProps<{
+  modelValue?: boolean;
+}>(), {
+  modelValue: false
 })
-const emit = defineEmits(['update:modelValue'])
-const loading = ref(false)
-const records = ref([])
-const total = ref(0)
+const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
+const loading = ref<boolean>(false)
+const records = ref<OnlineSessionRow[]>([])
+const total = ref<number>(0)
 const query = reactive({pageNo: 1, pageSize: 30})
-const drawerVisible = computed({
+const drawerVisible = computed<boolean>({
   get: () => props.modelValue,
   set: value => emit('update:modelValue', value)
 })
@@ -60,11 +63,11 @@ watch(drawerVisible, visible => {
 /**
  * 查询当前租户在线会话
  */
-async function loadSessions() {
+async function loadSessions(): Promise<void> {
   loading.value = true
   const res = await pageOnlineSessionListAPI(query)
-  if (res.code === 200) {
-    records.value = res.data.rows
+  if (isOk(res)) {
+    records.value = res.data.rows || []
     total.value = res.data.total
   }
   loading.value = false
@@ -73,7 +76,7 @@ async function loadSessions() {
 /**
  * 修改每页数量并回到第一页
  */
-function changeSize() {
+function changeSize(): void {
   query.pageNo = 1
   loadSessions()
 }
@@ -81,19 +84,19 @@ function changeSize() {
 /**
  * 转换登录平台展示名称
  * @param platform 平台编码
- * @returns {string} 平台名称
+ * @returns 平台名称
  */
-function platformName(platform) {
-  const names = {1: 'PC浏览器', 2: '移动端H5', 3: 'PC客户端', 4: '企业微信PC', 5: '企业微信移动端', 6: '微信小程序'}
-  return names[platform] || '未知客户端'
+function platformName(platform?: number): string {
+  const names: Record<string, string> = {'1': 'PC浏览器', '2': '移动端H5', '3': 'PC客户端', '4': '企业微信PC', '5': '企业微信移动端', '6': '微信小程序'}
+  return (platform !== undefined && names[String(platform)]) || '未知客户端'
 }
 
 /**
  * 隐藏会话凭证主体
  * @param sessionId 会话标识
- * @returns {string} 脱敏会话
+ * @returns 脱敏会话
  */
-function maskSession(sessionId) {
+function maskSession(sessionId?: string): string {
   if (!sessionId) return '未记录'
   return `****${sessionId.slice(-6)}`
 }
@@ -102,14 +105,18 @@ function maskSession(sessionId) {
  * 强制退出指定在线会话
  * @param row 在线会话
  */
-function forceLogout(row) {
+function forceLogout(row: OnlineSessionRow): void {
+  if (!row.sessionId) {
+    return
+  }
+  const sessionId = row.sessionId
   ElMessageBox.confirm('是否确定强制退出该用户的当前会话？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(async () => {
-    const res = await forceLogoutAPI({sessionId: row.sessionId})
-    if (res.code !== 200) return
+    const res = await forceLogoutAPI({sessionId})
+    if (!isOk(res)) return
     ElMessage.success('会话已退出')
     loadSessions()
   }).catch(() => {})

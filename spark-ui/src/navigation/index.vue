@@ -78,9 +78,10 @@
   <message-center v-model="messageVisible" @read="loadMessageCount" />
 </template>
 
-<script setup>
-import {queryMyMessageCountAPI} from "@/api/manage/sys/message.js";
+<script setup lang="ts">
+import {queryMyMessageCountAPI} from "@/api/manage/sys/message";
 import {ref, computed, onMounted} from "vue";
+import type { Component } from 'vue';
 import {
   Bell,
   Key,
@@ -90,39 +91,54 @@ import {
   SwitchButton
 } from "@element-plus/icons-vue";
 import { useRouter, useRoute } from 'vue-router';
-import {useStore} from "vuex";
 import {getTheme, applyTheme, setTheme} from '@/utils/themeUtil';
-import {resolveIcon} from '@/utils/iconRegistry.js';
-import {useLogout} from '@/utils/useLogout.js';
+import type { ThemeName } from '@/utils/themeUtil';
+import {resolveIcon} from '@/utils/iconRegistry';
+import {useLogout} from '@/utils/useLogout';
 import {checkPermi} from '@/utils/permissionUtil';
-import UserAvatar from '@/components/UserAvatar';
-import UserProfile from '@/components/UserProfile';
-import TenantSwitch from '@/components/TenantSwitch';
-import McpToken from '@/components/McpToken';
-import MessageCenter from '@/components/MessageCenter';
+import {useGetter} from '@/store/typed';
+import {isOk} from '@/types/api';
+import type { MenuNode } from '@/types/menu';
+import UserAvatar from '@/components/UserAvatar/index.vue';
+import UserProfile from '@/components/UserProfile/index.vue';
+import TenantSwitch from '@/components/TenantSwitch/index.vue';
+import McpToken from '@/components/McpToken/index.vue';
+import MessageCenter from '@/components/MessageCenter/index.vue';
 import brandLogoLight from '@/assets/images/logo-light.png';
 import brandLogoDark from '@/assets/images/logo.png';
-import { isDesktop } from '@desktop/env.js';
+import { isDesktop } from '@desktop/env';
 const router = useRouter();
 const route = useRoute();
-const store = useStore()
 
-const userInfo = computed(() => store.getters['user/getUserInfo'] || { id: undefined })
+// 顶栏仅消费用户信息这几个字段，登录态缺失时全为 undefined 由模板兜底
+interface NavUserInfo {
+  id?: number;
+  name?: string;
+  loginName?: string;
+  account?: string;
+  currentTenantId?: number;
+}
+
+const userInfoGetter = useGetter('user/getUserInfo');
+const menuTreeGetter = useGetter('permission/menuTree');
+const defaultPathGetter = useGetter('permission/defaultPath');
+
+const userInfo = computed<NavUserInfo>(() => userInfoGetter.value ?? {})
 
 // 模块坞由后端菜单树驱动，首页之外的模块即坞入口
 const dockModules = computed(() => {
-  const menuTree = store.getters['permission/menuTree'] || []
+  const menuTree = menuTreeGetter.value || []
   return menuTree
-      .filter(node => node.path && node.code !== 'module.home')
+      .filter((node): node is MenuNode & { path: string } => !!node.path && node.code !== 'module.home')
       .map(node => ({ code: node.code, path: node.path, title: node.title, icon: resolveIcon(node.icon) }))
 })
 
 // 桌面客户端面向普通用户，不提供管理模块入口，整个模块坞不渲染
 const hasModuleMenu = computed(() => !isDesktop && dockModules.value.length > 0)
 
-const appVersion = __APP_VERSION__
+const appVersion: string = __APP_VERSION__
 
-const currentTheme = ref(getTheme());
+const currentTheme = ref<ThemeName>(getTheme());
 applyTheme(currentTheme.value);
 
 // 品牌图标跟随主题色系，与登录页保持一致：浅色用浅底淡色图标，深色用深蓝渐变图标
@@ -131,8 +147,8 @@ const brandLogo = computed(() => (currentTheme.value === 'light' ? brandLogoLigh
 /**
  * 点击品牌区回到默认落地页，站点管理员无首页时落到站点管理
  */
-function goHome() {
-  const defaultPath = store.getters['permission/defaultPath'];
+function goHome(): void {
+  const defaultPath = defaultPathGetter.value;
   if (defaultPath) {
     router.push(defaultPath).catch(() => {});
   }
@@ -146,19 +162,19 @@ function toggleTheme() {
   setTheme(currentTheme.value);
 }
 
-const userInfoVisible = ref(false);
-const tenantSwitchVisible = ref(false);
-const mcpTokenVisible = ref(false);
+const userInfoVisible = ref<boolean>(false);
+const tenantSwitchVisible = ref<boolean>(false);
+const mcpTokenVisible = ref<boolean>(false);
 
 // 顶部「消息」角标：进入应用时拉一次未读总数
-const unreadTotal = ref(0);
+const unreadTotal = ref<number>(0);
 
 /**
  * 拉取我的消息分类计数，用于顶部角标与弹窗页签
  */
-function loadMessageCount() {
+function loadMessageCount(): void {
   queryMyMessageCountAPI().then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       unreadTotal.value = res.data.unread || 0;
     }
   }).catch(() => {});
@@ -170,16 +186,16 @@ onMounted(loadMessageCount);
  * 切换模块
  * @param path 模块首页路径
  */
-function switchModule(path) {
+function switchModule(path: string): void {
   router.push(path).catch(() => {});
 }
 
 const {handleLogout} = useLogout();
 
-const defaultActive = computed(() => {
-  const path = route.path.match(/\/([^\/]+)\//);
-  if (path !== null) {
-    return '/'+path[1];
+const defaultActive = computed<string>(() => {
+  const hit = route.path.match(/\/([^\/]+)\//);
+  if (hit && hit[1]) {
+    return '/'+hit[1];
   }
   return '/home';
 })

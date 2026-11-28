@@ -64,26 +64,37 @@
   </el-drawer>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { queryTraceSpanListAPI } from '@/api/llm/trace.js'
+import { queryTraceSpanListAPI, type LlmTraceSpanRow } from '@/api/llm/trace'
+import { isOk } from '@/types/api'
 
-const props = defineProps({
-  modelValue: { type: Boolean, default: false },
-  traceId: { type: String, default: '' }
+/**
+ * el-tag 可用的颜色类型
+ */
+type SpanTagType = 'primary' | 'success' | 'info' | 'warning' | 'danger'
+
+const props = withDefaults(defineProps<{
+  modelValue?: boolean;
+  traceId?: string;
+}>(), {
+  modelValue: false,
+  traceId: '',
 })
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean];
+}>()
 
-const drawerVisible = computed({
+const drawerVisible = computed<boolean>({
   get: () => props.modelValue,
-  set: value => emit('update:modelValue', value)
+  set: (value: boolean) => emit('update:modelValue', value)
 })
 
-const loading = ref(false)
-const spanList = ref([])
+const loading = ref<boolean>(false)
+const spanList = ref<LlmTraceSpanRow[]>([])
 
-const ERROR_TYPE_NAMES = {
+const ERROR_TYPE_NAMES: Record<string, string> = {
   RATE_LIMIT: '限流',
   AUTH: '认证失败',
   TIMEOUT: '超时',
@@ -93,7 +104,7 @@ const ERROR_TYPE_NAMES = {
   UNKNOWN: '未知异常'
 }
 
-watch(() => props.modelValue, visible => {
+watch(() => props.modelValue, (visible: boolean) => {
   if (visible) {
     loadSpanList()
   }
@@ -108,25 +119,35 @@ watch(() => props.traceId, () => {
 /**
  * 加载当前链路的全部span明细
  */
-function loadSpanList() {
+function loadSpanList(): void {
   if (!props.traceId) return
   loading.value = true
   queryTraceSpanListAPI({ traceId: props.traceId }).then(res => {
-    if (res.code !== 200) return
+    if (!isOk(res)) return
     spanList.value = res.data || []
   }).finally(() => {
     loading.value = false
   })
 }
 
-function spanTagType(spanType) {
+/**
+ * span类型对应标签颜色
+ * @param spanType span类型，1模型 2工具 3检索
+ * @returns el-tag 类型
+ */
+function spanTagType(spanType?: number): SpanTagType {
   if (spanType === 1) return 'primary'
   if (spanType === 2) return 'warning'
   if (spanType === 3) return 'success'
   return 'info'
 }
 
-function errorTypeText(errorType) {
+/**
+ * 错误分类编码转文案
+ * @param errorType 错误分类编码
+ * @returns 展示文案
+ */
+function errorTypeText(errorType?: string): string {
   if (!errorType) return '-'
   return ERROR_TYPE_NAMES[errorType] || errorType
 }

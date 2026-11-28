@@ -19,9 +19,9 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {Minus, Close, FullScreen, CopyDocument} from '@element-plus/icons-vue';
-import {useDesktopWindow} from '../useDesktopWindow.js';
+import {useDesktopWindow} from '../useDesktopWindow';
 
 const {isMainWindow, isMaximized, minimize, toggleMaximize, hideWindow} = useDesktopWindow();
 </script>

@@ -102,45 +102,89 @@
   </el-drawer>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
 import {
   pageProviderKeyListAPI,
   createProviderKeyAPI,
   updateProviderKeyAPI,
-  deleteProviderKeyAPI
-} from '@/api/llm/providerKey.js'
-import { formatDate } from '@/utils/dateUtil.js'
+  deleteProviderKeyAPI,
+  type ProviderKeyQuery,
+  type ProviderKeyRow,
+  type ProviderKeySaveParams
+} from '@/api/llm/providerKey'
+import { isOk } from '@/types/api'
+import { formatDate } from '@/utils/dateUtil'
 import FormTip from '@/components/FormTip/index.vue'
 
-const props = defineProps({
-  modelValue: { type: Boolean, default: false },
-  providerId: { type: [String, Number], default: undefined },
-  providerName: { type: String, default: '' }
+interface ProviderKeyForm {
+  /**
+   * 密钥id，修改时有值
+   */
+  id?: number;
+
+  /**
+   * 密钥明文，编辑留空表示不更换
+   */
+  secretKey: string;
+
+  /**
+   * 状态，1启用 -1停用
+   */
+  status?: number;
+}
+
+const props = withDefaults(defineProps<{
+  /**
+   * 抽屉显隐
+   */
+  modelValue?: boolean;
+
+  /**
+   * 厂商id，父组件可能以字符串传入
+   */
+  providerId?: string | number;
+
+  /**
+   * 厂商名称
+   */
+  providerName?: string;
+}>(), {
+  modelValue: false,
+  providerId: undefined,
+  providerName: ''
 })
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits<{ (e: 'update:modelValue', value: boolean): void }>()
 
-const drawerVisible = computed({
+const drawerVisible = computed<boolean>({
   get: () => props.modelValue,
-  set: value => emit('update:modelValue', value)
+  set: (value: boolean) => emit('update:modelValue', value)
 })
-const formTitle = computed(() => form.value.id ? '修改密钥' : '新增密钥')
-const formRules = computed(() => ({
+const formTitle = computed<string>(() => form.value.id ? '修改密钥' : '新增密钥')
+const formRules = computed<FormRules<ProviderKeyForm>>(() => ({
   secretKey: form.value.id ? [] : [{ required: true, trigger: 'blur', message: '请输入密钥' }]
 }))
 
-const loading = ref(false)
-const keyList = ref([])
-const total = ref(0)
-const pageSizes = [10, 20, 50]
-const query = ref({ pageNo: 1, pageSize: 10 })
-const formVisible = ref(false)
-const formRef = ref(null)
-const form = ref(createEmptyForm())
+// 厂商id统一转为数值，与后端契约一致
+const numericProviderId = computed<number | undefined>(() => {
+  if (props.providerId === undefined || props.providerId === '') return undefined
+  const parsed = Number(props.providerId)
+  return Number.isFinite(parsed) ? parsed : undefined
+})
 
-watch(() => props.modelValue, visible => {
+const loading = ref<boolean>(false)
+const keyList = ref<ProviderKeyRow[]>([])
+const total = ref<number>(0)
+const pageSizes = [10, 20, 50]
+const query = ref<ProviderKeyQuery>({ pageNo: 1, pageSize: 10 })
+const formVisible = ref<boolean>(false)
+const formRef = ref<FormInstance | null>(null)
+const form = ref<ProviderKeyForm>(createEmptyForm())
+
+watch(() => props.modelValue, (visible: boolean) => {
   if (visible) {
     query.value.pageNo = 1
     loadKeyList()
@@ -158,15 +202,15 @@ watch(() => props.providerId, () => {
 /**
  * 分页查询当前厂商的密钥列表
  */
-function loadKeyList() {
-  if (!props.providerId) return
+function loadKeyList(): void {
+  if (!numericProviderId.value) return
   loading.value = true
   pageProviderKeyListAPI({
-    providerId: props.providerId,
+    providerId: numericProviderId.value,
     pageNo: query.value.pageNo,
     pageSize: query.value.pageSize
   }).then(res => {
-    if (res.code !== 200) return
+    if (!isOk(res)) return
     keyList.value = res.data.rows || []
     total.value = res.data.total || 0
   }).finally(() => {
@@ -178,7 +222,7 @@ function loadKeyList() {
  * 切换每页条数后回到第一页
  * @param size 每页条数
  */
-function handleSizeChange(size) {
+function handleSizeChange(size: number): void {
   query.value.pageSize = size
   query.value.pageNo = 1
   loadKeyList()
@@ -188,7 +232,7 @@ function handleSizeChange(size) {
  * 切换页码查询密钥列表
  * @param pageNo 页码
  */
-function handleCurrentChange(pageNo) {
+function handleCurrentChange(pageNo: number): void {
   query.value.pageNo = pageNo
   loadKeyList()
 }
@@ -196,7 +240,7 @@ function handleCurrentChange(pageNo) {
 /**
  * 构造不含历史密钥的空表单
  */
-function createEmptyForm() {
+function createEmptyForm(): ProviderKeyForm {
   return {
     id: undefined,
     secretKey: '',
@@ -207,7 +251,7 @@ function createEmptyForm() {
 /**
  * 打开新增密钥表单
  */
-function handleOpenCreate() {
+function handleOpenCreate(): void {
   form.value = createEmptyForm()
   formVisible.value = true
   nextTick(() => formRef.value?.clearValidate())
@@ -217,7 +261,7 @@ function handleOpenCreate() {
  * 打开修改表单，仅回填状态，不回填掩码或完整密钥
  * @param row 密钥行
  */
-function handleOpenUpdate(row) {
+function handleOpenUpdate(row: ProviderKeyRow): void {
   form.value = {
     id: row.id,
     secretKey: '',
@@ -230,24 +274,24 @@ function handleOpenUpdate(row) {
 /**
  * 提交新增或修改，编辑留空时不提交密钥字段
  */
-function handleSubmit() {
-  formRef.value.validate(valid => {
+function handleSubmit(): void {
+  formRef.value?.validate(valid => {
     if (!valid) return
     const isUpdate = !!form.value.id
-    const data = isUpdate
+    const data: ProviderKeySaveParams = isUpdate
         ? {
           id: form.value.id,
           secretKey: form.value.secretKey || undefined,
           status: form.value.status
         }
         : {
-          providerId: props.providerId,
+          providerId: numericProviderId.value,
           secretKey: form.value.secretKey,
           status: form.value.status
         }
     const api = isUpdate ? updateProviderKeyAPI : createProviderKeyAPI
     api(data).then(res => {
-      if (res.code !== 200) return
+      if (!isOk(res)) return
       ElMessage.success(isUpdate ? '密钥修改成功' : '密钥创建成功')
       handleCloseForm()
       loadKeyList()
@@ -259,17 +303,17 @@ function handleSubmit() {
  * 删除密钥并处理末页空数据
  * @param row 密钥行
  */
-function handleDelete(row) {
+function handleDelete(row: ProviderKeyRow): void {
   ElMessageBox.confirm('是否确定删除此条密钥？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
     deleteProviderKeyAPI({ id: row.id }).then(res => {
-      if (res.code !== 200) return
+      if (!isOk(res)) return
       ElMessage.success('密钥删除成功')
-      if (keyList.value.length === 1 && query.value.pageNo > 1) {
-        query.value.pageNo -= 1
+      if (keyList.value.length === 1 && (query.value.pageNo || 1) > 1) {
+        query.value.pageNo = (query.value.pageNo || 1) - 1
       }
       loadKeyList()
     })
@@ -279,7 +323,7 @@ function handleDelete(row) {
 /**
  * 关闭表单并清空本地明文
  */
-function handleCloseForm() {
+function handleCloseForm(): void {
   formVisible.value = false
   form.value = createEmptyForm()
   formRef.value?.clearValidate()
@@ -288,7 +332,7 @@ function handleCloseForm() {
 /**
  * 关闭密钥管理抽屉
  */
-function handleCloseDrawer() {
+function handleCloseDrawer(): void {
   handleCloseForm()
   drawerVisible.value = false
 }

@@ -151,46 +151,79 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { Close, Document, Share } from '@element-plus/icons-vue'
-import FormView from '@/components/FormView'
-import FlowPreview from '@/components/FlowPreview'
+import type { FormInstance, FormItemRule } from 'element-plus'
+import FormView from '@/components/FormView/index.vue'
+import FlowPreview from '@/components/FlowPreview/index.vue'
 import FlowApplication from '@/assets/icons/flowApplication.vue'
+import type { FormSchema } from '@/views/formDesigner/formSchema'
+import type { FlowInstanceNodeResult } from '@/api/flow/instance'
 
-const props = defineProps({
-  visible: { type: Boolean, required: true },
-  formJson: { type: Object, default: () => ({}) },
-  bpmJson: { type: Object, default: () => ({}) },
-  nodes: { type: Array, default: () => [] },
-  name: { type: String, default: '' },
-  description: { type: String, default: '' },
-  createdByName: { type: String, default: '' },
-  deptName: { type: String, default: '' },
-  level: { type: Number, default: 1 },
-  // 流程模板版本号，发起场景无实例版本时为空不展示
-  revNum: { type: String, default: '' },
-  // 弹窗标题：发起场景可传「发起流程」
-  title: { type: String, default: '流程详情' },
-  // 1 流程申请 2 我的申请 3 我的待办 4 我的已办
-  type: { type: Number, default: 0 },
+/**
+ * el-tag 可用的颜色类型
+ */
+type StatusTagType = 'primary' | 'success' | 'info' | 'warning' | 'danger'
+
+/**
+ * el-timeline-item 可用的颜色类型
+ */
+type TimelineType = 'primary' | 'success' | 'info' | 'warning' | 'danger'
+
+const props = withDefaults(defineProps<{
+  /** 弹窗显隐（受控） */
+  visible: boolean;
+  /** 表单Schema */
+  formJson?: FormSchema;
+  /** 流程图数据 { nodes, sequences } */
+  bpmJson?: Record<string, unknown>;
+  /** 实例节点记录 */
+  nodes?: FlowInstanceNodeResult[];
+  name?: string;
+  description?: string;
+  createdByName?: string;
+  deptName?: string;
+  level?: number;
+  /** 流程模板版本号，发起场景无实例版本时为空不展示 */
+  revNum?: string;
+  /** 弹窗标题：发起场景可传「发起流程」 */
+  title?: string;
+  /** 1 流程申请 2 我的申请 3 我的待办 4 我的已办 */
+  type?: number;
+}>(), {
+  formJson: () => ({ formConfig: {}, widgetList: [] }),
+  bpmJson: () => ({}),
+  nodes: () => [],
+  name: '',
+  description: '',
+  createdByName: '',
+  deptName: '',
+  level: 1,
+  revNum: '',
+  title: '流程详情',
+  type: 0,
 })
 
-const emit = defineEmits(['close', 'update:name', 'update:description', 'update:level'])
+const emit = defineEmits<{
+  close: [];
+  'update:name': [value: string];
+  'update:description': [value: string];
+  'update:level': [value: number];
+}>()
 
 /**
  * 表单字段选项（label/value），供流程图分支条件标签翻译字段编码
- * @type {ComputedRef<{label: *, value: *, type: *}[]>}
  */
 const fieldOptions = computed(() => {
-  const widgetList = props.formJson?.widgetList || []
+  const widgetList = props.formJson.widgetList || []
   return widgetList
       .filter(widget => widget.config?.code)
       .map(widget => ({ label: widget.config.label, value: widget.config.code, type: widget.type }))
 })
 
 /** 是否配置了自定义表单 */
-const hasCustomForm = computed(() => (props.formJson?.widgetList || []).length > 0)
+const hasCustomForm = computed(() => (props.formJson.widgetList || []).length > 0)
 
 /** 紧急程度选项 */
 const levelOptions = [
@@ -199,11 +232,11 @@ const levelOptions = [
   { value: 3, label: '紧急' },
 ]
 
-const titleRules = { required: true, message: '请输入流程标题', trigger: 'blur' }
-const levelRules = { required: true, message: '请选择紧急程度', trigger: 'change' }
+const titleRules: FormItemRule = { required: true, message: '请输入流程标题', trigger: 'blur' }
+const levelRules: FormItemRule = { required: true, message: '请选择紧急程度', trigger: 'change' }
 
 const levelText = computed(() => {
-  const map = { 1: '一般', 2: '重要', 3: '紧急' }
+  const map: Record<number, string> = { 1: '一般', 2: '重要', 3: '紧急' }
   return map[props.level] || '一般'
 })
 
@@ -211,11 +244,11 @@ const levelText = computed(() => {
 const avatarText = computed(() => (props.createdByName || '流').slice(0, 1))
 
 /** 申请时间：取首个环节的创建时间 */
-const applyTime = computed(() => props.nodes?.[0]?.createdDt || '')
+const applyTime = computed(() => props.nodes[0]?.createdDt || '')
 
 /** 当前处理环节：优先取审批中的用户任务节点 */
 const currentNodeName = computed(() => {
-  const list = props.nodes || []
+  const list = props.nodes
   const running = list.find(node => node.status === 2) || list.find(node => node.status === 6) || list.find(node => node.status === 1)
   return running?.name || ''
 })
@@ -223,57 +256,59 @@ const currentNodeName = computed(() => {
 /**
  * 节点状态 -> 时间线节点颜色类型（2审批中/3通过/4驳回/5自动通过/6等待审批）
  * @param status 节点状态
- * @returns {string} 时间线类型
+ * @returns 时间线类型
  */
-function getTimelineType(status) {
-  const typeMap = { 1: 'info', 2: 'primary', 3: 'success', 4: 'danger', 5: 'success', 6: 'warning', 7: 'info', 8: 'info', 9: 'warning' }
-  return typeMap[status] || 'info'
+function getTimelineType(status?: number): TimelineType {
+  const typeMap: Record<number, TimelineType> = { 1: 'info', 2: 'primary', 3: 'success', 4: 'danger', 5: 'success', 6: 'warning', 7: 'info', 8: 'info', 9: 'warning' }
+  return (status === undefined ? undefined : typeMap[status]) || 'info'
 }
 
 /**
  * 节点状态 -> 标签颜色类型
  * @param status 节点状态
- * @returns {string} el-tag 类型
+ * @returns el-tag 类型
  */
-function getStatusTagType(status) {
-  const typeMap = { 1: 'info', 2: '', 3: 'success', 4: 'danger', 5: 'success', 6: 'warning', 7: 'info', 8: 'info', 9: 'warning' }
-  return typeMap[status] || 'info'
+function getStatusTagType(status?: number): StatusTagType {
+  // 2 审批中原取空串，运行时经 || 兜底同为 info，直接落 info 不改展示
+  const typeMap: Record<number, StatusTagType> = { 1: 'info', 2: 'info', 3: 'success', 4: 'danger', 5: 'success', 6: 'warning', 7: 'info', 8: 'info', 9: 'warning' }
+  return (status === undefined ? undefined : typeMap[status]) || 'info'
 }
 
-const tabActive = ref('form')
-const titleFormRef = ref(null)
+const tabActive = ref<string>('form')
+const titleFormRef = ref<FormInstance | null>(null)
 
 /** 头部标题：统一展示流程标题（发起场景为模板名，详情场景为流程标题），无则回退到 title prop */
-const headTitle = computed(() => props.name || props.title)
+const headTitle = computed<string>(() => props.name || props.title)
 
 /** 每次打开回到表单详情页签 */
-watch(() => props.visible, (val) => {
+watch(() => props.visible, (val: boolean) => {
   if (val) tabActive.value = 'form'
 })
 
 /** 校验标题表单 */
-const validateTitle = () => {
+const validateTitle = (): boolean => {
   if (!titleFormRef.value) return true
   let valid = true
-  titleFormRef.value.validate((v) => { valid = v })
+  titleFormRef.value.validate((v: boolean) => { valid = v })
   return valid
 }
 
 defineExpose({ validateTitle })
 
-const instanceName = computed({
+const instanceName = computed<string>({
   get: () => props.name,
-  set: (val) => emit('update:name', val)
+  set: (val: string) => emit('update:name', val)
 })
 
-const instanceDescription = computed({
+const instanceDescription = computed<string>({
   get: () => props.description,
-  set: (val) => emit('update:description', val)
+  set: (val: string) => emit('update:description', val)
 })
 
-const instanceLevel = computed({
+// 单选组事件值为联合类型，回填时归一为数字
+const instanceLevel = computed<string | number | boolean>({
   get: () => props.level,
-  set: (val) => emit('update:level', val)
+  set: (val: string | number | boolean) => emit('update:level', Number(val))
 })
 
 /** 表单模型，供 el-form 必填校验取值 */
@@ -283,7 +318,7 @@ const formModel = reactive({
   level: instanceLevel,
 })
 
-function handleClose() {
+function handleClose(): void {
   emit('close')
 }
 </script>

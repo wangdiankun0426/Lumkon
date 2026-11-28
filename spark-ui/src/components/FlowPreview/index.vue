@@ -31,48 +31,111 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import CanvasIndex from '@/views/flowDesigner/canvas/index.vue'
-import { NODE_COMPONENTS } from '@/views/flowDesigner/nodes/index.js'
-import { layoutFlow } from '@/views/flowDesigner/utils/flowLayout.js'
+import { NODE_COMPONENTS } from '@/views/flowDesigner/nodes/index'
+import { layoutFlow } from '@/views/flowDesigner/utils/flowLayout'
 
 defineOptions({ name: 'FlowPreview' })
 
-const props = defineProps({
+/**
+ * 流程图节点，设计器字符串id与类型等原始字段
+ */
+interface FlowPreviewNode {
+  /**
+   * 节点字符串id
+   */
+  id?: string;
+
+  /**
+   * 节点类型
+   */
+  type?: string;
+
+  /**
+   * 其他扩展字段
+   */
+  [key: string]: unknown;
+}
+
+/**
+ * 流程图数据，只消费节点与连线
+ */
+interface FlowPreviewBpm {
+  /**
+   * 节点列表
+   */
+  nodes?: FlowPreviewNode[];
+
+  /**
+   * 连线列表
+   */
+  sequences?: Record<string, unknown>[];
+}
+
+/**
+ * 布局结果中预览消费的字段
+ */
+interface FlowPreviewLayout {
+  /**
+   * 节点id到坐标尺寸的映射
+   */
+  positions: Record<string, { x: number; y: number; w: number; h: number }>;
+
+  /**
+   * 画布宽
+   */
+  width: number;
+
+  /**
+   * 画布高
+   */
+  height: number;
+
+  /**
+   * 分支泳道
+   */
+  lanes: unknown[];
+}
+
+const props = withDefaults(defineProps<{
   /** 流程图数据：{ nodes, sequences } */
-  bpmJson: { type: Object, default: () => ({}) },
+  bpmJson?: FlowPreviewBpm;
   /** 表单字段选项（label/value），用于分支条件文案翻译 */
-  fieldOptions: { type: Array, default: () => [] }
+  fieldOptions?: Record<string, unknown>[];
+}>(), {
+  bpmJson: () => ({}),
+  fieldOptions: () => [],
 })
 
-const wrapRef = ref(null)
+const wrapRef = ref<HTMLElement | null>(null)
 /** 容器尺寸 */
 const size = reactive({ w: 0, h: 0 })
 /** 当前缩放比例 */
-const scale = ref(1)
+const scale = ref<number>(1)
 /** 自适应比例 */
-const fitScale = ref(1)
+const fitScale = ref<number>(1)
 /** 平移偏移 */
 const pan = reactive({ x: 0, y: 0 })
 
 /** 底部缩放条占位高度，避免内容被工具条压住 */
 const TOOLS_HEIGHT = 46
 
-/** 布局：节点坐标、分支泳道、画布尺寸都由流程顺序推导 */
+/** 布局：节点坐标、分支泳道、画布尺寸都由流程顺序推导；flowLayout 为 JS 工具返回值推断过宽，经 unknown 断言为按消费字段建模的结构 */
 const layout = computed(() => layoutFlow(
-    props.bpmJson?.nodes || [],
-    props.bpmJson?.sequences || [],
+    props.bpmJson.nodes || [],
+    props.bpmJson.sequences || [],
     { fieldOptions: props.fieldOptions }
-))
+) as unknown as FlowPreviewLayout)
 
 /** 带坐标的节点（复制一份，避免改动入参） */
-const viewNodes = computed(() => (props.bpmJson?.nodes || []).map(node => {
-  const pos = layout.value.positions[node.id]
+const viewNodes = computed(() => (props.bpmJson.nodes || []).map(node => {
+  const pos = node.id ? layout.value.positions[node.id] : undefined
   return pos ? { ...node, x: pos.x, y: pos.y, width: pos.w, height: pos.h } : { ...node }
 }))
 
-const viewSequences = computed(() => props.bpmJson?.sequences || [])
+const viewSequences = computed(() => props.bpmJson.sequences || [])
 
 /** 缩放后的内容变换：水平居中，垂直扣除工具条高度后居中 */
 const contentStyle = computed(() => {
@@ -88,12 +151,12 @@ const contentStyle = computed(() => {
   }
 })
 
-const percent = computed(() => `${Math.round(scale.value * 100)}%`)
+const percent = computed<string>(() => `${Math.round(scale.value * 100)}%`)
 
 /**
  * 计算自适应比例：内容完整显示，最大不超过 100%
  */
-const computeFit = () => {
+const computeFit = (): void => {
   const contentW = layout.value.width || 1
   const contentH = layout.value.height || 1
   const availW = Math.max(size.w - 56, 80)
@@ -105,50 +168,50 @@ const computeFit = () => {
 }
 
 /** 缩放（0.4 ~ 3） */
-const zoomBy = (delta) => {
+const zoomBy = (delta: number): void => {
   scale.value = Math.min(3, Math.max(0.4, Number((scale.value + delta).toFixed(2))))
 }
 
-const resetZoom = () => {
+const resetZoom = (): void => {
   scale.value = 1
   pan.x = 0
   pan.y = 0
 }
 
-const fitView = () => computeFit()
+const fitView = (): void => computeFit()
 
 /* ---------------- 拖拽平移 ---------------- */
 
-let panning = null
+let panning: { startX: number; startY: number; baseX: number; baseY: number } | null = null
 
-const onPanStart = (event) => {
+const onPanStart = (event: MouseEvent): void => {
   if (event.button !== 0) return
   panning = { startX: event.clientX, startY: event.clientY, baseX: pan.x, baseY: pan.y }
   document.addEventListener('mousemove', onPanMove)
   document.addEventListener('mouseup', onPanEnd)
 }
 
-const onPanMove = (event) => {
+const onPanMove = (event: MouseEvent): void => {
   if (!panning) return
   pan.x = panning.baseX + (event.clientX - panning.startX)
   pan.y = panning.baseY + (event.clientY - panning.startY)
 }
 
-const onPanEnd = () => {
+const onPanEnd = (): void => {
   document.removeEventListener('mousemove', onPanMove)
   document.removeEventListener('mouseup', onPanEnd)
   panning = null
 }
 
 /** 滚轮缩放（ctrl 或普通滚动均按缩放处理，避免误触发页面滚动） */
-const onWheel = (event) => {
+const onWheel = (event: WheelEvent): void => {
   const delta = event.deltaY > 0 ? -0.08 : 0.08
   zoomBy(delta)
 }
 
 /* ---------------- 生命周期 ---------------- */
 
-let observer = null
+let observer: ResizeObserver | null = null
 
 onMounted(() => {
   const el = wrapRef.value

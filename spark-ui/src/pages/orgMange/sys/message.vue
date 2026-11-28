@@ -207,38 +207,60 @@
 
 </template>
 
-<script setup>
-import {getCurrentInstance, ref} from 'vue';
-import {pageMessageListAPI, sendMessageAPI, deleteMessageAPI} from '@/api/manage/sys/message.js';
+<script setup lang="ts">
+import {ref} from 'vue';
+import {pageMessageListAPI, sendMessageAPI, deleteMessageAPI, type MessageQuery, type MessageRow} from '@/api/manage/sys/message';
 import SelectUser from '@/components/SelectUser/index.vue';
 import {ElMessage, ElMessageBox} from "element-plus";
+import type { FormInstance, FormRules } from 'element-plus';
 import {Search} from '@element-plus/icons-vue';
+import { isOk } from '@/types/api';
 import FormTip from '@/components/FormTip/index.vue';
 
-const { proxy } = getCurrentInstance();
-const messageQuery = ref({
+/**
+ * 发送消息表单状态，接收人为用户id数组，提交时拼逗号串
+ */
+interface MessageSendFormState {
+  /**
+   * 消息标题
+   */
+  title?: string;
+
+  /**
+   * 消息内容
+   */
+  content?: string;
+
+  /**
+   * 接收人用户id集合
+   */
+  userIds: number[];
+}
+
+const messageFormRef = ref<FormInstance | null>(null);
+const messageQuery = ref<MessageQuery>({
   pageNo: 1,
   pageSize: 30,
   type: undefined,
   title: undefined
 });
-const searchFlag = ref({ type: false, title: false });
-const total = ref(0);
+const searchFlag = ref<{ type: boolean; title: boolean }>({ type: false, title: false });
+const total = ref<number>(0);
 const pageSizes = [30,50,100];
-const messageList = ref([]);
-const messageFormVisible = ref(false);
-const messageForm = ref({
+const messageList = ref<MessageRow[]>([]);
+const messageFormVisible = ref<boolean>(false);
+const messageForm = ref<MessageSendFormState>({
   title: undefined,
   content: undefined,
   userIds: []
 });
-const messageFormRules = {
+const messageFormRules: FormRules<MessageSendFormState> = {
   title: [{ required: true, trigger: "blur", message: "请输入消息标题" }],
   content: [{ required: true, trigger: "blur", message: "请输入消息内容" }],
   userIds: [{ required: true, trigger: "change", message: "请选择接收人" }]
 };
-const messageDetailVisible = ref(false);
-const messageDetail = ref({});
+const messageDetailVisible = ref<boolean>(false);
+const messageDetail = ref<Partial<MessageRow>>({});
 const messageTypeOption = [
   {
     value: 1,
@@ -272,7 +294,11 @@ handleGetMessageList();
  * 删除消息
  * @param row 行数据
  * */
-function handleDeleteMessage(row) {
+function handleDeleteMessage(row: Partial<MessageRow>): void {
+  if (row.id === undefined) {
+    return;
+  }
+  const messageId = row.id;
   ElMessageBox.confirm(
       '是否确定删除此消息?',
       '提示',
@@ -283,10 +309,10 @@ function handleDeleteMessage(row) {
       }
   ).then(() => {
     const data = {
-      id: row.id
+      id: messageId
     };
     deleteMessageAPI(data).then(res => {
-      if (res.code !== 200) {
+      if (!isOk(res)) {
         return;
       }
       handleGetMessageList();
@@ -299,7 +325,7 @@ function handleDeleteMessage(row) {
  * 打开消息详情
  * @param row 行数据
  * */
-function handleViewMessage(row) {
+function handleViewMessage(row: Partial<MessageRow>): void {
   messageDetail.value = row;
   messageDetailVisible.value = true;
 }
@@ -307,7 +333,7 @@ function handleViewMessage(row) {
 /**
  * 打开发送消息表单
  * */
-function handleOpenSendMessageForm() {
+function handleOpenSendMessageForm(): void {
   messageForm.value.title = undefined;
   messageForm.value.content = undefined;
   messageForm.value.userIds = [];
@@ -317,7 +343,7 @@ function handleOpenSendMessageForm() {
 /**
  * 重置查询条件
  * */
-function handleResetMessageQuery() {
+function handleResetMessageQuery(): void {
   messageQuery.value.pageNo = 1;
   messageQuery.value.pageSize = 30;
   messageQuery.value.type = undefined;
@@ -330,30 +356,30 @@ function handleResetMessageQuery() {
 /**
  * 提交发送消息表单
  * */
-function handleSubmitMessageForm() {
-  proxy.$refs.messageFormRef.validate(valid => {
-    if (valid) {
-      const data = {
-        title: messageForm.value.title,
-        content: messageForm.value.content,
-        userIds: messageForm.value.userIds.join(","),
-      };
-      sendMessageAPI(data).then(res => {
-        if (res.code !== 200) {
-          return ;
-        }
-        ElMessage.success("消息发送成功");
-        handleCloseMessageForm();
-        handleGetMessageList();
-      })
+async function handleSubmitMessageForm(): Promise<void> {
+  const valid = await messageFormRef.value?.validate().catch(() => false);
+  if (!valid) {
+    return;
+  }
+  const data = {
+    title: messageForm.value.title,
+    content: messageForm.value.content,
+    userIds: messageForm.value.userIds.join(","),
+  };
+  sendMessageAPI(data).then(res => {
+    if (!isOk(res)) {
+      return ;
     }
-  });
+    ElMessage.success("消息发送成功");
+    handleCloseMessageForm();
+    handleGetMessageList();
+  })
 }
 
 /**
  * 关闭发送消息表单
  * */
-function handleCloseMessageForm() {
+function handleCloseMessageForm(): void {
   messageForm.value.title = undefined;
   messageForm.value.content = undefined;
   messageForm.value.userIds = [];
@@ -363,9 +389,12 @@ function handleCloseMessageForm() {
 /**
  * 查询列表
  */
-function handleGetMessageList() {
+function handleGetMessageList(): void {
   pageMessageListAPI(messageQuery.value).then(res => {
-    messageList.value = res.data.rows;
+    if (!isOk(res)) {
+      return;
+    }
+    messageList.value = res.data.rows || [];
     total.value = res.data.total;
   })
 }
@@ -374,7 +403,7 @@ function handleGetMessageList() {
  * 分页查询更改数量
  * @param pageSize 每页数量
  */
-function handlePageChangeSize(pageSize) {
+function handlePageChangeSize(pageSize: number): void {
   messageQuery.value.pageSize = pageSize;
   handleGetMessageList();
 }
@@ -383,7 +412,7 @@ function handlePageChangeSize(pageSize) {
  * 分页查询更改页码
  * @param pageNo 页码
  */
-function handlePageChangeNo(pageNo) {
+function handlePageChangeNo(pageNo: number): void {
   messageQuery.value.pageNo = pageNo;
   handleGetMessageList();
 }

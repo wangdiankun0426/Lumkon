@@ -89,7 +89,7 @@
               <el-dropdown
                   v-if="hasProviderOps"
                   trigger="hover"
-                  @command="command => handleProviderCommand(command, provider)"
+                  @command="(command: string) => handleProviderCommand(command, provider)"
               >
                 <span class="p-more" @click.stop>
                   <el-icon><MoreFilled /></el-icon>
@@ -512,23 +512,30 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
 import {
   pageModelListAPI,
   createModelAPI,
   updateModelAPI,
   deleteModelAPI,
-  queryModelDetailAPI
-} from '@/api/llm/model.js'
+  queryModelDetailAPI,
+  type ModelQuery,
+  type ModelRow,
+  type ModelSaveParams
+} from '@/api/llm/model'
 import {
   pageProviderListAPI,
   createProviderAPI,
   updateProviderAPI,
   deleteProviderAPI,
-  queryProviderDetailAPI
-} from '@/api/llm/provider.js'
+  queryProviderDetailAPI,
+  type ProviderRow,
+  type ProviderSaveParams
+} from '@/api/llm/provider'
+import { isOk } from '@/types/api'
 import InfoCard from '@/components/InfoCard/index.vue'
 import FormTip from '@/components/FormTip/index.vue'
 import ProviderKeyDrawer from '@/pages/llmMange/modelMarket/components/ProviderKeyDrawer.vue'
@@ -538,22 +545,175 @@ import ModelLanguage from "@/assets/icons/modelLanguage.vue";
 import ModelVector from "@/assets/icons/modelVector.vue";
 import ModelRank from "@/assets/icons/ModelRank.vue";
 
-const loading = ref(false)
-const keyword = ref('')
-const modelTypeFilter = ref(0)
-const providerList = ref([])
-const modelList = ref([])
-const total = ref(0)
+interface ModelTypeOption {
+  /**
+   * 类型名称
+   */
+  label: string;
+
+  /**
+   * 类型值，1语言 2向量 3排序
+   */
+  value: number;
+}
+
+interface CardAction {
+  /**
+   * 动作键
+   */
+  key: string;
+
+  /**
+   * 动作名称
+   */
+  label: string;
+
+  /**
+   * 图标名
+   */
+  icon: string;
+
+  /**
+   * 所需权限
+   */
+  perms?: string[];
+
+  /**
+   * 点击回调
+   */
+  onClick: () => void;
+}
+
+interface HealthTag {
+  /**
+   * 标签文本
+   */
+  text: string;
+
+  /**
+   * 标签类型，对齐 InfoCard 标签契约
+   */
+  type: 'primary' | 'success' | 'info' | 'warning' | 'danger';
+
+  /**
+   * 悬浮提示
+   */
+  title: string;
+}
+
+/**
+ * 表单本地类型：降级模型多选字段按控件形状定义为数组，提交时 join(',') 还原后端逗号分隔契约
+ */
+interface ModelForm {
+  /**
+   * 模型id，修改时有值
+   */
+  id?: number;
+
+  /**
+   * 供应商id
+   */
+  providerId?: number;
+
+  /**
+   * 模型类型，1语言 2向量 3排序
+   */
+  type?: number;
+
+  /**
+   * 模型名称
+   */
+  name?: string;
+
+  /**
+   * 是否开启思考模式，1开启 -1不开启
+   */
+  enableThinking: number;
+
+  /**
+   * 是否支持图片输入，1支持 -1不支持
+   */
+  supportVision: number;
+
+  /**
+   * 温度参数
+   */
+  temperature?: number;
+
+  /**
+   * 调用超时毫秒
+   */
+  timeoutMs?: number;
+
+  /**
+   * 额外重试次数
+   */
+  maxRetries?: number;
+
+  /**
+   * 上下文窗口token数
+   */
+  contextLength?: number;
+
+  /**
+   * 输入单价 元/百万token
+   */
+  inputPrice?: number;
+
+  /**
+   * 输出单价 元/百万token
+   */
+  outputPrice?: number;
+
+  /**
+   * 缓存输入单价 元/百万token
+   */
+  cacheInputPrice?: number;
+
+  /**
+   * 降级模型id列表
+   */
+  fallbackModelIds: number[];
+
+  /**
+   * 状态，1开启 -1关闭
+   */
+  status: number;
+
+  /**
+   * 默认权重
+   */
+  weight: number;
+
+  /**
+   * 模型描述
+   */
+  description?: string;
+
+  /**
+   * 备注
+   */
+  remark?: string;
+}
+
+const loading = ref<boolean>(false)
+const keyword = ref<string>('')
+const modelTypeFilter = ref<number>(0)
+// 选项行 id 由后端列表接口必返，收窄为必填以对齐 el-option value 约束
+type WithId<T> = T & { id: number }
+const providerList = ref<WithId<ProviderRow>[]>([])
+const modelList = ref<ModelRow[]>([])
+const total = ref<number>(0)
 const pageSizes = [12, 24, 48]
 // 分页查询条件
-const query = ref({
+const query = ref<ModelQuery>({
   pageNo: 1,
   pageSize: 12,
 })
-const activeProviderId = ref(null)
+const activeProviderId = ref<number | null>(null)
 
-let searchTimer = null
-let providerRefreshTimer = null
+let searchTimer: ReturnType<typeof setTimeout> | null = null
+let providerRefreshTimer: ReturnType<typeof setInterval> | null = null
 
 onMounted(() => {
   loadProviders()
@@ -598,25 +758,25 @@ watch(modelTypeFilter, () => {
 /**
  * 当前选中厂商名称
  */
-const currentProviderName = computed(() => {
+const currentProviderName = computed<string>(() => {
   if (activeProviderId.value === null) {
     return '全部厂商'
   }
   const matched = providerList.value.find(p => p.id === activeProviderId.value)
-  return matched ? matched.name : '全部厂商'
+  return matched ? matched.name || '全部厂商' : '全部厂商'
 })
 
 /**
  * 厂商操作入口开关，无密钥、修改与删除权限时隐藏更多气泡
  */
-const hasProviderOps = computed(() => checkPermi('llm:providerKey:query')
+const hasProviderOps = computed<boolean>(() => checkPermi('llm:providerKey:query')
     || checkPermi('llm:provider:update')
     || checkPermi('llm:provider:delete'))
 
 /**
  * 空状态文案
  */
-const emptyText = computed(() => {
+const emptyText = computed<string>(() => {
   if (keyword.value) {
     return '未找到匹配的模型'
   }
@@ -629,9 +789,10 @@ const emptyText = computed(() => {
 /**
  * 加载模型厂商列表
  */
-function loadProviders() {
+function loadProviders(): void {
   pageProviderListAPI({ page: false }).then(res => {
-    providerList.value = res.data.rows || []
+    if (!isOk(res)) return
+    providerList.value = (res.data.rows || []) as WithId<ProviderRow>[]
   })
 }
 
@@ -639,11 +800,11 @@ function loadProviders() {
  * 分页加载模型列表，静默模式不触发 loading 避免网格闪烁
  * @param silent 是否静默刷新
  */
-function loadModels(silent = false) {
+function loadModels(silent = false): void {
   if (!silent) {
     loading.value = true
   }
-  const params = {
+  const params: ModelQuery = {
     pageNo: query.value.pageNo,
     pageSize: query.value.pageSize,
     providerId: activeProviderId.value || undefined,
@@ -651,6 +812,7 @@ function loadModels(silent = false) {
     name: keyword.value || undefined
   }
   pageModelListAPI(params).then(res => {
+    if (!isOk(res)) return
     modelList.value = res.data.rows || []
     total.value = res.data.total || 0
   }).finally(() => {
@@ -663,7 +825,7 @@ function loadModels(silent = false) {
 /**
  * 立即触发模型检索，回到第一页
  */
-function handleSearch() {
+function handleSearch(): void {
   if (searchTimer) {
     clearTimeout(searchTimer)
     searchTimer = null
@@ -674,9 +836,9 @@ function handleSearch() {
 
 /**
  * 切换每页条数，回到第一页重新查询
- * @param size
+ * @param size 每页条数
  */
-function handleSizeChange(size) {
+function handleSizeChange(size: number): void {
   query.value.pageSize = size
   query.value.pageNo = 1
   loadModels()
@@ -684,34 +846,34 @@ function handleSizeChange(size) {
 
 /**
  * 切换页码重新查询
- * @param pageNo
+ * @param pageNo 页码
  */
-function handleCurrentChange(pageNo) {
+function handleCurrentChange(pageNo: number): void {
   query.value.pageNo = pageNo
   loadModels()
 }
 
 /**
  * 切换选中厂商并重新查询模型列表，回到第一页
- * @param providerId
+ * @param providerId 厂商id，null 表示全部厂商
  */
-function handleSelectProvider(providerId) {
-  activeProviderId.value = providerId
+function handleSelectProvider(providerId: number | null | undefined): void {
+  activeProviderId.value = providerId ?? null
   query.value.pageNo = 1
   loadModels()
 }
 
 // 厂商密钥管理
-const providerKeyDrawerVisible = ref(false)
-const providerKeyProviderId = ref(undefined)
-const providerKeyProviderName = ref('')
+const providerKeyDrawerVisible = ref<boolean>(false)
+const providerKeyProviderId = ref<number | undefined>(undefined)
+const providerKeyProviderName = ref<string>('')
 
 // 新增 / 修改 厂商表单
-const providerFormVisible = ref(false)
-const providerFormTitle = ref('')
-const providerFormRef = ref(null)
-const providerForm = ref(createEmptyProviderForm())
-const providerFormRules = {
+const providerFormVisible = ref<boolean>(false)
+const providerFormTitle = ref<string>('')
+const providerFormRef = ref<FormInstance | null>(null)
+const providerForm = ref<ProviderSaveParams>(createEmptyProviderForm())
+const providerFormRules: FormRules<ProviderSaveParams> = {
   name: [{ required: true, trigger: 'blur', message: '请输入厂商名称' }],
   icon: [{ required: true, trigger: 'blur', message: '请输入厂商图标' }],
   apiUrl: [{ required: true, trigger: 'blur', message: '请输入API地址' }],
@@ -722,7 +884,7 @@ const providerFormRules = {
 /**
  * 构造空厂商表单
  */
-function createEmptyProviderForm() {
+function createEmptyProviderForm(): ProviderSaveParams {
   return {
     id: undefined,
     name: undefined,
@@ -738,7 +900,7 @@ function createEmptyProviderForm() {
 /**
  * 打开新建厂商表单
  */
-function handleOpenCreateProvider() {
+function handleOpenCreateProvider(): void {
   providerForm.value = createEmptyProviderForm()
   providerForm.value.orderNum = 999
   providerFormTitle.value = '新建厂商'
@@ -747,11 +909,11 @@ function handleOpenCreateProvider() {
 
 /**
  * 打开修改厂商表单，先拉取详情回填
- * @param provider
+ * @param provider 厂商行数据
  */
-function handleOpenUpdateProvider(provider) {
+function handleOpenUpdateProvider(provider: ProviderRow): void {
   queryProviderDetailAPI({ id: provider.id }).then(res => {
-    if (res.code !== 200 || !res.data) return
+    if (!isOk(res) || !res.data) return
     const d = res.data
     providerForm.value = {
       id: d.id,
@@ -770,7 +932,7 @@ function handleOpenUpdateProvider(provider) {
 /**
  * 关闭厂商表单
  */
-function handleCloseProviderForm() {
+function handleCloseProviderForm(): void {
   providerForm.value = createEmptyProviderForm()
   if (providerFormRef.value) {
     providerFormRef.value.clearValidate()
@@ -782,16 +944,16 @@ function handleCloseProviderForm() {
 /**
  * 提交厂商表单（新增 / 修改）
  */
-function handleSubmitProviderForm() {
-  providerFormRef.value.validate(valid => {
+function handleSubmitProviderForm(): void {
+  providerFormRef.value?.validate(valid => {
     if (!valid) return
-    const data = { ...providerForm.value }
+    const data: ProviderSaveParams = { ...providerForm.value }
     if (data.id) {
       delete data.secretKey
     }
     const api = data.id ? updateProviderAPI : createProviderAPI
     api(data).then(res => {
-      if (res.code !== 200) return
+      if (!isOk(res)) return
       ElMessage.success(data.id ? '厂商修改成功' : '厂商创建成功')
       handleCloseProviderForm()
       loadProviders()
@@ -803,24 +965,24 @@ function handleSubmitProviderForm() {
  * 打开厂商密钥管理
  * @param provider 厂商行数据
  */
-function handleOpenProviderKey(provider) {
+function handleOpenProviderKey(provider: ProviderRow): void {
   providerKeyProviderId.value = provider.id
-  providerKeyProviderName.value = provider.name
+  providerKeyProviderName.value = provider.name || ''
   providerKeyDrawerVisible.value = true
 }
 
 /**
  * 删除厂商
- * @param provider
+ * @param provider 厂商行数据
  */
-function handleDeleteProvider(provider) {
+function handleDeleteProvider(provider: ProviderRow): void {
   ElMessageBox.confirm('是否确定删除此条模型厂商?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     deleteProviderAPI({ id: provider.id }).then(res => {
-      if (res.code !== 200) return
+      if (!isOk(res)) return
       ElMessage.success('删除模型厂商成功')
       if (activeProviderId.value === provider.id) {
         activeProviderId.value = null
@@ -833,18 +995,18 @@ function handleDeleteProvider(provider) {
 }
 
 // 新增 / 修改 模型表单
-const modelFormVisible = ref(false)
-const modelFormTitle = ref('')
-const modelFormRef = ref(null)
-const modelForm = ref(createEmptyModelForm())
-const fallbackCandidateList = ref([])
-const fallbackCandidateLoading = ref(false)
-const modelTypeOptions = [
+const modelFormVisible = ref<boolean>(false)
+const modelFormTitle = ref<string>('')
+const modelFormRef = ref<FormInstance | null>(null)
+const modelForm = ref<ModelForm>(createEmptyModelForm())
+const fallbackCandidateList = ref<WithId<ModelRow>[]>([])
+const fallbackCandidateLoading = ref<boolean>(false)
+const modelTypeOptions: ModelTypeOption[] = [
   { label: '语言模型', value: 1 },
   { label: '向量模型', value: 2 },
   { label: '排序模型', value: 3 }
 ]
-const modelFormRules = {
+const modelFormRules: FormRules<ModelForm> = {
   providerId: [{ required: true, trigger: 'change', message: '请选择供应商' }],
   type: [{ required: true, trigger: 'change', message: '请选择模型类型' }],
   name: [{ required: true, trigger: 'blur', message: '请输入模型名称' }],
@@ -881,7 +1043,7 @@ const modelFormRules = {
 /**
  * 构造空模型表单
  */
-function createEmptyModelForm() {
+function createEmptyModelForm(): ModelForm {
   return {
     id: undefined,
     providerId: undefined,
@@ -907,7 +1069,7 @@ function createEmptyModelForm() {
 /**
  * 打开新建模型表单
  */
-function handleOpenCreateModel() {
+function handleOpenCreateModel(): void {
   modelForm.value = createEmptyModelForm()
   fallbackCandidateList.value = []
   modelFormTitle.value = '新建模型'
@@ -917,7 +1079,7 @@ function handleOpenCreateModel() {
 /**
  * 模型类型变化后清空降级链并加载新类型候选
  */
-function handleModelTypeChange() {
+function handleModelTypeChange(): void {
   modelForm.value.fallbackModelIds = []
   loadFallbackCandidates()
 }
@@ -925,7 +1087,7 @@ function handleModelTypeChange() {
 /**
  * 加载当前类型的全部可用降级模型
  */
-function loadFallbackCandidates() {
+function loadFallbackCandidates(): void {
   const type = modelForm.value.type
   fallbackCandidateList.value = []
   if (!type) {
@@ -936,8 +1098,8 @@ function loadFallbackCandidates() {
   pageModelListAPI({ page: false, type, status: 1 }).then(res => {
     if (modelForm.value.type !== type) return
     const rootId = modelForm.value.id
-    const rows = res.data.rows || []
-    fallbackCandidateList.value = rows.filter(item => item.id !== rootId)
+    const rows = (isOk(res) && res.data.rows) || []
+    fallbackCandidateList.value = rows.filter(item => item.id !== rootId) as WithId<ModelRow>[]
   }).finally(() => {
     if (modelForm.value.type === type) {
       fallbackCandidateLoading.value = false
@@ -947,18 +1109,18 @@ function loadFallbackCandidates() {
 
 /**
  * 打开修改模型表单，先拉取详情回填
- * @param model
+ * @param model 模型行数据
  */
-function handleOpenUpdateModel(model) {
+function handleOpenUpdateModel(model: ModelRow): void {
   queryModelDetailAPI({ id: model.id }).then(res => {
-    if (res.code !== 200 || !res.data) return
+    if (!isOk(res) || !res.data) return
     const d = res.data
     modelForm.value = {
       id: d.id,
       providerId: d.providerId,
       type: d.type,
       name: d.name,
-      enableThinking: d.enableThinking,
+      enableThinking: d.enableThinking ?? -1,
       supportVision: d.supportVision ?? -1,
       temperature: d.temperature,
       timeoutMs: d.timeoutMs ?? 60000,
@@ -967,8 +1129,9 @@ function handleOpenUpdateModel(model) {
       inputPrice: d.inputPrice,
       outputPrice: d.outputPrice,
       cacheInputPrice: d.cacheInputPrice,
+      // 详情返回逗号分隔字符串，回填为多选控件数组
       fallbackModelIds: d.fallbackModelIds ? d.fallbackModelIds.split(',').map(Number) : [],
-      status: d.status,
+      status: d.status ?? 1,
       weight: d.weight ?? 100,
       description: d.description,
       remark: d.remark,
@@ -982,7 +1145,7 @@ function handleOpenUpdateModel(model) {
 /**
  * 关闭模型表单
  */
-function handleCloseModelForm() {
+function handleCloseModelForm(): void {
   modelForm.value = createEmptyModelForm()
   fallbackCandidateList.value = []
   fallbackCandidateLoading.value = false
@@ -996,10 +1159,11 @@ function handleCloseModelForm() {
 /**
  * 提交模型表单（新增 / 修改）
  */
-function handleSubmitModelForm() {
-  modelFormRef.value.validate(valid => {
+function handleSubmitModelForm(): void {
+  modelFormRef.value?.validate(valid => {
     if (!valid) return
-    const data = {
+    // 后端契约为逗号分隔字符串，降级链在提交处统一 join(',')
+    const data: ModelSaveParams = {
       id: modelForm.value.id,
       providerId: modelForm.value.providerId,
       type: modelForm.value.type,
@@ -1021,7 +1185,7 @@ function handleSubmitModelForm() {
     }
     const api = data.id ? updateModelAPI : createModelAPI
     api(data).then(res => {
-      if (res.code !== 200) return
+      if (!isOk(res)) return
       ElMessage.success(data.id ? '模型修改成功' : '模型创建成功')
       handleCloseModelForm()
       loadModels()
@@ -1031,19 +1195,20 @@ function handleSubmitModelForm() {
 
 /**
  * 删除模型
- * @param model
+ * @param model 模型行数据
  */
-function handleDeleteModel(model) {
+function handleDeleteModel(model: ModelRow): void {
   ElMessageBox.confirm('是否确定删除此条模型?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     deleteModelAPI({ id: model.id }).then(res => {
-      if (res.code !== 200) return
+      if (!isOk(res)) return
       ElMessage.success('删除模型成功')
-      if (modelList.value.length === 1 && query.value.pageNo > 1) {
-        query.value.pageNo -= 1
+      // 删除当前页最后一条时回退上一页，避免停留在空页
+      if (modelList.value.length === 1 && (query.value.pageNo || 1) > 1) {
+        query.value.pageNo = (query.value.pageNo || 1) - 1
       }
       loadModels()
     })
@@ -1052,9 +1217,9 @@ function handleDeleteModel(model) {
 
 /**
  * 卡片底部工具栏按钮
- * @param model
+ * @param model 模型行数据
  */
-function cardActions(model) {
+function cardActions(model: ModelRow): CardAction[] {
   return [
     { key: 'edit', label: '修改', icon: 'Edit', perms: ['llm:model:update'], onClick: () => handleOpenUpdateModel(model) },
     { key: 'delete', label: '删除', icon: 'Delete', perms: ['llm:model:delete'], onClick: () => handleDeleteModel(model) }
@@ -1063,9 +1228,10 @@ function cardActions(model) {
 
 /**
  * 模型健康标签，仅探活异常时展示，悬停提示最近失败时间
- * @param model
+ * @param model 模型行数据
+ * @returns 标签数据，正常时返回 null 不展示
  */
-function modelHealthTag(model) {
+function modelHealthTag(model: ModelRow): HealthTag | null {
   if (model.healthStatus !== 2) return null
   const title = model.lastFailDt ? `最近探活失败：${model.lastFailDt}` : '最近探活失败'
   return { text: '异常', type: 'danger', title }
@@ -1073,9 +1239,9 @@ function modelHealthTag(model) {
 
 /**
  * 根据模型类型返回头像图标
- * @param model
+ * @param model 模型行数据
  */
-function getIcon(model) {
+function getIcon(model: ModelRow) {
   if (model.type === 1) return ModelLanguage
   if (model.type === 2) return ModelVector
   return ModelRank
@@ -1086,7 +1252,7 @@ function getIcon(model) {
  * @param command 命令标识
  * @param provider 厂商行数据
  */
-function handleProviderCommand(command, provider) {
+function handleProviderCommand(command: string, provider: ProviderRow): void {
   if (command === 'key') {
     handleOpenProviderKey(provider)
     return

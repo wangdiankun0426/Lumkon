@@ -148,18 +148,23 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {ref, watch, onMounted, onBeforeUnmount} from 'vue';
 import {
   pageTemplateListAPI,
   createTemplateAPI,
   updateTemplateAPI,
   queryTemplateDetailAPI,
-  deleteTemplateAPI
-} from '@/api/flow/template.js';
-import { queryFormListAPI } from '@/api/form/form.js';
+  deleteTemplateAPI,
+  type FlowTemplateResult,
+  type FlowTemplateQuery,
+  type FlowTemplateSaveParams
+} from '@/api/flow/template';
+import { queryFormListAPI } from '@/api/form/form';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import type { FormInstance, FormRules } from 'element-plus';
 import { Search, Plus } from '@element-plus/icons-vue';
+import { isOk } from '@/types/api';
 import FormTemplateDrawer from '@/components/FormTemplateDrawer/index.vue';
 import TaskTemplateDrawer from '@/components/TaskTemplateDrawer/index.vue';
 import InfoCard from '@/components/InfoCard/index.vue';
@@ -169,10 +174,10 @@ import FlowApplication from "@/assets/icons/flowApplication.vue";
 
 const router = useRouter();
 
-const templateList = ref([]);
-const total = ref(0);
+const templateList = ref<FlowTemplateResult[]>([]);
+const total = ref<number>(0);
 const pageSizes = [10, 30, 50];
-const keyword = ref('');
+const keyword = ref<string>('');
 // 分页查询条件
 const query = ref({
   pageNo: 1,
@@ -180,14 +185,14 @@ const query = ref({
 });
 
 // 新增/修改模板表单
-const templateFormVisible = ref(false);
+const templateFormVisible = ref<boolean>(false);
 // 表单模板 / 任务模板 抽屉显隐
-const formTemplateVisible = ref(false);
-const taskTemplateVisible = ref(false);
-const templateFormTitle = ref('');
-const templateFormRef = ref(null);
+const formTemplateVisible = ref<boolean>(false);
+const taskTemplateVisible = ref<boolean>(false);
+const templateFormTitle = ref<string>('');
+const templateFormRef = ref<FormInstance | null>(null);
 const templateForm = ref(createEmptyTemplateForm());
-const templateFormRules = {
+const templateFormRules: FormRules = {
   name: [{ required: true, trigger: 'blur', message: '请输入名称' }],
   formId: [{ required: true, trigger: 'change', message: '请选择流程表单' }],
   type: [{ required: true, trigger: 'change', message: '请选择流程类型' }],
@@ -199,9 +204,9 @@ const typeOptions = [
   { label: '知识库归档流程', value: 2 },
 ];
 
-const formOptions = ref([]);
+const formOptions = ref<{ label: string | undefined; value: number }[]>([]);
 
-let searchTimer = null;
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
 onMounted(() => {
   loadTemplateList();
@@ -229,7 +234,7 @@ watch(keyword, () => {
 /**
  * 构造空模板表单
  */
-function createEmptyTemplateForm() {
+function createEmptyTemplateForm(): FlowTemplateSaveParams {
   return {
     id: undefined,
     name: undefined,
@@ -243,8 +248,8 @@ function createEmptyTemplateForm() {
 /**
  * 分页查询流程模板列表，携带名称关键字
  */
-function loadTemplateList() {
-  const params = {
+function loadTemplateList(): void {
+  const params: FlowTemplateQuery = {
     pageNo: query.value.pageNo,
     pageSize: query.value.pageSize,
   }
@@ -252,7 +257,7 @@ function loadTemplateList() {
     params.name = keyword.value;
   }
   pageTemplateListAPI(params).then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       templateList.value = res.data.rows || [];
       total.value = res.data.total || 0;
     }
@@ -263,7 +268,7 @@ function loadTemplateList() {
  * 切换每页条数，回到第一页重新查询
  * @param size
  */
-function handleSizeChange(size) {
+function handleSizeChange(size: number): void {
   query.value.pageSize = size;
   query.value.pageNo = 1;
   loadTemplateList();
@@ -273,7 +278,7 @@ function handleSizeChange(size) {
  * 切换页码重新查询
  * @param pageNo
  */
-function handleCurrentChange(pageNo) {
+function handleCurrentChange(pageNo: number): void {
   query.value.pageNo = pageNo;
   loadTemplateList();
 }
@@ -282,7 +287,7 @@ function handleCurrentChange(pageNo) {
  * 卡片底部工具栏按钮
  * @param item
  */
-function cardActions(item) {
+function cardActions(item: FlowTemplateResult): { key: string; label: string; icon: string; perms?: string[]; onClick: () => void }[] {
   return [
     { key: 'instance', label: '流程实例', icon: 'Files', onClick: () => handleOpenInstance(item) },
     { key: 'designer', label: '设计流程', icon: 'SetUp',onClick: () => handleOpenDesigner(item) },
@@ -294,13 +299,16 @@ function cardActions(item) {
 /**
  * 加载流程表单选项
  */
-function loadTemplateFormOptions() {
+function loadTemplateFormOptions(): void {
   queryFormListAPI({ type: 2, page: false }).then(res => {
-    if (res.code === 200 && res.data !== undefined) {
-      formOptions.value = res.data.map(item => ({
-        label: item.name,
-        value: item.id,
-      }));
+    if (isOk(res) && res.data !== undefined) {
+      // 表单主键恒有值，过滤空 id 后供下拉取值
+      formOptions.value = res.data
+          .filter(item => item.id !== undefined)
+          .map(item => ({
+            label: item.name,
+            value: item.id as number
+          }));
     }
   });
 }
@@ -308,7 +316,7 @@ function loadTemplateFormOptions() {
 /**
  * 打开新建模板表单
  */
-function handleOpenCreateForm() {
+function handleOpenCreateForm(): void {
   loadTemplateFormOptions();
   templateForm.value = createEmptyTemplateForm();
   templateFormTitle.value = '新建流程模板';
@@ -319,9 +327,9 @@ function handleOpenCreateForm() {
  * 打开修改模板表单，先拉详情回填
  * @param item
  */
-function handleOpenUpdateForm(item) {
+function handleOpenUpdateForm(item: FlowTemplateResult): void {
   queryTemplateDetailAPI({ id: item.id }).then(res1 => {
-    if (res1.code === 200 && res1.data) {
+    if (isOk(res1) && res1.data) {
       const d = res1.data;
       loadTemplateFormOptions();
       templateForm.value = {
@@ -341,7 +349,7 @@ function handleOpenUpdateForm(item) {
 /**
  * 关闭模板表单
  */
-function handleCloseTemplateForm() {
+function handleCloseTemplateForm(): void {
   templateForm.value = createEmptyTemplateForm();
   if (templateFormRef.value) {
     templateFormRef.value.clearValidate();
@@ -353,40 +361,41 @@ function handleCloseTemplateForm() {
 /**
  * 提交模板抽屉（新增 / 修改基本信息）
  */
-function handleSubmitTemplateDrawer() {
-  templateFormRef.value.validate(valid => {
-    if (!valid) return;
-    const data = {
-      id: templateForm.value.id,
-      name: templateForm.value.name,
-      formId: templateForm.value.formId,
-      type: templateForm.value.type,
-      status: templateForm.value.status,
-      remark: templateForm.value.remark,
-    };
-    if (!data.id) {
-      createTemplateAPI(data).then(res => {
-        if (res.code !== 200) return;
-        ElMessage.success('流程模板创建成功');
-        handleCloseTemplateForm();
-        loadTemplateList();
-      });
-    } else {
-      updateTemplateAPI(data).then(res => {
-        if (res.code !== 200) return;
-        ElMessage.success('流程模板修改成功');
-        handleCloseTemplateForm();
-        loadTemplateList();
-      });
-    }
-  });
+async function handleSubmitTemplateDrawer(): Promise<void> {
+  const valid = await templateFormRef.value?.validate().catch(() => false);
+  if (!valid) {
+    return;
+  }
+  const data = {
+    id: templateForm.value.id,
+    name: templateForm.value.name,
+    formId: templateForm.value.formId,
+    type: templateForm.value.type,
+    status: templateForm.value.status,
+    remark: templateForm.value.remark,
+  };
+  if (!data.id) {
+    createTemplateAPI(data).then(res => {
+      if (!isOk(res)) return;
+      ElMessage.success('流程模板创建成功');
+      handleCloseTemplateForm();
+      loadTemplateList();
+    });
+  } else {
+    updateTemplateAPI(data).then(res => {
+      if (!isOk(res)) return;
+      ElMessage.success('流程模板修改成功');
+      handleCloseTemplateForm();
+      loadTemplateList();
+    });
+  }
 }
 
 /**
  * 查看该流程模板的运行实例
  * @param item
  */
-function handleOpenInstance(item) {
+function handleOpenInstance(item: FlowTemplateResult): void {
   router.push({ path: '/bus/flowInstance', query: { templateId: item.id } });
 }
 
@@ -394,7 +403,7 @@ function handleOpenInstance(item) {
  * 打开流程设计器（编辑模板，新开窗口）
  * @param item
  */
-function handleOpenDesigner(item) {
+function handleOpenDesigner(item: FlowTemplateResult): void {
   window.open('/flow/designer/' + item.id);
 }
 
@@ -402,14 +411,14 @@ function handleOpenDesigner(item) {
  * 删除流程模板
  * @param item
  */
-function handleDelete(item) {
+function handleDelete(item: FlowTemplateResult): void {
   ElMessageBox.confirm('是否确定删除此条流程模板?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     deleteTemplateAPI({ id: item.id }).then(res => {
-      if (res.code !== 200) return;
+      if (!isOk(res)) return;
       ElMessage.success('删除流程模板成功');
       if (templateList.value.length === 1 && query.value.pageNo > 1) {
         query.value.pageNo -= 1;

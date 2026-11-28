@@ -119,55 +119,75 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useStore } from 'vuex'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import FormView from '@/components/FormView'
+import FormView from '@/components/FormView/index.vue'
 import Workflow from '@/assets/icons/workflow.vue'
-import { queryInstanceDetailAPI, queryInstanceNodesAPI, reviewWorkflowInstanceAPI } from '@/api/workflow/instance.js'
-import { detailFormValueAPI } from '@/api/form/formValue'
+import {
+  queryInstanceDetailAPI,
+  queryInstanceNodesAPI,
+  reviewWorkflowInstanceAPI,
+  type WfInstanceResult,
+  type WfInstanceNodeResult,
+  type WfReviewParams
+} from '@/api/workflow/instance'
+import { detailFormValueAPI, type FormObjValueResult } from '@/api/form/formValue'
+import { useGetter } from '@/store/typed'
+import { parseAs } from '@/utils/json'
+import type { FormSchema } from '@/views/formDesigner/formSchema'
 
-const props = defineProps({
+/**
+ * 时间线圆点可用的颜色类型
+ */
+type TimelineDotType = 'primary' | 'success' | 'info' | 'warning' | 'danger'
+
+const props = withDefaults(defineProps<{
   /** 弹窗显隐（受控，v-model） */
-  modelValue: { type: Boolean, default: false },
+  modelValue?: boolean;
   /** 实例 id，打开弹窗时加载详情 */
-  instanceId: { type: [Number, String], default: null }
+  instanceId?: number | string | null;
+}>(), {
+  modelValue: false,
+  instanceId: null,
 })
 
-const emit = defineEmits(['update:modelValue', 'reviewed'])
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean];
+  reviewed: [];
+}>()
 
-const store = useStore()
+const userInfoGetter = useGetter('user/getUserInfo')
 
-const visible = computed({
+const visible = computed<boolean>({
   get: () => props.modelValue,
-  set: (val) => emit('update:modelValue', val)
+  set: (val: boolean) => emit('update:modelValue', val)
 })
 
-const tabActive = ref('form')
-const detail = ref(null)
-const nodes = ref([])
-const formJson = ref(null)
+const tabActive = ref<string>('form')
+const detail = ref<WfInstanceResult | null>(null)
+const nodes = ref<WfInstanceNodeResult[]>([])
+const formJson = ref<FormSchema | null>(null)
 
 /** 头像文字取触发人首字 */
-const avatarText = computed(() => (detail.value?.createdByName || '工').slice(0, 1))
+const avatarText = computed<string>(() => (detail.value?.createdByName || '工').slice(0, 1))
 
 /** 最新一条挂起中的人工审核节点行 */
-const waitingReviewNode = computed(() => {
+const waitingReviewNode = computed<WfInstanceNodeResult | null>(() => {
   const rows = nodes.value.filter(n => n.status === 1 && n.nodeType === 'humanReview')
-  return rows.length > 0 ? rows[rows.length - 1] : null
+  return rows.length > 0 ? rows[rows.length - 1] ?? null : null
 })
 
 /** 当前人是审核人且实例挂起才允许操作，审核人为空视为不限制 */
-const canReview = computed(() => {
+const canReview = computed<boolean>(() => {
   if (!detail.value || detail.value.status !== 6 || !waitingReviewNode.value) {
     return false
   }
-  const userInfo = store.getters['user/getUserInfo']
+  const userInfo = userInfoGetter.value
   const userId = userInfo ? String(userInfo.id) : ''
   let reviewerIds = ''
   try {
-    const info = JSON.parse(waitingReviewNode.value.outputJson || '{}')
+    const info = parseAs<{ reviewerIds?: string }>(waitingReviewNode.value.outputJson || '{}')
     reviewerIds = info.reviewerIds || ''
   } catch (e) {
     reviewerIds = ''
@@ -178,17 +198,25 @@ const canReview = computed(() => {
   return reviewerIds.split(',').includes(userId)
 })
 
-/** 节点状态对应时间线圆点颜色 */
-function getNodeDotType(status) {
-  const typeMap = { 1: 'warning', 2: 'primary', 3: 'success', 4: 'danger', 5: 'info', 6: 'warning' }
-  return typeMap[status] || 'info'
+/**
+ * 节点状态对应时间线圆点颜色
+ * @param status 节点状态
+ * @returns 时间线类型
+ */
+function getNodeDotType(status?: number): TimelineDotType {
+  const typeMap: Record<number, TimelineDotType> = { 1: 'warning', 2: 'primary', 3: 'success', 4: 'danger', 5: 'info', 6: 'warning' }
+  return (status === undefined ? undefined : typeMap[status]) || 'info'
 }
 
-/** 解析节点参数并返回可展示文本 */
-function getNodeText(n) {
+/**
+ * 解析节点参数并返回可展示文本
+ * @param n JSON 字符串
+ * @returns 展示文本
+ */
+function getNodeText(n?: string): string {
   if (!n) return '';
   try {
-    const out = JSON.parse(n);
+    const out = parseAs<Record<string, unknown>>(n);
     if (typeof out.text === 'string' && out.text) {
       return out.text;
     }
@@ -200,53 +228,54 @@ function getNodeText(n) {
 }
 
 /** 加载运行实例落库的表单数据并回填表单展示 */
-async function loadFormData() {
-  const res = await detailFormValueAPI({ objId: props.instanceId });
-  if (res.code !== 200 || !res.data || !res.data.formJson) {
-    return;
+async function loadFormData(): Promise<void> {
+  const res = await detailFormValueAPI({ objId: Number(props.instanceId) });
+  if (res && res.code === 200 && res.data && res.data.formJson) {
+    try {
+      const formJsonResult = parseAs<FormSchema>(res.data.formJson);
+      const values = res.data.values || [];
+      const codes: (string | undefined)[] = values.map(v => v.code);
+      (formJsonResult.widgetList || []).forEach(widget => {
+        const index = codes.indexOf(widget.config?.code);
+        if (index === -1) return;
+        const matched: FormObjValueResult | undefined = values[index];
+        if (!matched) return;
+        widget.config.value = matched.value;
+        widget.config.showValue = matched.showValue;
+      });
+      formJson.value = formJsonResult;
+    } catch (e) { /* ignore */ }
   }
-  try {
-    const formJsonResult = JSON.parse(res.data.formJson);
-    const values = res.data.values || [];
-    const codes = values.map(v => v.code);
-    (formJsonResult.widgetList || []).forEach(widget => {
-      const index = codes.indexOf(widget.config && widget.config.code);
-      if (index === -1) return;
-      widget.config.value = values[index].value;
-      widget.config.showValue = values[index].showValue;
-    });
-    formJson.value = formJsonResult;
-  } catch (e) { /* ignore */ }
 }
 
 /** 加载实例详情与节点执行日志 */
-async function loadDetail() {
+async function loadDetail(): Promise<void> {
   detail.value = null;
   nodes.value = [];
   formJson.value = null;
-  const res = await queryInstanceDetailAPI({ id: props.instanceId });
-  if (res.code === 200 && res.data) {
+  const res = await queryInstanceDetailAPI({ id: Number(props.instanceId) });
+  if (res && res.code === 200 && res.data) {
     detail.value = res.data;
-    const nRes = await queryInstanceNodesAPI({ instanceId: props.instanceId });
-    if (nRes.code === 200 && nRes.data) {
+    const nRes = await queryInstanceNodesAPI({ instanceId: Number(props.instanceId) });
+    if (nRes && nRes.code === 200 && nRes.data) {
       nodes.value = nRes.data;
     }
     loadFormData();
   }
 }
 
-watch(visible, (val) => {
+watch(visible, (val: boolean) => {
   if (val && props.instanceId) {
     tabActive.value = 'form'
     loadDetail()
   }
 });
 
-function handleClose() {
+function handleClose(): void {
   visible.value = false;
 }
 
-function handleApprove() {
+function handleApprove(): void {
   ElMessageBox.confirm('确认通过该审核？实例将继续执行', '通过', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
@@ -256,10 +285,10 @@ function handleApprove() {
   }).catch(() => {})
 }
 
-function handleReject() {
+function handleReject(): void {
   ElMessageBox.prompt('请输入审核意见，选填', '驳回', {
     inputType: 'textarea',
-    inputProps: { rows: 4, maxlength: 500 },
+    // inputProps 在 Element Plus 运行时无效（消息框内部不读取），删除以对齐类型
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
@@ -270,7 +299,12 @@ function handleReject() {
   }).catch(() => {})
 }
 
-function validateComment(value) {
+/**
+ * 审核意见长度校验
+ * @param value 输入内容
+ * @returns 校验结果
+ */
+function validateComment(value: string): boolean | string {
   if (value && value.length > 500) {
     return '审核意见不能超过500字'
   }
@@ -278,15 +312,15 @@ function validateComment(value) {
 }
 
 /** 提交审核结论，成功后通知父级刷新列表并重载详情 */
-async function submitReview(approved, comment) {
-  const data = {
-    instanceId: props.instanceId,
+async function submitReview(approved: boolean, comment: string): Promise<void> {
+  const data: WfReviewParams = {
+    instanceId: Number(props.instanceId),
     nodeRunId: waitingReviewNode.value?.id,
     approved: approved,
     comment: comment
   }
   const res = await reviewWorkflowInstanceAPI(data)
-  if (res.code !== 200) return
+  if (res && res.code !== 200) return
   ElMessage.success(approved ? '已通过，流程继续执行' : '已驳回')
   emit('reviewed')
   loadDetail()

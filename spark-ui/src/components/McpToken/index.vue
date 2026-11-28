@@ -112,40 +112,85 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
 import { Plus, View, Delete } from '@element-plus/icons-vue'
-import { createMcpKeyAPI, deleteMcpKeyAPI, myMcpKeyListAPI } from '@/api/llm/mcpKey.js'
+import { createMcpKeyAPI, deleteMcpKeyAPI, myMcpKeyListAPI } from '@/api/llm/mcpKey'
+import type { McpKeyRow } from '@/api/llm/mcpKey'
+import { isOk } from '@/types/api'
 
-const props = defineProps({
-  // 弹窗显隐
-  modelValue: { type: Boolean, default: false }
+interface Props {
+  /**
+   * 弹窗显隐
+   */
+  modelValue?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: false
 })
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits<{
+  /**
+   * 同步弹窗显隐
+   */
+  'update:modelValue': [value: boolean]
+}>()
+
+// 新增密钥表单，仅本弹窗维护的两个字段，提交时并入 McpKeyCreateParams
+interface McpKeyForm {
+  /**
+   * 名称
+   */
+  name: string
+
+  /**
+   * 过期时间，空表示永不过期
+   */
+  expireDt: string | null
+}
+
+// 接入平台配置生成项
+interface AgentPlatform {
+  /**
+   * 平台标识
+   */
+  key: string
+
+  /**
+   * 平台名称
+   */
+  name: string
+
+  /**
+   * 生成接入配置文本
+   */
+  build: (row: McpKeyRow) => string
+}
 
 // 弹窗显隐双向绑定
-const visible = computed({
+const visible = computed<boolean>({
   get: () => props.modelValue,
   set: val => emit('update:modelValue', val)
 })
 
-const mcpKeyList = ref([])
-const loading = ref(false)
-const pageNo = ref(1)
+const mcpKeyList = ref<McpKeyRow[]>([])
+const loading = ref<boolean>(false)
+const pageNo = ref<number>(1)
 const pageSize = 5
 
-const pagedMcpKeyList = computed(() => {
+const pagedMcpKeyList = computed<McpKeyRow[]>(() => {
   const start = (pageNo.value - 1) * pageSize
   return mcpKeyList.value.slice(start, start + pageSize)
 })
 
 // 新增表单
-const formVisible = ref(false)
-const formRef = ref(null)
-const mcpKeyForm = ref({ name: '', expireDt: null })
-const formRules = {
+const formVisible = ref<boolean>(false)
+const formRef = ref<FormInstance | null>(null)
+const mcpKeyForm = ref<McpKeyForm>({ name: '', expireDt: null })
+const formRules: FormRules<McpKeyForm> = {
   name: [{ required: true, message: '请输入名称', trigger: 'blur' }]
 }
 
@@ -160,10 +205,10 @@ watch(() => props.modelValue, val => {
 /**
  * 查询当前用户的密钥列表
  */
-function getList() {
+function getList(): void {
   loading.value = true
   myMcpKeyListAPI().then(res => {
-    if (res.code === 200) {
+    if (isOk(res)) {
       mcpKeyList.value = res.data || []
       const maxPage = Math.max(1, Math.ceil(mcpKeyList.value.length / pageSize))
       if (pageNo.value > maxPage) pageNo.value = maxPage
@@ -175,7 +220,7 @@ function getList() {
 /**
  * 打开新增表单
  */
-function openCreateForm() {
+function openCreateForm(): void {
   mcpKeyForm.value = { name: '', expireDt: null }
   formVisible.value = true
 }
@@ -183,11 +228,11 @@ function openCreateForm() {
 /**
  * 提交新增
  */
-function submitForm() {
-  formRef.value.validate(valid => {
+function submitForm(): void {
+  formRef.value?.validate(valid => {
     if (!valid) return
     createMcpKeyAPI(mcpKeyForm.value).then(res => {
-      if (res.code !== 200) return
+      if (!isOk(res)) return
       ElMessage.success('创建成功')
       formVisible.value = false
       getList()
@@ -199,14 +244,14 @@ function submitForm() {
  * 删除二次确认
  * @param item 密钥
  */
-function handleDelete(item) {
+function handleDelete(item: McpKeyRow): void {
   ElMessageBox.confirm('是否确定删除此令牌?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
     deleteMcpKeyAPI({ id: item.id }).then(res => {
-      if (res.code === 200) {
+      if (isOk(res)) {
         ElMessage.success('删除成功')
         getList()
       }
@@ -217,8 +262,9 @@ function handleDelete(item) {
 /**
  * 构造粘贴到本地 AI 客户端的接入配置
  * @param item 密钥
+ * @returns 配置 JSON 文本
  */
-function buildConfig(item) {
+function buildConfig(item: McpKeyRow): string {
   const config = {
     mcpServers: {
       spark: {
@@ -234,11 +280,11 @@ function buildConfig(item) {
 }
 
 // 详情弹窗状态
-const detailVisible = ref(false)
-const currentRow = ref({})
+const detailVisible = ref<boolean>(false)
+const currentRow = ref<McpKeyRow>({})
 
 // 支持的接入平台，后续新增 agent 平台在此追加即可
-const agentPlatforms = [
+const agentPlatforms: AgentPlatform[] = [
   { key: 'workbuddy', name: 'WorkBuddy', build: item => buildConfig(item) }
 ]
 
@@ -246,7 +292,7 @@ const agentPlatforms = [
  * 打开接入配置详情
  * @param row 密钥
  */
-function openDetail(row) {
+function openDetail(row: McpKeyRow): void {
   currentRow.value = row
   detailVisible.value = true
 }
@@ -255,7 +301,7 @@ function openDetail(row) {
  * 复制文本到剪贴板
  * @param text 文本
  */
-function copyText(text) {
+function copyText(text: string | undefined): void {
   if (!text) {
     return
   }
@@ -285,7 +331,7 @@ function copyText(text) {
 /**
  * 关闭弹窗
  */
-function closeDialog() {
+function closeDialog(): void {
   visible.value = false
 }
 </script>

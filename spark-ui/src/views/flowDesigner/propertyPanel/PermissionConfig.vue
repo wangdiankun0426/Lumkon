@@ -14,14 +14,17 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
+import type { CheckboxValueType } from 'element-plus'
+import type { FlowNode } from '@/views/flowDesigner/nodes/index'
 
 defineOptions({ name: 'PermissionConfig' })
 
-const props = defineProps({
-  node: { type: Object, required: true }
-})
+const props = defineProps<{
+  /** 当前节点，权限累加值原地写回 */
+  node: FlowNode;
+}>()
 
 /**
  * 权限选项：每个选项对应一个二进制位，
@@ -47,8 +50,8 @@ const selectedPermissions = computed(() => {
 })
 
 /** 选中项变化时，将各项值累加写入 node.permission */
-function handleChange(val) {
-  props.node.permission = (val || []).reduce((sum, item) => sum + Number(item), 0)
+function handleChange(val: CheckboxValueType[]): void {
+  props.node.permission = (val || []).reduce<number>((sum, item) => sum + Number(item), 0)
 }
 </script>
 

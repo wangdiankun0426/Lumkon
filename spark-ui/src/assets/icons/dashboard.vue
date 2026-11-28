@@ -4,3 +4,5 @@
     <path d="M192 256h224v160H192zM480 256h352v96H480zM480 416h352v96H480zM192 480h224v288H192zM480 576h352v96H480zM480 736h352v64H480z" fill="#5D63DA"/>
   </svg>
 </template>
+<script setup lang="ts">
+</script>

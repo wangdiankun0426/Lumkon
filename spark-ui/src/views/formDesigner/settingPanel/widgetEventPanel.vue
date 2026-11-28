@@ -157,27 +157,96 @@
     </el-drawer>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
 import FormTip from '@/components/FormTip/index.vue'
+import type { DesignerWidget, FormWidget } from '../formSchema'
+import type { EventListItem } from '@/components/FormView/formEvent'
 import {
   WIDGET_EVENT_LIST,
   FORM_ACTION_LIST,
   FORM_CONDITION_OP_LIST,
   LOCAL_VALUE_TYPES,
   CLEAR_BLOCKED_TYPES,
-} from '@/components/FormView/formEvent.js'
+} from '@/components/FormView/formEvent'
 
-const props = defineProps({
-  widget: { type: Object, required: true },
-  widgetList: { type: Array, default: () => [] },
+/**
+ * 动作规则的条件对象
+ */
+interface EventRuleCondition {
+  /**
+   * 条件字段编码
+   */
+  field?: string;
+
+  /**
+   * 条件运算符
+   */
+  op?: string;
+
+  /**
+   * 比较值
+   */
+  value?: string;
+}
+
+/**
+ * 动作规则存储形状，value 随动作取布尔/字符串
+ */
+interface StoredEventRule {
+  /**
+   * 动作标识
+   */
+  action?: string;
+
+  /**
+   * 目标字段编码
+   */
+  target?: string;
+
+  /**
+   * 动作值
+   */
+  value?: string | number | boolean;
+
+  /**
+   * 触发条件，空表示无条件执行
+   */
+  when?: EventRuleCondition | null;
+}
+
+/**
+ * 动作规则面板视图形状：value 只声明 el-switch 与 el-input 绑定的公共值域，
+ * 布尔动作值由存储类型经断言承接，避免同一属性在两个控件上值域互斥
+ */
+interface ViewEventRule extends Omit<StoredEventRule, 'value'> {
+  /**
+   * 动作值
+   */
+  value?: string | number;
+}
+
+interface Props {
+  /**
+   * 配置事件的组件
+   */
+  widget: FormWidget;
+
+  /**
+   * 当前表单组件列表，用于解析目标字段与条件字段
+   */
+  widgetList?: DesignerWidget[];
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  widgetList: () => [],
 })
 
 // 抽屉开关
 const drawerVisible = ref(false)
 
 // 当前查看的事件 tab
-const activeEvent = ref(WIDGET_EVENT_LIST[0].value)
+const activeEvent = ref<string>(WIDGET_EVENT_LIST[0]?.value ?? '')
 
 // 兼容历史已保存的表单：老数据没有 events 字段，打开面板时惰性初始化
 props.widget.config.events = props.widget.config.events || {}
@@ -186,18 +255,19 @@ props.widget.config.events = props.widget.config.events || {}
  * 从面板的事件清单打开对应事件的规则配置
  * @param eventName 事件名
  */
-function openEvent(eventName) {
+function openEvent(eventName: string): void {
   activeEvent.value = eventName
   drawerVisible.value = true
 }
 
 /**
- * 取某个事件下的规则列表
+ * 取某个事件下的规则列表，历史数据 events 缺键或非数组时返回空列表
  * @param eventName 事件名
- * @returns {Array}
+ * @returns 规则列表
  */
-function rulesOf(eventName) {
-  const rules = props.widget.config.events[eventName]
+function rulesOf(eventName: string): ViewEventRule[] {
+  const events = props.widget.config.events
+  const rules = events ? events[eventName] : undefined
   return Array.isArray(rules) ? rules : []
 }
 
@@ -205,11 +275,16 @@ function rulesOf(eventName) {
  * 新增一条规则，动作值与条件按默认动作初始化
  * @param eventName 事件名
  */
-function addRule(eventName) {
-  if (!Array.isArray(props.widget.config.events[eventName])) {
-    props.widget.config.events[eventName] = []
+function addRule(eventName: string): void {
+  const events = props.widget.config.events
+  if (!events) {
+    return
   }
-  props.widget.config.events[eventName].push({
+  if (!Array.isArray(events[eventName])) {
+    events[eventName] = []
+  }
+  // 默认动作布尔动作值，面板视图类型不含布尔，按存储形状推入
+  ;(events[eventName] as Array<Record<string, unknown>>).push({
     when: null,
     action: 'set-hidden',
     target: '',
@@ -222,8 +297,9 @@ function addRule(eventName) {
  * @param eventName 事件名
  * @param index 规则下标
  */
-function removeRule(eventName, index) {
-  const rules = props.widget.config.events[eventName]
+function removeRule(eventName: string, index: number): void {
+  const events = props.widget.config.events
+  const rules = events ? events[eventName] : undefined
   if (Array.isArray(rules)) {
     rules.splice(index, 1)
   }
@@ -232,9 +308,9 @@ function removeRule(eventName, index) {
 /**
  * tab 标题：有规则时带上条数，方便扫一眼判断哪个事件配了东西
  * @param eventItem 事件项
- * @returns {string}
+ * @returns tab 标题
  */
-function tabLabel(eventItem) {
+function tabLabel(eventItem: EventListItem): string {
   const count = rulesOf(eventItem.value).length
   return count ? eventItem.label + ' ' + count : eventItem.label
 }
@@ -244,7 +320,7 @@ function tabLabel(eventItem) {
  * @param rule 规则
  * @param code 字段编码，空串表示无条件
  */
-function handleWhenFieldChange(rule, code) {
+function handleWhenFieldChange(rule: StoredEventRule, code: string): void {
   if (!code) {
     rule.when = null
     return
@@ -260,7 +336,7 @@ function handleWhenFieldChange(rule, code) {
  * 动作切换：重置动作值，并在目标字段不再被该动作支持时清空
  * @param rule 规则
  */
-function handleActionChange(rule) {
+function handleActionChange(rule: StoredEventRule): void {
   if (isBooleanAction(rule.action)) {
     rule.value = false
   } else {
@@ -273,29 +349,29 @@ function handleActionChange(rule) {
 
 /**
  * 判断规则是否开启了条件。以 when 是否为空判断，
- * 否则运算符与比较值两项的 v-model 会绑定到空对象上
+ * 谓词返回值供模板收窄 when 非空；否则运算符与比较值两项的 v-model 会绑定到空对象上
  * @param rule 规则
- * @returns {boolean}
+ * @returns 是否配置了条件
  */
-function hasWhen(rule) {
+function hasWhen(rule: ViewEventRule): rule is ViewEventRule & { when: EventRuleCondition } {
   return !!rule.when
 }
 
 /**
  * 判断动作值是否为布尔开关
  * @param action 动作类型
- * @returns {boolean}
+ * @returns 是否布尔动作
  */
-function isBooleanAction(action) {
-  return ['set-hidden', 'set-disabled', 'set-required'].indexOf(action) !== -1
+function isBooleanAction(action?: string): boolean {
+  return ['set-hidden', 'set-disabled', 'set-required'].indexOf(action ?? '') !== -1
 }
 
 /**
  * 动作是否需要配置值
  * @param action 动作类型
- * @returns {boolean}
+ * @returns 是否需要动作值
  */
-function needValue(action) {
+function needValue(action?: string): boolean {
   const item = FORM_ACTION_LIST.find(el => el.value === action)
   return !!(item && item.needValue)
 }
@@ -303,27 +379,27 @@ function needValue(action) {
 /**
  * 运算符是否需要比较值：为空、不为空无需比较值
  * @param op 运算符
- * @returns {boolean}
+ * @returns 是否需要比较值
  */
-function needCompare(op) {
+function needCompare(op?: string): boolean {
   return op !== 'isEmpty' && op !== 'notEmpty'
 }
 
 /**
  * 比较值一栏的提示文案：包含/不包含支持填多个值，其余运算符只填单个值
  * @param op 运算符
- * @returns {string}
+ * @returns 提示文案
  */
-function condValuePlaceholder(op) {
+function condValuePlaceholder(op?: string): string {
   return (op === 'in' || op === 'notIn') ? '多个值用逗号分隔' : '比较值'
 }
 
 /**
  * 按动作类型计算可选目标字段：赋值只给本地可解析类型，清空排除上传附件，且都不含当前字段
  * @param action 动作类型
- * @returns {Array}
+ * @returns 可选目标字段列表
  */
-function targetOptions(action) {
+function targetOptions(action?: string): DesignerWidget[] {
   return props.widgetList.filter(widget => {
     if (widget === props.widget) {
       return false

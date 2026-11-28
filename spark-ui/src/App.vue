@@ -5,14 +5,15 @@
   <router-view></router-view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {onMounted} from 'vue';
 import DesktopTitlebar from '@desktop/titlebar.vue';
-import {checkHotUpdate} from '@desktop/hotUpdate.js';
+import {checkHotUpdate} from '@desktop/hotUpdate';
+import {currentWindow, hasTauri} from '@/utils/tauri';
 
 onMounted(() => {
   // 只有主窗口负责检查更新，子窗口不重复请求、不重复弹窗
-  if (window.__TAURI__?.window.getCurrentWindow().label !== 'main') return;
+  if (!hasTauri() || currentWindow().label !== 'main') return;
   // 首屏资源加载完再检查，避免和启动时的资源请求抢带宽
   window.setTimeout(() => checkHotUpdate(true), 3000);
 });

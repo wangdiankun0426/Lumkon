@@ -53,68 +53,90 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, inject, watch, onMounted, onBeforeUnmount } from 'vue'
+import type { InjectionKey, Ref } from 'vue'
 import VarPickerPanel from './VarPickerPanel.vue'
-import { WF_VARS_KEY } from './flowVariables.js'
+import { WF_VARS_KEY } from './flowVariables'
+import type { VarGroup } from './flowVariables'
 
-const props = defineProps({
-  modelValue: { type: String, default: '' },
-  textarea: { type: Boolean, default: false },
-  rows: { type: Number, default: 4 },
-  placeholder: { type: String, default: '' },
-  clearable: { type: Boolean, default: true }
+const props = withDefaults(defineProps<{
+  /** 变量引用串 */
+  modelValue?: string;
+  /** 是否多行富文本编辑 */
+  textarea?: boolean;
+  /** 多行编辑区可视行数 */
+  rows?: number;
+  /** 占位提示 */
+  placeholder?: string;
+  /** 单行态是否可清空 */
+  clearable?: boolean;
+}>(), {
+  modelValue: '',
+  textarea: false,
+  rows: 4,
+  placeholder: '',
+  clearable: true
 })
-const emit = defineEmits(['update:modelValue', 'change'])
+const emit = defineEmits<{
+  /** 值变化回传 */
+  'update:modelValue': [value: string];
+  /** 值变化事件 */
+  change: [value: string];
+}>()
 
-const groups = inject(WF_VARS_KEY, ref([]))
+/** 变量条目，取自分组定义 */
+type VarItem = VarGroup['items'][number]
+
+// WF_VARS_KEY 为普通 Symbol，注入处按分组列表类型单点断言
+const groups = inject(WF_VARS_KEY as InjectionKey<Ref<VarGroup[]>>, ref<VarGroup[]>([]))
 const visible = ref(false)
-const editorRef = ref(null)
+const editorRef = ref<HTMLDivElement | null>(null)
 const composing = ref(false)
 let lastValue = ''
-let savedRange = null
+let savedRange: Range | null = null
 
 const VAR_PATTERN = /#\{(?:base|form|formTxt|node):[^}]+\}#/g
 
 /** 变量串到展示名的映射，取自下拉分组目录 */
-const varLabelMap = computed(() => {
-  const map = {}
+const varLabelMap = computed<Record<string, string>>(() => {
+  const map: Record<string, string> = {}
   const list = groups.value || []
   list.forEach(g => (g.items || []).forEach(item => { map[item.value] = item.label }))
   return map
 })
 
 /** 单行框仅承载单个变量，命中目录展示中文名，否则回退原始键 */
-const singleLabel = computed(() => {
+const singleLabel = computed<string>(() => {
   const text = props.modelValue || ''
   if (!/^#\{(?:base|form|formTxt|node):[^}]+\}#$/.test(text)) return ''
   return varLabelMap.value[text] || text.slice(2, -2)
 })
 
 /** 当前值已引用的变量串，供下拉面板标记已选 */
-const selectedValues = computed(() => {
+const selectedValues = computed<string[]>(() => {
   const text = props.modelValue || ''
-  const list = []
+  const list: string[] = []
   for (const m of text.matchAll(VAR_PATTERN)) list.push(m[0])
   return list
 })
 
-const editorMinHeight = computed(() => `${props.rows * 22 + 16}px`)
+const editorMinHeight = computed<string>(() => `${props.rows * 22 + 16}px`)
 
 /** 单行选中即整值替换并收起下拉 */
-function selectSingle(item) {
+function selectSingle(item: VarItem): void {
   emit('update:modelValue', item.value)
   emit('change', item.value)
   visible.value = false
 }
 
-function clearValue() {
+function clearValue(): void {
   emit('update:modelValue', '')
   emit('change', '')
 }
 
 /** 构造内联变量标签节点，contenteditable=false 使其作为整体编辑 */
-function buildChip(token) {
+function buildChip(token: string): HTMLSpanElement {
   const span = document.createElement('span')
   span.className = 'var-chip'
   span.dataset.token = token
@@ -124,7 +146,7 @@ function buildChip(token) {
 }
 
 /** 按变量串切分值，文本与标签节点相间渲染，换行靠 pre-wrap 保留 */
-function renderEditor(value) {
+function renderEditor(value?: string): void {
   const el = editorRef.value
   if (!el) return
   const text = value || ''
@@ -142,43 +164,43 @@ function renderEditor(value) {
 }
 
 /** 序列化编辑区：标签节点还原为变量串，零宽空格仅作光标占位需剔除 */
-function serializeEditor() {
+function serializeEditor(): string {
   const el = editorRef.value
   if (!el) return ''
   let out = ''
   el.childNodes.forEach(node => {
     if (node.nodeType === Node.TEXT_NODE) {
-      out += node.textContent
-    } else if (node.dataset && node.dataset.token) {
+      out += node.textContent ?? ''
+    } else if (node instanceof HTMLElement && node.dataset.token) {
       out += node.dataset.token
-    } else if (node.tagName === 'BR') {
+    } else if (node instanceof HTMLElement && node.tagName === 'BR') {
       out += '\n'
     } else {
-      out += node.textContent
+      out += node.textContent ?? ''
     }
   })
   return out.replace(/\u200B/g, '')
 }
 
-function emitValue() {
+function emitValue(): void {
   const value = serializeEditor()
   lastValue = value
   emit('update:modelValue', value)
   emit('change', value)
 }
 
-function onEditorInput() {
+function onEditorInput(): void {
   if (composing.value) return
   emitValue()
 }
 
-function onCompositionEnd() {
+function onCompositionEnd(): void {
   composing.value = false
   emitValue()
 }
 
 /** 光标在编辑区内时持续保存选区，焦点移往下拉面板后仍能按原光标位置插入 */
-function onSelectionChange() {
+function onSelectionChange(): void {
   const el = editorRef.value
   const sel = window.getSelection()
   if (el && sel && sel.rangeCount && el.contains(sel.anchorNode)) {
@@ -187,8 +209,7 @@ function onSelectionChange() {
 }
 
 /** 取当前光标范围，未聚焦时落到末尾 */
-function caretRange() {
-  const el = editorRef.value
+function caretRange(el: HTMLDivElement): Range {
   const sel = window.getSelection()
   if (sel && sel.rangeCount && el.contains(sel.anchorNode)) return sel.getRangeAt(0)
   const range = document.createRange()
@@ -197,18 +218,18 @@ function caretRange() {
   return range
 }
 
-function moveCaret(node, offset) {
+function moveCaret(node: Node, offset: number): void {
   const sel = window.getSelection()
   const range = document.createRange()
   range.setStart(node, offset)
   range.collapse(true)
-  sel.removeAllRanges()
-  sel.addRange(range)
+  sel?.removeAllRanges()
+  sel?.addRange(range)
   savedRange = range.cloneRange()
 }
 
 /** 多行在光标处插入变量标签，零宽空格垫后保证光标可继续输入 */
-function insertVar(item) {
+function insertVar(item: VarItem): void {
   const el = editorRef.value
   if (!el) return
   el.focus()
@@ -230,7 +251,7 @@ function insertVar(item) {
 }
 
 /** 回车强制插入换行符，避免浏览器生成 div 破坏序列化 */
-function onEditorKeydown(e) {
+function onEditorKeydown(e: KeyboardEvent): void {
   if (composing.value) return
   if (e.key === 'Enter') {
     e.preventDefault()
@@ -239,17 +260,17 @@ function onEditorKeydown(e) {
 }
 
 /** 粘贴只取纯文本，杜绝富文本标签混入 */
-function onEditorPaste(e) {
+function onEditorPaste(e: ClipboardEvent): void {
   e.preventDefault()
   const text = e.clipboardData ? e.clipboardData.getData('text/plain') : ''
   if (text) insertText(text)
 }
 
-function insertText(text) {
+function insertText(text: string): void {
   const el = editorRef.value
   if (!el) return
   el.focus()
-  const range = caretRange()
+  const range = caretRange(el)
   range.deleteContents()
   const node = document.createTextNode(text)
   range.insertNode(node)
@@ -257,7 +278,7 @@ function insertText(text) {
   emitValue()
 }
 
-function onEsc(e) {
+function onEsc(e: KeyboardEvent): void {
   if (e.key === 'Escape') visible.value = false
 }
 

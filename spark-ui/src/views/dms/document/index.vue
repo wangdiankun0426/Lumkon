@@ -243,59 +243,133 @@
   </div>
 </template>
 
-<script setup>
-import { computed, getCurrentInstance, ref, watch } from 'vue'
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
 import {
   pageDocumentListAPI, updateDocumentAPI, queryDocumentDetailAPI, deleteDocumentAPI,
-  batchDeleteDocumentAPI, batchResetDocumentEventAPI
-} from '@/api/dms/document.js'
-import { queryKnowledgeDetailAPI } from '@/api/kb/knowledge.js'
-import { queryGraphDetailAPI } from '@/api/kg/graph.js'
+  batchDeleteDocumentAPI, batchResetDocumentEventAPI,
+  type DocumentQuery, type DocumentResult, type DocumentSaveParams
+} from '@/api/dms/document'
+import { queryKnowledgeDetailAPI } from '@/api/kb/knowledge'
+import { queryGraphDetailAPI } from '@/api/kg/graph'
 import FormView from '@/components/FormView/index.vue'
-import { collectFormValues, validateFormValues } from '@/views/formDesigner/formSchema.js'
+import { collectFormValues, validateFormValues, type FormSchema } from '@/views/formDesigner/formSchema'
 import DocumentIcon from '@/components/DocumentIcon/index.vue'
 import DocumentEvent from '@/components/DocumentEvent/index.vue'
 import DocumentUpload from '@/components/DocumentUpload/index.vue'
 import DocumentVersion from '@/components/DocumentVersion/index.vue'
 import FormTip from '@/components/FormTip/index.vue'
-import { pageFormListAPI, queryFormJsonAPI } from '@/api/form/form.js'
-import { detailFormValueAPI, saveFormValueAPI } from '@/api/form/formValue.js'
+import { pageFormListAPI, queryFormJsonAPI, type FormQuery, type FormResult } from '@/api/form/form'
+import { detailFormValueAPI, saveFormValueAPI, type FormObjResult } from '@/api/form/formValue'
+import { isOk } from '@/types/api'
+import { parseAs } from '@/utils/json'
 import {
   ArrowLeft, Collection, Connection, Search, Refresh, DocumentAdd,
   HelpFilled, Grid, Edit, Delete, Tickets, Files, Upload, EditPen
 } from '@element-plus/icons-vue'
-import { getDocumentCategory, DOCUMENT_CATEGORY } from '@/utils/documentUtil.js'
+import { getDocumentCategory, DOCUMENT_CATEGORY } from '@/utils/documentUtil'
+
+/**
+ * 文档修改表单本地类型，sizeStr/kbName 等为只读展示字段
+ */
+interface DocumentForm {
+  /**
+   * 文档id
+   */
+  id?: number;
+
+  /**
+   * 主名称，不含后缀
+   */
+  name?: string;
+
+  /**
+   * 后缀，只读展示
+   */
+  ext?: string;
+
+  /**
+   * 大小文本
+   */
+  sizeStr?: string;
+
+  /**
+   * 所有者名称
+   */
+  ownerName?: string;
+
+  /**
+   * 所属知识库/图谱名称，后端行未返回该字段时为空
+   */
+  kbName?: string;
+
+  /**
+   * 创建时间
+   */
+  createdDt?: string;
+
+  /**
+   * 修改人名称
+   */
+  updatedByName?: string;
+
+  /**
+   * 修改时间
+   */
+  updatedDt?: string;
+}
+
+/**
+ * 解析路由查询参数中的数值id，非法值返回 null
+ * @param raw 路由查询参数原始值
+ * @returns 数值id
+ */
+function parseRouteId(raw: string | number | null | undefined): number | null {
+  if (raw === null || raw === undefined || raw === '') {
+    return null
+  }
+  const parsed = Number(raw)
+  return Number.isFinite(parsed) ? parsed : null
+}
 
 const route = useRoute()
 const router = useRouter()
-const { proxy } = getCurrentInstance()
 
 // 场景识别：文档列表统一传 prtId，按上级 id 末两位判断类型（14 知识库 / 16 知识图谱）
-const prtId = computed(() => route.query.prtId)
-const isGraph = computed(() => String(prtId.value ?? '').endsWith('16'))
+// 路由原始文本，上传组件透传展示用
+const prtId = computed<string | undefined>(() => {
+  const raw = route.query.prtId
+  const text = Array.isArray(raw) ? raw[0] : raw
+  return text ?? undefined
+})
+// 接口消费用数值 prtId
+const numericPrtId = computed<number | null>(() => parseRouteId(prtId.value))
+const isGraph = computed<boolean>(() => String(prtId.value ?? '').endsWith('16'))
 
 // 头部标题图标与文本
-const parentName = ref('')
+const parentName = ref<string>('')
 const headerIcon = computed(() => isGraph.value ? Connection : Collection)
-const headerTitle = computed(() => parentName.value || (isGraph.value ? '知识图谱文档' : '知识库文档'))
+const headerTitle = computed<string>(() => parentName.value || (isGraph.value ? '知识图谱文档' : '知识库文档'))
 
 // 文档列表查询
-const documentQuery = ref({
+const documentQuery = ref<DocumentQuery>({
   pageNo: 1,
   pageSize: 30,
   name: undefined,
   prtId: undefined
 })
-const documentList = ref([])
-const total = ref(0)
+const documentList = ref<DocumentResult[]>([])
+const total = ref<number>(0)
 const pageSizes = [30, 50, 100]
 
 // 文档修改表单
-const documentFormVisible = ref(false)
-const documentFormTitle = ref('')
-const documentForm = ref({
+const documentFormVisible = ref<boolean>(false)
+const documentFormTitle = ref<string>('')
+const documentFormRef = ref<FormInstance | null>(null)
+const documentForm = ref<DocumentForm>({
   id: undefined,
   name: undefined,
   ext: undefined,
@@ -306,43 +380,43 @@ const documentForm = ref({
   updatedByName: undefined,
   updatedDt: undefined
 })
-const documentFormRules = {
+const documentFormRules: FormRules<DocumentForm> = {
   name: [{ required: true, trigger: 'blur', message: '请输入名称' }],
   sizeStr: [{ required: true, trigger: 'blur', message: '请输入大小' }],
   ownerName: [{ required: true, trigger: 'blur', message: '请输入所有者' }]
 }
 
 // 上传相关
-const uploadDocumentFormVisible = ref(false)
-const uploadDocId = ref(undefined)
-const uploadDocExt = ref(undefined)
+const uploadDocumentFormVisible = ref<boolean>(false)
+const uploadDocId = ref<number | undefined>(undefined)
+const uploadDocExt = ref<string | undefined>(undefined)
 
 // 事件详情
-const documentEventVisible = ref(false)
-const documentEventDocId = ref(undefined)
+const documentEventVisible = ref<boolean>(false)
+const documentEventDocId = ref<number | undefined>(undefined)
 
 // 版本管理
-const documentVersionVisible = ref(false)
-const documentVersionDocId = ref(undefined)
+const documentVersionVisible = ref<boolean>(false)
+const documentVersionDocId = ref<number | undefined>(undefined)
 
 // 元数据相关
-const metadataQuery = ref({ pageNo: 1, pageSize: 30, type: 3 })
-const metadataList = ref([])
+const metadataQuery = ref<FormQuery>({ pageNo: 1, pageSize: 30, type: 3 })
+const metadataList = ref<FormResult[]>([])
 const pageMetadataSizes = [15, 30, 50]
-const metadataTotal = ref(0)
-const metadataVisible = ref(false)
-const metadataFormVisible = ref(false)
-const currentDocId = ref(undefined)
-const currentFormId = ref(undefined)
-const currentFormRevId = ref(undefined)
-const formJson = ref(undefined)
+const metadataTotal = ref<number>(0)
+const metadataVisible = ref<boolean>(false)
+const metadataFormVisible = ref<boolean>(false)
+const currentDocId = ref<number | undefined>(undefined)
+const currentFormId = ref<number | undefined>(undefined)
+const currentFormRevId = ref<number | undefined>(undefined)
+const formJson = ref<FormSchema | undefined>(undefined)
 
 // 批量操作相关
-const selectedIds = ref([])
+const selectedIds = ref<number[]>([])
 
 // 路由参数变化时重新加载
 watch(prtId, () => {
-  documentQuery.value.prtId = prtId.value
+  documentQuery.value.prtId = numericPrtId.value ?? undefined
   loadParentDetail()
   handleGetDocumentList()
 }, { immediate: true })
@@ -350,20 +424,21 @@ watch(prtId, () => {
 /**
  * 加载所属知识库 / 知识图谱详情，用于头部标题展示
  */
-function loadParentDetail() {
-  if (!prtId.value) {
+function loadParentDetail(): void {
+  const id = numericPrtId.value
+  if (id === null) {
     parentName.value = ''
     return
   }
   if (isGraph.value) {
-    queryGraphDetailAPI({ id: prtId.value }).then(res => {
-      if (res.code === 200 && res.data) {
+    queryGraphDetailAPI({ id }).then(res => {
+      if (isOk(res) && res.data) {
         parentName.value = res.data.name || ''
       }
     })
   } else {
-    queryKnowledgeDetailAPI({ id: prtId.value }).then(res => {
-      if (res.code === 200 && res.data) {
+    queryKnowledgeDetailAPI({ id }).then(res => {
+      if (isOk(res) && res.data) {
         parentName.value = res.data.name || ''
       }
     })
@@ -373,17 +448,18 @@ function loadParentDetail() {
 /**
  * 返回上一层
  */
-function handleBack() {
+function handleBack(): void {
   router.back();
 }
 
 /**
  * 查询文档列表（按当前知识库 / 知识图谱过滤）
  */
-function handleGetDocumentList() {
-  documentQuery.value.prtId = prtId.value
+function handleGetDocumentList(): void {
+  documentQuery.value.prtId = numericPrtId.value ?? undefined
   pageDocumentListAPI(documentQuery.value).then(res => {
-    documentList.value = res.data.rows
+    if (!isOk(res)) return
+    documentList.value = res.data.rows || []
     total.value = res.data.total
   })
 }
@@ -391,7 +467,7 @@ function handleGetDocumentList() {
 /**
  * 重置查询条件
  */
-function handleResetDocumentQuery() {
+function handleResetDocumentQuery(): void {
   documentQuery.value.pageNo = 1
   documentQuery.value.pageSize = 30
   documentQuery.value.name = undefined
@@ -400,13 +476,18 @@ function handleResetDocumentQuery() {
 
 /**
  * 分页变更
+ * @param pageSize 每页数量
  */
-function handlePageChangeSize(pageSize) {
+function handlePageChangeSize(pageSize: number): void {
   documentQuery.value.pageSize = pageSize
   handleGetDocumentList()
 }
 
-function handlePageChangeNo(pageNo) {
+/**
+ * 分页页码变更
+ * @param pageNo 页码
+ */
+function handlePageChangeNo(pageNo: number): void {
   documentQuery.value.pageNo = pageNo
   handleGetDocumentList()
 }
@@ -414,7 +495,7 @@ function handlePageChangeNo(pageNo) {
 /**
  * 上传文档
  */
-function handleUploadDocument() {
+function handleUploadDocument(): void {
   uploadDocId.value = undefined
   uploadDocExt.value = undefined
   uploadDocumentFormVisible.value = true
@@ -422,8 +503,9 @@ function handleUploadDocument() {
 
 /**
  * 上传新版本
+ * @param row 文档行数据
  */
-function handleUploadNewVersion(row) {
+function handleUploadNewVersion(row: DocumentResult): void {
   uploadDocId.value = row.id
   uploadDocExt.value = row.ext
   uploadDocumentFormVisible.value = true
@@ -432,8 +514,8 @@ function handleUploadNewVersion(row) {
 /**
  * 提交文档修改表单
  */
-function handleSubmitDocumentForm() {
-  proxy.$refs.documentFormRef.validate(valid => {
+function handleSubmitDocumentForm(): void {
+  documentFormRef.value?.validate(valid => {
     if (!valid) return
     if (!documentForm.value.id) {
       ElMessage.warning('文档id不存在')
@@ -441,11 +523,11 @@ function handleSubmitDocumentForm() {
     }
     // 拼接后缀，后缀不允许修改
     const fullName = documentForm.value.ext
-        ? `${documentForm.value.name}.${documentForm.value.ext}`
-        : documentForm.value.name
-    const data = { id: documentForm.value.id, name: fullName }
+        ? `${documentForm.value.name ?? ''}.${documentForm.value.ext}`
+        : documentForm.value.name ?? ''
+    const data: DocumentSaveParams = { id: documentForm.value.id, name: fullName }
     updateDocumentAPI(data).then(res => {
-      if (res.code !== 200) return
+      if (!isOk(res)) return
       ElMessage.success('文档修改成功')
       handleCloseDocumentForm()
       handleGetDocumentList()
@@ -456,7 +538,7 @@ function handleSubmitDocumentForm() {
 /**
  * 关闭文档表单
  */
-function handleCloseDocumentForm() {
+function handleCloseDocumentForm(): void {
   documentForm.value.id = undefined
   documentForm.value.name = undefined
   documentForm.value.ext = undefined
@@ -472,14 +554,16 @@ function handleCloseDocumentForm() {
 
 /**
  * 删除文档
+ * @param id 文档id
  */
-function handleDeleteDocument(id) {
+function handleDeleteDocument(id: number): void {
   ElMessageBox.confirm('是否确定删除此条文档?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
-    deleteDocumentAPI({ id }).then(() => {
+    deleteDocumentAPI({ id }).then(res => {
+      if (!isOk(res)) return
       handleGetDocumentList()
       ElMessage.success('删除文档成功')
     })
@@ -488,9 +572,11 @@ function handleDeleteDocument(id) {
 
 /**
  * 打开修改文档表单
+ * @param row 文档行数据
  */
-function handleOpenUpdateDocumentForm(row) {
+function handleOpenUpdateDocumentForm(row: DocumentResult): void {
   queryDocumentDetailAPI({ id: row.id }).then(res => {
+    if (!isOk(res) || !res.data) return
     const ext = res.data.ext
     // 拆分主名与后缀，后缀在输入框 append 区只读展示，禁止修改
     const fullName = res.data.name || ''
@@ -502,7 +588,8 @@ function handleOpenUpdateDocumentForm(row) {
     documentForm.value.ext = ext
     documentForm.value.sizeStr = res.data.sizeStr
     documentForm.value.ownerName = res.data.ownerName
-    documentForm.value.kbName = res.data.kbName
+    // 后端 DocumentResult 无 kbName 字段（父名称为 prtName），与原页面行为一致读空值
+    documentForm.value.kbName = (res.data as DocumentResult & { kbName?: string }).kbName
     documentForm.value.createdDt = res.data.createdDt
     documentForm.value.updatedByName = res.data.updatedByName
     documentForm.value.updatedDt = res.data.updatedDt
@@ -513,44 +600,51 @@ function handleOpenUpdateDocumentForm(row) {
 
 /**
  * 展示文档事件
+ * @param docId 文档id
  */
-function handleDocumentEvent(docId) {
+function handleDocumentEvent(docId: number): void {
   documentEventDocId.value = docId
   documentEventVisible.value = true
 }
 
 /**
  * 展示文档版本
+ * @param docId 文档id
  */
-function handleDocumentVersion(docId) {
+function handleDocumentVersion(docId: number): void {
   documentVersionDocId.value = docId
   documentVersionVisible.value = true
 }
 
 /**
  * 展示文档元数据列表
+ * @param docId 文档id
  */
-function handleDocumentMetadata(docId) {
+function handleDocumentMetadata(docId: number): void {
   handleCloseMetadataForm()
   detailFormValueAPI({ objId: docId }).then(res => {
-    if (res.code !== 200) return
+    // data 缺省表示无绑定记录，需要读 undefined 分支，保留内联判断不用 isOk
+    if (!res || res.code !== 200) return
     currentDocId.value = docId
-    if (res.data === undefined) {
-      handleGetMetadataList(docId)
+    const detail: FormObjResult | undefined = res.data || undefined
+    if (detail === undefined) {
+      handleGetMetadataList()
     } else {
-      const values = res.data.values
-      const formJsonResult = JSON.parse(res.data.formJson)
+      const values = detail.values || []
+      const formJsonResult = parseAs<FormSchema>(detail.formJson || '')
       const widgetList = formJsonResult.widgetList
       const codes = values.map(value => value.code)
       widgetList.forEach(widget => {
         const index = codes.indexOf(widget.config.code)
         if (index === -1) return
-        widget.config.value = values[index].value
-        widget.config.showValue = values[index].showValue
+        const valueRow = values[index]
+        if (!valueRow) return
+        widget.config.value = valueRow.value
+        widget.config.showValue = valueRow.showValue
       })
       formJson.value = formJsonResult
-      currentFormId.value = res.data.formId
-      currentFormRevId.value = res.data.formRevId
+      currentFormId.value = detail.formId
+      currentFormRevId.value = detail.formRevId
       metadataFormVisible.value = true
     }
   })
@@ -559,9 +653,10 @@ function handleDocumentMetadata(docId) {
 /**
  * 查询元数据列表
  */
-function handleGetMetadataList() {
+function handleGetMetadataList(): void {
   pageFormListAPI(metadataQuery.value).then(res => {
-    metadataList.value = res.data.rows
+    if (!isOk(res)) return
+    metadataList.value = res.data.rows || []
     metadataTotal.value = res.data.total
     metadataVisible.value = true
   })
@@ -569,11 +664,12 @@ function handleGetMetadataList() {
 
 /**
  * 打开元数据表单
+ * @param item 表单项数据
  */
-function handleOpenMetadataForm(item) {
+function handleOpenMetadataForm(item: FormResult): void {
   queryFormJsonAPI({ id: item.id, revId: item.revId }).then(res => {
-    if (!res.data) return
-    formJson.value = JSON.parse(res.data)
+    if (!isOk(res) || !res.data) return
+    formJson.value = parseAs<FormSchema>(res.data)
     currentFormId.value = item.id
     currentFormRevId.value = item.revId
     metadataFormVisible.value = true
@@ -583,19 +679,28 @@ function handleOpenMetadataForm(item) {
 /**
  * 提交元数据表单
  */
-function handleSubmitMetadataForm() {
+function handleSubmitMetadataForm(): void {
+  const objId = currentDocId.value
+  const formId = currentFormId.value
+  if (objId == null || formId == null) return
   const validation = validateFormValues(formJson.value, '保存')
   if (!validation.valid) {
     ElMessage.warning(validation.message)
     return
   }
   saveFormValueAPI({
-    objId: currentDocId.value,
-    formId: currentFormId.value,
+    objId,
+    formId,
     formRevId: currentFormRevId.value,
-    values: collectFormValues(formJson.value)
+    // collectFormValues 返回 unknown 值，按接口入参契约统一字符串化，标量绑定结果与原行为一致
+    values: collectFormValues(formJson.value).map(field => ({
+      type: field.type,
+      code: field.code,
+      value: field.value == null ? undefined : String(field.value),
+      showValue: field.showValue == null ? undefined : String(field.showValue)
+    }))
   }).then(res => {
-    if (res.code !== 200) return
+    if (!isOk(res)) return
     ElMessage.success('元数据提交成功')
     handleCloseMetadataForm()
     metadataVisible.value = false
@@ -605,7 +710,7 @@ function handleSubmitMetadataForm() {
 /**
  * 关闭元数据表单，避免版本上下文带入下一份文档
  */
-function handleCloseMetadataForm() {
+function handleCloseMetadataForm(): void {
   formJson.value = undefined
   currentFormId.value = undefined
   currentFormRevId.value = undefined
@@ -613,39 +718,49 @@ function handleCloseMetadataForm() {
 }
 
 /**
- * 元数据分页
+ * 元数据分页数量变更
+ * @param pageSize 每页数量
  */
-function handleMetadataPageChangeSize(pageSize) {
+function handleMetadataPageChangeSize(pageSize: number): void {
   metadataQuery.value.pageSize = pageSize
   metadataQuery.value.pageNo = 1
   handleGetMetadataList()
 }
 
-function handleMetadataPageChangeNo(pageNo) {
+/**
+ * 元数据分页页码变更
+ * @param pageNo 页码
+ */
+function handleMetadataPageChangeNo(pageNo: number): void {
   metadataQuery.value.pageNo = pageNo
   handleGetMetadataList()
 }
 
 /**
  * 打开文档分块页（新开标签页）
+ * @param docId 文档id
  */
-function handleOpenChunkPage(docId) {
+function handleOpenChunkPage(docId: number | undefined): void {
+  if (docId == null) return
   const { href } = router.resolve({ path: '/document/chunk', query: { id: docId } })
   window.open(href, '_blank')
 }
 
 /**
  * 打开文档预览（新开标签页）
+ * @param row 文档行数据
  */
-function handlePreviewDocument(row) {
+function handlePreviewDocument(row: DocumentResult): void {
+  if (row.id == null) return
   const { href } = router.resolve({ path: '/document/preview', query: { id: row.id } })
   window.open(href, '_blank')
 }
 
 /**
  * 是否支持在线编辑的文档
+ * @param row 文档行数据
  */
-function isEditableDocument(row) {
+function isEditableDocument(row: DocumentResult): boolean {
   const category = getDocumentCategory(row.ext)
   return category === DOCUMENT_CATEGORY.MARKDOWN || category === DOCUMENT_CATEGORY.TXT
       || category === DOCUMENT_CATEGORY.WORD || category === DOCUMENT_CATEGORY.EXCEL || category === DOCUMENT_CATEGORY.PPT
@@ -653,8 +768,10 @@ function isEditableDocument(row) {
 
 /**
  * 打开文档在线编辑（新开标签页）
+ * @param row 文档行数据
  */
-function handleEditDocument(row) {
+function handleEditDocument(row: DocumentResult): void {
+  if (row.id == null) return
   const { href } = router.resolve({ path: '/document/editor', query: { id: row.id } })
   window.open(href, '_blank')
 }
@@ -663,34 +780,37 @@ function handleEditDocument(row) {
  * 打开文档对应的知识图谱详情页（新开标签页，仅图谱文档场景）
  * @param docId 文档 ID
  */
-function handleOpenGraphDetail(docId) {
+function handleOpenGraphDetail(docId: number | undefined): void {
+  if (docId == null) return
   const { href } = router.resolve({ path: '/graph/detail', query: { docId } })
   window.open(href, '_blank')
 }
 
 /**
  * 表格选择变化
+ * @param selection 已勾选行
  */
-function handleSelectionChange(selection) {
-  selectedIds.value = selection.map(item => item.id)
+function handleSelectionChange(selection: DocumentResult[]): void {
+  selectedIds.value = selection.map(item => item.id).filter((id): id is number => id != null)
 }
 
 /**
  * 批量删除
  */
-function handleBatchDelete() {
+function handleBatchDelete(): void {
   ElMessageBox.confirm(`确定要删除选中的 ${selectedIds.value.length} 个文档吗？`, '确认删除', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
     batchDeleteDocumentAPI(selectedIds.value).then(res => {
-      if (res.code === 200) {
+      // 失败分支需读取 message，保留内联判断不用 isOk
+      if (res && res.code === 200) {
         ElMessage.success('删除成功')
         selectedIds.value = []
         handleGetDocumentList()
       } else {
-        ElMessage.error(res.message || '删除失败')
+        ElMessage.error((res && res.message) || '删除失败')
       }
     })
   }).catch(() => {})
@@ -699,18 +819,19 @@ function handleBatchDelete() {
 /**
  * 批量重置事件
  */
-function handleBatchEvent() {
+function handleBatchEvent(): void {
   ElMessageBox.confirm(`确定要重置选中的 ${selectedIds.value.length} 个文档的事件吗？`, '确认重置事件', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
     batchResetDocumentEventAPI(selectedIds.value).then(res => {
-      if (res.code === 200) {
+      // 失败分支需读取 message，保留内联判断不用 isOk
+      if (res && res.code === 200) {
         ElMessage.success('重置事件成功')
         selectedIds.value = []
       } else {
-        ElMessage.error(res.message || '重置事件失败')
+        ElMessage.error((res && res.message) || '重置事件失败')
       }
     })
   }).catch(() => {})

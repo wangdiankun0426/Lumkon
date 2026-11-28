@@ -178,46 +178,123 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import NodeCard from '../nodes/NodeCard.vue'
 import NodePicker from './NodePicker.vue'
-import { NODE_SIZE } from '../nodes/index.js'
+import { NODE_SIZE } from '../nodes/index'
+import type { WfDagNode, WfDagEdge, WfNodeKind } from '../nodes/index'
 import {
   bezierPath,
   buildConditionChips,
   buildGatewayForks,
   edgeMidpoint as geoEdgeMidpoint,
   getEdgePath as geoGetEdgePath
-} from '../utils/flowGeometry.js'
+} from '../utils/flowGeometry'
+import type { GeoEdge, GeoPoint } from '../utils/flowGeometry'
+import type { ConditionFieldOption } from '../utils/flowCondition'
 
 defineOptions({ name: 'WorkflowCanvas' })
 
-const props = defineProps({
-  nodes: { type: Array, default: () => [] },
-  sequences: { type: Array, default: () => [] },
-  selectedNodeId: { type: String, default: null },
-  selectedEdgeId: { type: String, default: null },
-  canvasWidth: { type: Number, default: 2000 },
-  canvasHeight: { type: Number, default: 1200 },
+/** 节点拖拽状态 */
+interface DragState {
+    /** 节点id */
+    nodeId: string;
+    /** 起手横向偏移 */
+    offsetX: number;
+    /** 起手纵向偏移 */
+    offsetY: number;
+}
+
+/** 连线拖拽状态 */
+interface ConnectState {
+    /** 源节点id */
+    sourceId: string;
+    /** 起点坐标 */
+    from: GeoPoint;
+    /** 当前坐标 */
+    to: GeoPoint;
+    /** 鼠标按下时的视口坐标 */
+    startClient: { x: number; y: number };
+    /** 是否已拖动，未拖动按点击处理 */
+    moved: boolean;
+}
+
+/** 节点选择器状态：mode 区分三个入口与占位替换 */
+interface PickerState {
+    /** 入口模式 */
+    mode: 'after' | 'edge' | 'free' | 'replace';
+    /** after 模式的源节点id */
+    sourceId?: string;
+    /** edge 模式的连线id */
+    edgeId?: string;
+    /** replace 模式的占位节点id */
+    nodeId?: string;
+    /** free 模式的放置坐标 */
+    content?: { x: number; y: number };
+    /** 浮层视口坐标 */
+    screen: { x: number; y: number };
+}
+
+const props = withDefaults(defineProps<{
+  /** 画布节点 */
+  nodes?: WfDagNode[];
+  /** 画布连线 */
+  sequences?: WfDagEdge[];
+  /** 选中节点id */
+  selectedNodeId?: string | null;
+  /** 选中连线id */
+  selectedEdgeId?: string | null;
+  /** 画布宽 */
+  canvasWidth?: number;
+  /** 画布高 */
+  canvasHeight?: number;
   /** 表单字段选项（label/value），用于连线条件标签的字段编码翻译 */
-  fieldOptions: { type: Array, default: () => [] },
+  fieldOptions?: ConditionFieldOption[];
   /** 需要整体滚进可视区的节点 id（创建分支后用来露出 分支→占位→汇合点 全貌） */
-  revealIds: { type: Array, default: () => [] }
+  revealIds?: string[];
+}>(), {
+  nodes: () => [],
+  sequences: () => [],
+  selectedNodeId: null,
+  selectedEdgeId: null,
+  canvasWidth: 2000,
+  canvasHeight: 1200,
+  fieldOptions: () => [],
+  revealIds: () => []
 })
 
-const emit = defineEmits([
-  'select-node', 'select-edge', 'focus-edge',
-  'move-node', 'connect', 'delete-edge', 'drop-node',
-  'insert-after', 'insert-on-edge', 'place-node', 'replace-node'
-])
+const emit = defineEmits<{
+  /** 选中节点，空值取消选中 */
+  'select-node': [node: WfDagNode | null];
+  /** 选中连线打开分支面板，空值取消 */
+  'select-edge': [edge: WfDagEdge | null];
+  /** 点线高亮 */
+  'focus-edge': [edge: WfDagEdge];
+  /** 拖拽移动节点 */
+  'move-node': [nodeId: string, x: number, y: number];
+  /** 拖拽连线 */
+  connect: [sourceId: string, targetId: string];
+  /** 删除连线 */
+  'delete-edge': [edgeId: string];
+  /** 拖放新节点 */
+  'drop-node': [type: string, x: number, y: number];
+  /** 插入到节点之后 */
+  'insert-after': [sourceId: string, type: WfNodeKind];
+  /** 插入到连线中间 */
+  'insert-on-edge': [edgeId: string, type: WfNodeKind];
+  /** 双击空白放置 */
+  'place-node': [type: WfNodeKind, x: number, y: number];
+  /** 占位原地替换 */
+  'replace-node': [nodeId: string, type: WfNodeKind];
+}>()
 
-const canvasRef = ref(null)
-const dragging = ref(null)
-const connecting = ref(null)
-const hoverEdgeId = ref(null)
-/** 节点选择器状态：{ mode: after|edge|free, sourceId, edgeId, screen } */
-const picker = ref(null)
+const canvasRef = ref<HTMLDivElement | null>(null)
+const dragging = ref<DragState | null>(null)
+const connecting = ref<ConnectState | null>(null)
+const hoverEdgeId = ref<string | null>(null)
+/** 节点选择器状态 */
+const picker = ref<PickerState | null>(null)
 
 const containerWidth = ref(0)
 const containerHeight = ref(0)
@@ -228,7 +305,7 @@ const canvasH = computed(() => Math.max(props.canvasHeight, containerHeight.valu
 const sizerW = computed(() => canvasW.value * scale.value)
 const sizerH = computed(() => canvasH.value * scale.value)
 
-let resizeObserver = null
+let resizeObserver: ResizeObserver | null = null
 
 onMounted(() => {
   const el = canvasRef.value
@@ -248,16 +325,18 @@ onBeforeUnmount(() => {
 
 const markerId = 'wfc-arrow-' + Math.random().toString(36).slice(2, 8)
 
-function getCanvasPoint(event) {
-  const rect = canvasRef.value.getBoundingClientRect()
+function getCanvasPoint(event: MouseEvent): { x: number; y: number } {
+  const el = canvasRef.value
+  if (!el) return { x: 0, y: 0 }
+  const rect = el.getBoundingClientRect()
   return {
-    x: (event.clientX - rect.left + canvasRef.value.scrollLeft) / scale.value,
-    y: (event.clientY - rect.top + canvasRef.value.scrollTop) / scale.value
+    x: (event.clientX - rect.left + el.scrollLeft) / scale.value,
+    y: (event.clientY - rect.top + el.scrollTop) / scale.value
   }
 }
 
 /** 以鼠标点为参考做偏移，让浮层贴着触发点而不是盖住它 */
-function offsetPoint(event, dx, dy) {
+function offsetPoint(event: MouseEvent, dx: number, dy: number): { x: number; y: number } {
   return { x: event.clientX + dx, y: event.clientY + dy }
 }
 
@@ -278,10 +357,12 @@ watch(() => props.revealIds, (ids) => {
   nextTick(() => revealNodes(ids))
 })
 
-function revealNodes(ids) {
+function revealNodes(ids: string[]): void {
   const el = canvasRef.value
   if (!el) return
-  const boxes = ids.map(id => props.nodes.find(n => n.id === id)).filter(Boolean)
+  const boxes = ids
+      .map(id => props.nodes.find(n => n.id === id))
+      .filter((n): n is WfDagNode => !!n)
   if (!boxes.length) return
   const inset = (props.selectedNodeId || props.selectedEdgeId) ? PANEL_INSET : 0
   const usableW = Math.max(240, el.clientWidth - inset)
@@ -298,7 +379,7 @@ function revealNodes(ids) {
     : Math.max(0, top - 40)
 }
 
-function revealNode(id) {
+function revealNode(id: string): void {
   const el = canvasRef.value
   const node = props.nodes.find(n => n.id === id)
   if (!el || !node) return
@@ -327,11 +408,11 @@ function revealNode(id) {
 }
 
 /** 是否已有下游连线：没有时出端口常显，方便直接接着画 */
-function hasOutgoing(nodeId) {
+function hasOutgoing(nodeId: string): boolean {
   return props.sequences.some(edge => edge.source === nodeId)
 }
 
-function nodeStyle(node) {
+function nodeStyle(node: WfDagNode): Record<string, string> {
   return {
     left: node.x + 'px',
     top: node.y + 'px',
@@ -340,14 +421,14 @@ function nodeStyle(node) {
   }
 }
 
-function handleSelectNode(node) {
+function handleSelectNode(node: WfDagNode): void {
   emit('select-node', node)
 }
 
 /**
  * 节点点击：占位节点直接弹出节点选择器（原地替换），其余节点打开属性面板
  */
-function handleNodeClick(node, event) {
+function handleNodeClick(node: WfDagNode, event: MouseEvent): void {
   if (node.type === 'placeholder') {
     picker.value = {
       mode: 'replace',
@@ -359,22 +440,23 @@ function handleNodeClick(node, event) {
   handleSelectNode(node)
 }
 
-function handleSelectEdge(edge) {
-  emit('select-edge', edge)
+function handleSelectEdge(edge: GeoEdge): void {
+  // 标签携带的连线对象即画布连线，单点收敛回 DAG 类型
+  emit('select-edge', edge as WfDagEdge)
 }
 
 /** 点线本身只做高亮，不弹面板；面板从「分支条件」标签进入 */
-function handleFocusEdge(edge) {
+function handleFocusEdge(edge: WfDagEdge): void {
   emit('focus-edge', edge)
 }
 
-function handleDeleteEdge(edge) {
+function handleDeleteEdge(edge: WfDagEdge): void {
   emit('delete-edge', edge.id)
 }
 
-// 连线几何与分支标签排版复用 utils/flowGeometry.js，编辑画布与只读预览口径一致
-const getEdgePath = (edge) => geoGetEdgePath(props.nodes, edge)
-const edgeMidpoint = (edge) => geoEdgeMidpoint(props.nodes, edge)
+// 连线几何与分支标签排版复用 utils/flowGeometry，编辑画布与只读预览口径一致
+const getEdgePath = (edge: WfDagEdge): string => geoGetEdgePath(props.nodes, edge)
+const edgeMidpoint = (edge: WfDagEdge): GeoPoint => geoEdgeMidpoint(props.nodes, edge)
 
 /** 分叉圆点：同一节点存在多条出线时在出端口画点 */
 const gatewayForks = computed(() => buildGatewayForks(props.nodes, props.sequences))
@@ -386,11 +468,11 @@ const conditionChips = computed(() => buildConditionChips({
   fieldOptions: props.fieldOptions
 }))
 /** 该连线是否已有分支标签（配了条件，或是待配置的分支），有标签就不在中点叠 ＋ */
-function hasChip(edge) {
+function hasChip(edge: WfDagEdge): boolean {
   return conditionChips.value.some(chip => chip.edgeId === edge.id)
 }
 
-function getConnectingPath() {
+function getConnectingPath(): string {
   if (!connecting.value) return ''
   const { from, to } = connecting.value
   return bezierPath(from, to)
@@ -398,7 +480,7 @@ function getConnectingPath() {
 
 // 节点拖拽
 
-function handleNodeMouseDown(event, node) {
+function handleNodeMouseDown(event: MouseEvent, node: WfDagNode): void {
   if (event.button !== 0) return
   const pt = getCanvasPoint(event)
   dragging.value = {
@@ -410,13 +492,13 @@ function handleNodeMouseDown(event, node) {
   document.addEventListener('mouseup', onNodeMouseUp)
 }
 
-function onNodeMouseMove(event) {
+function onNodeMouseMove(event: MouseEvent): void {
   if (!dragging.value) return
   const pt = getCanvasPoint(event)
   emit('move-node', dragging.value.nodeId, pt.x - dragging.value.offsetX, pt.y - dragging.value.offsetY)
 }
 
-function onNodeMouseUp() {
+function onNodeMouseUp(): void {
   document.removeEventListener('mousemove', onNodeMouseMove)
   document.removeEventListener('mouseup', onNodeMouseUp)
   dragging.value = null
@@ -426,7 +508,7 @@ function onNodeMouseUp() {
 
 const CONNECT_CLICK_TOLERANCE = 5
 
-function startConnect(node, event) {
+function startConnect(node: WfDagNode, event: MouseEvent): void {
   if (event.button !== 0) return
   const anchor = { x: node.x + NODE_SIZE.width, y: node.y + NODE_SIZE.height / 2 }
   connecting.value = {
@@ -440,7 +522,7 @@ function startConnect(node, event) {
   document.addEventListener('mouseup', onConnectMouseUp)
 }
 
-function onConnectMouseMove(event) {
+function onConnectMouseMove(event: MouseEvent): void {
   if (!connecting.value) return
   const pt = getCanvasPoint(event)
   connecting.value.to = { x: pt.x, y: pt.y }
@@ -449,7 +531,7 @@ function onConnectMouseMove(event) {
   }
 }
 
-function onConnectMouseUp(event) {
+function onConnectMouseUp(event: MouseEvent): void {
   document.removeEventListener('mousemove', onConnectMouseMove)
   document.removeEventListener('mouseup', onConnectMouseUp)
   const state = connecting.value
@@ -466,10 +548,10 @@ function onConnectMouseUp(event) {
   }
 }
 
-function findNodeAtPosition(pt) {
+function findNodeAtPosition(pt: { x: number; y: number }): WfDagNode | null {
   for (let i = props.nodes.length - 1; i >= 0; i--) {
     const node = props.nodes[i]
-    if (pt.x >= node.x && pt.x <= node.x + NODE_SIZE.width && pt.y >= node.y && pt.y <= node.y + NODE_SIZE.height) {
+    if (node && pt.x >= node.x && pt.x <= node.x + NODE_SIZE.width && pt.y >= node.y && pt.y <= node.y + NODE_SIZE.height) {
       return node
     }
   }
@@ -478,7 +560,7 @@ function findNodeAtPosition(pt) {
 
 // 节点选择器三个入口
 
-function openPickerAfter(sourceId, event) {
+function openPickerAfter(sourceId: string, event: MouseEvent): void {
   picker.value = {
     mode: 'after',
     sourceId,
@@ -486,7 +568,7 @@ function openPickerAfter(sourceId, event) {
   }
 }
 
-function openPickerOnEdge(edge, event) {
+function openPickerOnEdge(edge: WfDagEdge, event: MouseEvent): void {
   picker.value = {
     mode: 'edge',
     edgeId: edge.id,
@@ -494,8 +576,9 @@ function openPickerOnEdge(edge, event) {
   }
 }
 
-function handleCanvasDblClick(event) {
-  if (event.target.closest('.cn-node')) return
+function handleCanvasDblClick(event: MouseEvent): void {
+  const target = event.target
+  if (target instanceof Element && target.closest('.cn-node')) return
   const pt = getCanvasPoint(event)
   picker.value = {
     mode: 'free',
@@ -504,32 +587,33 @@ function handleCanvasDblClick(event) {
   }
 }
 
-function handlePickNode(type) {
+function handlePickNode(type: WfNodeKind): void {
   const state = picker.value
   picker.value = null
   if (!state) return
-  if (state.mode === 'after') emit('insert-after', state.sourceId, type)
-  else if (state.mode === 'edge') emit('insert-on-edge', state.edgeId, type)
-  else if (state.mode === 'replace') emit('replace-node', state.nodeId, type)
-  else emit('place-node', type, state.content.x, state.content.y)
+  if (state.mode === 'after' && state.sourceId) emit('insert-after', state.sourceId, type)
+  else if (state.mode === 'edge' && state.edgeId) emit('insert-on-edge', state.edgeId, type)
+  else if (state.mode === 'replace' && state.nodeId) emit('replace-node', state.nodeId, type)
+  else if (state.mode === 'free' && state.content) emit('place-node', type, state.content.x, state.content.y)
 }
 
 // 画布空白点击：取消选中并收起菜单
 
-function handleCanvasMouseDown(event) {
-  if (event.target.closest('.cn-node') || event.target.closest('.cn-lines path') || event.target.closest('.cn-chip')) return
+function handleCanvasMouseDown(event: MouseEvent): void {
+  const target = event.target
+  if (target instanceof Element && (target.closest('.cn-node') || target.closest('.cn-lines path') || target.closest('.cn-chip'))) return
   emit('select-node', null)
   emit('select-edge', null)
 }
 
 // 拖放新节点
 
-function handleDragOver(event) {
+function handleDragOver(event: DragEvent): void {
   event.preventDefault()
 }
 
-function handleDrop(event) {
-  const type = event.dataTransfer.getData('nodeType')
+function handleDrop(event: DragEvent): void {
+  const type = event.dataTransfer?.getData('nodeType')
   if (!type) return
   const pt = getCanvasPoint(event)
   emit('drop-node', type, Math.round(pt.x), Math.round(pt.y))
@@ -537,10 +621,10 @@ function handleDrop(event) {
 
 // 缩放与小地图
 
-function applyZoom(next, anchorX, anchorY) {
+function applyZoom(next: number, anchorX?: number, anchorY?: number): void {
   const clamped = Math.min(2, Math.max(0.4, Math.round(next * 100) / 100))
   const el = canvasRef.value
-  if (el && anchorX !== undefined) {
+  if (el && anchorX !== undefined && anchorY !== undefined) {
     const contentX = (el.scrollLeft + anchorX) / scale.value
     const contentY = (el.scrollTop + anchorY) / scale.value
     scale.value = clamped
@@ -551,21 +635,23 @@ function applyZoom(next, anchorX, anchorY) {
   }
 }
 
-function handleWheelZoom(event) {
-  const rect = canvasRef.value.getBoundingClientRect()
+function handleWheelZoom(event: WheelEvent): void {
+  const el = canvasRef.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
   const factor = event.deltaY < 0 ? 1.1 : 1 / 1.1
   applyZoom(scale.value * factor, event.clientX - rect.left, event.clientY - rect.top)
 }
 
-function zoomIn() {
+function zoomIn(): void {
   applyZoom(scale.value + 0.1)
 }
 
-function zoomOut() {
+function zoomOut(): void {
   applyZoom(scale.value - 0.1)
 }
 
-function resetZoom() {
+function resetZoom(): void {
   applyZoom(1)
 }
 </script>

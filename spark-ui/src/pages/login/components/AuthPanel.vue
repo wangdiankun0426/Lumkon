@@ -33,34 +33,35 @@
   </section>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 import { ArrowLeft, Moon, Sunny } from '@element-plus/icons-vue';
-import { getTheme, setTheme } from '@/utils/themeUtil.js';
-import { isDesktop } from '@desktop/env.js';
+import { getTheme, setTheme, type ThemeName } from '@/utils/themeUtil';
+import { isDesktop } from '@desktop/env';
 
-defineProps({
-  // 是否展示左上角返回按钮（注册页回到登录页）
-  showBack: {
-    type: Boolean,
-    default: false
-  }
+// 是否展示左上角返回按钮（注册页回到登录页）
+withDefaults(defineProps<{
+  showBack?: boolean;
+}>(), {
+  showBack: false
 });
 
-const emit = defineEmits(['back']);
+const emit = defineEmits<{ back: [] }>();
 
-const currentTheme = ref(getTheme());
+const currentTheme = ref<ThemeName>(getTheme());
 
 /**
  * 切换深浅色主题并持久化，与主界面导航栏共用同一份主题配置
  */
-function toggleTheme() {
+function toggleTheme(): void {
   currentTheme.value = currentTheme.value === 'light' ? 'dark' : 'light';
   setTheme(currentTheme.value);
 }
 
-function syncTheme(e) {
-  currentTheme.value = e && e.detail ? e.detail : getTheme();
+function syncTheme(e: Event): void {
+  // 自定义主题事件携带主题名，storage 事件无 detail 走本地读取
+  const detail = (e as CustomEvent<ThemeName>).detail;
+  currentTheme.value = detail ? detail : getTheme();
 }
 
 onMounted(() => {

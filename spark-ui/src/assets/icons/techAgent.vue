@@ -12,6 +12,9 @@
   </svg>
 </template>
 
+<script setup lang="ts">
+</script>
+
 <style scoped>
 .robot-body {
   transform-box: fill-box;

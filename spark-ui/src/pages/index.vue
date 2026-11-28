@@ -16,13 +16,13 @@
   </div>
 </template>
 
-<script setup>
-import navigation from '@/navigation';
+<script setup lang="ts">
+import navigation from '@/navigation/index.vue';
 import {ref} from "vue";
-import {isDesktop} from '@desktop/env.js';
+import {isDesktop} from '@desktop/env';
 import DesktopShell from '@desktop/shell/index.vue';
 
-const font = ref('rgba(0, 0, 0, .15)');
+const font = ref<string>('rgba(0, 0, 0, .15)');
 
 </script>
 

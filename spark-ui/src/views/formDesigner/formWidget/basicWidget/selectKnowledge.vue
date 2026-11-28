@@ -27,32 +27,84 @@
   </el-form-item>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue'
-import { pageKnowledgeListAPI } from '@/api/kb/knowledge.js'
-import { useWidgetEventBridge } from '@/components/FormView/formEvent.js'
+import { pageKnowledgeListAPI } from '@/api/kb/knowledge'
+import type { WidgetConfig } from '../../formSchema'
+import type { WidgetEventPayload } from '@/components/FormView/formEvent'
+import { useWidgetEventBridge } from '@/components/FormView/formEvent'
+import { isOk } from '@/types/api'
 
 defineOptions({
   name: "customSelectKnowledge"
 })
 
-const props = defineProps({
-  widget: Object,
-})
-const emit = defineEmits(['widget-event'])
-const { emitEvent, emitChange } = useWidgetEventBridge(props.widget, emit)
+/**
+ * 画布消费配置：值按多选逗号串/单选ID约定为字符串或数字
+ */
+interface SelectKnowledgeWidgetConfig extends WidgetConfig {
+  /**
+   * 业务值
+   */
+  value?: string | number | null;
+
+  /**
+   * 展示值，多选为名称逗号串
+   */
+  showValue?: string | null;
+}
+
+/**
+ * 画布消费的组件对象
+ */
+interface SelectKnowledgeWidget {
+  /**
+   * 组件类型
+   */
+  type: string;
+
+  /**
+   * 组件配置
+   */
+  config: SelectKnowledgeWidgetConfig;
+}
+
+/**
+ * 知识库选项行：接口行 id 可选，el-option 值必存在，加载时过滤补齐
+ */
+interface KnowledgeOption {
+  /**
+   * 知识库id
+   */
+  id: number;
+
+  /**
+   * 知识库名称
+   */
+  name?: string;
+}
+
+const props = defineProps<{
+  widget: SelectKnowledgeWidget;
+}>()
+const emit = defineEmits<{ 'widget-event': [payload: WidgetEventPayload] }>()
+// 事件桥接回调按 string 事件名声明，本组件仅抛 widget-event，包装对齐签名
+const { emitEvent, emitChange } = useWidgetEventBridge(props.widget, (_event, payload) => emit('widget-event', payload))
 
 // 知识库选项列表
-const knowledgeList = ref([])
+const knowledgeList = ref<KnowledgeOption[]>([])
 
 /**
  * 加载知识库选项列表
  */
-const loadKnowledgeList = () => {
+const loadKnowledgeList = (): void => {
   pageKnowledgeListAPI({ page: false }).then(res => {
-    if (res.code === 200 && res.data) {
-      knowledgeList.value = res.data.rows || []
+    if (!isOk(res) || !res.data) {
+      return
     }
+    knowledgeList.value = (res.data.rows || [])
+        .filter(row => row.id != null)
+        .map(row => ({ id: Number(row.id), name: row.name }))
   }).catch(() => {})
 }
 loadKnowledgeList()
@@ -60,7 +112,7 @@ loadKnowledgeList()
 // widget.config.value 约定：
 //   多选：逗号串 "1,2,3"，转成 ID 数组与 v-model 双向同步
 //   单选：单个 ID（Number）
-const knowledgeId = computed({
+const knowledgeId = computed<number[] | number | null>({
   get() {
     const raw = props.widget.config.value
     if (props.widget.config.multiple) {
@@ -74,9 +126,9 @@ const knowledgeId = computed({
   },
   set(val) {
     if (props.widget.config.multiple) {
-      props.widget.config.value = (val || []).join(',')
+      props.widget.config.value = Array.isArray(val) ? val.join(',') : (val == null ? '' : val)
     } else {
-      props.widget.config.value = val == null ? null : val
+      props.widget.config.value = val == null || Array.isArray(val) ? null : val
     }
   }
 })
@@ -85,11 +137,12 @@ const knowledgeId = computed({
  * 选中变化时同步 showValue（选中知识库名称）并抛值改变事件
  * @param val 选中的知识库id（多选为数组）
  */
-function handleChange(val) {
+function handleChange(val: number | number[] | null): void {
   if (props.widget.config.multiple) {
-    props.widget.config.showValue = (val || []).map(id => findKnowledgeName(id)).join(',')
+    const ids = Array.isArray(val) ? val : []
+    props.widget.config.showValue = ids.map(id => findKnowledgeName(id)).join(',')
   } else {
-    props.widget.config.showValue = val == null ? '' : findKnowledgeName(val)
+    props.widget.config.showValue = val == null || Array.isArray(val) ? '' : findKnowledgeName(val)
   }
   emitChange()
 }
@@ -97,11 +150,11 @@ function handleChange(val) {
 /**
  * 根据知识库id查询名称
  * @param id 知识库id
- * @returns {string} 知识库名称
+ * @returns 知识库名称
  */
-function findKnowledgeName(id) {
+function findKnowledgeName(id: number): string {
   const item = knowledgeList.value.find(el => el.id === id)
-  return item ? item.name : ''
+  return item?.name ?? ''
 }
 </script>
 

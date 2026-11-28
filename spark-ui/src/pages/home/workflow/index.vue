@@ -111,18 +111,20 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Connection, VideoPlay, View, List } from '@element-plus/icons-vue'
-import { pageWorkflowListAPI, queryWorkflowDetailAPI } from '@/api/workflow/template.js'
-import { queryVersionDetailAPI } from '@/api/workflow/version.js'
-import { runWorkflowAPI, queryInstanceDetailAPI } from '@/api/workflow/instance.js'
-import FormView from '@/components/FormView'
+import { pageWorkflowListAPI, queryWorkflowDetailAPI, type WfTemplateResult } from '@/api/workflow/template'
+import { queryVersionDetailAPI } from '@/api/workflow/version'
+import { runWorkflowAPI, queryInstanceDetailAPI, type WfRunValueParams } from '@/api/workflow/instance'
+import { isOk } from '@/types/api'
+import FormView from '@/components/FormView/index.vue'
 import WorkflowPreview from '@/components/WorkflowPreview/index.vue'
 import WfInstanceDetailDialog from '@/components/WfInstanceDetailDialog/index.vue'
-import { collectFormValues, validateFormValues } from '@/views/formDesigner/formSchema.js'
+import { collectFormValues, validateFormValues, type FormSchema } from '@/views/formDesigner/formSchema'
+import { parseAs } from '@/utils/json'
 
 // 运行结果轮询次数，每次间隔 1 秒
 const RUN_POLL_RETRIES = 30
@@ -130,31 +132,46 @@ const RUN_POLL_RETRIES = 30
 const router = useRouter()
 const route = useRoute()
 
-const workflowList = ref([])
-const currentWorkflow = ref({})
-const formJson = ref(null)
-const formId = ref(null)
-const formRevId = ref(null)
-const inputText = ref('')
-const running = ref(false)
-const resultVisible = ref(false)
-const resultInstanceId = ref(null)
-const hasFormWidgets = computed(() => {
+const workflowList = ref<WfTemplateResult[]>([])
+const currentWorkflow = ref<WfTemplateResult>({})
+const formJson = ref<FormSchema | undefined>(undefined)
+const formId = ref<number | null>(null)
+const formRevId = ref<number | null>(null)
+const inputText = ref<string>('')
+const running = ref<boolean>(false)
+const resultVisible = ref<boolean>(false)
+const resultInstanceId = ref<number | undefined>(undefined)
+const hasFormWidgets = computed<boolean>(() => {
   return !!(formJson.value && formJson.value.widgetList && formJson.value.widgetList.length)
 })
 
-/** 流程图预览：弹窗开关 / 加载态 / 当前版本的节点与连线 */
-const previewVisible = ref(false)
-const previewLoading = ref(false)
-const dagNodes = ref([])
-const dagSequences = ref([])
-/** 当前工作流的版本 id：详情接口返回，预览按它取 dagJson */
-const currentRevId = ref(null)
+// 流程图预览：弹窗开关 / 加载态 / 当前版本的节点与连线
+const previewVisible = ref<boolean>(false)
+const previewLoading = ref<boolean>(false)
+const dagNodes = ref<Record<string, unknown>[]>([])
+const dagSequences = ref<Record<string, unknown>[]>([])
+// 当前工作流的版本 id：详情接口返回，预览按它取 dagJson
+const currentRevId = ref<number | null>(null)
 
-/** 分支条件文案翻译用：输入表单的字段 label/code */
+/**
+ * dagJson 解析结果
+ */
+interface DagJsonResult {
+  /**
+   * 节点列表
+   */
+  nodes?: Record<string, unknown>[];
+
+  /**
+   * 顺序连线列表
+   */
+  sequences?: Record<string, unknown>[];
+}
+
+// 分支条件文案翻译用：输入表单的字段 label/code
 const previewFieldOptions = computed(() => {
-  const widgetList = (formJson.value && formJson.value.widgetList) || []
-  return widgetList
+  const widgetList = formJson.value ? formJson.value.widgetList : []
+  return (widgetList || [])
       .map(widget => ({
         label: (widget.config && widget.config.label) || '',
         value: (widget.config && widget.config.code) || ''
@@ -169,28 +186,29 @@ onMounted(() => {
 /**
  * 加载可用工作流，优先选中路由上指定的 id（从运行实例页返回时保持原工作流）
  */
-function loadWorkflows() {
+function loadWorkflows(): void {
   const query = { status: 1, page: false }
   pageWorkflowListAPI(query).then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return
     }
     workflowList.value = res.data.rows || []
-    if (!workflowList.value.length) {
+    const first = workflowList.value[0]
+    if (!first) {
       return
     }
     const backId = route.query.id ? Number(route.query.id) : null
     const matched = backId ? workflowList.value.find(item => item.id === backId) : null
-    handleSelect(matched || workflowList.value[0])
+    handleSelect(matched ?? first)
   })
 }
 
 /**
  * 选择工作流，加载其绑定的输入表单
  */
-function handleSelect(item) {
+function handleSelect(item: WfTemplateResult): void {
   currentWorkflow.value = item
-  formJson.value = null
+  formJson.value = undefined
   formId.value = null
   formRevId.value = null
   inputText.value = ''
@@ -203,9 +221,9 @@ function handleSelect(item) {
 /**
  * 加载工作流绑定的输入表单定义
  */
-function loadFormJson(id) {
+function loadFormJson(id?: number): void {
   queryWorkflowDetailAPI({ id }).then(res => {
-    if (res.code !== 200 || !res.data) {
+    if (!isOk(res) || !res.data) {
       return
     }
     // 版本 id 先存下来：没有输入表单的工作流也要能看流程图
@@ -213,12 +231,12 @@ function loadFormJson(id) {
     if (!res.data.formJson) {
       return
     }
-    formId.value = res.data.formId
+    formId.value = res.data.formId ?? null
     formRevId.value = res.data.formRevId || null
     try {
-      formJson.value = JSON.parse(res.data.formJson)
+      formJson.value = parseAs<FormSchema>(res.data.formJson)
     } catch (e) {
-      formJson.value = null
+      formJson.value = undefined
     }
   })
 }
@@ -226,7 +244,7 @@ function loadFormJson(id) {
 /**
  * 查看流程图：按当前版本 id 取 dagJson，交给只读预览组件渲染
  */
-async function handlePreview() {
+async function handlePreview(): Promise<void> {
   if (!currentWorkflow.value.id || previewLoading.value) {
     return
   }
@@ -237,13 +255,13 @@ async function handlePreview() {
   previewLoading.value = true
   try {
     const res = await queryVersionDetailAPI({ id: currentRevId.value })
-    if (res.code !== 200 || !res.data || !res.data.dagJson) {
+    if (!isOk(res) || !res.data || !res.data.dagJson) {
       ElMessage.warning('该工作流暂无可预览的流程图')
       return
     }
-    let dag = null
+    let dag: DagJsonResult | null = null
     try {
-      dag = JSON.parse(res.data.dagJson)
+      dag = parseAs<DagJsonResult>(res.data.dagJson)
     } catch (e) {
       ElMessage.error('流程图数据解析失败')
       return
@@ -259,7 +277,7 @@ async function handlePreview() {
 /**
  * 运行实例：跳转到当前工作流的实例列表页（带返回按钮）
  */
-function handleOpenInstances() {
+function handleOpenInstances(): void {
   if (!currentWorkflow.value.id) {
     return
   }
@@ -274,18 +292,19 @@ function handleOpenInstances() {
 /**
  * 开始运行：校验必填、收集表单值、等待执行结束后打开结果抽屉
  */
-async function handleRun() {
+async function handleRun(): Promise<void> {
   if (!currentWorkflow.value.id) {
     return
   }
-  let values = []
+  let values: WfRunValueParams[] = []
   if (hasFormWidgets.value) {
     const validation = validateFormValues(formJson.value, '运行')
     if (!validation.valid) {
       ElMessage.warning(validation.message)
       return
     }
-    values = collectFormValues(formJson.value)
+    // 字段值形状由后端绑定，采集点单点转换
+    values = collectFormValues(formJson.value) as WfRunValueParams[]
   } else if (!inputText.value.trim()) {
     ElMessage.warning('请输入工作流任务内容')
     return
@@ -294,12 +313,12 @@ async function handleRun() {
   try {
     const res = await runWorkflowAPI({
       templateId: currentWorkflow.value.id,
-      formId: formId.value,
-      formRevId: formRevId.value,
+      formId: formId.value ?? undefined,
+      formRevId: formRevId.value ?? undefined,
       values,
       inputText: inputText.value || undefined
     })
-    if (res.code !== 200 || !res.data || !res.data.id) {
+    if (!isOk(res) || !res.data || !res.data.id) {
       return
     }
     const instanceId = res.data.id
@@ -315,12 +334,12 @@ async function handleRun() {
  * 轮询等待实例运行结束，超时后仍返回，由结果抽屉展示当前状态
  * @param instanceId 运行实例id
  */
-async function waitInstanceFinished(instanceId) {
+async function waitInstanceFinished(instanceId: number): Promise<void> {
   let retries = RUN_POLL_RETRIES
   while (retries > 0) {
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    await new Promise<void>(resolve => setTimeout(resolve, 1000))
     const res = await queryInstanceDetailAPI({ id: instanceId })
-    if (res.code === 200 && res.data && res.data.status !== 1) {
+    if (isOk(res) && res.data && res.data.status !== 1) {
       return
     }
     retries--

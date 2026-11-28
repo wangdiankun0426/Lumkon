@@ -82,31 +82,94 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Coin, Aim, Histogram, InfoFilled, Key } from '@element-plus/icons-vue'
 import StatCard from '@/components/Dashboard/StatCard.vue'
 import MonitorToolbar from '@/components/MonitorToolbar/index.vue'
-import { useChart } from '@/utils/useChart.js'
-import { chartTokens } from '@/utils/chartTheme.js'
-import { formatBytes, buildTimeRange, parseJson } from '@/utils/monitorUtil.js'
-import { queryLatestRedisAPI, queryRedisSeriesAPI } from '@/api/monitor/monitor.js'
+import { useChart } from '@/utils/useChart'
+import { chartTokens } from '@/utils/chartTheme'
+import type { EChartsCoreOption } from 'echarts'
+import { formatBytes as formatBytesBase, buildTimeRange, parseJson } from '@/utils/monitorUtil'
+import { queryLatestRedisAPI, queryRedisSeriesAPI, type MonitorRedisSnapshot } from '@/api/monitor/monitor'
+import { isOk } from '@/types/api'
 
 const REFRESH_INTERVAL = 30000
 const GB = 1024 * 1024 * 1024
 
-const range = ref('1h')
-const latest = ref(null)
-const series = ref([])
+/**
+ * 命令统计项，commandJson 解析结果
+ */
+interface CommandStatItem {
+  /**
+   * 命令名
+   */
+  name?: string;
 
-const commandList = computed(() => parseJson(latest.value?.commandJson) || [])
-const keyspaceList = computed(() => parseJson(latest.value?.keyspaceJson) || [])
-const hitRateType = computed(() => {
+  /**
+   * 调用次数
+   */
+  value?: number;
+}
+
+/**
+ * 键空间统计项，keyspaceJson 解析结果
+ */
+interface KeyspaceItem {
+  /**
+   * 库名
+   */
+  db?: string;
+
+  /**
+   * 键数量
+   */
+  keys?: number;
+
+  /**
+   * 过期键数量
+   */
+  expires?: number;
+}
+
+/**
+ * 折线序列描述
+ */
+interface LineSeriesItem {
+  /**
+   * 序列名
+   */
+  name: string;
+
+  /**
+   * 数据点
+   */
+  data: (number | undefined)[];
+
+  /**
+   * 颜色
+   */
+  color: string;
+}
+
+/**
+ * 快照展示类型，maxmemory/evictedKeys 后端必回传，模板直接参与比较
+ */
+type LatestRedisSnapshot = Omit<MonitorRedisSnapshot, 'maxmemory' | 'evictedKeys'> &
+  Required<Pick<MonitorRedisSnapshot, 'maxmemory' | 'evictedKeys'>>;
+
+const range = ref<string>('1h')
+const latest = ref<LatestRedisSnapshot | null>(null)
+const series = ref<MonitorRedisSnapshot[]>([])
+
+const commandList = computed<CommandStatItem[]>(() => (parseJson(latest.value?.commandJson) as CommandStatItem[] | null) || [])
+const keyspaceList = computed<KeyspaceItem[]>(() => (parseJson(latest.value?.keyspaceJson) as KeyspaceItem[] | null) || [])
+const hitRateType = computed<'warning' | 'primary'>(() => {
   const value = Number(latest.value?.hitRate)
   if (value < 80) return 'warning'
   return 'primary'
 })
-const fragAbnormal = computed(() => {
+const fragAbnormal = computed<boolean>(() => {
   const value = Number(latest.value?.fragmentationRatio)
   return value > 1.5 || (value > 0 && value < 1)
 })
@@ -115,10 +178,19 @@ const { elRef: memElRef, setOption: setMemOption } = useChart()
 const { elRef: hitElRef, setOption: setHitOption } = useChart()
 const { elRef: cmdElRef, setOption: setCmdOption } = useChart()
 
-let timer = null
+let timer: ReturnType<typeof setInterval> | undefined
+
+/**
+ * 模板直调入口，内存字段可空，空值按 0 显示与旧行为一致
+ * @param bytes 字节数
+ * @returns 可读文本
+ */
+function formatBytes(bytes?: number | null): string {
+  return formatBytesBase(bytes ?? 0)
+}
 
 // 主题切换后重建 option，图表色取自构建期 CSS 变量计算值
-function handleThemeChange() {
+function handleThemeChange(): void {
   if (series.value.length) renderTrendCharts()
 }
 
@@ -140,16 +212,17 @@ watch(range, () => loadData())
 /**
  * 加载最新快照与趋势
  */
-function loadData() {
+function loadData(): void {
   const timeRange = buildTimeRange(range.value)
   queryLatestRedisAPI().then(res => {
-    if (res.code === 200) {
-      latest.value = res.data
+    if (isOk(res)) {
+      // 后端列均 NOT NULL，断言补齐比较字段
+      latest.value = res.data as LatestRedisSnapshot
       renderCmdChart()
     }
   })
   queryRedisSeriesAPI(timeRange).then(res => {
-    if (res.code !== 200) return
+    if (!isOk(res)) return
     series.value = res.data || []
     renderTrendCharts()
   })
@@ -158,7 +231,7 @@ function loadData() {
 /**
  * 渲染内存与命中率趋势
  */
-function renderTrendCharts() {
+function renderTrendCharts(): void {
   const data = series.value
   const labels = data.map(item => item.snapshotDt?.substring(11, 16))
   setMemOption(buildLineOption(labels, [
@@ -173,7 +246,7 @@ function renderTrendCharts() {
 /**
  * 渲染命令统计饼图
  */
-function renderCmdChart() {
+function renderCmdChart(): void {
   setCmdOption({
     tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
     legend: { type: 'scroll', orient: 'vertical', right: 0, top: 'middle', textStyle: { fontSize: 11 } },
@@ -192,11 +265,11 @@ function renderCmdChart() {
  * @param labels 横轴
  * @param seriesList 序列
  * @param unit 单位
- * @returns {object} echarts配置
+ * @returns echarts配置
  */
-function buildLineOption(labels, seriesList, unit) {
+function buildLineOption(labels: (string | undefined)[], seriesList: LineSeriesItem[], unit: string): EChartsCoreOption {
   return {
-    tooltip: { trigger: 'axis', valueFormatter: value => `${value} ${unit}` },
+    tooltip: { trigger: 'axis', valueFormatter: (value: unknown) => `${String(value)} ${unit}` },
     legend: { top: 0, right: 0, itemWidth: 12, textStyle: { fontSize: 12 } },
     grid: { left: 44, right: 12, top: 32, bottom: 24 },
     xAxis: { type: 'category', data: labels, axisLabel: { fontSize: 10 } },
@@ -213,8 +286,8 @@ function buildLineOption(labels, seriesList, unit) {
   }
 }
 
-function roundGb(bytes) {
-  return Math.round((bytes / GB) * 10) / 10
+function roundGb(bytes?: number | null): number {
+  return Math.round(((bytes ?? 0) / GB) * 10) / 10
 }
 </script>
 

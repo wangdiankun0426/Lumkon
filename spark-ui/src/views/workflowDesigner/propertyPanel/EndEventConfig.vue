@@ -35,27 +35,30 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import VarField from '../var/VarField.vue'
-import { getNodeOutputs } from '../nodes/index.js'
+import { getNodeOutputs } from '../nodes/index'
+import type { WfFormModel, WfNodeOutput } from '../nodes/index'
 
-const props = defineProps({ form: { type: Object, required: true } })
-const emit = defineEmits(['update'])
+const props = defineProps<{ form: WfFormModel }>()
+const emit = defineEmits<{ update: [] }>()
 
 if (!Array.isArray(props.form.config.outputs)) {
   props.form.config.outputs = []
 }
 
-const outputVar = computed(() => getNodeOutputs(props.form))
+const outputVar = computed<WfNodeOutput[]>(() => getNodeOutputs(props.form))
 
-function addOutput() {
-  props.form.config.outputs.push({ key: '', value: '' })
+function addOutput(): void {
+  const rows = props.form.config.outputs || []
+  rows.push({ key: '', value: '' })
+  props.form.config.outputs = rows
   emit('update')
 }
 
-function removeOutput(index) {
-  props.form.config.outputs.splice(index, 1)
+function removeOutput(index: number): void {
+  props.form.config.outputs?.splice(index, 1)
   emit('update')
 }
 </script>

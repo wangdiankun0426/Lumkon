@@ -163,33 +163,47 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, reactive, computed, watch, provide, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRoute } from "vue-router";
-import { createTemplateVersionAPI, queryTemplateVersionDetailAPI } from "@/api/flow/templateVersion.js";
-import { queryTemplateDetailAPI, updateTemplateAPI } from "@/api/flow/template.js";
-import { queryFormFieldListAPI } from "@/api/form/formField.js";
-import { queryFormListAPI } from "@/api/form/form.js";
+import { createTemplateVersionAPI, queryTemplateVersionDetailAPI } from "@/api/flow/templateVersion";
+import { queryTemplateDetailAPI, updateTemplateAPI } from "@/api/flow/template";
+import { queryFormFieldListAPI } from "@/api/form/formField";
+import { queryFormListAPI } from "@/api/form/form";
+import { isOk } from '@/types/api'
+import { tryParseAs } from '@/utils/json'
 import CanvasIndex from '@/views/flowDesigner/canvas/index.vue'
 import NoticeConfig from './NoticeConfig.vue'
 import PropertyDrawer from './PropertyDrawer.vue'
 import BasicInfoPanel from './BasicInfoPanel.vue'
 import NodeContextMenu from './NodeContextMenu.vue'
 import FlowPreview from '@/components/FlowPreview/index.vue'
-import { NODE_COMPONENTS, NODE_META } from '@/views/flowDesigner/nodes/index.js'
-import { FLOW_VARS_KEY, buildVarGroups } from './var/flowVariables.js'
-import { layoutFlow, applyPositions } from '@/views/flowDesigner/utils/flowLayout.js'
-import { validateFlowDag } from '@/views/flowDesigner/utils/flowValidate.js'
+import { NODE_COMPONENTS, nodeMetaOf } from '@/views/flowDesigner/nodes/index'
+import type { FlowBpmJson, FlowCanvasNode, FlowFieldOption, FlowFormOption, FlowNode, FlowNodeKind, FlowNodeTask, FlowNoticeItem, FlowSequence, FlowTemplateBasicInfo } from '@/views/flowDesigner/nodes/index'
+import { FLOW_VARS_KEY, buildVarGroups } from './var/flowVariables'
+import { layoutFlow, applyPositions } from '@/views/flowDesigner/utils/flowLayout'
+import type { FlowLayoutLane } from '@/views/flowDesigner/utils/flowLayout'
+import { validateFlowDag } from '@/views/flowDesigner/utils/flowValidate'
 import FlowApplication from "@/assets/icons/flowApplication.vue";
+
+/** 选中的分支：{ edge, gatewayId, joinId }，由泳道条件标签点击产生 */
+type FlowBranch = {
+  /** 分支连线 */
+  edge: FlowSequence;
+  /** 所属分支节点 id */
+  gatewayId?: string;
+  /** 汇合节点 id */
+  joinId?: string | null;
+}
 
 const templateId = ref(0);
 const revId = ref(0);
 const revNum = ref('');
-const fieldOptions = ref([]);
+const fieldOptions = ref<FlowFieldOption[]>([]);
 
 /** 模板基础信息：与流程图一起随「保存流程」提交 */
-const basicInfo = reactive({
+const basicInfo = reactive<FlowTemplateBasicInfo>({
   name: '',
   formId: null,
   type: 1,
@@ -198,23 +212,22 @@ const basicInfo = reactive({
 });
 
 /** 流程表单下拉项 */
-const formOptions = ref([]);
+const formOptions = ref<FlowFormOption[]>([]);
 
 /** 变量下拉分组：基础变量恒在，表单值随绑定表单变化，下发给任务参数与流程通知 */
 const varGroups = computed(() => buildVarGroups(fieldOptions.value));
 provide(FLOW_VARS_KEY, varGroups);
 
-const nodes = ref([])
-const sequences = ref([])
-const selectedNode = ref(null)
-/** 选中的分支：{ edge, gatewayId, joinId }，由泳道条件标签点击产生 */
-const selectedBranch = ref(null)
+const nodes = ref<FlowNode[]>([])
+const sequences = ref<FlowSequence[]>([])
+const selectedNode = ref<FlowNode | null>(null)
+const selectedBranch = ref<FlowBranch | null>(null)
 const canvasWidth = ref(2000)
 const canvasHeight = ref(1000)
 /** 分支泳道条件标签 + 空分支占位卡 */
-const lanes = ref([])
+const lanes = ref<FlowLayoutLane[]>([])
 /** 空分支占位连线：不绘制，避免出现默认连到结束节点的线 */
-const hiddenEdges = ref([])
+const hiddenEdges = ref<string[]>([])
 const showClearConfirm = ref(false)
 const previewVisible = ref(false)
 const jsonVisible = ref(false)
@@ -223,31 +236,32 @@ const jsonText = ref('')
 /** 底部状态栏 DAG 校验：结构错误优先，其次是空分支这类编辑过程中的待配置项 */
 const dagCheck = computed(() => validateFlowDag(nodes.value, sequences.value, { lanes: lanes.value }))
 
-const notificationConfigRef = ref(null)
-const noticeConfig = ref([
+/** NoticeConfig 组件实例：模板直调 open()，初值 null 挂载后由模板填充 */
+const notificationConfigRef = ref<InstanceType<typeof NoticeConfig>>(null!)
+const noticeConfig = ref<FlowNoticeItem[]>([
   { type: 2, label: '待办通知', enabled: true, content: '#{base:appUserName}# 申请的 #{base:flowName}#，请及时审批！', recipient: '#{base:appAssignee}#' },
   { type: 3, label: '完结通知', enabled: true, content: '#{base:appUserName}# 申请的 #{base:flowName}#，已审批完结！', recipient: '#{base:appUser}#' },
   { type: 4, label: '驳回通知', enabled: true, content: '#{base:appUserName}# 申请的 #{base:flowName}#，已被驳回！', recipient: '#{base:appUser}#' },
   { type: 5, label: '催办通知', enabled: true, content: '#{base:appUserName}# 申请的 #{base:flowName}#，正在催促您审批，请及时处理！', recipient: '#{base:appAssignee}#' }
 ])
 
-const nodeTaskConfig = ref([])
+const nodeTaskConfig = ref<FlowNodeTask[]>([])
 
-/* ---------------- 布局 ---------------- */
+// 布局
 
 /** 画布可视区宽度：作为布局最小宽度，保证内容始终水平居中 */
-const canvasWrapRef = ref(null)
+const canvasWrapRef = ref<HTMLDivElement | null>(null)
 /** 画布组件实例：左下角缩放条调用其 zoomIn / zoomOut / resetZoom */
-const canvasRef = ref(null)
+const canvasRef = ref<InstanceType<typeof CanvasIndex> | null>(null)
 /** 当前缩放百分比，由画布 zoom-change 回传 */
 const zoomPercent = ref(100)
 
 /** 缩放比例变化：同步左下角百分比文案 */
-function handleZoomChange(value) {
+function handleZoomChange(value: number) {
   zoomPercent.value = Math.round(value * 100)
 }
 const wrapWidth = ref(0)
-let wrapObserver = null
+let wrapObserver: ResizeObserver | null = null
 
 /**
  * 重新计算布局：节点坐标、分支泳道、画布尺寸全部由流程顺序推导
@@ -280,13 +294,13 @@ watch(
     () => applyLayout()
 )
 
-/* ---------------- 节点与连线的基础操作 ---------------- */
+// 节点与连线的基础操作
 
 /** 生成唯一 id */
-const nextId = (prefix) => `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+const nextId = (prefix: string): string => `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
 
 /** 新建连线对象 */
-const newSequence = (sourceRef, targetRef) => ({
+const newSequence = (sourceRef: string, targetRef: string): FlowSequence => ({
   id: nextId('s'),
   sourceRef,
   targetRef,
@@ -295,12 +309,12 @@ const newSequence = (sourceRef, targetRef) => ({
 })
 
 /** 按类型创建节点（字段与旧数据结构保持一致，后端无需改造） */
-const createNode = (type) => {
-  const meta = NODE_META[type] || {}
-  const node = {
+const createNode = (type: FlowNodeKind): FlowNode => {
+  const meta = nodeMetaOf(type)
+  const node: FlowNode = {
     id: nextId('n'),
     type,
-    name: meta.name || type,
+    name: meta?.name || type,
     x: 0,
     y: 0
   }
@@ -317,8 +331,8 @@ const createNode = (type) => {
 }
 
 /** 出边 / 入边 */
-const outEdgesOf = (id) => sequences.value.filter(seq => seq.sourceRef === id)
-const inEdgesOf = (id) => sequences.value.filter(seq => seq.targetRef === id)
+const outEdgesOf = (id: string): FlowSequence[] => sequences.value.filter(seq => seq.sourceRef === id)
+const inEdgesOf = (id: string): FlowSequence[] => sequences.value.filter(seq => seq.targetRef === id)
 
 /**
  * 空白模板兜底：默认创建开始 + 结束 + 一条连线
@@ -332,8 +346,9 @@ const ensureDefaultNodes = () => {
 }
 
 /** 点选节点 */
-const selectNode = (node) => {
-  selectedNode.value = node
+const selectNode = (node: FlowCanvasNode | null) => {
+  // 画布回传宽松节点，设计器数组元素均为 FlowNode 实例，单点断言
+  selectedNode.value = node as FlowNode | null
   selectedBranch.value = null
 }
 
@@ -341,7 +356,7 @@ const selectNode = (node) => {
  * 点选分支（泳道条件标签）：面板只认分支，连线本身不再是点击对象
  * @param lane 布局输出的泳道（含 edgeId / gatewayId / joinId）
  */
-const selectBranch = (lane) => {
+const selectBranch = (lane: FlowLayoutLane) => {
   const edge = lane?.edgeId ? sequences.value.find(seq => seq.id === lane.edgeId) : null
   if (!edge) return
   selectedBranch.value = { edge, gatewayId: lane.gatewayId, joinId: lane.joinId }
@@ -353,21 +368,21 @@ const closePanel = () => {
   selectedBranch.value = null
 }
 
-/* ---------------- 右键菜单：在节点后添加 ---------------- */
+// 右键菜单：在节点后添加
 
 /** 可插入的节点类型 */
-const insertableNodes = ['userTask', 'exclusiveGateway'].map(type => ({
+const insertableNodes: { type: FlowNodeKind; name?: string; icon?: string; color?: string; bgColor?: string }[] = (['userTask', 'exclusiveGateway'] as FlowNodeKind[]).map(type => ({
   type,
-  name: NODE_META[type]?.name || type,
-  icon: NODE_META[type]?.icon,
-  color: NODE_META[type]?.color,
-  bgColor: NODE_META[type]?.bgColor
+  name: nodeMetaOf(type)?.name || type,
+  icon: nodeMetaOf(type)?.icon,
+  color: nodeMetaOf(type)?.color,
+  bgColor: nodeMetaOf(type)?.bgColor
 }))
 
-const menu = reactive({ visible: false, x: 0, y: 0, node: null, branch: null })
+const menu = reactive<{ visible: boolean; x: number; y: number; node: FlowNode | null; branch: FlowLayoutLane | null }>({ visible: false, x: 0, y: 0, node: null, branch: null })
 
 /** 打开节点右键菜单 */
-const openMenu = (node, x, y) => {
+const openMenu = (node: FlowNode | null, x: number, y: number) => {
   menu.node = node
   menu.branch = null
   menu.x = x
@@ -377,17 +392,18 @@ const openMenu = (node, x, y) => {
 }
 
 /** 画布节点右键 */
-const handleNodeContextMenu = ({ node, event }) => {
-  openMenu(node, event.clientX, event.clientY)
+const handleNodeContextMenu = ({ node, event }: { node: FlowCanvasNode; event: MouseEvent }) => {
+  // 画布回传宽松节点，均为设计器持有的 FlowNode 实例
+  openMenu(node as FlowNode, event.clientX, event.clientY)
 }
 
 /** 节点下沿 ＋ 快捷入口：等价于右键 */
-const handleAddAfter = (node, event) => {
-  openMenu(node, event.clientX, event.clientY)
+const handleAddAfter = (node: FlowCanvasNode, event: MouseEvent) => {
+  openMenu(node as FlowNode, event.clientX, event.clientY)
 }
 
 /** 空分支占位卡点击：为当前分支添加节点 */
-const handleAddBranch = (lane, event) => {
+const handleAddBranch = (lane: FlowLayoutLane, event: MouseEvent) => {
   const gateway = nodes.value.find(n => n.id === lane.gatewayId)
   if (!gateway) return
   openMenu(gateway, event.clientX, event.clientY)
@@ -395,7 +411,7 @@ const handleAddBranch = (lane, event) => {
 }
 
 /** 分支的汇合节点：优先用布局推导的汇合点，兜底为结束节点 */
-const joinIdOf = (lane) => {
+const joinIdOf = (lane: FlowLayoutLane): string | null => {
   if (lane.joinId && nodes.value.some(n => n.id === lane.joinId)) return lane.joinId
   const end = nodes.value.find(n => n.type === 'endEvent')
   return end && end.id !== lane.gatewayId ? end.id : null
@@ -406,12 +422,12 @@ const joinIdOf = (lane) => {
  * @param lane 空分支（含 gatewayId / edgeId / joinId）
  * @param node 新建节点
  */
-const fillBranch = (lane, node) => {
+const fillBranch = (lane: FlowLayoutLane, node: FlowNode) => {
   const joinId = joinIdOf(lane)
-  const edge = lane.edgeId ? sequences.value.find(seq => seq.id === lane.edgeId) : null
+  const edge = lane.edgeId ? (sequences.value.find(seq => seq.id === lane.edgeId) ?? null) : null
   if (edge) {
     edge.targetRef = node.id
-  } else {
+  } else if (lane.gatewayId) {
     sequences.value.push(newSequence(lane.gatewayId, node.id))
   }
   if (joinId) sequences.value.push(newSequence(node.id, joinId))
@@ -423,13 +439,14 @@ const fillBranch = (lane, node) => {
  * @param target 插入位置的前一个节点
  * @param gateway 新建的分支节点
  */
-const insertGatewayAfter = (target, gateway) => {
+const insertGatewayAfter = (target: FlowNode, gateway: FlowNode) => {
   const end = nodes.value.find(n => n.type === 'endEvent')
   const outs = outEdgesOf(target.id)
-  const joinId = outs.length === 1 ? outs[0].targetRef : (end ? end.id : null)
+  const joinId = outs.length === 1 ? outs[0]?.targetRef : (end ? end.id : null)
   if (outs.length === 1) {
     // 原「目标 → 后继」改为「分支节点 → 后继」，成为第一条空分支的占位连线
-    outs[0].sourceRef = gateway.id
+    const first = outs[0]
+    if (first) first.sourceRef = gateway.id
   }
   sequences.value.push(newSequence(target.id, gateway.id))
   if (joinId && joinId !== gateway.id) {
@@ -443,7 +460,7 @@ const insertGatewayAfter = (target, gateway) => {
  * 结束节点插到它之前，分支节点则新增一条泳道
  * @param type 节点类型
  */
-const insertAfterNode = (type) => {
+const insertAfterNode = (type: FlowNodeKind) => {
   const target = menu.node
   const branch = menu.branch
   menu.visible = false
@@ -471,7 +488,8 @@ const insertAfterNode = (type) => {
     const outs = outEdgesOf(target.id)
     if (outs.length === 1) {
       // 原 目标→后继 改为 新节点→后继，再补 目标→新节点
-      outs[0].sourceRef = node.id
+      const first = outs[0]
+      if (first) first.sourceRef = node.id
     }
     sequences.value.push(newSequence(target.id, node.id))
   }
@@ -484,7 +502,7 @@ const insertAfterNode = (type) => {
  * 删除节点（静默）：前后自动桥接，桥接不了的连到结束节点
  * @param id 节点 id
  */
-const removeNodeSilently = (id) => {
+const removeNodeSilently = (id: string) => {
   const sources = [...new Set(inEdgesOf(id).map(seq => seq.sourceRef))]
   const targets = [...new Set(outEdgesOf(id).map(seq => seq.targetRef))]
   const end = nodes.value.find(n => n.type === 'endEvent')
@@ -509,7 +527,7 @@ const removeNodeSilently = (id) => {
  * 删除节点：前后自动桥接，桥接不了的连到结束节点
  * @param id 节点 id
  */
-const deleteNode = (id) => {
+const deleteNode = (id: string) => {
   const node = nodes.value.find(n => n.id === id)
   if (!node) return
   if (node.type === 'startEvent' || node.type === 'endEvent') {
@@ -526,21 +544,23 @@ const deleteNode = (id) => {
  * 收集分支链路上的节点：从分支首个节点沿单出边走到汇合点为止
  * @param startId 分支连线的目标节点
  * @param joinId 汇合节点 id
- * @returns {Array} 该分支独占的节点（不含汇合点）
+ * @returns 该分支独占的节点（不含汇合点）
  */
-const collectBranchChain = (startId, joinId) => {
-  const chain = []
+const collectBranchChain = (startId: string, joinId?: string | null): FlowNode[] => {
+  const chain: FlowNode[] = []
   let cur = nodes.value.find(n => n.id === startId)
   let guard = 0
   while (cur && guard++ < 100) {
-    if (cur.id === joinId) break
+    // 收敛到常量以便闭包内保留非空收窄
+    const node = cur
+    if (node.id === joinId) break
     // 开始/结束节点与已收集节点不再往下走，避免脏数据死循环
-    if (cur.type === 'startEvent' || cur.type === 'endEvent') break
-    if (chain.some(n => n.id === cur.id)) break
-    chain.push(cur)
-    const outs = outEdgesOf(cur.id)
+    if (node.type === 'startEvent' || node.type === 'endEvent') break
+    if (chain.some(n => n.id === node.id)) break
+    chain.push(node)
+    const outs = outEdgesOf(node.id)
     if (outs.length !== 1) break
-    cur = nodes.value.find(n => n.id === outs[0].targetRef)
+    cur = nodes.value.find(n => n.id === outs[0]?.targetRef)
   }
   return chain
 }
@@ -573,7 +593,7 @@ const confirmDeleteBranch = () => {
   }).then(() => deleteBranch()).catch(() => {})
 }
 
-/* ---------------- 数据加载与保存 ---------------- */
+// 数据加载与保存
 
 onMounted(() => {
   const params = useRoute().params;
@@ -583,7 +603,9 @@ onMounted(() => {
 
   if (canvasWrapRef.value) {
     wrapObserver = new ResizeObserver(entries => {
-      const width = entries[0].contentRect.width
+      const entry = entries[0]
+      if (!entry) return
+      const width = entry.contentRect.width
       if (Math.abs(width - wrapWidth.value) < 2) return
       wrapWidth.value = width
       applyLayout()
@@ -595,7 +617,7 @@ onMounted(() => {
   loadFormOptions();
 
   queryTemplateDetailAPI({ id: templateId.value }).then(res => {
-    if (res.code === 200 && res.data) {
+    if (isOk(res) && res.data) {
       const detail = res.data;
       basicInfo.name = detail.name || '';
       basicInfo.formId = detail.formId ?? null;
@@ -619,9 +641,8 @@ onBeforeUnmount(() => {
 /** 加载流程表单下拉项（与模板列表口径一致：type=2） */
 const loadFormOptions = () => {
   queryFormListAPI({ type: 2, page: false }).then(res => {
-    if (res.code !== 200 || !res.data) return
-    const list = Array.isArray(res.data) ? res.data : (res.data.records || res.data.list || [])
-    formOptions.value = list.map(item => ({ label: item.name, value: item.id }))
+    if (!isOk(res) || !res.data) return
+    formOptions.value = res.data.map(item => ({ label: item.name, value: item.id ?? 0 }))
   }).catch(() => {})
 }
 
@@ -633,52 +654,58 @@ const loadTemplateVersion = () => {
     return
   }
   queryTemplateVersionDetailAPI({ id: revId.value }).then(res => {
-    if (res.code !== 200 || !res.data) {
+    if (!isOk(res) || !res.data) {
       ensureDefaultNodes()
       applyLayout()
       return
     }
+    const detail = res.data
     // 版本号取版本自身，避免打开历史版本时误显模板当前版本号
-    if (res.data.revNum) revNum.value = res.data.revNum;
-    if (res.data.bpmJson !== undefined) {
-      const bpmJson = JSON.parse(res.data.bpmJson);
+    if (detail.revNum) revNum.value = detail.revNum;
+    if (detail.bpmJson !== undefined) {
+      const bpmJson = tryParseAs<FlowBpmJson>(detail.bpmJson);
+      if (!bpmJson) {
+        ensureDefaultNodes()
+        applyLayout()
+        return
+      }
       nodes.value = bpmJson.nodes || [];
       sequences.value = bpmJson.sequences || [];
       noticeConfig.value = bpmJson.notices ? bpmJson.notices : noticeConfig.value;
       nodeTaskConfig.value = bpmJson.nodeTasks || [];
       // 基础信息缺失时用版本上的表单兜底
-      if (!basicInfo.formId && res.data.formId) basicInfo.formId = res.data.formId;
+      if (!basicInfo.formId && detail.formId) basicInfo.formId = detail.formId;
       ensureDefaultNodes();
       applyLayout();
     }
-    getFormFieldList(res.data.formId);
+    getFormFieldList(detail.formId);
   }).catch(() => {
     ensureDefaultNodes()
     applyLayout()
   })
 }
 
-const getFormFieldList = (formId) => {
+const getFormFieldList = (formId?: number) => {
   if (!formId) return;
   queryFormFieldListAPI({ formId }).then(res => {
-    if (res.code === 200 && res.data !== undefined) {
-      fieldOptions.value = res.data.map(item => ({ label: item.label, value: item.code, type: item.type }));
+    if (isOk(res) && res.data !== undefined) {
+      fieldOptions.value = res.data.map(item => ({ label: item.label, value: item.code ?? '', type: item.type }));
       applyLayout();
     }
   }).catch(() => {})
 }
 
 /** 生成节点任务配置：过滤未选模板或节点已删除的任务，并按节点内顺序生成执行顺序 */
-const generateNodeTasks = () => {
+const generateNodeTasks = (): FlowNodeTask[] => {
   const validTasks = nodeTaskConfig.value.filter(task => task.taskTemplateId && nodes.value.some(el => el.id === task.nodeId))
-  const sortCount = {}
+  const sortCount: Record<string, number> = {}
   return validTasks.map(task => {
     sortCount[task.nodeId] = (sortCount[task.nodeId] || 0) + 1
     return { ...task, sort: sortCount[task.nodeId] }
   })
 }
 
-const generateBpmnJson = () => ({
+const generateBpmnJson = (): FlowBpmJson => ({
   nodes: nodes.value.map(el => ({ id: el.id, type: el.type, name: el.name, x: el.x, y: el.y, assigneeType: el.assigneeType, assignee: el.assignee, assigneeLabel: el.assigneeLabel, approveType: el.approveType, urgeEnabled: el.urgeEnabled === true, urgeInterval: el.urgeInterval, permission: el.permission })),
   sequences: sequences.value.map(seq => ({ id: seq.id, sourceRef: seq.sourceRef, targetRef: seq.targetRef, name: seq.name, conditionExpression: seq.conditionExpression })),
   notices: noticeConfig.value,
@@ -686,7 +713,7 @@ const generateBpmnJson = () => ({
   nodeTasks: generateNodeTasks()
 })
 
-/* ---------------- JSON 数据 ---------------- */
+// JSON 数据
 
 /** 打开 JSON 抽屉：填入当前编辑态数据（与保存提交的内容一致） */
 const handleOpenJson = () => {
@@ -706,7 +733,7 @@ const handleCopyJson = () => {
 }
 
 /** 剪贴板不可用时的兜底复制 */
-const fallbackCopy = (text, done) => {
+const fallbackCopy = (text: string, done: () => void) => {
   const ta = document.createElement('textarea')
   ta.value = text
   ta.style.position = 'fixed'
@@ -723,14 +750,12 @@ const fallbackCopy = (text, done) => {
 
 /** 应用 JSON：整体覆盖当前节点/连线/通知/节点任务，再重排画布 */
 const handleApplyJson = () => {
-  let json
-  try {
-    json = JSON.parse(jsonText.value)
-  } catch (e) {
+  const json = tryParseAs<FlowBpmJson>(jsonText.value)
+  if (!json) {
     ElMessage.warning('JSON格式有误，请检查后重试')
     return
   }
-  if (!Array.isArray(json?.nodes) || !Array.isArray(json?.sequences)) {
+  if (!Array.isArray(json.nodes) || !Array.isArray(json.sequences)) {
     ElMessage.warning('JSON需包含 nodes 与 sequences 数组')
     return
   }
@@ -767,19 +792,27 @@ const saveProcess = () => {
     return
   }
   applyLayout()
-  const tasks = [Promise.resolve({ code: 200 })];
+  const tasks: Promise<unknown>[] = [Promise.resolve(undefined)];
   if (templateId.value) {
-    tasks.push(updateTemplateAPI({ id: templateId.value, ...basicInfo }))
+    tasks.push(updateTemplateAPI({
+      id: templateId.value,
+      name: basicInfo.name,
+      // 请求层对 null 与 undefined 同样过滤，载荷不受影响
+      formId: basicInfo.formId ?? undefined,
+      type: basicInfo.type,
+      status: basicInfo.status,
+      remark: basicInfo.remark
+    }))
   }
   Promise.all(tasks).then(() => {
     const json = generateBpmnJson()
     return createTemplateVersionAPI({ templateId: templateId.value, bpmJson: JSON.stringify(json) })
   }).then(res => {
-    if (res.code === 200) {
+    if (isOk(res)) {
       ElMessage.success("流程模板保存成功");
       // 保存后自动获取最新版本号
       queryTemplateDetailAPI({ id: templateId.value }).then(detailRes => {
-        if (detailRes.code === 200 && detailRes.data) {
+        if (isOk(detailRes) && detailRes.data) {
           revId.value = detailRes.data.revId || revId.value;
           revNum.value = detailRes.data.revNum || '';
         }

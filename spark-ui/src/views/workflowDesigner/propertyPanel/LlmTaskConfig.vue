@@ -57,41 +57,46 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { pageModelListAPI } from '@/api/llm/model.js'
+import { pageModelListAPI } from '@/api/llm/model'
+import { isOk } from '@/types/api'
 import VarField from '../var/VarField.vue'
-import { getNodeOutputs } from '../nodes/index.js'
+import { getNodeOutputs } from '../nodes/index'
+import type { WfFormModel, WfNodeOutput } from '../nodes/index'
 
-const props = defineProps({ form: { type: Object, required: true } })
-const emit = defineEmits(['update'])
+const props = defineProps<{ form: WfFormModel }>()
+const emit = defineEmits<{ update: [] }>()
 
 if (!Array.isArray(props.form.config.outputs)) {
   props.form.config.outputs = []
 }
 
-const modelList = ref([])
+const modelList = ref<Array<{ id: number; name: string }>>([])
 onMounted(async () => {
   // 字典接口失败时保持空候选，不阻断面板挂载
   try {
     const res = await pageModelListAPI({ page: false, type: 1 })
-    if (res && res.code === 200 && res.data?.rows) {
-      modelList.value = res.data.rows
+    if (isOk(res) && res.data.rows) {
+      // 后端字典行必带 id/name，单点收敛为选项必需形状
+      modelList.value = res.data.rows as Array<{ id: number; name: string }>
     }
   } catch (e) {
     modelList.value = []
   }
 })
 
-const outputVar = computed(() => getNodeOutputs(props.form))
+const outputVar = computed<WfNodeOutput[]>(() => getNodeOutputs(props.form))
 
-function addOutput() {
-  props.form.config.outputs.push({ name: '', key: '' })
+function addOutput(): void {
+  const rows = props.form.config.outputs || []
+  rows.push({ name: '', key: '' })
+  props.form.config.outputs = rows
   emit('update')
 }
 
-function removeOutput(index) {
-  props.form.config.outputs.splice(index, 1)
+function removeOutput(index: number): void {
+  props.form.config.outputs?.splice(index, 1)
   emit('update')
 }
 </script>

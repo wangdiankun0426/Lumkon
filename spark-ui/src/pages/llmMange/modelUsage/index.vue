@@ -195,39 +195,85 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, reactive, onMounted, onBeforeUnmount, watch } from 'vue'
 import {
   pageModelUsageListAPI,
   queryModelUsageSummaryAPI,
-  queryModelUsageTrendAPI
-} from '@/api/llm/modelUsage.js'
+  queryModelUsageTrendAPI,
+  type ModelUsageQuery,
+  type ModelUsageRow,
+  type ModelUsageSummaryRow
+} from '@/api/llm/modelUsage'
+import { isOk } from '@/types/api'
 import StatCard from '@/components/Dashboard/StatCard.vue'
 import { useChart } from '@/utils/useChart'
 import { chartTokens } from '@/utils/chartTheme'
+import type { EChartsCoreOption } from 'echarts'
 import { TrendCharts, Coin, Download, Upload, Histogram, Document, Warning, DataAnalysis, CircleClose } from '@element-plus/icons-vue'
+
+interface TypeOption {
+  /**
+   * 模型类型值
+   */
+  value: number;
+
+  /**
+   * 模型类型名称
+   */
+  label: string;
+}
+
+interface SceneOption {
+  /**
+   * 场景编码
+   */
+  value: string;
+
+  /**
+   * 场景名称
+   */
+  label: string;
+}
+
+interface TrendSeries {
+  /**
+   * 系列名称
+   */
+  name: string;
+
+  /**
+   * 系列颜色
+   */
+  color?: string;
+
+  /**
+   * 系列数据
+   */
+  data: number[];
+}
 
 const TYPE_LANGUAGE = 1
 const TYPE_VECTOR = 2
 const TYPE_RERANK = 3
 
-const typeOptions = [
+const typeOptions: TypeOption[] = [
   { value: TYPE_LANGUAGE, label: '语言模型' },
   { value: TYPE_VECTOR, label: '向量模型' },
   { value: TYPE_RERANK, label: '排序模型' }
 ]
 
-const fallbackOptions = [
+const fallbackOptions: TypeOption[] = [
   { value: 1, label: '已降级' },
   { value: 0, label: '未降级' }
 ]
 
-const rateLimitOptions = [
+const rateLimitOptions: TypeOption[] = [
   { value: 1, label: '已限流' },
   { value: 0, label: '未限流' }
 ]
 
-const sceneOptions = [
+const sceneOptions: SceneOption[] = [
   { value: 'CHAT', label: '模型对话' },
   { value: 'AGENT_CHAT', label: '智能体对话' },
   { value: 'WORKFLOW_LLM', label: '工作流模型节点' },
@@ -253,15 +299,15 @@ const dateShortcuts = [
   { text: '近90天', value: () => shortcutRange(89) }
 ]
 
-const dateRange = ref(rangeByDays(6))
-const typeFilter = ref(null)
-const sceneFilter = ref(null)
-const fallbackFilter = ref(null)
-const rateLimitFilter = ref(null)
+const dateRange = ref<[string, string] | null>(rangeByDays(6))
+const typeFilter = ref<number | null>(null)
+const sceneFilter = ref<string | null>(null)
+const fallbackFilter = ref<number | null>(null)
+const rateLimitFilter = ref<number | null>(null)
 
-const tableLoading = ref(false)
-const tableList = ref([])
-const total = ref(0)
+const tableLoading = ref<boolean>(false)
+const tableList = ref<ModelUsageRow[]>([])
+const total = ref<number>(0)
 const query = reactive({ pageNo: 1, pageSize: 15 })
 
 const stat = reactive({
@@ -276,10 +322,10 @@ const stat = reactive({
 
 const { elRef: chartRef, setOption } = useChart()
 
-let reloadTimer = null
+let reloadTimer: ReturnType<typeof setTimeout> | null = null
 
 // 主题切换后重建 option，图表色取自构建期 CSS 变量计算值
-function handleThemeChange() {
+function handleThemeChange(): void {
   loadTrend()
 }
 
@@ -308,7 +354,7 @@ watch([dateRange, typeFilter, sceneFilter, fallbackFilter, rateLimitFilter], () 
  * 构造最近n天的起止时间字符串
  * @param days 往前推的天数，含今天
  */
-function rangeByDays(days) {
+function rangeByDays(days: number): [string, string] {
   const end = new Date()
   const start = new Date()
   start.setDate(start.getDate() - days)
@@ -319,19 +365,26 @@ function rangeByDays(days) {
  * 日期快捷选项，返回Date对象
  * @param days 往前推的天数，含今天
  */
-function shortcutRange(days) {
+function shortcutRange(days: number): [Date, Date] {
   const end = new Date()
   const start = new Date()
   start.setDate(start.getDate() - days)
   return [start, end]
 }
 
-function formatDate(date) {
-  const pad = num => String(num).padStart(2, '0')
+/**
+ * 格式化为 yyyy-MM-dd
+ * @param date 日期对象
+ */
+function formatDate(date: Date): string {
+  const pad = (num: number) => String(num).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-function buildParams() {
+/**
+ * 组装用量查询参数
+ */
+function buildParams(): ModelUsageQuery {
   return {
     startTime: dateRange.value ? dateRange.value[0] : undefined,
     endTime: dateRange.value ? dateRange.value[1] : undefined,
@@ -345,10 +398,10 @@ function buildParams() {
 /**
  * 加载类型汇总并累加概览卡片
  */
-function loadSummary() {
+function loadSummary(): void {
   queryModelUsageSummaryAPI(buildParams()).then(res => {
-    if (res.code !== 200) return
-    const list = res.data || []
+    if (!isOk(res)) return
+    const list: ModelUsageSummaryRow[] = res.data || []
     stat.callCount = list.reduce((sum, item) => sum + (item.callCount || 0), 0)
     stat.inputTokens = list.reduce((sum, item) => sum + (item.inputTokens || 0), 0)
     stat.outputTokens = list.reduce((sum, item) => sum + (item.outputTokens || 0), 0)
@@ -362,16 +415,16 @@ function loadSummary() {
 /**
  * 加载每日趋势并按类型拼装三条折线
  */
-function loadTrend() {
+function loadTrend(): void {
   queryModelUsageTrendAPI(buildParams()).then(res => {
-    if (res.code !== 200) return
+    if (!isOk(res)) return
     const labels = buildDateLabels()
-    const valueMap = new Map()
+    const valueMap = new Map<string, number>()
     ;(res.data || []).forEach(item => {
       valueMap.set(`${item.dt}_${item.type}`, item.totalTokens || 0)
     })
     const trendColors = [chartTokens().primary, '#34c759', '#ff9500']
-    const seriesList = typeOptions.map((item, index) => ({
+    const seriesList: TrendSeries[] = typeOptions.map((item, index) => ({
       name: item.label,
       color: trendColors[index],
       data: labels.map(dt => valueMap.get(`${dt}_${item.value}`) || 0)
@@ -383,11 +436,11 @@ function loadTrend() {
 /**
  * 按当前筛选日期范围生成连续日期轴
  */
-function buildDateLabels() {
+function buildDateLabels(): string[] {
   if (!dateRange.value) return []
   const start = new Date(dateRange.value[0].replace(/-/g, '/'))
   const end = new Date(dateRange.value[1].replace(/-/g, '/'))
-  const labels = []
+  const labels: string[] = []
   const cursor = new Date(start)
   while (cursor <= end && labels.length < 92) {
     labels.push(formatDate(cursor))
@@ -396,9 +449,14 @@ function buildDateLabels() {
   return labels
 }
 
-function buildLineOption(labels, seriesList) {
+/**
+ * 拼装趋势折线 option
+ * @param labels 日期轴
+ * @param seriesList 系列数据
+ */
+function buildLineOption(labels: string[], seriesList: TrendSeries[]): EChartsCoreOption {
   return {
-    tooltip: { trigger: 'axis', valueFormatter: value => `${value} tokens` },
+    tooltip: { trigger: 'axis', valueFormatter: (value: number | string) => `${value} tokens` },
     legend: { top: 0, right: 0, itemWidth: 12, textStyle: { fontSize: 12 } },
     grid: { left: 56, right: 16, top: 36, bottom: 24 },
     xAxis: { type: 'category', data: labels, axisLabel: { fontSize: 10 } },
@@ -418,10 +476,10 @@ function buildLineOption(labels, seriesList) {
 /**
  * 加载明细分页
  */
-function loadTable() {
+function loadTable(): void {
   tableLoading.value = true
   pageModelUsageListAPI({ ...buildParams(), pageNo: query.pageNo, pageSize: query.pageSize }).then(res => {
-    if (res.code === 200) {
+    if (isOk(res)) {
       tableList.value = res.data.rows || []
       total.value = res.data.total || 0
     }
@@ -430,29 +488,54 @@ function loadTable() {
   })
 }
 
-function handleSizeChange(size) {
+/**
+ * 切换每页数量
+ * @param size 每页数量
+ */
+function handleSizeChange(size: number): void {
   query.pageSize = size
   query.pageNo = 1
   loadTable()
 }
 
-function handleCurrentChange(pageNo) {
+/**
+ * 切换页码
+ * @param pageNo 页码
+ */
+function handleCurrentChange(pageNo: number): void {
   query.pageNo = pageNo
   loadTable()
 }
 
-function tagType(type) {
+/**
+ * el-tag 可取的颜色类型
+ */
+type TagType = 'primary' | 'success' | 'info' | 'warning' | 'danger'
+
+/**
+ * 模型类型标签色
+ * @param type 模型类型
+ */
+function tagType(type: number | undefined): TagType {
   if (type === TYPE_LANGUAGE) return 'primary'
   if (type === TYPE_VECTOR) return 'success'
   if (type === TYPE_RERANK) return 'warning'
   return 'info'
 }
 
-function formatNumber(value) {
+/**
+ * 千分位数值文本
+ * @param value 数值
+ */
+function formatNumber(value: number | undefined): string {
   return (value || 0).toLocaleString()
 }
 
-function formatPercent(value) {
+/**
+ * 百分比文本，保留2位小数
+ * @param value 比率
+ */
+function formatPercent(value: number | undefined): string {
   return Number(value || 0).toFixed(2)
 }
 </script>

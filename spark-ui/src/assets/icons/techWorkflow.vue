@@ -9,6 +9,9 @@
   </svg>
 </template>
 
+<script setup lang="ts">
+</script>
+
 <style scoped>
 .flow-line {
   stroke-dasharray: 2.6 3;

@@ -133,18 +133,20 @@
   </el-drawer>
 </template>
 
-<script setup>
-import {createDeptAPI, treeDeptAPI, updateDeptAPI, deleteDeptAPI} from '@/api/manage/sys/dept.js';
-import {pageUserListAPI} from '@/api/manage/sys/user.js';
+<script setup lang="ts">
+import {createDeptAPI, treeDeptAPI, updateDeptAPI, deleteDeptAPI, type DeptForm, type DeptTreeNode} from '@/api/manage/sys/dept';
+import {pageUserListAPI, type UserRow} from '@/api/manage/sys/user';
 import {ElMessage, ElMessageBox} from "element-plus";
-import {getCurrentInstance, nextTick, ref} from 'vue';
+import type { TableInstance, FormInstance, FormRules } from 'element-plus';
+import { nextTick, ref } from 'vue';
+import { isOk } from '@/types/api';
 import FormTip from '@/components/FormTip/index.vue';
 
-const { proxy } = getCurrentInstance();
-const deptTableRef = ref();
-const deptTree = ref([]);
-const isAllExpanded = ref(true);
-const deptForm = ref({
+const deptFormRef = ref<FormInstance | null>(null);
+const deptTableRef = ref<TableInstance | null>(null);
+const deptTree = ref<DeptTreeNode[]>([]);
+const isAllExpanded = ref<boolean>(true);
+const deptForm = ref<DeptForm>({
   id: undefined,
   prtId: undefined,
   name: undefined,
@@ -153,14 +155,14 @@ const deptForm = ref({
   status: 1,
   orderNum: 99,
 });
-const deptFormRules = {
+const deptFormRules: FormRules<DeptForm> = {
   name: [
     { required: true, trigger: "blur", message: "请输入部门名称" }
   ],
 };
-const deptFormVisible =  ref(false);
-const deptFormTitle = ref(undefined);
-const userList = ref([]);
+const deptFormVisible =  ref<boolean>(false);
+const deptFormTitle = ref<string | undefined>(undefined);
+const userList = ref<UserRow[]>([]);
 
 getDeptTree();
 getUserList();
@@ -169,20 +171,26 @@ getUserList();
 /**
  * 查询用户列表
  * */
-function getUserList() {
+function getUserList(): void {
   const query = {
     page: false
   };
   pageUserListAPI(query).then(res => {
-    userList.value = res.data.rows;
+    if (!isOk(res)) {
+      return;
+    }
+    userList.value = res.data.rows || [];
   })
 }
 
 /**
  * 查询部门列表
  **/
-function getDeptTree() {
+function getDeptTree(): void {
   treeDeptAPI().then(res => {
+    if (!isOk(res)) {
+      return;
+    }
     deptTree.value = res.data;
     nextTick(() => {
       toggleExpandRows(deptTree.value, true);
@@ -193,7 +201,7 @@ function getDeptTree() {
 /**
  * 切换全部展开/折叠
  */
-function toggleExpandAll() {
+function toggleExpandAll(): void {
   isAllExpanded.value = !isAllExpanded.value;
   toggleExpandRows(deptTree.value, isAllExpanded.value);
 }
@@ -203,10 +211,10 @@ function toggleExpandAll() {
  * @param rows
  * @param expanded
  */
-function toggleExpandRows(rows, expanded) {
+function toggleExpandRows(rows: DeptTreeNode[], expanded: boolean): void {
   rows.forEach(row => {
     if (row.children && row.children.length > 0) {
-      deptTableRef.value.toggleRowExpansion(row, expanded);
+      deptTableRef.value?.toggleRowExpansion(row, expanded);
       toggleExpandRows(row.children, expanded);
     }
   });
@@ -216,7 +224,7 @@ function toggleExpandRows(rows, expanded) {
  * 打开创建部门表单
  * @param id
  */
-function openCreateDeptForm(id) {
+function openCreateDeptForm(id?: number): void {
   deptForm.value.name = undefined;
   deptForm.value.headerId = undefined;
   deptForm.value.deptNum = undefined;
@@ -231,7 +239,7 @@ function openCreateDeptForm(id) {
  * 打开修改部门表单
  * @param data
  */
-function openUpdateDeptForm(data) {
+function openUpdateDeptForm(data: Partial<DeptTreeNode>): void {
   deptForm.value.name = data.name;
   deptForm.value.headerId = data.headerId;
   deptForm.value.deptNum = data.deptNum;
@@ -245,52 +253,52 @@ function openUpdateDeptForm(data) {
 /**
  * 提交部门表单
  */
-function submitDeptForm() {
-  proxy.$refs.deptFormRef.validate(valid => {
-    if (valid) {
-      if (!deptForm.value.id) {
-        const data = {
-          prtId: deptForm.value.prtId,
-          name: deptForm.value.name,
-          headerId: deptForm.value.headerId,
-          deptNum: deptForm.value.deptNum,
-          status: deptForm.value.status,
-          orderNum: deptForm.value.orderNum,
-        };
-        createDeptAPI(data).then(res => {
-          if (res.code !== 200) {
-            return;
-          }
-          ElMessage.success("部门创建成功");
-          closeDeptForm();
-          getDeptTree();
-        })
-      } else {
-        const data = {
-          id: deptForm.value.id,
-          name: deptForm.value.name,
-          headerId: deptForm.value.headerId,
-          deptNum: deptForm.value.deptNum,
-          status: deptForm.value.status,
-          orderNum: deptForm.value.orderNum,
-        };
-        updateDeptAPI(data).then(res => {
-          if (res.code !== 200) {
-            return;
-          }
-          ElMessage.success("部门修改成功");
-          closeDeptForm();
-          getDeptTree();
-        })
+async function submitDeptForm(): Promise<void> {
+  const valid = await deptFormRef.value?.validate().catch(() => false);
+  if (!valid) {
+    return;
+  }
+  if (!deptForm.value.id) {
+    const data: DeptForm = {
+      prtId: deptForm.value.prtId,
+      name: deptForm.value.name,
+      headerId: deptForm.value.headerId,
+      deptNum: deptForm.value.deptNum,
+      status: deptForm.value.status,
+      orderNum: deptForm.value.orderNum,
+    };
+    createDeptAPI(data).then(res => {
+      if (!isOk(res)) {
+        return;
       }
-    }
-  });
+      ElMessage.success("部门创建成功");
+      closeDeptForm();
+      getDeptTree();
+    })
+  } else {
+    const data: DeptForm = {
+      id: deptForm.value.id,
+      name: deptForm.value.name,
+      headerId: deptForm.value.headerId,
+      deptNum: deptForm.value.deptNum,
+      status: deptForm.value.status,
+      orderNum: deptForm.value.orderNum,
+    };
+    updateDeptAPI(data).then(res => {
+      if (!isOk(res)) {
+        return;
+      }
+      ElMessage.success("部门修改成功");
+      closeDeptForm();
+      getDeptTree();
+    })
+  }
 }
 
 /**
  * 关闭部门表单抽屉
  */
-function closeDeptForm() {
+function closeDeptForm(): void {
   deptForm.value.name = undefined;
   deptForm.value.prtId = undefined;
   deptForm.value.id = undefined;
@@ -304,7 +312,7 @@ function closeDeptForm() {
  * 删除部门
  * @param id
  * */
-function deleteDept(id) {
+function deleteDept(id?: number): void {
   ElMessageBox.confirm(
       '是否确定删除此部门?',
       '提示',
@@ -314,10 +322,10 @@ function deleteDept(id) {
         type: 'warning',
       }
   ).then(() => {
-    const data = {
+    const data: DeptForm = {
       id: id
     };
-    deleteDeptAPI(data).then(res => {
+    deleteDeptAPI(data).then(() => {
       getDeptTree();
       ElMessage.success("删除成功");
     })

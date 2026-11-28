@@ -240,18 +240,26 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { useStore } from 'vuex'
-import router from '@/router/index.js'
+import type { InputInstance, ScrollbarInstance } from 'element-plus'
+import router from '@/router/index'
 import { ElMessage } from 'element-plus'
 import { MagicStick, Cpu, ChatDotRound, CopyDocument, Loading, ArrowRight, Clock, MoreFilled, Connection, RefreshRight, Picture, Close } from '@element-plus/icons-vue'
-import { createChatSpaceAPI } from '@/api/chat/space.js'
-import { retryMsgAPI } from '@/api/chat/msg.js'
-import { uploadFileAPI } from '@/api/dms/dms.js'
-import { getCurrentDate } from '@/utils/dateUtil.js'
-import { useChatHistory, useChatImages } from '@/components/Chat/chatMessage.js'
-import { parseSticker, buildStickerMessage } from '@/components/Chat/emojiData.js'
+import { createChatSpaceAPI } from '@/api/chat/space'
+import type { ChatSpaceCreateParams } from '@/api/chat/space'
+import { retryMsgAPI } from '@/api/chat/msg'
+import type { ChatMsgAttRow } from '@/api/chat/msg'
+import { uploadFileAPI } from '@/api/dms/dms'
+import { getCurrentDate } from '@/utils/dateUtil'
+import { parseAs } from '@/utils/json'
+import { isOk } from '@/types/api'
+import { useChatHistory, useChatImages } from '@/components/Chat/chatMessage'
+import type { ChatUiMessage } from '@/components/Chat/chatMessage'
+import { parseSticker, buildStickerMessage } from '@/components/Chat/emojiData'
+import { WS_ACTION, isWsFrame } from '@/types/ws'
+import type { WsRecvChatMsg, WsSendChatMsg, WsSendFrame } from '@/types/ws'
+import { useGetter } from '@/store/typed'
 import UserAvatar from '@/components/UserAvatar/index.vue'
 import ChatMsgRecord from '@/components/Chat/chatMsgRecord.vue'
 import LlmReferences from '@/components/Chat/llmReferences.vue'
@@ -260,60 +268,110 @@ import EmojiPicker from '@/components/Chat/emojiPicker.vue'
 import EmojiIcon from '@/assets/icons/emoji.vue'
 import TraceDetailDrawer from '@/components/Trace/TraceDetailDrawer.vue'
 
-const props = defineProps({
+/**
+ * 聊天对象，父页 contact 传 ChatUserRow、agent/aichat 传本页同款局部结构
+ */
+interface ChatTargetLike {
+  /**
+   * 对象id
+   */
+  id?: number | null;
+
+  /**
+   * 显示名称
+   */
+  name?: string;
+
+  /**
+   * 会话空间id
+   */
+  chatSpaceId?: number | null;
+
+  /**
+   * 会话身份键
+   */
+  sessionKey?: string | number;
+}
+
+/**
+ * 待发送图片附件，上传成功后附件id必有值，url 为本地 blob 预览地址
+ */
+interface ChatPendingImage {
+  /**
+   * 附件id
+   */
+  objId: number;
+
+  /**
+   * 本地预览地址
+   */
+  url: string;
+}
+
+const props = withDefaults(defineProps<{
   // 聊天对象 { id, name, chatSpaceId, sessionKey }
-  target: { type: Object, default: () => ({}) },
+  target?: ChatTargetLike;
   // 对方类型：agent=智能体，model=模型，user=用户
-  targetType: { type: String, default: 'agent' },
+  targetType?: 'agent' | 'model' | 'user';
   // 懒创建会话：非空时由父组件负责创建空间并返回 spaceId
-  spaceCreator: { type: Function, default: null },
+  spaceCreator?: (() => Promise<number | null>) | null;
   // 流式回复期间锁定发送，避免两条回复交叉拼接
-  lockWhileStreaming: { type: Boolean, default: false },
+  lockWhileStreaming?: boolean;
   // 输入内容长度上限
-  maxLength: { type: Number, default: 200 },
+  maxLength?: number;
   // 输入框占位文案
-  placeholder: { type: String, default: '请输入聊天内容，回车发送，Shift + 回车换行' },
+  placeholder?: string;
   // 是否启用表情面板（emoji + 贴纸），AI会话不启用
-  enableEmoji: { type: Boolean, default: false }
+  enableEmoji?: boolean;
+}>(), {
+  target: () => ({}),
+  targetType: 'agent',
+  spaceCreator: null,
+  lockWhileStreaming: false,
+  maxLength: 200,
+  placeholder: '请输入聊天内容，回车发送，Shift + 回车换行',
+  enableEmoji: false
 })
 
-const emit = defineEmits([
+const emit = defineEmits<{
   // 收到对方消息时触发，父组件用于更新用户列表未读数
-  'message-received',
+  (e: 'message-received', chatMsg: WsRecvChatMsg): void;
   // 聊天空间创建成功时触发，payload: { targetId, spaceId, sessionKey }
-  'space-created'
-])
+  (e: 'space-created', payload: { targetId?: number; spaceId?: number; sessionKey?: string | number }): void;
+}>()
 
-const store = useStore()
-const userInfo = computed(() => store.getters['user/getUserInfo'])
+const userInfoGetter = useGetter('user/getUserInfo')
+const tokenGetter = useGetter('user/getToken')
+// 组件内仅消费用户id，未登录场景按空对象处理
+const userInfo = computed(() => userInfoGetter.value || { id: undefined })
 
-const websocket = ref(null)
+const websocket = ref<WebSocket | null>(null)
 // websocket 是否已连接，断开与重连期间为false，用于锁定输入框
-const connected = ref(false)
-const message = ref('')
-const inputRef = ref(null)
-const emojiVisible = ref(false)
-const scrollbarRef = ref(null)
-const recordDrawer = ref(false)
-const recordTitle = ref('')
-const traceDrawerVisible = ref(false)
-const activeTraceId = ref('')
-const activeSpaceId = ref((props.target && props.target.chatSpaceId) || null)
-const sending = ref(false)
+const connected = ref<boolean>(false)
+const message = ref<string>('')
+const inputRef = ref<InputInstance | null>(null)
+const emojiVisible = ref<boolean>(false)
+const scrollbarRef = ref<ScrollbarInstance | null>(null)
+const recordDrawer = ref<boolean>(false)
+const recordTitle = ref<string>('')
+const traceDrawerVisible = ref<boolean>(false)
+const activeTraceId = ref<string>('')
+const activeSpaceId = ref<number | null>((props.target && props.target.chatSpaceId) || null)
+const sending = ref<boolean>(false)
 // 重试中的回复气泡，可能位于列表中部，帧路由优先按它定位
-const retryingReply = ref(null)
+const retryingReply = ref<ChatUiMessage | null>(null)
 
 // 可重试错误分类，后端枚举强制判定，此处仅控按钮显隐
-const RETRYABLE_ERROR_TYPES = ['RATE_LIMIT', 'TIMEOUT', 'SERVER', 'NETWORK']
+const RETRYABLE_ERROR_TYPES: string[] = ['RATE_LIMIT', 'TIMEOUT', 'SERVER', 'NETWORK']
 
 // 图片输入限制，与后端守护一致
 const MAX_IMAGE_COUNT = 3
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024
-const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png']
+const IMAGE_MIME_TYPES: string[] = ['image/jpeg', 'image/png']
 
-const selectedImages = ref([])
-const imageUploading = ref(false)
-const imageInputRef = ref(null)
+const selectedImages = ref<ChatPendingImage[]>([])
+const imageUploading = ref<boolean>(false)
+const imageInputRef = ref<HTMLInputElement | null>(null)
 const { resolveImageUrl, dispose: disposeImageUrls } = useChatImages()
 
 // 消息列表与历史分页加载
@@ -334,13 +392,13 @@ let destroyed = false
 const currentTargetId = computed(() => props.target && props.target.id)
 
 // 是否为AI会话：AI会话一个会话一个空间，按spaceId过滤消息；用户会话按发送人过滤
-const aiChat = computed(() => props.targetType !== 'user')
+const aiChat = computed<boolean>(() => props.targetType !== 'user')
 
 /**
  * 会话身份键，AI会话由父组件提供稳定的 sessionKey，其余沿用对象id
  */
-function targetKey() {
-  const target = props.target || {}
+function targetKey(): string {
+  const target: ChatTargetLike = props.target || {}
   if (target.sessionKey) {
     return 'k:' + target.sessionKey
   }
@@ -353,7 +411,7 @@ let lastLoadedKey = targetKey()
 /**
  * 空间id变化只同步，不重新加载，避免懒创建回填时清空刚发出的提问
  */
-watch(() => props.target && props.target.chatSpaceId, (val) => {
+watch(() => props.target && props.target.chatSpaceId, (val: number | null | undefined) => {
   activeSpaceId.value = val || null
 })
 
@@ -395,7 +453,7 @@ onBeforeUnmount(() => {
 /**
  * 初始化当前对话
  */
-function initChat() {
+function initChat(): void {
   clearSelectedImages()
   resetHistory()
   ensureChatSpace()
@@ -404,24 +462,26 @@ function initChat() {
 /**
  * 触发图片选择
  */
-function pickImages() {
+function pickImages(): void {
   if (inputDisabled.value || imageUploading.value) {
     return
   }
-  imageInputRef.value.click()
+  imageInputRef.value?.click()
 }
 
 /**
  * 处理选中的图片：前端先校验格式大小数量，逐张上传后挂入待发送缩略图
  * @param e 文件选择事件
  */
-async function handleImagePick(e) {
-  const files = Array.from(e.target.files || [])
-  e.target.value = ''
+async function handleImagePick(e: Event): Promise<void> {
+  // 文件选择事件的目标恒为该 input 元素，断言收窄取 files
+  const input = e.target as HTMLInputElement
+  const files = Array.from(input.files || [])
+  input.value = ''
   if (!files.length) {
     return
   }
-  const validFiles = []
+  const validFiles: File[] = []
   for (const file of files) {
     if (!IMAGE_MIME_TYPES.includes(file.type)) {
       ElMessage.warning('仅支持 jpg、jpeg、png 格式图片')
@@ -441,10 +501,12 @@ async function handleImagePick(e) {
   try {
     for (const file of validFiles) {
       const res = await uploadFileAPI(file)
-      if (res.code !== 200) {
+      if (!isOk(res)) {
         continue
       }
-      selectedImages.value.push({ objId: res.data.id, url: URL.createObjectURL(file) })
+      // 上传成功返回的附件id由后端主键保证非空，断言为待发送图片必填
+      const objId = res.data.id as number
+      selectedImages.value.push({ objId, url: URL.createObjectURL(file) })
     }
   } finally {
     imageUploading.value = false
@@ -455,7 +517,7 @@ async function handleImagePick(e) {
  * 移除待发送图片
  * @param img 已选图片
  */
-function removeSelectedImage(img) {
+function removeSelectedImage(img: ChatPendingImage): void {
   const index = selectedImages.value.indexOf(img)
   if (index >= 0) {
     selectedImages.value.splice(index, 1)
@@ -466,7 +528,7 @@ function removeSelectedImage(img) {
 /**
  * 清空待发送图片并释放本地预览地址
  */
-function clearSelectedImages() {
+function clearSelectedImages(): void {
   selectedImages.value.forEach(img => URL.revokeObjectURL(img.url))
   selectedImages.value = []
 }
@@ -474,7 +536,7 @@ function clearSelectedImages() {
 /**
  * 确保聊天空间已创建，存在则加载历史消息
  */
-function ensureChatSpace() {
+function ensureChatSpace(): void {
   if (activeSpaceId.value) {
     loadChatMessageList()
     return
@@ -483,16 +545,16 @@ function ensureChatSpace() {
   if (props.spaceCreator) {
     return
   }
-  const data = {
+  const data: ChatSpaceCreateParams = {
     senderId: userInfo.value.id,
-    receiverId: props.target.id
+    receiverId: props.target.id ?? undefined
   }
   createChatSpaceAPI(data).then(res => {
-    if (res.code !== 200) {
+    if (!isOk(res)) {
       return
     }
     emit('space-created', {
-      targetId: props.target.id,
+      targetId: props.target.id ?? undefined,
       spaceId: res.data.spaceId,
       sessionKey: props.target.sessionKey
     })
@@ -502,9 +564,9 @@ function ensureChatSpace() {
 /**
  * 加载当前会话的首屏消息：未读消息 + 内容不足一屏时补一页种子，更早的历史由滚动到顶部时按页加载
  */
-function loadChatMessageList() {
+function loadChatMessageList(): void {
   loadUnread()
-    .then(nextTick)
+    .then(() => nextTick())
     .then(() => {
       // 只补一页，避免未滚动就把历史全部拉出来
       if (chatMessageList.value.length && isScrollable()) {
@@ -519,7 +581,7 @@ function loadChatMessageList() {
  * 判断消息是否属于当前会话
  * 自己账号发出的消息按接收人判断（多端登录时服务端会回推），对方消息按发送人判断
  */
-function isCurrentSpaceMsg(chatMsg) {
+function isCurrentSpaceMsg(chatMsg: WsRecvChatMsg): boolean {
   if (!aiChat.value) {
     if (chatMsg.senderId === userInfo.value.id) {
       return currentTargetId.value === chatMsg.receiverId
@@ -534,9 +596,13 @@ function isCurrentSpaceMsg(chatMsg) {
 
 /**
  * 输入框回车：回车直接发送，Shift + 回车换行
- * @param e 键盘事件
+ * @param evt 键盘事件，el-input 上抛类型含通用 Event，回车恒为键盘事件
  */
-function handleEnter(e) {
+function handleEnter(evt: Event | KeyboardEvent): void {
+  if (!(evt instanceof KeyboardEvent)) {
+    return
+  }
+  const e = evt
   // 中文输入法组词过程中的回车是「选词确认」，不能当作发送
   if (e.isComposing || e.keyCode === 229) {
     return
@@ -552,12 +618,12 @@ function handleEnter(e) {
 /**
  * 发送输入框内容
  */
-function sendMessage() {
+function sendMessage(): void {
   const content = message.value.trim()
   if (!content) {
     return
   }
-  doSend(content).then(sent => {
+  doSend(content).then((sent: boolean) => {
     if (sent) {
       message.value = ''
     }
@@ -568,7 +634,7 @@ function sendMessage() {
  * 发送贴纸：点击即发出一条贴纸消息并关闭表情面板
  * @param sticker 贴纸表情
  */
-function sendSticker(sticker) {
+function sendSticker(sticker: string): void {
   emojiVisible.value = false
   doSend(buildStickerMessage(sticker))
 }
@@ -578,7 +644,7 @@ function sendSticker(sticker) {
  * @param content 消息内容
  * @returns 是否发送成功
  */
-async function doSend(content) {
+async function doSend(content: string): Promise<boolean> {
   // 会话创建中或回复期间不允许重复发送
   if (sending.value || replyLocked.value) {
     return false
@@ -596,26 +662,26 @@ async function doSend(content) {
     }
     activeSpaceId.value = spaceId
   }
-  const chatMsg = {
-    spaceId: activeSpaceId.value,
+  const chatMsg: ChatUiMessage = {
+    spaceId: activeSpaceId.value ?? undefined,
     senderId: userInfo.value.id,
-    receiverId: props.target.id,
+    receiverId: props.target.id ?? undefined,
     message: content,
     createdDt: getCurrentDate()
   }
-  const dataContent = { action: 2, chatMsg: chatMsg }
+  const dataContent: WsSendFrame = { action: WS_ACTION.msg, chatMsg: chatMsg }
   if (aiChat.value && selectedImages.value.length) {
     chatMsg.images = selectedImages.value.map(img => ({ objId: img.objId, url: img.url }))
     dataContent.imageIds = selectedImages.value.map(img => img.objId)
   }
-  websocket.value.send(JSON.stringify(dataContent))
+  websocket.value?.send(JSON.stringify(dataContent))
   chatMessageList.value.push(chatMsg)
   selectedImages.value = []
   // AI首响有延迟，本地先挂一个占位气泡，服务端首个思考/回复消息会复用它
   if (aiChat.value) {
     createReply({
-      spaceId: activeSpaceId.value,
-      senderId: props.target.id,
+      spaceId: activeSpaceId.value ?? undefined,
+      senderId: props.target.id ?? undefined,
       receiverId: userInfo.value.id
     }, true)
   }
@@ -627,10 +693,13 @@ async function doSend(content) {
  * 在输入框光标处插入 emoji，插入后光标移到表情之后
  * @param emoji 表情字符
  */
-function insertEmoji(emoji) {
-  const textarea = inputRef.value.textarea
-  const start = textarea.selectionStart
-  const end = textarea.selectionEnd
+function insertEmoji(emoji: string): void {
+  const textarea = inputRef.value?.textarea
+  if (!textarea) {
+    return
+  }
+  const start = textarea.selectionStart ?? 0
+  const end = textarea.selectionEnd ?? 0
   message.value = message.value.slice(0, start) + emoji + message.value.slice(end)
   nextTick(() => {
     const caret = start + emoji.length
@@ -642,11 +711,11 @@ function insertEmoji(emoji) {
 /**
  * 打开聊天记录
  */
-function openChatMessage() {
+function openChatMessage(): void {
   if (!activeSpaceId.value) {
     return
   }
-  recordTitle.value = '与 ' + props.target.name + ' 的聊天记录'
+  recordTitle.value = '与 ' + (props.target.name ?? '') + ' 的聊天记录'
   recordDrawer.value = true
 }
 
@@ -654,15 +723,15 @@ function openChatMessage() {
  * 打开AI回复的调用链路明细
  * @param chatMsg 消息
  */
-function openTraceDetail(chatMsg) {
-  activeTraceId.value = chatMsg.traceId
+function openTraceDetail(chatMsg: ChatUiMessage): void {
+  activeTraceId.value = chatMsg.traceId ?? ''
   traceDrawerVisible.value = true
 }
 
 /**
  * 复制消息内容到剪贴板
  */
-function copyMessage(text) {
+function copyMessage(text?: string): void {
   if (!text) {
     return
   }
@@ -692,7 +761,7 @@ function copyMessage(text) {
 /**
  * 初始化 websocket
  */
-function initWebsocket() {
+function initWebsocket(): void {
   if (!('WebSocket' in window)) {
     ElMessage.error('当前浏览器 不支持聊天通信协议')
     return
@@ -701,7 +770,7 @@ function initWebsocket() {
     websocket.value.close()
     websocket.value = null
   }
-  const token = store.getters['user/getToken']
+  const token = tokenGetter.value
   if (!token) {
     return
   }
@@ -716,8 +785,8 @@ function initWebsocket() {
 /**
  * 连接错误时回调
  */
-function setErrorMessage() {
-  console.log('webSocket 连接发生错误 状态码：' + websocket.value.readyState)
+function setErrorMessage(): void {
+  console.log('webSocket 连接发生错误 状态码：' + (websocket.value?.readyState ?? ''))
   // 连接不可用，锁定输入框等待重连
   connected.value = false
 }
@@ -725,13 +794,13 @@ function setErrorMessage() {
 /**
  * 连接成功时回调
  */
-function setOnopenMessage() {
-  console.log('webSocket 连接成功 状态码：' + websocket.value.readyState)
+function setOnopenMessage(): void {
+  console.log('webSocket 连接成功 状态码：' + (websocket.value?.readyState ?? ''))
   // 连接可用，解锁输入框
   connected.value = true
-  const chatMsg = { senderId: userInfo.value.id }
-  const dataContent = { action: 1, chatMsg: chatMsg }
-  websocket.value.send(JSON.stringify(dataContent))
+  const chatMsg: WsSendChatMsg = { senderId: userInfo.value.id }
+  const dataContent: WsSendFrame = { action: WS_ACTION.connect, chatMsg: chatMsg }
+  websocket.value?.send(JSON.stringify(dataContent))
 }
 
 /**
@@ -739,7 +808,7 @@ function setOnopenMessage() {
  * 服务端落库后的消息一定带id，用户自己发的消息senderId为自己，两者都不算进行中
  * @returns 进行中的气泡，没有则返回null
  */
-function ongoingReply() {
+function ongoingReply(): ChatUiMessage | null {
   if (retryingReply.value) {
     return retryingReply.value
   }
@@ -747,7 +816,7 @@ function ongoingReply() {
     return null
   }
   const lastMsg = chatMessageList.value[chatMessageList.value.length - 1]
-  if (lastMsg.id !== undefined || lastMsg.senderId === userInfo.value.id) {
+  if (!lastMsg || lastMsg.id !== undefined || lastMsg.senderId === userInfo.value.id) {
     return null
   }
   return lastMsg
@@ -758,7 +827,7 @@ function ongoingReply() {
  * @param chatMsg 消息
  * @returns 可重试返回true
  */
-function canRetry(chatMsg) {
+function canRetry(chatMsg: ChatUiMessage): boolean {
   return !!chatMsg.errorType && RETRYABLE_ERROR_TYPES.includes(chatMsg.errorType)
 }
 
@@ -766,7 +835,7 @@ function canRetry(chatMsg) {
  * 重试失败消息：乐观转换为等待气泡并发起HTTP重试，流式回复仍走WS推送
  * @param chatMsg 失败消息
  */
-function handleRetry(chatMsg) {
+function handleRetry(chatMsg: ChatUiMessage): void {
   if (!connected.value) {
     ElMessage.warning('连接服务器中 请稍候')
     return
@@ -785,16 +854,16 @@ function handleRetry(chatMsg) {
   }
   chatMsg.id = undefined
   chatMsg.message = ''
-  chatMsg.errorType = null
-  chatMsg.traceId = null
-  chatMsg.references = null
-  chatMsg.workflowInstances = null
+  chatMsg.errorType = undefined
+  chatMsg.traceId = undefined
+  chatMsg.references = undefined
+  chatMsg.workflowInstances = undefined
   chatMsg.thinkingPending = true
   chatMsg.thinkingContent = ''
   chatMsg.thinkingDone = false
   chatMsg.thinkingCollapsed = false
   retryingReply.value = chatMsg
-  const restore = () => {
+  const restore = (): void => {
     // 完整帧已接管气泡时不还原，避免覆盖新回复
     if (retryingReply.value !== chatMsg) {
       return
@@ -810,7 +879,7 @@ function handleRetry(chatMsg) {
     chatMsg.thinkingDone = true
   }
   retryMsgAPI({ id: snapshot.id }).then(res => {
-    if (res.code !== 200) {
+    if (!res || res.code !== 200) {
       restore()
     }
   }).catch(() => {
@@ -819,23 +888,23 @@ function handleRetry(chatMsg) {
 }
 
 // 是否正在回复中
-const streaming = computed(() => !!ongoingReply())
+const streaming = computed<boolean>(() => !!ongoingReply())
 
 // 回复期间锁定输入框，禁用并切换占位文案
-const replyLocked = computed(() => props.lockWhileStreaming && streaming.value)
+const replyLocked = computed<boolean>(() => props.lockWhileStreaming && streaming.value)
 
 // 未选择聊天对象、连接不可用或回复中，均禁止输入
-const inputDisabled = computed(() => !(props.target && props.target.id) || !connected.value || replyLocked.value)
+const inputDisabled = computed<boolean>(() => !(props.target && props.target.id) || !connected.value || replyLocked.value)
 
 // 回复结束解锁后自动聚焦，可直接继续提问
-watch(inputDisabled, disabled => {
+watch(inputDisabled, (disabled: boolean) => {
   if (!disabled) {
     nextTick(() => inputRef.value && inputRef.value.focus())
   }
 })
 
 // 连接不可用时优先提示重连，其次提示回复中
-const inputPlaceholder = computed(() => {
+const inputPlaceholder = computed<string>(() => {
   if (!connected.value) {
     return '连接服务器中...'
   }
@@ -847,7 +916,7 @@ const inputPlaceholder = computed(() => {
  * @param chatMsg 消息
  * @returns 状态文案
  */
-function thinkingLabel(chatMsg) {
+function thinkingLabel(chatMsg: ChatUiMessage): string {
   if (props.targetType !== 'agent') {
     return '正在回复...'
   }
@@ -860,8 +929,8 @@ function thinkingLabel(chatMsg) {
  * @param pending 是否为本地占位气泡，等待服务端首个响应
  * @returns 新建的气泡
  */
-function createReply(chatMsg, pending) {
-  const reply = {
+function createReply(chatMsg: WsRecvChatMsg, pending?: boolean): ChatUiMessage {
+  const reply: ChatUiMessage = {
     spaceId: chatMsg.spaceId,
     senderId: chatMsg.senderId,
     receiverId: chatMsg.receiverId,
@@ -871,10 +940,10 @@ function createReply(chatMsg, pending) {
     thinkingDone: !pending,
     thinkingCollapsed: false,
     message: '',
-    references: null,
-    workflowInstances: null,
-    traceId: chatMsg.traceId || null,
-    errorType: chatMsg.errorType || null
+    references: undefined,
+    workflowInstances: undefined,
+    traceId: chatMsg.traceId || undefined,
+    errorType: chatMsg.errorType || undefined
   }
   chatMessageList.value.push(reply)
   return reply
@@ -884,12 +953,12 @@ function createReply(chatMsg, pending) {
  * 处理思考状态消息，思考内容追加到当前回复气泡
  * @param chatMsg 服务端消息
  */
-function handleThinking(chatMsg) {
+function handleThinking(chatMsg: WsRecvChatMsg): void {
   const reply = ongoingReply() || createReply(chatMsg)
   // 思考消息先于正式内容到达，思考尚未结束，展开思考过程
   reply.thinkingDone = false
   reply.thinkingCollapsed = false
-  reply.thinkingContent += chatMsg.message || ''
+  reply.thinkingContent = (reply.thinkingContent ?? '') + (chatMsg.message ?? '')
   scrollToBottom()
 }
 
@@ -897,7 +966,7 @@ function handleThinking(chatMsg) {
  * 折叠/展开思考内容
  * @param chatMsg 消息
  */
-function toggleThinking(chatMsg) {
+function toggleThinking(chatMsg: ChatUiMessage): void {
   if (!chatMsg.thinkingContent) {
     return
   }
@@ -909,7 +978,7 @@ function toggleThinking(chatMsg) {
  * @param chatMsg 服务端消息
  * @param references RAG参考文档
  */
-function handleReply(chatMsg, references) {
+function handleReply(chatMsg: WsRecvChatMsg, references?: ChatMsgAttRow[]): void {
   const isComplete = chatMsg.id !== undefined
   const reply = ongoingReply() || createReply(chatMsg)
   // 收到正式内容即视为思考结束，思考区保持展开，完整消息到达后再折叠
@@ -919,7 +988,7 @@ function handleReply(chatMsg, references) {
     reply.thinkingCollapsed = true
     reply.id = chatMsg.id
     reply.traceId = chatMsg.traceId || reply.traceId
-    reply.errorType = chatMsg.errorType || null
+    reply.errorType = chatMsg.errorType || undefined
     // 完整消息携带全量答案，覆盖已累加的分片
     if (chatMsg.message) {
       reply.message = chatMsg.message
@@ -939,7 +1008,7 @@ function handleReply(chatMsg, references) {
       chatMessageList.value.splice(dupIndex, 1)
     }
   } else {
-    reply.message += chatMsg.message || ''
+    reply.message = (reply.message ?? '') + (chatMsg.message ?? '')
   }
   if (references && references.length) {
     reply.references = references
@@ -952,7 +1021,7 @@ function handleReply(chatMsg, references) {
  * 本端乐观插入的那条没有服务端id，按发送人+接收人+内容从列表尾部找最近一条未落库的回填id，找不到则直接追加
  * @param chatMsg 服务端消息
  */
-function adoptSelfMsg(chatMsg) {
+function adoptSelfMsg(chatMsg: WsRecvChatMsg): void {
   // 自己发的消息一定是落库后的完整消息
   if (chatMsg.id === undefined) {
     return
@@ -964,7 +1033,7 @@ function adoptSelfMsg(chatMsg) {
   for (let i = chatMessageList.value.length - 1; i >= 0; i--) {
     const item = chatMessageList.value[i]
     // 只认尚未落库的本地乐观消息
-    if (item.id !== undefined || item.senderId !== chatMsg.senderId
+    if (!item || item.id !== undefined || item.senderId !== chatMsg.senderId
         || item.receiverId !== chatMsg.receiverId || item.message !== chatMsg.message) {
       continue
     }
@@ -980,8 +1049,11 @@ function adoptSelfMsg(chatMsg) {
 /**
  * 收到消息时回调
  */
-function setOnmessageMessage(event) {
-  const parse = JSON.parse(event.data)
+function setOnmessageMessage(event: MessageEvent): void {
+  const parse = parseAs<unknown>(event.data)
+  if (!isWsFrame(parse)) {
+    return
+  }
   const chatMsg = parse.chatMsg
   // 实时帧只携带imageIds，历史列表才由后端补images，这里补齐供气泡渲染
   if (parse.imageIds && parse.imageIds.length && !chatMsg.images) {
@@ -994,8 +1066,8 @@ function setOnmessageMessage(event) {
   const selfMsg = chatMsg.senderId === userInfo.value.id
   // 带id的是落库后的完整消息，推送到当前端即表示已送达，用户是否正在看这个会话不影响签收
   if (!selfMsg && chatMsg.id !== undefined) {
-    const dataContent = { action: 3, chatMsg: chatMsg }
-    websocket.value.send(JSON.stringify(dataContent))
+    const dataContent: WsSendFrame = { action: WS_ACTION.sign, chatMsg: chatMsg }
+    websocket.value?.send(JSON.stringify(dataContent))
   }
   // 仅处理当前会话的消息
   if (!isCurrentSpaceMsg(chatMsg)) {
@@ -1007,13 +1079,14 @@ function setOnmessageMessage(event) {
     return
   }
   // 思考状态消息
-  if (parse.action === 6) {
+  if (parse.action === WS_ACTION.thinking) {
     handleThinking(chatMsg)
     return
   }
   // 带id的完整消息已展示在当前会话，用户看到了内容，回发已读
   if (chatMsg.id !== undefined) {
-    websocket.value.send(JSON.stringify({ action: 4, chatMsg: { id: chatMsg.id } }))
+    const readFrame: WsSendFrame = { action: WS_ACTION.read, chatMsg: { id: chatMsg.id } }
+    websocket.value?.send(JSON.stringify(readFrame))
     // 通知父组件：收到对方消息，父组件用于刷新会话列表
     emit('message-received', chatMsg)
   }
@@ -1023,7 +1096,7 @@ function setOnmessageMessage(event) {
 /**
  * 收尾进行中的AI回复气泡，避免一直停在思考中
  */
-function finalizePendingReply() {
+function finalizePendingReply(): void {
   const reply = ongoingReply()
   if (reply) {
     reply.thinkingDone = true
@@ -1036,8 +1109,8 @@ function finalizePendingReply() {
 /**
  * 连接关闭时回调，组件未销毁时自动重连
  */
-function setOncloseMessage(event) {
-  console.log('webSocket 连接关闭 状态码：' + websocket.value.readyState)
+function setOncloseMessage(event: CloseEvent): void {
+  console.log('webSocket 连接关闭 状态码：' + (websocket.value?.readyState ?? ''))
   // 未授权关闭码表示登录失效，停止重连并跳转登录
   if (event && event.code === 4401) {
     destroyed = true

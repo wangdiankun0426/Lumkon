@@ -129,47 +129,116 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
 import { Search, Plus, DataAnalysis } from '@element-plus/icons-vue'
 import {
   pageEvalSetListAPI,
   createEvalSetAPI,
   updateEvalSetAPI,
   deleteEvalSetAPI,
-  runEvalAPI
-} from '@/api/kb/eval.js'
-import { pageKnowledgeListAPI } from '@/api/kb/knowledge.js'
+  runEvalAPI,
+  type EvalSetQuery,
+  type KbEvalSetRow
+} from '@/api/kb/eval'
+import { pageKnowledgeListAPI, type KnowledgeRow } from '@/api/kb/knowledge'
+import { isOk } from '@/types/api'
 import FormTip from '@/components/FormTip/index.vue'
 import InfoCard from '@/components/InfoCard/index.vue'
 import EvalItemsDrawer from './EvalItemsDrawer.vue'
 import EvalRunsDrawer from './EvalRunsDrawer.vue'
 
-const evalSetList = ref([])
-const total = ref(0)
+interface EvalSetForm {
+  /**
+   * 评测集id，修改时有值
+   */
+  id?: number;
+
+  /**
+   * 名称
+   */
+  name: string;
+
+  /**
+   * 知识库id
+   */
+  kbId?: number;
+
+  /**
+   * 描述
+   */
+  description: string;
+}
+
+interface CardTag {
+  /**
+   * 标签文本
+   */
+  text: string;
+
+  /**
+   * 标签类型，对齐 InfoCard 标签契约
+   */
+  type: 'primary' | 'success' | 'info' | 'warning' | 'danger';
+
+  /**
+   * 悬浮提示
+   */
+  title: string;
+}
+
+interface CardAction {
+  /**
+   * 动作键
+   */
+  key: string;
+
+  /**
+   * 动作名称
+   */
+  label: string;
+
+  /**
+   * 图标名
+   */
+  icon: string;
+
+  /**
+   * 所需权限
+   */
+  perms: string[];
+
+  /**
+   * 点击回调
+   */
+  onClick: () => void;
+}
+
+const evalSetList = ref<KbEvalSetRow[]>([])
+const total = ref<number>(0)
 const pageSizes = [15, 30, 50]
-const keyword = ref('')
-const query = ref({
+const keyword = ref<string>('')
+const query = ref<EvalSetQuery>({
   pageNo: 1,
   pageSize: 15,
 })
 
-let searchTimer = null
+let searchTimer: ReturnType<typeof setTimeout> | null = null
 
-const itemsDrawerRef = ref(null)
-const runsDrawerRef = ref(null)
+const itemsDrawerRef = ref<InstanceType<typeof EvalItemsDrawer> | null>(null)
+const runsDrawerRef = ref<InstanceType<typeof EvalRunsDrawer> | null>(null)
 
 // 新增 / 修改 表单
-const formVisible = ref(false)
-const formTitle = ref('')
-const formRef = ref(null)
+const formVisible = ref<boolean>(false)
+const formTitle = ref<string>('')
+const formRef = ref<FormInstance | null>(null)
 
 /**
  * 获取表单默认值
- * @returns {{id: undefined, name: string, kbId: undefined, description: string}}
  */
-function getDefaultFormData() {
+function getDefaultFormData(): EvalSetForm {
   return {
     id: undefined,
     name: '',
@@ -177,9 +246,9 @@ function getDefaultFormData() {
     description: '',
   }
 }
-const form = ref(getDefaultFormData())
+const form = ref<EvalSetForm>(getDefaultFormData())
 
-const formRules = {
+const formRules: FormRules<EvalSetForm> = {
   name: [
     { required: true, message: '请输入名称', trigger: 'blur' },
     { max: 128, message: '名称不能超过 128 个字符', trigger: 'blur' },
@@ -189,17 +258,19 @@ const formRules = {
   ],
 }
 
+// 选项行 id 由后端列表接口必返，收窄为必填以对齐 el-option value 约束
+type WithId<T> = T & { id: number }
+
 // 知识库选项
-const kbOptions = ref([])
+const kbOptions = ref<WithId<KnowledgeRow>[]>([])
 
 /**
  * 加载知识库选项列表
  */
-function loadKbOptions() {
+function loadKbOptions(): void {
   pageKnowledgeListAPI({ page: false }).then(res => {
-    if (res.code === 200 && res.data) {
-      kbOptions.value = res.data.rows || []
-    }
+    if (!isOk(res)) return
+    kbOptions.value = (res.data.rows || []) as WithId<KnowledgeRow>[]
   })
 }
 
@@ -230,8 +301,8 @@ watch(keyword, () => {
 /**
  * 分页查询评测集列表
  */
-function loadEvalSetList() {
-  const params = {
+function loadEvalSetList(): void {
+  const params: EvalSetQuery = {
     pageNo: query.value.pageNo,
     pageSize: query.value.pageSize,
   }
@@ -239,19 +310,17 @@ function loadEvalSetList() {
     params.name = keyword.value
   }
   pageEvalSetListAPI(params).then(res => {
-    if (res.code === 200 && res.data) {
-      evalSetList.value = res.data.rows || []
-      total.value = res.data.total || 0
-    }
+    if (!isOk(res)) return
+    evalSetList.value = res.data.rows || []
+    total.value = res.data.total || 0
   })
 }
 
 /**
  * 卡片描述，题数前置便于扫读
  * @param item 评测集行数据
- * @returns {string}
  */
-function cardDescription(item) {
+function cardDescription(item: KbEvalSetRow): string {
   const desc = item.description || '暂无描述'
   return `共 ${item.itemCount || 0} 题 · ${desc}`
 }
@@ -259,9 +328,8 @@ function cardDescription(item) {
 /**
  * 卡片标签展示知识库绑定状态
  * @param item 评测集行数据
- * @returns {Object}
  */
-function cardTag(item) {
+function cardTag(item: KbEvalSetRow): CardTag {
   if (!item.kbId) {
     return { text: '未绑定', type: 'warning', title: '未绑定知识库' }
   }
@@ -272,9 +340,8 @@ function cardTag(item) {
 /**
  * 卡片底部工具栏按钮
  * @param item 评测集行数据
- * @returns {Array}
  */
-function cardActions(item) {
+function cardActions(item: KbEvalSetRow): CardAction[] {
   return [
     { key: 'items', label: '题目', icon: 'Document', perms: ['kb:eval:update'], onClick: () => handleOpenItems(item) },
     { key: 'run', label: '运行', icon: 'VideoPlay', perms: ['kb:eval:run'], onClick: () => handleRun(item) },
@@ -286,9 +353,9 @@ function cardActions(item) {
 
 /**
  * 切换每页条数，回到第一页重新查询
- * @param size
+ * @param size 每页条数
  */
-function handleSizeChange(size) {
+function handleSizeChange(size: number): void {
   query.value.pageSize = size
   query.value.pageNo = 1
   loadEvalSetList()
@@ -296,9 +363,9 @@ function handleSizeChange(size) {
 
 /**
  * 切换页码重新查询
- * @param pageNo
+ * @param pageNo 页码
  */
-function handleCurrentChange(pageNo) {
+function handleCurrentChange(pageNo: number): void {
   query.value.pageNo = pageNo
   loadEvalSetList()
 }
@@ -306,7 +373,7 @@ function handleCurrentChange(pageNo) {
 /**
  * 打开新建表单
  */
-function handleOpenCreateForm() {
+function handleOpenCreateForm(): void {
   Object.assign(form.value, getDefaultFormData())
   formTitle.value = '新增评测集'
   formVisible.value = true
@@ -314,9 +381,9 @@ function handleOpenCreateForm() {
 
 /**
  * 打开修改表单
- * @param item
+ * @param item 评测集行数据
  */
-function handleOpenUpdateForm(item) {
+function handleOpenUpdateForm(item: KbEvalSetRow): void {
   Object.assign(form.value, getDefaultFormData(), {
     id: item.id,
     name: item.name,
@@ -330,7 +397,7 @@ function handleOpenUpdateForm(item) {
 /**
  * 关闭表单
  */
-function handleCloseForm() {
+function handleCloseForm(): void {
   Object.assign(form.value, getDefaultFormData())
   formTitle.value = ''
   formVisible.value = false
@@ -339,20 +406,20 @@ function handleCloseForm() {
 /**
  * 提交表单（新增 / 修改）
  */
-function handleSubmitForm() {
-  formRef.value.validate(valid => {
+function handleSubmitForm(): void {
+  formRef.value?.validate(valid => {
     if (!valid) return
-    const data = { ...form.value }
+    const data: EvalSetForm = { ...form.value }
     if (!data.id) {
       createEvalSetAPI(data).then(res => {
-        if (res.code !== 200) return
+        if (!isOk(res)) return
         ElMessage.success('创建成功')
         handleCloseForm()
         loadEvalSetList()
       })
     } else {
       updateEvalSetAPI(data).then(res => {
-        if (res.code !== 200) return
+        if (!isOk(res)) return
         ElMessage.success('修改成功')
         handleCloseForm()
         loadEvalSetList()
@@ -363,20 +430,20 @@ function handleSubmitForm() {
 
 /**
  * 删除评测集
- * @param item
+ * @param item 评测集行数据
  */
-function handleDelete(item) {
+function handleDelete(item: KbEvalSetRow): void {
   ElMessageBox.confirm('删除评测集会同时删除其题目，是否确定删除?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
     deleteEvalSetAPI({ id: item.id }).then(res => {
-      if (res.code !== 200) return
+      if (!isOk(res)) return
       ElMessage.success('删除成功')
       // 删除当前页最后一条时回退上一页，避免停留在空页
-      if (evalSetList.value.length === 1 && query.value.pageNo > 1) {
-        query.value.pageNo -= 1
+      if (evalSetList.value.length === 1 && (query.value.pageNo || 1) > 1) {
+        query.value.pageNo = (query.value.pageNo || 1) - 1
       }
       loadEvalSetList()
     })
@@ -385,30 +452,30 @@ function handleDelete(item) {
 
 /**
  * 打开题目管理抽屉
- * @param item
+ * @param item 评测集行数据
  */
-function handleOpenItems(item) {
-  itemsDrawerRef.value.open(item)
+function handleOpenItems(item: KbEvalSetRow): void {
+  itemsDrawerRef.value?.open(item)
 }
 
 /**
  * 发起评估并打开运行记录抽屉观察进度
- * @param item
+ * @param item 评测集行数据
  */
-function handleRun(item) {
+function handleRun(item: KbEvalSetRow): void {
   runEvalAPI({ setId: item.id }).then(res => {
-    if (res.code !== 200) return
+    if (!isOk(res)) return
     ElMessage.success('评估已发起')
-    runsDrawerRef.value.open(item)
+    runsDrawerRef.value?.open(item)
   })
 }
 
 /**
  * 打开运行记录抽屉
- * @param item
+ * @param item 评测集行数据
  */
-function handleOpenRuns(item) {
-  runsDrawerRef.value.open(item)
+function handleOpenRuns(item: KbEvalSetRow): void {
+  runsDrawerRef.value?.open(item)
 }
 </script>
 

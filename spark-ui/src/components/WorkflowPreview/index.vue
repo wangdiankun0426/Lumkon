@@ -97,29 +97,105 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import NodeCard from '@/views/workflowDesigner/nodes/NodeCard.vue'
-import { NODE_SIZE } from '@/views/workflowDesigner/nodes/index.js'
+import { NODE_SIZE } from '@/views/workflowDesigner/nodes/index'
 import {
   buildConditionChips,
   buildGatewayForks,
   edgeMidpoint,
   getEdgePath
-} from '@/views/workflowDesigner/utils/flowGeometry.js'
+} from '@/views/workflowDesigner/utils/flowGeometry'
 
 defineOptions({ name: 'WorkflowPreview' })
 
-const props = defineProps({
+/**
+ * 预览消费的节点，坐标可选，无坐标时走兜底排布
+ */
+interface PreviewNode {
+  /**
+   * 节点id
+   */
+  id?: string;
+
+  /**
+   * 横坐标
+   */
+  x?: number;
+
+  /**
+   * 纵坐标
+   */
+  y?: number;
+
+  /**
+   * 其他扩展字段
+   */
+  [key: string]: unknown;
+}
+
+/**
+ * 预览消费的连线
+ */
+interface PreviewEdge {
+  /**
+   * 连线id
+   */
+  id?: string;
+
+  /**
+   * 源节点id
+   */
+  source?: string;
+
+  /**
+   * 目标节点id
+   */
+  target?: string;
+
+  /**
+   * 分支名称
+   */
+  name?: unknown;
+
+  /**
+   * 其他扩展字段
+   */
+  [key: string]: unknown;
+}
+
+/**
+ * 排好坐标的节点
+ */
+interface LaidOutNode extends PreviewNode {
+  /**
+   * 内容坐标系横坐标
+   */
+  x: number;
+
+  /**
+   * 内容坐标系纵坐标
+   */
+  y: number;
+}
+
+const props = withDefaults(defineProps<{
   /** 节点：需带绝对坐标 { id, type, name, x, y, config, disabled } */
-  nodes: { type: Array, default: () => [] },
+  nodes?: PreviewNode[];
   /** 连线：{ id, source, target, name, conditionExpression } */
-  sequences: { type: Array, default: () => [] },
+  sequences?: PreviewEdge[];
   /** 表单字段选项（label/value），用于分支条件文案翻译 */
-  fieldOptions: { type: Array, default: () => [] },
+  fieldOptions?: Record<string, unknown>[];
   /** 组件高度：数字按 px，字符串原样（如 '100%'） */
-  height: { type: [String, Number], default: 520 },
-  emptyText: { type: String, default: '暂无流程节点' }
+  height?: string | number;
+  emptyText?: string;
+}>(), {
+  nodes: () => [],
+  sequences: () => [],
+  fieldOptions: () => [],
+  height: 520,
+  emptyText: '暂无流程节点',
 })
 
 /** 工具条占位高度，避免内容被工具条压住 */
@@ -129,37 +205,40 @@ const PAD = 36
 /** 箭头 marker 需要全局唯一，同页多实例才不会互相覆盖 */
 const markerId = `wp-arrow-${Math.random().toString(36).slice(2, 8)}`
 
-const wrapRef = ref(null)
+const wrapRef = ref<HTMLElement | null>(null)
 const size = reactive({ w: 0, h: 0 })
-const scale = ref(1)
+const scale = ref<number>(1)
 const pan = reactive({ x: 0, y: 0 })
 
-const heightStyle = computed(() => (typeof props.height === 'number' ? `${props.height}px` : props.height))
+const heightStyle = computed<string>(() => (typeof props.height === 'number' ? `${props.height}px` : props.height))
 
-const coord = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0)
+const coord = (value: unknown): number => (Number.isFinite(Number(value)) ? Number(value) : 0)
 
 /**
  * 兜底排布：节点全都没有坐标时，按拓扑层级自动分列（列 = 层级，行 = 同层顺序）
  * 这样别处只有 DAG 结构（无 x/y）也能直接传进来预览
+ * @param nodes 节点列表
+ * @param sequences 连线列表
+ * @returns 节点id到坐标的映射
  */
-function autoLayout(nodes, sequences) {
+function autoLayout(nodes: PreviewNode[], sequences: PreviewEdge[]): Record<string, { x: number; y: number }> {
   const ids = new Set(nodes.map(n => n.id))
   const indegree = new Map(nodes.map(n => [n.id, 0]))
-  const next = new Map(nodes.map(n => [n.id, []]))
+  const next = new Map(nodes.map(n => [n.id, [] as (string | undefined)[]]))
   sequences.forEach(edge => {
-    if (!ids.has(edge.source) || !ids.has(edge.target)) return
-    next.get(edge.source).push(edge.target)
+    if (!edge.source || !edge.target || !ids.has(edge.source) || !ids.has(edge.target)) return
+    next.get(edge.source)?.push(edge.target)
     indegree.set(edge.target, (indegree.get(edge.target) || 0) + 1)
   })
 
   // 从入度为 0 的节点开始按最长路径分层
   const depth = new Map(nodes.map(n => [n.id, 0]))
   const queue = nodes.filter(n => !indegree.get(n.id)).map(n => n.id)
-  const visited = new Set(queue)
+  const visited = new Set<(string | undefined)>(queue)
   while (queue.length) {
     const id = queue.shift()
-    for (const targetId of next.get(id) || []) {
-      depth.set(targetId, Math.max(depth.get(targetId) || 0, (depth.get(id) || 0) + 1))
+    for (const targetId of (id === undefined ? [] : next.get(id)) || []) {
+      depth.set(targetId, Math.max((targetId === undefined ? 0 : depth.get(targetId) || 0), (id === undefined ? 0 : depth.get(id) || 0) + 1))
       if (!visited.has(targetId)) {
         visited.add(targetId)
         queue.push(targetId)
@@ -167,19 +246,19 @@ function autoLayout(nodes, sequences) {
     }
   }
 
-  const columns = new Map()
+  const columns = new Map<number, (string | undefined)[]>()
   nodes.forEach(node => {
     const d = depth.get(node.id) || 0
     if (!columns.has(d)) columns.set(d, [])
-    columns.get(d).push(node.id)
+    columns.get(d)?.push(node.id)
   })
 
   const colGap = NODE_SIZE.width + 104
   const rowGap = NODE_SIZE.height + 48
-  const positions = {}
+  const positions: Record<string, { x: number; y: number }> = {}
   columns.forEach((colIds, d) => {
     colIds.forEach((id, i) => {
-      positions[id] = {
+      positions[String(id)] = {
         x: d * colGap,
         y: i * rowGap - ((colIds.length - 1) * rowGap) / 2
       }
@@ -189,20 +268,20 @@ function autoLayout(nodes, sequences) {
 }
 
 /** 数据自带坐标就用原坐标，否则走兜底排布 */
-const autoPositions = computed(() => {
-  const list = props.nodes || []
+const autoPositions = computed<Record<string, { x: number; y: number }> | null>(() => {
+  const list = props.nodes
   if (!list.length) return null
   const allHasCoord = list.every(n => Number.isFinite(Number(n.x)) && Number.isFinite(Number(n.y)))
-  return allHasCoord ? null : autoLayout(list, props.sequences || [])
+  return allHasCoord ? null : autoLayout(list, props.sequences)
 })
 
-const posOf = (node) => (autoPositions.value
-    ? autoPositions.value[node.id] || { x: 0, y: 0 }
+const posOf = (node: PreviewNode): { x: number; y: number } => (autoPositions.value
+    ? (node.id ? autoPositions.value[node.id] : undefined) || { x: 0, y: 0 }
     : { x: coord(node.x), y: coord(node.y) })
 
 /** 节点包围盒：预览不依赖外部给的画布尺寸，按内容自适应 */
 const box = computed(() => {
-  const list = props.nodes || []
+  const list = props.nodes
   if (!list.length) return { minX: 0, minY: 0, w: 0, h: 0 }
   const points = list.map(posOf)
   const minX = Math.min(...points.map(pt => pt.x))
@@ -221,7 +300,7 @@ const content = computed(() => ({
 /** 把绝对坐标平移到内容坐标系，左上角对齐留白 */
 const offset = computed(() => ({ x: PAD - box.value.minX, y: PAD - box.value.minY }))
 
-const layoutNodes = computed(() => (props.nodes || []).map(node => {
+const layoutNodes = computed<LaidOutNode[]>(() => props.nodes.map(node => {
   const pt = posOf(node)
   return {
     ...node,
@@ -241,21 +320,21 @@ const chips = computed(() => buildConditionChips({
 }))
 
 /** 有分支标签的连线 id：分支名称已并入标签，不再单独画名称 */
-const chipEdgeIds = computed(() => new Set(chips.value.map(chip => chip.edgeId)))
+const chipEdgeIds = computed(() => new Set<unknown>(chips.value.map(chip => chip.edgeId)))
 
 /** 普通连线（无分支标签）上的名称，标在中点上方 */
-const namedEdges = computed(() => (props.sequences || [])
+const namedEdges = computed(() => props.sequences
     .filter(edge => String(edge.name || '').trim() && !chipEdgeIds.value.has(edge.id))
     .map(edge => {
       const mid = edgeMidpoint(layoutNodes.value, edge)
       return { edge, x: mid.x, y: mid.y - 10 }
     }))
 
-function edgePath(edge) {
+function edgePath(edge: PreviewEdge): string {
   return getEdgePath(layoutNodes.value, edge)
 }
 
-function nodeStyle(node) {
+function nodeStyle(node: LaidOutNode): Record<string, string> {
   return {
     left: node.x + 'px',
     top: node.y + 'px',
@@ -276,10 +355,10 @@ const contentStyle = computed(() => {
   }
 })
 
-const percent = computed(() => `${Math.round(scale.value * 100)}%`)
+const percent = computed<string>(() => `${Math.round(scale.value * 100)}%`)
 
 /** 自适应比例：内容完整显示，最大不超过 100% */
-function fitView() {
+function fitView(): void {
   const availW = Math.max(size.w - PAD * 2, 80)
   const availH = Math.max(size.h - TOOLS_HEIGHT - PAD, 80)
   scale.value = Math.max(0.2, Math.min(1, availW / content.value.w, availH / content.value.h))
@@ -287,11 +366,11 @@ function fitView() {
   pan.y = 0
 }
 
-function zoomBy(delta) {
+function zoomBy(delta: number): void {
   scale.value = Math.min(3, Math.max(0.4, Number((scale.value + delta).toFixed(2))))
 }
 
-function resetZoom() {
+function resetZoom(): void {
   scale.value = 1
   pan.x = 0
   pan.y = 0
@@ -299,35 +378,35 @@ function resetZoom() {
 
 /* ---------------- 拖拽平移 ---------------- */
 
-let panning = null
+let panning: { startX: number; startY: number; baseX: number; baseY: number } | null = null
 
-function onPanStart(event) {
+function onPanStart(event: MouseEvent): void {
   if (event.button !== 0) return
   panning = { startX: event.clientX, startY: event.clientY, baseX: pan.x, baseY: pan.y }
   document.addEventListener('mousemove', onPanMove)
   document.addEventListener('mouseup', onPanEnd)
 }
 
-function onPanMove(event) {
+function onPanMove(event: MouseEvent): void {
   if (!panning) return
   pan.x = panning.baseX + (event.clientX - panning.startX)
   pan.y = panning.baseY + (event.clientY - panning.startY)
 }
 
-function onPanEnd() {
+function onPanEnd(): void {
   document.removeEventListener('mousemove', onPanMove)
   document.removeEventListener('mouseup', onPanEnd)
   panning = null
 }
 
 /** 滚轮缩放：预览容器内不触发页面滚动 */
-function onWheel(event) {
+function onWheel(event: WheelEvent): void {
   zoomBy(event.deltaY > 0 ? -0.08 : 0.08)
 }
 
 /* ---------------- 生命周期 ---------------- */
 
-let observer = null
+let observer: ResizeObserver | null = null
 
 onMounted(() => {
   const el = wrapRef.value

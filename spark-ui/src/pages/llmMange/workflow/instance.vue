@@ -52,8 +52,8 @@
         :background="true"
         layout="total, sizes, prev, pager, next, jumper"
         :total="total"
-        @size-change="s => { query.pageSize = s; loadList(); }"
-        @current-change="p => { query.pageNo = p; loadList(); }"
+        @size-change="(s: number) => { query.pageSize = s; loadList(); }"
+        @current-change="(p: number) => { query.pageNo = p; loadList(); }"
     />
 
     <!--运行详情弹窗-->
@@ -64,42 +64,63 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
+import type { LocationQueryValue } from 'vue-router';
 import { Search } from '@element-plus/icons-vue';
-import { pageInstanceHistoryAPI } from '@/api/workflow/instance.js';
+import { pageInstanceHistoryAPI, type WfInstanceQuery, type WfInstanceResult } from '@/api/workflow/instance';
+import { isOk } from '@/types/api';
 import InstanceDetailDialog from '@/components/WfInstanceDetailDialog/index.vue';
 
 const route = useRoute();
-const query = ref({
-  pageNo: 1, 
+const query = ref<WfInstanceQuery>({
+  pageNo: 1,
   pageSize: 30,
   status: undefined,
-  templateId: route.query.templateId || undefined
+  templateId: parseRouteId(route.query.templateId)
 });
 const pageSizes = [30, 50, 100];
-const list = ref([]);
-const total = ref(0);
+const list = ref<WfInstanceResult[]>([]);
+const total = ref<number>(0);
 
-const detailVisible = ref(false);
-const detailInstanceId = ref(null);
+const detailVisible = ref<boolean>(false);
+const detailInstanceId = ref<string | number | undefined>(undefined);
 
-async function loadList() {
-  query.value.templateId = route.query.templateId || undefined;
-  const res = await pageInstanceHistoryAPI(query.value);
-  if (res.code === 200 && res.data) {
-    list.value = res.data.rows || [];
-    total.value = res.data.total;
+onMounted(() => { loadList(); });
+
+/**
+ * 解析路由查询参数中的数值id，非数值或空返回 undefined
+ * @param raw 路由查询参数原始值
+ * @returns 数值id
+ */
+function parseRouteId(raw: LocationQueryValue | LocationQueryValue[] | undefined): number | undefined {
+  if (typeof raw !== 'string' || !raw) {
+    return undefined;
   }
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-function handleOpenDetail(row) {
+/**
+ * 加载实例分页列表
+ */
+async function loadList(): Promise<void> {
+  query.value.templateId = parseRouteId(route.query.templateId);
+  const res = await pageInstanceHistoryAPI(query.value);
+  if (!isOk(res)) return;
+  list.value = res.data.rows || [];
+  total.value = res.data.total;
+}
+
+/**
+ * 打开实例详情弹窗
+ * @param row 实例行
+ */
+function handleOpenDetail(row: WfInstanceResult): void {
   detailInstanceId.value = row.id;
   detailVisible.value = true;
 }
-
-onMounted(() => { loadList(); });
 </script>
 
 <style scoped lang="scss">

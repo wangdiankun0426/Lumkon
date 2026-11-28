@@ -80,59 +80,135 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
+import type { Component } from 'vue'
 import { Loading } from '@element-plus/icons-vue'
 import { checkPermi } from '@/utils/permissionUtil'
 
 const MAX_BAR_ACTIONS = 3
 
-const props = defineProps({
-  icon: {
-    type: [Object, Function],
-    required: true
-  },
-  // 标题
-  title: {
-    type: String,
-    default: ''
-  },
-  // 备注文案
-  description: {
-    type: String,
-    default: ''
-  },
-  // 状态标签，不传不渲染
-  tag: {
-    type: Object,
-    default: null
-  },
-  disabled: {
-    type: Boolean,
-    default: false
-  },
-  actions: {
-    type: Array,
-    default: () => []
-  }
+/**
+ * 状态标签配置
+ */
+interface InfoCardTag {
+  /**
+   * 标签类型，对应 el-tag type
+   */
+  type?: 'primary' | 'success' | 'info' | 'warning' | 'danger'
+
+  /**
+   * 标签文字
+   */
+  text?: string
+
+  /**
+   * 悬浮提示文案
+   */
+  title?: string
+}
+
+/**
+ * 工具栏按钮配置
+ */
+interface InfoCardAction {
+  /**
+   * 动作键，用于列表渲染标识
+   */
+  key?: string
+
+  /**
+   * 按钮文案
+   */
+  label?: string
+
+  /**
+   * 图标名，按全局注册图标解析
+   */
+  icon?: string
+
+  /**
+   * 所需权限串，任一命中即展示，未配置默认放行
+   */
+  perms?: string[]
+
+  /**
+   * 是否禁用
+   */
+  disabled?: boolean
+
+  /**
+   * 是否加载中
+   */
+  loading?: boolean
+
+  /**
+   * 点击回调
+   */
+  onClick?: (act: InfoCardAction) => void
+}
+
+interface Props {
+  /**
+   * 卡片图标组件
+   */
+  icon: Component
+
+  /**
+   * 标题
+   */
+  title?: string
+
+  /**
+   * 备注文案
+   */
+  description?: string
+
+  /**
+   * 状态标签，不传不渲染
+   */
+  tag?: InfoCardTag | null
+
+  /**
+   * 是否禁用
+   */
+  disabled?: boolean
+
+  /**
+   * 工具栏按钮配置集合
+   */
+  actions?: InfoCardAction[]
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  title: '',
+  description: '',
+  tag: null,
+  disabled: false,
+  actions: () => []
 })
 
-const emit = defineEmits(['action'])
+const emit = defineEmits<{
+  /**
+   * 点击工具栏按钮，抛出按钮配置项
+   */
+  action: [act: InfoCardAction]
+}>()
 
 // 当前用户可见的动作，未配置权限串的默认放行
-const permittedActions = computed(() => props.actions.filter(act => !act.perms || !act.perms.length || act.perms.some(perm => checkPermi(perm))))
+const permittedActions = computed<InfoCardAction[]>(() => props.actions.filter(act => !act.perms || !act.perms.length || act.perms.some(perm => checkPermi(perm))))
 
 // 工具栏直接展示的按钮
-const visibleActions = computed(() => permittedActions.value.slice(0, MAX_BAR_ACTIONS))
+const visibleActions = computed<InfoCardAction[]>(() => permittedActions.value.slice(0, MAX_BAR_ACTIONS))
 
 // 收进「···」气泡的按钮
-const hiddenActions = computed(() => permittedActions.value.slice(MAX_BAR_ACTIONS))
+const hiddenActions = computed<InfoCardAction[]>(() => permittedActions.value.slice(MAX_BAR_ACTIONS))
 
 /**
  * 触发工具栏按钮
  * @param act 按钮配置项
  */
-function handleAction(act) {
+function handleAction(act: InfoCardAction): void {
   if (act.disabled || act.loading) {
     return
   }

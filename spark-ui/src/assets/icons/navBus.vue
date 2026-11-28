@@ -13,3 +13,5 @@
     <rect x="22" y="23.5" width="4" height="6" rx="1.2" fill="url(#navBusBg)"/>
   </svg>
 </template>
+<script setup lang="ts">
+</script>

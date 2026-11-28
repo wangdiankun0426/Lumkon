@@ -153,31 +153,124 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Cpu, Coin, Connection, Files, Coffee } from '@element-plus/icons-vue'
 import StatCard from '@/components/Dashboard/StatCard.vue'
 import MonitorToolbar from '@/components/MonitorToolbar/index.vue'
-import { useChart } from '@/utils/useChart.js'
-import { chartTokens } from '@/utils/chartTheme.js'
-import { formatBytes, formatMs, buildTimeRange, parseJson } from '@/utils/monitorUtil.js'
-import { queryNodeListAPI, queryLatestHostAPI, queryHostSeriesAPI } from '@/api/monitor/monitor.js'
+import { useChart } from '@/utils/useChart'
+import { chartTokens } from '@/utils/chartTheme'
+import type { EChartsCoreOption } from 'echarts'
+import { formatBytes as formatBytesBase, formatMs, buildTimeRange, parseJson } from '@/utils/monitorUtil'
+import { queryNodeListAPI, queryLatestHostAPI, queryHostSeriesAPI, type MonitorNodeResult, type MonitorHostSnapshot } from '@/api/monitor/monitor'
+import { isOk } from '@/types/api'
 
 const REFRESH_INTERVAL = 30000
 const GB = 1024 * 1024 * 1024
 
-const nodeList = ref([])
-const nodeKey = ref('')
-const range = ref('1h')
-const latest = ref(null)
-const series = ref([])
+/**
+ * 主机静态信息，hostInfoJson 解析结构
+ */
+interface HostInfoItem {
+  /**
+   * 主机名
+   */
+  hostName?: string;
 
-const hostInfo = computed(() => parseJson(latest.value?.hostInfoJson))
-const diskList = computed(() => parseJson(latest.value?.diskJson) || [])
-const nodeOnline = computed(() => nodeList.value.find(node => node.nodeKey === nodeKey.value)?.online)
-const memSub = computed(() => latest.value ? `${formatBytes(latest.value.memUsed)} / ${formatBytes(latest.value.memTotal)}` : '')
-const heapSub = computed(() => latest.value ? `${formatBytes(latest.value.heapUsed)} / ${formatBytes(latest.value.heapMax)}` : '')
-const uptimeText = computed(() => {
+  /**
+   * IP 地址
+   */
+  ip?: string;
+
+  /**
+   * 操作系统
+   */
+  os?: string;
+
+  /**
+   * CPU 型号
+   */
+  cpuName?: string;
+
+  /**
+   * CPU 核数
+   */
+  cpuCores?: number;
+
+  /**
+   * JVM 版本
+   */
+  jvmVersion?: string;
+
+  /**
+   * JVM 启动时间戳
+   */
+  jvmStartTime?: number;
+}
+
+/**
+ * 磁盘行，diskJson 解析结构
+ */
+interface DiskItem {
+  /**
+   * 挂载点
+   */
+  name?: string;
+
+  /**
+   * 总容量
+   */
+  total?: number;
+
+  /**
+   * 已用容量
+   */
+  used?: number;
+
+  /**
+   * 使用率
+   */
+  usage?: number;
+}
+
+/**
+ * 折线序列描述
+ */
+interface LineSeriesItem {
+  /**
+   * 序列名
+   */
+  name: string;
+
+  /**
+   * 数据点
+   */
+  data: (number | undefined)[];
+
+  /**
+   * 颜色
+   */
+  color: string;
+}
+
+/**
+ * 快照展示类型，blockedCount/deadlockedCount 后端必回传，模板直接参与比较
+ */
+type LatestHostSnapshot = Omit<MonitorHostSnapshot, 'blockedCount' | 'deadlockedCount'> &
+  Required<Pick<MonitorHostSnapshot, 'blockedCount' | 'deadlockedCount'>>;
+
+const nodeList = ref<MonitorNodeResult[]>([])
+const nodeKey = ref<string>('')
+const range = ref<string>('1h')
+const latest = ref<LatestHostSnapshot | null>(null)
+const series = ref<MonitorHostSnapshot[]>([])
+
+const hostInfo = computed<HostInfoItem | null>(() => (parseJson(latest.value?.hostInfoJson) as HostInfoItem | null) ?? null)
+const diskList = computed<DiskItem[]>(() => (parseJson(latest.value?.diskJson) as DiskItem[] | null) || [])
+const nodeOnline = computed<boolean | undefined>(() => nodeList.value.find(node => node.nodeKey === nodeKey.value)?.online)
+const memSub = computed<string>(() => latest.value ? `${formatBytes(latest.value.memUsed)} / ${formatBytes(latest.value.memTotal)}` : '')
+const heapSub = computed<string>(() => latest.value ? `${formatBytes(latest.value.heapUsed)} / ${formatBytes(latest.value.heapMax)}` : '')
+const uptimeText = computed<string>(() => {
   if (!hostInfo.value?.jvmStartTime) return '--'
   const hours = Math.floor((Date.now() - hostInfo.value.jvmStartTime) / 3600000)
   if (hours < 24) return `${hours} 小时`
@@ -188,10 +281,19 @@ const { elRef: cpuElRef, setOption: setCpuOption } = useChart()
 const { elRef: memElRef, setOption: setMemOption } = useChart()
 const { elRef: netElRef, setOption: setNetOption } = useChart()
 
-let timer = null
+let timer: ReturnType<typeof setInterval> | undefined
+
+/**
+ * 模板直调入口，内存字段可空，空值按 0 显示与旧行为一致
+ * @param bytes 字节数
+ * @returns 可读文本
+ */
+function formatBytes(bytes?: number | null): string {
+  return formatBytesBase(bytes ?? 0)
+}
 
 // 主题切换后重建 option，图表色取自构建期 CSS 变量计算值
-function handleThemeChange() {
+function handleThemeChange(): void {
   if (series.value.length) renderCharts()
 }
 
@@ -215,13 +317,13 @@ watch([nodeKey, range], () => {
 /**
  * 加载节点清单并默认选中首个在线节点
  */
-function loadNodeList() {
+function loadNodeList(): void {
   queryNodeListAPI().then(res => {
-    if (res.code !== 200) return
+    if (!isOk(res)) return
     nodeList.value = res.data || []
-    const online = nodeList.value.find(node => node.online) || nodeList.value[0]
+    const online = nodeList.value.find(node => node.online) ?? nodeList.value[0]
     if (online) {
-      nodeKey.value = online.nodeKey
+      nodeKey.value = online.nodeKey ?? ''
     }
   })
 }
@@ -229,14 +331,15 @@ function loadNodeList() {
 /**
  * 加载最新快照与趋势
  */
-function loadData() {
+function loadData(): void {
   if (!nodeKey.value) return
   const timeRange = buildTimeRange(range.value)
   queryLatestHostAPI({ nodeKey: nodeKey.value }).then(res => {
-    if (res.code === 200) latest.value = res.data
+    // 后端列均 NOT NULL，断言补齐比较字段
+    if (isOk(res)) latest.value = res.data as LatestHostSnapshot
   })
   queryHostSeriesAPI({ nodeKey: nodeKey.value, ...timeRange }).then(res => {
-    if (res.code !== 200) return
+    if (!isOk(res)) return
     series.value = res.data || []
     renderCharts()
   })
@@ -245,7 +348,7 @@ function loadData() {
 /**
  * 渲染三张趋势图
  */
-function renderCharts() {
+function renderCharts(): void {
   const data = series.value
   const labels = data.map(item => item.snapshotDt?.substring(11, 16))
   const primary = chartTokens().primary
@@ -257,8 +360,8 @@ function renderCharts() {
     { name: 'JVM堆', data: data.map(item => roundGb(item.heapUsed)), color: '#ff9500' }
   ], 'GB'))
   setNetOption(buildLineOption(labels, [
-    { name: '下行', data: data.map(item => Math.round(item.netRxRate / 1024)), color: primary },
-    { name: '上行', data: data.map(item => Math.round(item.netTxRate / 1024)), color: '#34c759' }
+    { name: '下行', data: data.map(item => Math.round((item.netRxRate ?? 0) / 1024)), color: primary },
+    { name: '上行', data: data.map(item => Math.round((item.netTxRate ?? 0) / 1024)), color: '#34c759' }
   ], 'KB/s'))
 }
 
@@ -267,11 +370,11 @@ function renderCharts() {
  * @param labels 横轴
  * @param seriesList 序列
  * @param unit 单位
- * @returns {object} echarts配置
+ * @returns echarts配置
  */
-function buildLineOption(labels, seriesList, unit) {
+function buildLineOption(labels: (string | undefined)[], seriesList: LineSeriesItem[], unit: string): EChartsCoreOption {
   return {
-    tooltip: { trigger: 'axis', valueFormatter: value => `${value} ${unit}` },
+    tooltip: { trigger: 'axis', valueFormatter: (value: unknown) => `${String(value)} ${unit}` },
     legend: { top: 0, right: 0, itemWidth: 12, textStyle: { fontSize: 12 } },
     grid: { left: 44, right: 12, top: 32, bottom: 24 },
     xAxis: { type: 'category', data: labels, axisLabel: { fontSize: 10 } },
@@ -291,9 +394,9 @@ function buildLineOption(labels, seriesList, unit) {
 /**
  * 使用率告警配色
  * @param value 百分比
- * @returns {string}
+ * @returns 颜色标识
  */
-function rateType(value) {
+function rateType(value?: number | null): 'danger' | 'warning' | 'primary' {
   const number = Number(value)
   if (number >= 85) return 'danger'
   if (number >= 70) return 'warning'
@@ -303,17 +406,17 @@ function rateType(value) {
 /**
  * 进度条状态
  * @param value 百分比
- * @returns {string}
+ * @returns 状态标识
  */
-function progressStatus(value) {
+function progressStatus(value?: number | null): 'exception' | 'warning' | 'success' {
   const number = Number(value)
   if (number >= 85) return 'exception'
   if (number >= 70) return 'warning'
   return 'success'
 }
 
-function roundGb(bytes) {
-  return Math.round((bytes / GB) * 10) / 10
+function roundGb(bytes?: number | null): number {
+  return Math.round(((bytes ?? 0) / GB) * 10) / 10
 }
 </script>
 

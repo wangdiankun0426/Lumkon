@@ -109,53 +109,90 @@
   </el-dialog>
 </template>
 
-<script setup>
-import { ref, computed, watch, getCurrentInstance } from 'vue'
+<script setup lang="ts">
+import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
 import { Close } from '@element-plus/icons-vue'
-import { useStore } from 'vuex'
-import { updatePasswordAPI } from '@/api/manage/sys/user.js'
-import { getPasswordRuleAPI } from '@/api/manage/sys/tenantConfig.js'
-import { getEncryptKeyAPI } from '@/api/manage/auth/login.js'
-import { des } from '@/utils/encryptUtil.js'
-import UserAvatar from '@/components/UserAvatar'
+import { updatePasswordAPI } from '@/api/manage/sys/user'
+import { getPasswordRuleAPI } from '@/api/manage/sys/tenantConfig'
+import type { PasswordRuleResult } from '@/api/manage/sys/tenantConfig'
+import { getEncryptKeyAPI } from '@/api/manage/auth/login'
+import { des } from '@/utils/encryptUtil'
+import UserAvatar from '@/components/UserAvatar/index.vue'
+import type { UserInfo } from '@/types/user'
+import { useGetter } from '@/store/typed'
+import type { ApiResult } from '@/types/api'
+import { isOk } from '@/types/api'
 
-const props = defineProps({
-  // 弹窗显隐
-  modelValue: { type: Boolean, default: false }
+interface Props {
+  /**
+   * 弹窗显隐
+   */
+  modelValue?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: false
 })
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits<{
+  /**
+   * 同步弹窗显隐
+   */
+  'update:modelValue': [value: boolean]
+}>()
 
-const store = useStore()
-const { proxy } = getCurrentInstance()
+// 修改密码表单，verifyPassword 仅前端确认校验使用
+interface PasswordForm {
+  /**
+   * 原密码明文
+   */
+  oldPassword?: string
+
+  /**
+   * 新密码明文
+   */
+  newPassword?: string
+
+  /**
+   * 确认密码明文
+   */
+  verifyPassword?: string
+}
+
+// 会话缓存用户视图，UserInfo 之外额外消费角色名拼接串
+type UserInfoView = Partial<UserInfo> & { roleNames?: string }
+
+const userInfoGetter = useGetter('user/getUserInfo')
+const tokenGetter = useGetter('user/getToken')
 
 // 弹窗显隐双向绑定
-const visible = computed({
+const visible = computed<boolean>({
   get: () => props.modelValue,
   set: val => emit('update:modelValue', val)
 })
 
 // 当前选中的页签
-const activeTab = ref('profile')
+const activeTab = ref<string>('profile')
 
 // 用户信息
-const userInfo = ref({})
+const userInfo = ref<UserInfoView>({})
 
 // 角色徽标（取第一个角色）
-const roleLabel = computed(() => {
+const roleLabel = computed<string>(() => {
   const roles = String(userInfo.value.roleNames || '').split(',')
   return roles[0] || '成员'
 })
 
 // 横幅字头像：取姓名最后一个字
-const avatarChar = computed(() => {
+const avatarChar = computed<string>(() => {
   const name = String(userInfo.value.name || '').trim()
   return name ? name.slice(-1) : '客'
 })
 
 // 修改密码表单校验规则
-const passwordFormRules = ref({
+const passwordFormRules: FormRules<PasswordForm> = {
   oldPassword: [{ required: true, trigger: 'blur', message: '请输入原密码' }],
   newPassword: [
     { required: true, trigger: 'blur', message: '请输入新密码' },
@@ -165,27 +202,29 @@ const passwordFormRules = ref({
     { required: true, trigger: 'blur', message: '请输入确认密码' },
     { required: true, validator: equalToPassword, trigger: 'blur' }
   ]
-})
+}
 
-// 租户密码长度规则
-const passwordRule = ref({
+// 租户密码长度规则，未加载前不限长度
+const passwordRule = ref<Partial<PasswordRuleResult>>({
   minLength: undefined,
   maxLength: undefined
 })
 
 // 修改密码表单数据
-const passwordForm = ref({
+const passwordForm = ref<PasswordForm>({
   oldPassword: undefined,
   newPassword: undefined,
   verifyPassword: undefined
 })
 
 // 头像组件引用
-const avatarRef = ref(null)
-// 头像上传地址
-const userAvatarUploadUrl = ref(undefined)
-// 头像上传请求头
-const uploadHeaders = ref({
+const avatarRef = ref<InstanceType<typeof UserAvatar> | null>(null)
+// 密码表单引用
+const passwordFormRef = ref<FormInstance | null>(null)
+// 头像上传地址，弹窗打开时填充
+const userAvatarUploadUrl = ref<string | undefined>(undefined)
+// 头像上传请求头，弹窗打开时填充
+const uploadHeaders = ref<{ Authorization: string | undefined }>({
   Authorization: undefined
 })
 
@@ -201,19 +240,19 @@ watch(() => props.modelValue, val => {
 /**
  * 加载用户信息
  */
-function getUserDetail() {
-  userInfo.value = store.getters['user/getUserInfo'] || {}
+function getUserDetail(): void {
+  userInfo.value = userInfoGetter.value || {}
   const baseUrl = process.env.BASE_HTTP_API
   userAvatarUploadUrl.value = baseUrl + '/sys/user/upload/avatar'
-  uploadHeaders.value.Authorization = store.getters['user/getToken']
+  uploadHeaders.value.Authorization = tokenGetter.value
 }
 
 /**
  * 加载租户密码长度规则
  */
-function getPasswordRule() {
+function getPasswordRule(): void {
   getPasswordRuleAPI().then(res => {
-    if (res.code !== 200 || !res.data) {
+    if (!isOk(res) || !res.data) {
       return
     }
     passwordRule.value = res.data
@@ -222,11 +261,11 @@ function getPasswordRule() {
 
 /**
  * 校验新密码长度是否符合租户规则
- * @param rule
- * @param value
- * @param callback
+ * @param rule 规则项
+ * @param value 输入值
+ * @param callback 校验回调
  */
-function validateNewPasswordLength(rule, value, callback) {
+function validateNewPasswordLength(rule: unknown, value: string | undefined, callback: (error?: string | Error) => void): void {
   if (value === undefined || value === '') {
     callback()
     return
@@ -245,9 +284,10 @@ function validateNewPasswordLength(rule, value, callback) {
 
 /**
  * 上传头像之前校验
- * @param file
+ * @param file 待上传文件
+ * @returns 是否允许上传
  */
-function beforeAvatarUpload(file) {
+function beforeAvatarUpload(file: File): boolean {
   const type = file.type
   if (type !== 'image/png' && type !== 'image/jpeg') {
     ElMessage.error('请上传PNG/JPG格式的图片')
@@ -258,9 +298,10 @@ function beforeAvatarUpload(file) {
 
 /**
  * 上传头像成功回调
+ * @param res 上传响应信封
  */
-function handleAvatarSuccess(res) {
-  if (res.code === 200) {
+function handleAvatarSuccess(res: ApiResult<unknown>): void {
+  if (isOk(res)) {
     avatarRef.value?.refresh()
     ElMessage.success('头像修改成功')
   } else {
@@ -271,21 +312,21 @@ function handleAvatarSuccess(res) {
 /**
  * 提交修改密码
  */
-function submitPasswordForm() {
-  proxy.$refs.passwordFormRef.validate(async valid => {
+function submitPasswordForm(): void {
+  passwordFormRef.value?.validate(async valid => {
     if (valid) {
       // 申请一次性加密密钥，本次改密两个字段共用
       const keyResult = await getEncryptKeyAPI()
-      if (keyResult.code !== 200) {
+      if (!isOk(keyResult)) {
         return
       }
       const data = {
-        oldPassword: des(passwordForm.value.oldPassword, keyResult.data.key),
-        newPassword: des(passwordForm.value.newPassword, keyResult.data.key),
+        oldPassword: des(passwordForm.value.oldPassword || '', keyResult.data.key),
+        newPassword: des(passwordForm.value.newPassword || '', keyResult.data.key),
         keyId: keyResult.data.keyId
       }
       updatePasswordAPI(data).then(res => {
-        if (res.code !== 200) {
+        if (!isOk(res)) {
           return
         }
         ElMessage.success('密码修改成功')
@@ -298,17 +339,17 @@ function submitPasswordForm() {
 /**
  * 关闭个人中心弹窗
  */
-function closeUserInfo() {
+function closeUserInfo(): void {
   visible.value = false
 }
 
 /**
  * 校验两次密码是否一致
- * @param rule
- * @param value
- * @param callback
+ * @param rule 规则项
+ * @param value 输入值
+ * @param callback 校验回调
  */
-function equalToPassword(rule, value, callback) {
+function equalToPassword(rule: unknown, value: string | undefined, callback: (error?: string | Error) => void): void {
   if (passwordForm.value.newPassword !== value) {
     callback(new Error('两次输入的密码不一致'))
   } else {

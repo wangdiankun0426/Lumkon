@@ -90,9 +90,10 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onBeforeUnmount, onMounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
+import type { LocationQueryValue } from 'vue-router'
 import VueOfficeDocx from '@vue-office/docx'
 import VueOfficeExcel from '@vue-office/excel'
 import VueOfficePptx from '@vue-office/pptx'
@@ -100,10 +101,11 @@ import '@vue-office/docx/lib/index.css'
 import '@vue-office/excel/lib/index.css'
 import * as pdfjsLib from 'pdfjs-dist'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { queryDocumentDetailAPI, downloadDocumentAPI } from '@/api/dms/document.js'
-import { downloadDocumentVersionAPI } from '@/api/dms/documentVersion.js'
-import { queryAttachmentDetailAPI, downloadAttachmentAPI } from '@/api/dms/attachment.js'
-import { getDocumentCategory, DOCUMENT_CATEGORY } from '@/utils/documentUtil.js'
+import { queryDocumentDetailAPI, downloadDocumentAPI } from '@/api/dms/document'
+import { downloadDocumentVersionAPI } from '@/api/dms/documentVersion'
+import { queryAttachmentDetailAPI, downloadAttachmentAPI } from '@/api/dms/attachment'
+import { isOk } from '@/types/api'
+import { getDocumentCategory, DOCUMENT_CATEGORY } from '@/utils/documentUtil'
 
 // worker 以静态资源直出，pdf.js 自行按 module worker 加载
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
@@ -119,7 +121,7 @@ const TYPE_MARKDOWN = 'markdown'
 const TYPE_UNSUPPORTED = 'unsupported'
 
 // 类别 -> 预览类型
-const CATEGORY_PREVIEW_MAP = {
+const CATEGORY_PREVIEW_MAP: Record<string, string> = {
   [DOCUMENT_CATEGORY.WORD]: TYPE_WORD,
   [DOCUMENT_CATEGORY.EXCEL]: TYPE_EXCEL,
   [DOCUMENT_CATEGORY.PDF]: TYPE_PDF,
@@ -131,51 +133,84 @@ const CATEGORY_PREVIEW_MAP = {
   [DOCUMENT_CATEGORY.AUDIO]: TYPE_AUDIO
 }
 
+/**
+ * 路由查询参数解析为数值id，非法值返回 null
+ * @param raw 路由查询参数原始值
+ * @returns 数值id
+ */
+function parseRouteId(raw: LocationQueryValue | LocationQueryValue[] | undefined): number | null {
+  const text = Array.isArray(raw) ? raw[0] : raw
+  if (!text) {
+    return null
+  }
+  const parsed = Number(text)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
 const route = useRoute()
-const documentId = computed(() => route.query.id)
+const documentId = computed<number | null>(() => parseRouteId(route.query.id))
 // 版本预览时携带，取流走版本下载接口
-const versionId = computed(() => route.query.versionId)
+const versionId = computed<number | null>(() => parseRouteId(route.query.versionId))
 // 按对象ID尾数区分类型：文档为9、附件为7（genObjectId 规则：n*100+typeValue）
-const isAttachment = computed(() => Number(documentId.value) % 100 === 7)
-const documentExt = ref('')
-const detailLoading = ref(false)
-const detailError = ref('')
+const isAttachment = computed<boolean>(() => Number(documentId.value) % 100 === 7)
+const documentExt = ref<string>('')
+const detailLoading = ref<boolean>(false)
+const detailError = ref<string>('')
 
-const fileLoading = ref(false)
-const fileError = ref('')
-const fileData = ref(null)
-const objectUrl = ref('')
-const markdownContent = ref('')
-const pdfPageCount = ref(0)
-const canvasList = ref([])
-const filePreviewRef = ref(null)
-const pptxOptions = ref({})
+const fileLoading = ref<boolean>(false)
+const fileError = ref<string>('')
+const fileData = ref<ArrayBuffer | undefined>(undefined)
+const objectUrl = ref<string>('')
+const markdownContent = ref<string>('')
+const pdfPageCount = ref<number>(0)
+const canvasList = ref<HTMLCanvasElement[]>([])
+const filePreviewRef = ref<HTMLElement | null>(null)
+const pptxOptions = ref<{ width?: number; height?: number }>({})
 
-const previewType = computed(() => CATEGORY_PREVIEW_MAP[getDocumentCategory(documentExt.value)] || TYPE_UNSUPPORTED)
+const previewType = computed<string>(() => CATEGORY_PREVIEW_MAP[getDocumentCategory(documentExt.value)] || TYPE_UNSUPPORTED)
 
 loadDocumentDetail()
 
-function loadDocumentDetail() {
-  if (!documentId.value) {
+/**
+ * 加载文档或附件详情，识别扩展名后触发预览
+ */
+function loadDocumentDetail(): void {
+  const id = documentId.value
+  if (!id) {
     detailError.value = '文档 ID 不存在'
     return
   }
   detailLoading.value = true
-  const detailAPI = isAttachment.value ? queryAttachmentDetailAPI : queryDocumentDetailAPI
-  detailAPI({ id: documentId.value }).then(res => {
-    if (res.code !== 200) {
-      detailError.value = isAttachment.value ? '附件详情获取失败' : '文档详情获取失败'
+  if (isAttachment.value) {
+    queryAttachmentDetailAPI({ id }).then(res => {
+      if (!isOk(res) || !res.data) {
+        detailError.value = '附件详情获取失败'
+        return
+      }
+      documentExt.value = res.data.ext ?? ''
+      loadAndPreview()
+    }).finally(() => {
+      detailLoading.value = false
+    })
+    return
+  }
+  queryDocumentDetailAPI({ id }).then(res => {
+    if (!isOk(res) || !res.data) {
+      detailError.value = '文档详情获取失败'
       return
     }
-    documentExt.value = res.data.ext
+    documentExt.value = res.data.ext ?? ''
     loadAndPreview()
   }).finally(() => {
     detailLoading.value = false
   })
 }
 
-// 下载时传后端的 ext
-function resolveDownloadExt() {
+/**
+ * 下载时传后端的 ext
+ * @returns 扩展名
+ */
+function resolveDownloadExt(): string {
   const category = getDocumentCategory(documentExt.value)
   if (category === DOCUMENT_CATEGORY.PDF) {
     return 'pdf'
@@ -183,15 +218,21 @@ function resolveDownloadExt() {
   return (documentExt.value || '').toLowerCase().replace(/^\./, '')
 }
 
-function revokeObjectUrl() {
+/**
+ * 释放对象URL
+ */
+function revokeObjectUrl(): void {
   if (objectUrl.value) {
     URL.revokeObjectURL(objectUrl.value)
     objectUrl.value = ''
   }
 }
 
-// 用 pdf.js 渲染 PDF：按容器宽度算 scale 适配宽度，用 DPR 提高分辨率避免发虚
-async function renderPdf(blob) {
+/**
+ * 用 pdf.js 渲染 PDF：按容器宽度算 scale 适配宽度，用 DPR 提高分辨率避免发虚
+ * @param blob 文件流
+ */
+async function renderPdf(blob: Blob): Promise<void> {
   const arrayBuffer = await blob.arrayBuffer()
   const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise
   // 先关闭 fileLoading，让模板走出 loading 占位符渲染出 canvas 容器
@@ -213,14 +254,23 @@ async function renderPdf(blob) {
     canvas.style.width = `${Math.floor(viewport.width)}px`
     canvas.style.height = `${Math.floor(viewport.height)}px`
     const context = canvas.getContext('2d')
+    if (!context) continue
     const transform = dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined
-    await page.render({ canvasContext: context, viewport, transform }).promise
+    // pdfjs 6 类型要求 canvas 必填；走 canvasContext 兼容通道时须显式传 null
+    await page.render({ canvas: null, canvasContext: context, viewport, transform }).promise
   }
 }
 
-async function loadAndPreview() {
+/**
+ * 下载文件流并按预览类型分发渲染
+ */
+async function loadAndPreview(): Promise<void> {
+  const id = documentId.value
+  if (id === null) {
+    return
+  }
   fileError.value = ''
-  fileData.value = null
+  fileData.value = undefined
   revokeObjectUrl()
   markdownContent.value = ''
   pdfPageCount.value = 0
@@ -233,13 +283,16 @@ async function loadAndPreview() {
 
   fileLoading.value = true
   try {
-    let blob
+    let blob: Blob | undefined
     if (isAttachment.value) {
-      blob = await downloadAttachmentAPI({ id: documentId.value })
+      blob = await downloadAttachmentAPI({ id })
     } else if (versionId.value) {
       blob = await downloadDocumentVersionAPI({ id: versionId.value, ext: resolveDownloadExt() })
     } else {
-      blob = await downloadDocumentAPI({ id: documentId.value, ext: resolveDownloadExt() })
+      blob = await downloadDocumentAPI({ id, ext: resolveDownloadExt() })
+    }
+    if (!blob) {
+      throw new Error('file stream unavailable')
     }
     if (previewType.value === TYPE_WORD || previewType.value === TYPE_EXCEL || previewType.value === TYPE_PPT) {
       fileData.value = await blob.arrayBuffer()

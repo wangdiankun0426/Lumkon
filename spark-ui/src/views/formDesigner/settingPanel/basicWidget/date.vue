@@ -41,12 +41,15 @@
     </el-form-item>
   </el-form>
 </template>
-<script setup>
+<script setup lang="ts">
+import type { WidgetConfig } from '../../formSchema';
+
 defineOptions({
   name: "customDateSetting"
 });
-const props = defineProps({
-  config: Object,
-})
+
+const props = defineProps<{
+  config: WidgetConfig;
+}>()
 
 </script>

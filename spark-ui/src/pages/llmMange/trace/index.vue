@@ -102,13 +102,38 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, reactive, onMounted, watch } from 'vue'
-import { pageTraceListAPI } from '@/api/llm/trace.js'
+import { pageTraceListAPI, type LlmTraceRow, type TracePageQuery } from '@/api/llm/trace'
+import { isOk } from '@/types/api'
 import TraceDetailDrawer from '@/components/Trace/TraceDetailDrawer.vue'
 import { Connection } from '@element-plus/icons-vue'
 
-const sceneOptions = [
+interface SceneOption {
+  /**
+   * 场景编码
+   */
+  value: string;
+
+  /**
+   * 场景名称
+   */
+  label: string;
+}
+
+interface StatusOption {
+  /**
+   * 状态值，1全成功 -1有失败
+   */
+  value: number;
+
+  /**
+   * 状态名称
+   */
+  label: string;
+}
+
+const sceneOptions: SceneOption[] = [
   { value: 'CHAT', label: '模型对话' },
   { value: 'AGENT_CHAT', label: '智能体对话' },
   { value: 'WORKFLOW_LLM', label: '工作流模型节点' },
@@ -128,7 +153,7 @@ const sceneOptions = [
   { value: 'OTHER', label: '其他' }
 ]
 
-const statusOptions = [
+const statusOptions: StatusOption[] = [
   { value: -1, label: '有失败' },
   { value: 1, label: '全成功' }
 ]
@@ -138,20 +163,20 @@ const dateShortcuts = [
   { text: '近30天', value: () => shortcutRange(29) }
 ]
 
-const dateRange = ref(rangeByDays(6))
-const traceIdFilter = ref('')
-const sceneFilter = ref(null)
-const statusFilter = ref(null)
+const dateRange = ref<[string, string] | null>(rangeByDays(6))
+const traceIdFilter = ref<string>('')
+const sceneFilter = ref<string | null>(null)
+const statusFilter = ref<number | null>(null)
 
-const tableLoading = ref(false)
-const tableList = ref([])
-const total = ref(0)
+const tableLoading = ref<boolean>(false)
+const tableList = ref<LlmTraceRow[]>([])
+const total = ref<number>(0)
 const query = reactive({ pageNo: 1, pageSize: 15 })
 
-const detailVisible = ref(false)
-const activeTraceId = ref('')
+const detailVisible = ref<boolean>(false)
+const activeTraceId = ref<string>('')
 
-let reloadTimer = null
+let reloadTimer: ReturnType<typeof setTimeout> | null = null
 
 onMounted(() => {
   loadTable()
@@ -169,7 +194,7 @@ watch([dateRange, traceIdFilter, sceneFilter, statusFilter], () => {
  * 构造最近n天的起止时间字符串
  * @param days 往前推的天数，含今天
  */
-function rangeByDays(days) {
+function rangeByDays(days: number): [string, string] {
   const end = new Date()
   const start = new Date()
   start.setDate(start.getDate() - days)
@@ -180,19 +205,26 @@ function rangeByDays(days) {
  * 日期快捷选项，返回Date对象
  * @param days 往前推的天数，含今天
  */
-function shortcutRange(days) {
+function shortcutRange(days: number): [Date, Date] {
   const end = new Date()
   const start = new Date()
   start.setDate(start.getDate() - days)
   return [start, end]
 }
 
-function formatDate(date) {
-  const pad = num => String(num).padStart(2, '0')
+/**
+ * 格式化为 yyyy-MM-dd
+ * @param date 日期对象
+ */
+function formatDate(date: Date): string {
+  const pad = (num: number) => String(num).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-function buildParams() {
+/**
+ * 组装列表查询参数
+ */
+function buildParams(): TracePageQuery {
   return {
     traceId: traceIdFilter.value || undefined,
     startTime: dateRange.value ? dateRange.value[0] : undefined,
@@ -205,25 +237,32 @@ function buildParams() {
 /**
  * 加载链路聚合分页
  */
-function loadTable() {
+function loadTable(): void {
   tableLoading.value = true
   pageTraceListAPI({ ...buildParams(), pageNo: query.pageNo, pageSize: query.pageSize }).then(res => {
-    if (res.code === 200) {
-      tableList.value = res.data.rows || []
-      total.value = res.data.total || 0
-    }
+    if (!isOk(res)) return
+    tableList.value = res.data.rows || []
+    total.value = res.data.total || 0
   }).finally(() => {
     tableLoading.value = false
   })
 }
 
-function handleSizeChange(size) {
+/**
+ * 切换每页数量
+ * @param size 每页数量
+ */
+function handleSizeChange(size: number): void {
   query.pageSize = size
   query.pageNo = 1
   loadTable()
 }
 
-function handleCurrentChange(pageNo) {
+/**
+ * 切换页码
+ * @param pageNo 页码
+ */
+function handleCurrentChange(pageNo: number): void {
   query.pageNo = pageNo
   loadTable()
 }
@@ -232,8 +271,8 @@ function handleCurrentChange(pageNo) {
  * 打开链路span明细抽屉
  * @param row 链路聚合行
  */
-function openDetail(row) {
-  activeTraceId.value = row.traceId
+function openDetail(row: LlmTraceRow): void {
+  activeTraceId.value = row.traceId ?? ''
   detailVisible.value = true
 }
 </script>

@@ -66,16 +66,19 @@
   </aside>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
+import type { FlowFormOption, FlowTemplateBasicInfo } from '@/views/flowDesigner/nodes/index'
 
 defineOptions({ name: 'BasicInfoPanel' })
 
-defineProps({
+withDefaults(defineProps<{
   /** 模板基础信息（与流程一起提交，字段直连 el-form） */
-  info: { type: Object, required: true },
+  info: FlowTemplateBasicInfo;
   /** 流程表单下拉项 [{ label, value }] */
-  formOptions: { type: Array, default: () => [] }
+  formOptions?: FlowFormOption[];
+}>(), {
+  formOptions: () => []
 })
 
 /** 是否折叠：默认收起，把画布空间留给流程 */

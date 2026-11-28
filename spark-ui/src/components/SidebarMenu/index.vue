@@ -17,16 +17,29 @@
   </el-menu>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {computed} from 'vue';
 import {useRoute} from 'vue-router';
+import type { SidebarItem } from '@/utils/useModuleMenus';
 
-defineProps({
-  items: {type: Array, default: () => []},
-  collapse: {type: Boolean, default: false}
+interface Props {
+  /**
+   * 侧栏菜单项集合，分组标题或跳转项
+   */
+  items?: SidebarItem[]
+
+  /**
+   * 是否折叠
+   */
+  collapse?: boolean
+}
+
+withDefaults(defineProps<Props>(), {
+  items: () => [],
+  collapse: false
 });
 
 const route = useRoute();
 
-const defaultActive = computed(() => route.path);
+const defaultActive = computed<string>(() => route.path);
 </script>

@@ -67,29 +67,37 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {ref} from 'vue';
 import {
   pageMyDoneList,
-  showInstanceDetailAPI
+  showInstanceDetailAPI,
+  type FlowInstanceResult,
+  type FlowInstanceNodeResult
 } from '@/api/flow/instance';
 import { Search } from '@element-plus/icons-vue';
-import FlowDetailDrawer from '@/components/FlowDetailDrawer';
+import { isOk } from '@/types/api';
+import FlowDetailDrawer from '@/components/FlowDetailDrawer/index.vue';
+import type { FormSchema } from '@/views/formDesigner/formSchema';
+import { parseAs } from '@/utils/json';
+
+// 空表单Schema占位，与关闭态一致
+const EMPTY_FORM_SCHEMA: FormSchema = { formConfig: {}, widgetList: [] };
 
 const instanceQuery = ref({
   pageNo: 1,
   pageSize: 30,
 });
-const total = ref(0);
+const total = ref<number>(0);
 const pageSizes = [30,50,100];
-const instanceList = ref([]);
+const instanceList = ref<FlowInstanceResult[]>([]);
 
 handleGetInstanceList();
 
 /**
  * 重置查询条件
  * */
-function handleResetInstanceQuery() {
+function handleResetInstanceQuery(): void {
   instanceQuery.value.pageNo = 1;
   instanceQuery.value.pageSize = 15;
   handleGetInstanceList();
@@ -98,8 +106,8 @@ function handleResetInstanceQuery() {
 /**
  * 关闭流程详情抽屉
  * */
-function handleCloseFlowDetail() {
-  formJson.value = {};
+function handleCloseFlowDetail(): void {
+  formJson.value = EMPTY_FORM_SCHEMA;
   bpmJson.value = {};
   nodes.value = [];
   nodeId.value = undefined;
@@ -117,10 +125,10 @@ function handleCloseFlowDetail() {
 /**
  * 查询列表
  */
-function handleGetInstanceList() {
+function handleGetInstanceList(): void {
   pageMyDoneList(instanceQuery.value).then(res => {
-    if (res.data !== undefined) {
-      instanceList.value = res.data.rows;
+    if (isOk(res) && res.data) {
+      instanceList.value = res.data.rows || [];
       total.value = res.data.total;
     } else {
       instanceList.value = [];
@@ -133,7 +141,7 @@ function handleGetInstanceList() {
  * 分页查询更改数量
  * @param pageSize
  */
-function handlePageChangeSize(pageSize) {
+function handlePageChangeSize(pageSize: number): void {
   instanceQuery.value.pageSize = pageSize;
   handleGetInstanceList();
 }
@@ -142,7 +150,7 @@ function handlePageChangeSize(pageSize) {
  * 分页查询更改页码
  * @param pageNo
  */
-function handlePageChangeNo(pageNo) {
+function handlePageChangeNo(pageNo: number): void {
   instanceQuery.value.pageNo = pageNo;
   handleGetInstanceList();
 }
@@ -151,64 +159,67 @@ function handlePageChangeNo(pageNo) {
  * 点击行打开对应流程
  * @param row
  */
-function handleRowClick(row) {
+function handleRowClick(row: FlowInstanceResult): void {
   handleOpenInstance(row.id);
 }
 
-const formJson = ref({});
-const bpmJson = ref({});
-const flowDetailVisible = ref(false);
-const detailActiveTab = ref('form');
-const nodes = ref([]);
-const nodeId = ref(undefined);
-const instanceId = ref(undefined);
-const instanceName = ref('');
-const instanceDescription = ref('');
-const instanceApplicant = ref('');
-const instanceDeptName = ref('');
-const instanceLevel = ref(1);
-const instanceRevNum = ref('');
+const formJson = ref<FormSchema>(EMPTY_FORM_SCHEMA);
+const bpmJson = ref<Record<string, unknown>>({});
+const flowDetailVisible = ref<boolean>(false);
+const detailActiveTab = ref<string>('form');
+const nodes = ref<FlowInstanceNodeResult[]>([]);
+const nodeId = ref<number | undefined>(undefined);
+const instanceId = ref<number | undefined>(undefined);
+const instanceName = ref<string>('');
+const instanceDescription = ref<string>('');
+const instanceApplicant = ref<string>('');
+const instanceDeptName = ref<string>('');
+const instanceLevel = ref<number>(1);
+const instanceRevNum = ref<string>('');
 
 /**
  * 打开流程模板
  * @param id
  */
-function handleOpenInstance(id) {
+function handleOpenInstance(id?: number): void {
   const query = {
     id: id,
   }
   showInstanceDetailAPI(query).then(res => {
-    if (res.code === 200) {
-      formJson.value = JSON.parse(res.data.formJson);
-      bpmJson.value = JSON.parse(res.data.bpmJson);
-      nodes.value = res.data.nodes;
-      instanceId.value = res.data.id;
-      nodeId.value = res.data.nodeId;
-      instanceName.value = res.data.name || '';
-      instanceDescription.value = res.data.description || '';
-      instanceApplicant.value = res.data.createdByName || '';
-      instanceDeptName.value = res.data.deptName || '';
-      instanceLevel.value = res.data.level;
-      instanceRevNum.value = res.data.revNum || '';
-      const values = res.data.values;
-      if (values.length === 0) {
-        flowDetailVisible.value = true;
-        return ;
-      }
-      // 给模板中的字段赋值
-      const codes = values.map(value => value.code);
-      formJson.value.widgetList.forEach(widget => {
-        const index = codes.indexOf(widget.config.code);
-        if (index === -1) {
-          return;
-        }
-        const value = values[index].value;
-        const showValue = values[index].showValue;
-        widget.config.value = value;
-        widget.config.showValue = showValue;
-      })
-      flowDetailVisible.value = true;
+    if (!isOk(res) || !res.data.formJson || !res.data.bpmJson) {
+      return;
     }
+    formJson.value = parseAs<FormSchema>(res.data.formJson);
+    bpmJson.value = parseAs<Record<string, unknown>>(res.data.bpmJson);
+    nodes.value = res.data.nodes || [];
+    instanceId.value = res.data.id;
+    nodeId.value = res.data.nodeId;
+    instanceName.value = res.data.name || '';
+    instanceDescription.value = res.data.description || '';
+    instanceApplicant.value = res.data.createdByName || '';
+    instanceDeptName.value = res.data.deptName || '';
+    instanceLevel.value = res.data.level ?? 1;
+    instanceRevNum.value = res.data.revNum || '';
+    const values = res.data.values || [];
+    if (values.length === 0) {
+      flowDetailVisible.value = true;
+      return ;
+    }
+    // 给模板中的字段赋值
+    const codes = values.map(item => item.code);
+    formJson.value.widgetList.forEach(widget => {
+      const index = codes.indexOf(widget.config.code);
+      if (index === -1) {
+        return;
+      }
+      const matched = values[index];
+      if (!matched) {
+        return;
+      }
+      widget.config.value = matched.value;
+      widget.config.showValue = matched.showValue;
+    })
+    flowDetailVisible.value = true;
   }).catch(e => {})
 }
 </script>

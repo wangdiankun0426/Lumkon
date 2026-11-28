@@ -17,7 +17,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import DskTopbar from './topbar.vue';
 import DskSidebar from './sidebar.vue';
 </script>

@@ -140,19 +140,74 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
-import { queryCostSummaryAPI, queryCostTrendAPI, queryCostStatsAPI } from '@/api/llm/cost.js'
-import { pageTenantListAPI } from '@/api/manage/sys/tenant.js'
-import { isSysAdmin } from '@/utils/permissionUtil.js'
+import { queryCostSummaryAPI, queryCostTrendAPI, queryCostStatsAPI, type ModelCostQuery, type ModelCostStatRow, type ModelCostSummaryRow, type ModelCostTrendRow } from '@/api/llm/cost'
+import { pageTenantListAPI } from '@/api/manage/sys/tenant'
+import { isOk } from '@/types/api'
+import { isSysAdmin } from '@/utils/permissionUtil'
 import StatCard from '@/components/Dashboard/StatCard.vue'
 import { useChart } from '@/utils/useChart'
 import { chartTokens } from '@/utils/chartTheme'
+import type { EChartsCoreOption } from 'echarts'
 import { Money, TrendCharts, Download, Upload, Histogram, Document } from '@element-plus/icons-vue'
+
+interface LabelOption {
+  /**
+   * 选项值
+   */
+  value: string;
+
+  /**
+   * 选项名称
+   */
+  label: string;
+}
+
+interface TenantOption {
+  /**
+   * 租户id，列表接口必返，收窄为必填对齐 el-option value 约束
+   */
+  value: number;
+
+  /**
+   * 租户名称
+   */
+  label?: string;
+}
+
+interface TrendSeries {
+  /**
+   * 系列名称
+   */
+  name: string;
+
+  /**
+   * 系列颜色
+   */
+  color?: string;
+
+  /**
+   * 系列数据
+   */
+  data: number[];
+}
+
+interface TrendFieldDef {
+  /**
+   * 系列名称
+   */
+  name: string;
+
+  /**
+   * 趋势行取值字段
+   */
+  field: 'totalCost' | 'inputCost' | 'outputCost';
+}
 
 const sysAdmin = isSysAdmin()
 
-const sceneOptions = [
+const sceneOptions: LabelOption[] = [
   { value: 'CHAT', label: '模型对话' },
   { value: 'AGENT_CHAT', label: '智能体对话' },
   { value: 'WORKFLOW_LLM', label: '工作流模型节点' },
@@ -172,8 +227,8 @@ const sceneOptions = [
   { value: 'OTHER', label: '其他' }
 ]
 
-const dimensionOptions = computed(() => {
-  const options = [
+const dimensionOptions = computed<LabelOption[]>(() => {
+  const options: LabelOption[] = [
     { value: 'model', label: '按模型' },
     { value: 'scene', label: '按场景' }
   ]
@@ -183,14 +238,14 @@ const dimensionOptions = computed(() => {
   return options
 })
 
-const month = ref(currentMonth())
-const tenantFilter = ref(null)
-const sceneFilter = ref(null)
-const tenantOptions = ref([])
-const groupBy = ref('model')
+const month = ref<string>(currentMonth())
+const tenantFilter = ref<number | null>(null)
+const sceneFilter = ref<string | null>(null)
+const tenantOptions = ref<TenantOption[]>([])
+const groupBy = ref<string>('model')
 
-const tableLoading = ref(false)
-const statList = ref([])
+const tableLoading = ref<boolean>(false)
+const statList = ref<ModelCostStatRow[]>([])
 
 const stat = reactive({
   callCount: 0,
@@ -199,14 +254,14 @@ const stat = reactive({
   totalCost: 0
 })
 
-const dimensionLabel = computed(() => {
+const dimensionLabel = computed<string>(() => {
   const option = dimensionOptions.value.find(item => item.value === groupBy.value)
   return option ? option.label.replace('按', '') : '名称'
 })
 
 const { elRef: chartRef, setOption } = useChart()
 
-let reloadTimer = null
+let reloadTimer: ReturnType<typeof setTimeout> | null = null
 
 // 主题切换后重建 option，图表色取自构建期 CSS 变量计算值
 function handleThemeChange() {
@@ -239,26 +294,29 @@ watch([month, tenantFilter, sceneFilter], () => {
 /**
  * 当前月份字符串
  */
-function currentMonth() {
+function currentMonth(): string {
   const now = new Date()
-  const pad = num => String(num).padStart(2, '0')
+  const pad = (num: number) => String(num).padStart(2, '0')
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}`
 }
 
 /**
  * 月份换算起止时间字符串
  */
-function buildMonthRange() {
-  const [year, monthNum] = month.value.split('-').map(Number)
-  const lastDay = new Date(year, monthNum, 0).getDate()
-  const pad = num => String(num).padStart(2, '0')
+function buildMonthRange(): { startTime: string; endTime: string } {
+  const parts = month.value.split('-')
+  const lastDay = new Date(Number(parts[0]), Number(parts[1]), 0).getDate()
+  const pad = (num: number) => String(num).padStart(2, '0')
   return {
     startTime: `${month.value}-01 00:00:00`,
     endTime: `${month.value}-${pad(lastDay)} 23:59:59`
   }
 }
 
-function buildParams() {
+/**
+ * 组装成本查询参数
+ */
+function buildParams(): ModelCostQuery {
   const range = buildMonthRange()
   return {
     startTime: range.startTime,
@@ -271,21 +329,22 @@ function buildParams() {
 /**
  * 加载租户下拉选项
  */
-function loadTenantOptions() {
+function loadTenantOptions(): void {
   pageTenantListAPI({ pageNo: 1, pageSize: 500 }).then(res => {
-    if (res.code !== 200) return
+    if (!isOk(res)) return
     const rows = res.data.rows || []
-    tenantOptions.value = rows.map(item => ({ value: item.id, label: item.name }))
+    // 租户 id 后端必返，单点断言对齐选项值类型
+    tenantOptions.value = rows.map(item => ({ value: item.id as number, label: item.name }))
   })
 }
 
 /**
  * 加载成本总计
  */
-function loadSummary() {
+function loadSummary(): void {
   queryCostSummaryAPI(buildParams()).then(res => {
-    if (res.code !== 200) return
-    const data = res.data || {}
+    if (!isOk(res)) return
+    const data: ModelCostSummaryRow = res.data || {}
     stat.callCount = data.callCount || 0
     stat.inputCost = data.inputCost || 0
     stat.outputCost = data.outputCost || 0
@@ -296,21 +355,21 @@ function loadSummary() {
 /**
  * 加载每日成本趋势并拼装三条折线
  */
-function loadTrend() {
+function loadTrend(): void {
   queryCostTrendAPI(buildParams()).then(res => {
-    if (res.code !== 200) return
+    if (!isOk(res)) return
     const labels = buildDateLabels()
-    const valueMap = new Map()
+    const valueMap = new Map<string | undefined, ModelCostTrendRow>()
     ;(res.data || []).forEach(item => {
       valueMap.set(item.dt, item)
     })
     const trendColors = [chartTokens().primary, '#34c759', '#ff9500']
-    const seriesDefs = [
+    const seriesDefs: TrendFieldDef[] = [
       { name: '总成本', field: 'totalCost' },
       { name: '输入成本', field: 'inputCost' },
       { name: '输出成本', field: 'outputCost' }
     ]
-    const seriesList = seriesDefs.map((item, index) => ({
+    const seriesList: TrendSeries[] = seriesDefs.map((item, index) => ({
       name: item.name,
       color: trendColors[index],
       data: labels.map(dt => {
@@ -325,20 +384,25 @@ function loadTrend() {
 /**
  * 按统计月份生成连续日期轴
  */
-function buildDateLabels() {
-  const [year, monthNum] = month.value.split('-').map(Number)
-  const lastDay = new Date(year, monthNum, 0).getDate()
-  const pad = num => String(num).padStart(2, '0')
-  const labels = []
+function buildDateLabels(): string[] {
+  const parts = month.value.split('-')
+  const lastDay = new Date(Number(parts[0]), Number(parts[1]), 0).getDate()
+  const pad = (num: number) => String(num).padStart(2, '0')
+  const labels: string[] = []
   for (let day = 1; day <= lastDay; day++) {
     labels.push(`${month.value}-${pad(day)}`)
   }
   return labels
 }
 
-function buildLineOption(labels, seriesList) {
+/**
+ * 拼装成本趋势折线 option
+ * @param labels 日期轴
+ * @param seriesList 系列数据
+ */
+function buildLineOption(labels: string[], seriesList: TrendSeries[]): EChartsCoreOption {
   return {
-    tooltip: { trigger: 'axis', valueFormatter: value => `${value} 元` },
+    tooltip: { trigger: 'axis', valueFormatter: (value: number | string) => `${value} 元` },
     legend: { top: 0, right: 0, itemWidth: 12, textStyle: { fontSize: 12 } },
     grid: { left: 56, right: 16, top: 36, bottom: 24 },
     xAxis: { type: 'category', data: labels, axisLabel: { fontSize: 10 } },
@@ -358,11 +422,11 @@ function buildLineOption(labels, seriesList) {
 /**
  * 加载当前维度账单
  */
-function loadStats() {
+function loadStats(): void {
   tableLoading.value = true
-  const params = { ...buildParams(), groupBy: groupBy.value }
+  const params: ModelCostQuery = { ...buildParams(), groupBy: groupBy.value }
   queryCostStatsAPI(params).then(res => {
-    if (res.code === 200) {
+    if (isOk(res)) {
       statList.value = res.data || []
     }
   }).finally(() => {
@@ -373,11 +437,11 @@ function loadStats() {
 /**
  * 当前维度账单导出CSV，BOM头防Excel中文乱码
  */
-function handleExportCsv() {
+function handleExportCsv(): void {
   const header = [dimensionLabel.value, '调用次数', '输入Token', '输出Token', '总Token', '缓存Token', '输入成本（元）', '输出成本（元）', '总成本（元）', '缓存节省（元）']
   const lines = [header.map(escapeCsvField).join(',')]
   statList.value.forEach(row => {
-    const fields = [
+    const fields: (string | number | undefined)[] = [
       row.dimensionName || row.dimensionId,
       row.callCount || 0,
       row.inputTokens || 0,
@@ -401,7 +465,11 @@ function handleExportCsv() {
   URL.revokeObjectURL(url)
 }
 
-function escapeCsvField(value) {
+/**
+ * CSV字段转义
+ * @param value 字段值
+ */
+function escapeCsvField(value: string | number | undefined): string {
   const text = String(value ?? '')
   if (text.includes(',') || text.includes('"') || text.includes('\n')) {
     return `"${text.replace(/"/g, '""')}"`
@@ -409,11 +477,19 @@ function escapeCsvField(value) {
   return text
 }
 
-function formatNumber(value) {
+/**
+ * 千分位数值文本
+ * @param value 数值
+ */
+function formatNumber(value: number | undefined): string {
   return (value || 0).toLocaleString()
 }
 
-function formatMoney(value) {
+/**
+ * 金额文本，保留4位小数
+ * @param value 金额
+ */
+function formatMoney(value: number | undefined): string {
   return Number(value || 0).toFixed(4)
 }
 </script>

@@ -50,14 +50,15 @@
     </el-form>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
-import { basicWidgetList, sysWidgetList } from '../widgetPanel/widgetList.js';
-import { generateFieldCode } from '@/views/formDesigner/formSchema.js';
+import { basicWidgetList, sysWidgetList } from '../widgetPanel/widgetList';
+import { generateFieldCode } from '@/views/formDesigner/formSchema';
+import type { DesignerState, FormWidget } from '@/views/formDesigner/formSchema';
 
-const props = defineProps({
-  designer: Object
-})
+const props = defineProps<{
+  designer: DesignerState;
+}>()
 
 // 拖拽高亮状态
 const isDragOver = ref(false);
@@ -65,17 +66,17 @@ let dragCounter = 0;
 
 /**
  * 获取自定义组件名称
- * @param widget
- * @returns {string}
+ * @param widget 画布组件
+ * @returns 注册组件名
  */
-function getFieldName(widget) {
+function getFieldName(widget: FormWidget): string {
   return "custom-"+widget.type;
 }
 
 /**
  * 拖拽进入画布：计数加一并高亮
  */
-function handleDragEnter() {
+function handleDragEnter(): void {
   dragCounter++;
   isDragOver.value = true;
 }
@@ -83,7 +84,7 @@ function handleDragEnter() {
 /**
  * 拖拽离开画布：计数减一，归零后取消高亮
  */
-function handleDragLeave() {
+function handleDragLeave(): void {
   dragCounter--;
   if (dragCounter <= 0) {
     dragCounter = 0;
@@ -93,12 +94,12 @@ function handleDragLeave() {
 
 /**
  * 画布拖放：按组件类型新增组件
- * @param event
+ * @param event 拖放事件
  */
-function handleDropWidget(event) {
+function handleDropWidget(event: DragEvent): void {
   dragCounter = 0;
   isDragOver.value = false;
-  const type = event.dataTransfer.getData('application/x-widget-type');
+  const type = event.dataTransfer?.getData('application/x-widget-type');
   if (!type) {
     return;
   }
@@ -106,6 +107,7 @@ function handleDropWidget(event) {
   if (!template) {
     return;
   }
+  // 深拷贝隔离模板与画布实例，避免后续编辑污染组件库
   const widget = JSON.parse(JSON.stringify(template));
   widget.config.code = generateFieldCode(props.designer.widgetList);
   props.designer.widgetList.push(widget);
@@ -114,17 +116,18 @@ function handleDropWidget(event) {
 
 /**
  * 选择组件
- * @param index
+ * @param index 组件下标
  */
-function handleSelectWidget(index) {
+function handleSelectWidget(index: number): void {
   props.designer.selectedId = index;
 }
 
 /**
  * 处理选中的边框样式
- * @param widget
+ * @param index 组件下标
+ * @returns 选中样式类名
  */
-function handleSelectedStyle(index) {
+function handleSelectedStyle(index: number): string {
   if (props.designer.selectedId === index) {
     return 'selected_component'
   } else {
@@ -134,61 +137,66 @@ function handleSelectedStyle(index) {
 
 /**
  * 移除组件
- * @param index
+ * @param index 组件下标
  * 使用 .stop 修饰符来阻止事件冒泡 不然会出现触发前一个组件的handleSelectWidget 导致异常
  */
-function handleDeleteWidget(index) {
+function handleDeleteWidget(index: number): void {
   props.designer.widgetList.splice(index, 1);
   props.designer.selectedId = null;
 }
 
 /**
  * 复制组件
+ * @param index 组件下标
  */
-function handleCopyWidget(index) {
+function handleCopyWidget(index: number): void {
   const widget = props.designer.widgetList[index];
   // 这里对widget进行深拷贝，不然会出现推入新对象时却发现数组中新增的对象变成了之前修改过的对象的样子
-  const widget_ = JSON.parse(JSON.stringify(widget));
-  widget_.config.code = generateFieldCode(props.designer.widgetList);
-  props.designer.widgetList.push(widget_);
+  const widgetCopy = JSON.parse(JSON.stringify(widget));
+  widgetCopy.config.code = generateFieldCode(props.designer.widgetList);
+  props.designer.widgetList.push(widgetCopy);
   // 复制后仍保持选中原组件，不跳到末尾的副本上；push 追加到末尾，原组件下标不变
   props.designer.selectedId = index;
 }
 
 // 画布内组件拖动排序状态
-const dragIndex = ref(null);
-const dragOverIndex = ref(null);
+const dragIndex = ref<number | null>(null);
+const dragOverIndex = ref<number | null>(null);
 
 /**
  * 组件拖拽开始：记录源下标
- * @param index
- * @param event
+ * @param index 组件下标
+ * @param event 拖拽事件
  */
-function handleWidgetDragStart(index, event) {
+function handleWidgetDragStart(index: number, event: DragEvent): void {
   dragIndex.value = index;
-  event.dataTransfer.setData('application/x-widget-index', String(index));
-  event.dataTransfer.effectAllowed = 'move';
+  const transfer = event.dataTransfer;
+  if (!transfer) {
+    return;
+  }
+  transfer.setData('application/x-widget-index', String(index));
+  transfer.effectAllowed = 'move';
 }
 
 /**
  * 组件拖拽悬停：记录目标下标
- * @param index
- * @param event
+ * @param index 组件下标
+ * @param event 拖拽事件
  */
-function handleWidgetDragOver(index, event) {
-  if (event.dataTransfer.getData('application/x-widget-index') !== '') {
+function handleWidgetDragOver(index: number, event: DragEvent): void {
+  if (event.dataTransfer?.getData('application/x-widget-index') !== '') {
     dragOverIndex.value = index;
   }
 }
 
 /**
  * 组件拖拽释放：调整组件顺序
- * @param index
- * @param event
+ * @param index 目标下标
+ * @param event 拖放事件
  */
-function handleWidgetDrop(index, event) {
+function handleWidgetDrop(index: number, event: DragEvent): void {
   // 非画布内组件拖拽（如面板新增）不在此处理，交由容器 handleDropWidget
-  if (event.dataTransfer.getData('application/x-widget-index') === '') {
+  if (event.dataTransfer?.getData('application/x-widget-index') === '') {
     return;
   }
   if (dragIndex.value === null || dragIndex.value === index) {
@@ -197,6 +205,10 @@ function handleWidgetDrop(index, event) {
   }
   const list = props.designer.widgetList;
   const [moved] = list.splice(dragIndex.value, 1);
+  if (!moved) {
+    resetWidgetDrag();
+    return;
+  }
   list.splice(index, 0, moved);
   props.designer.selectedId = index;
   resetWidgetDrag();
@@ -205,11 +217,14 @@ function handleWidgetDrop(index, event) {
 /**
  * 组件拖拽结束：清空状态
  */
-function handleWidgetDragEnd() {
+function handleWidgetDragEnd(): void {
   resetWidgetDrag();
 }
 
-function resetWidgetDrag() {
+/**
+ * 清空拖动排序状态
+ */
+function resetWidgetDrag(): void {
   dragIndex.value = null;
   dragOverIndex.value = null;
 }

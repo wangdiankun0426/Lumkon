@@ -40,22 +40,22 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from 'vue'
-import { emojiList, stickerList } from '@/components/Chat/emojiData.js'
+import { emojiList, stickerList } from '@/components/Chat/emojiData'
 
-const emit = defineEmits([
+const emit = defineEmits<{
   // 选中 emoji，插入输入框光标处
-  'select',
+  (e: 'select', emoji: string): void;
   // 选中贴纸，直接发送一条贴纸消息
-  'sticker'
-])
+  (e: 'sticker', sticker: string): void;
+}>()
 
-const activeTab = ref('emoji')
+const activeTab = ref<'emoji' | 'sticker'>('emoji')
 
 // 视觉上平铺无分组，渲染上每3行(24个)一块，配合 content-visibility 跳过可视区外块的绘制
-const emojiChunks = computed(() => {
-  const chunks = []
+const emojiChunks = computed<string[][]>(() => {
+  const chunks: string[][] = []
   const size = 24
   for (let i = 0; i < emojiList.length; i += size) {
     chunks.push(emojiList.slice(i, i + size))
@@ -67,7 +67,7 @@ const emojiChunks = computed(() => {
  * 选中 emoji，上抛给父组件插入输入框
  * @param emoji 表情字符
  */
-function selectEmoji(emoji) {
+function selectEmoji(emoji: string): void {
   emit('select', emoji)
 }
 
@@ -75,7 +75,7 @@ function selectEmoji(emoji) {
  * 选中贴纸，上抛给父组件直接发送
  * @param sticker 贴纸表情
  */
-function selectSticker(sticker) {
+function selectSticker(sticker: string): void {
   emit('sticker', sticker)
 }
 </script>

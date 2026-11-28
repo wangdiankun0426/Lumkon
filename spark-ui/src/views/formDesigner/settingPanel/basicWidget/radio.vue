@@ -47,25 +47,59 @@
       </el-button>
   </el-form>
 </template>
-<script setup>
+<script setup lang="ts">
+import type { WidgetConfig } from '../../formSchema';
+
 defineOptions({
   name: "customRadioSetting"
 });
-const props = defineProps({
-  config: Object,
-})
+
+/**
+ * 设置面板编辑的选项行：值与文案按字符串编辑，历史布尔值经 el-input 转为字符串回显
+ */
+interface SettingOption {
+  /**
+   * 选项值
+   */
+  value?: string;
+
+  /**
+   * 展示文案
+   */
+  label?: string;
+
+  /**
+   * 其他扩展字段
+   */
+  [key: string]: unknown;
+}
+
+/**
+ * 设置面板消费配置：选项类必填项，radio/select 种子与校验均保证存在
+ */
+interface RadioSettingConfig extends WidgetConfig {
+  /**
+   * 选项列表
+   */
+  options: SettingOption[];
+}
+
+const props = defineProps<{
+  config: RadioSettingConfig;
+}>()
 
 /**
  * 删除选项
- * */
-function handleDeleteOption(index) {
+ * @param index 选项下标
+ */
+function handleDeleteOption(index: number): void {
   props.config.options.splice(index, 1);
 }
 
 /**
  * 添加选项
  */
-function handleAddOption() {
+function handleAddOption(): void {
   const option = {
     value: "",
     label: "",

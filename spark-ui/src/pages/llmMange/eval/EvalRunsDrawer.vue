@@ -168,50 +168,114 @@
   </el-drawer>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
+import type { TableInstance } from 'element-plus'
 import { VideoPlay, Switch, Download } from '@element-plus/icons-vue'
-import { pageEvalRunListAPI, queryEvalRunDetailAPI, runEvalAPI } from '@/api/kb/eval.js'
+import {
+  pageEvalRunListAPI,
+  queryEvalRunDetailAPI,
+  runEvalAPI,
+  type EvalRunQuery,
+  type KbEvalRunItemRow,
+  type KbEvalRunRow,
+  type KbEvalSetRow
+} from '@/api/kb/eval'
+import { isOk } from '@/types/api'
 
-const visible = ref(false)
-const loading = ref(false)
-const runLoading = ref(false)
-const setId = ref(null)
-const setName = ref('')
-const runList = ref([])
-const total = ref(0)
-const query = ref({
+interface CompareMetricRow {
+  /**
+   * 指标名称
+   */
+  name: string;
+
+  /**
+   * 基准运行值
+   */
+  base: string | number;
+
+  /**
+   * 当前运行值
+   */
+  current: string | number;
+
+  /**
+   * 差值文本
+   */
+  delta: string;
+}
+
+interface CompareItemRow {
+  /**
+   * 问题文本
+   */
+  question: string;
+
+  /**
+   * 基准命中情况
+   */
+  baseHit: string;
+
+  /**
+   * 当前命中情况
+   */
+  currentHit: string;
+
+  /**
+   * 基准首命中排名
+   */
+  baseRank: number | string;
+
+  /**
+   * 当前首命中排名
+   */
+  currentRank: number | string;
+
+  /**
+   * 变化说明
+   */
+  change: string;
+}
+
+const visible = ref<boolean>(false)
+const loading = ref<boolean>(false)
+const runLoading = ref<boolean>(false)
+const setId = ref<number | null>(null)
+const setName = ref<string>('')
+const runList = ref<KbEvalRunRow[]>([])
+const total = ref<number>(0)
+const query = ref<EvalRunQuery>({
   pageNo: 1,
   pageSize: 15,
 })
-const runTableRef = ref(null)
-const selectedRuns = ref([])
+const runTableRef = ref<TableInstance | null>(null)
+const selectedRuns = ref<KbEvalRunRow[]>([])
 
-const detailVisible = ref(false)
-const detailLoading = ref(false)
-const detailRun = ref({})
+const detailVisible = ref<boolean>(false)
+const detailLoading = ref<boolean>(false)
+const detailRun = ref<KbEvalRunRow>({})
 
-const compareVisible = ref(false)
-const compareLoading = ref(false)
-const compareBaseId = ref(null)
-const compareCurId = ref(null)
-const compareMetricRows = ref([])
-const compareItemRows = ref([])
+const compareVisible = ref<boolean>(false)
+const compareLoading = ref<boolean>(false)
+const compareBaseId = ref<number | undefined>(undefined)
+const compareCurId = ref<number | undefined>(undefined)
+const compareMetricRows = ref<CompareMetricRow[]>([])
+const compareItemRows = ref<CompareItemRow[]>([])
 
-let pollTimer = null
+let pollTimer: ReturnType<typeof setTimeout> | null = null
 
-const drawerTitle = computed(() => `运行记录 - ${setName.value}`)
-const detailTitle = computed(() => `运行详情 - ${detailRun.value.id || ''}`)
-const compareTitle = computed(() => `运行对比 - 基准 ${compareBaseId.value} → 当前 ${compareCurId.value}`)
+const drawerTitle = computed<string>(() => `运行记录 - ${setName.value}`)
+const detailTitle = computed<string>(() => `运行详情 - ${detailRun.value.id || ''}`)
+const compareTitle = computed<string>(() => `运行对比 - 基准 ${compareBaseId.value} → 当前 ${compareCurId.value}`)
 
 /**
  * 打开运行记录抽屉
  * @param setRow 评测集行数据
  */
-function open(setRow) {
-  setId.value = setRow.id
-  setName.value = setRow.name
+function open(setRow: KbEvalSetRow): void {
+  setId.value = setRow.id ?? null
+  setName.value = setRow.name ?? ''
   query.value.pageNo = 1
   selectedRuns.value = []
   visible.value = true
@@ -221,17 +285,16 @@ function open(setRow) {
 /**
  * 分页查询运行列表，存在运行中记录时 3 秒后自动刷新
  */
-function loadRunList() {
+function loadRunList(): void {
   loading.value = true
   pageEvalRunListAPI({
-    setId: setId.value,
+    setId: setId.value ?? undefined,
     pageNo: query.value.pageNo,
     pageSize: query.value.pageSize,
   }).then(res => {
-    if (res.code === 200 && res.data) {
-      runList.value = res.data.rows || []
-      total.value = res.data.total || 0
-    }
+    if (!isOk(res)) return
+    runList.value = res.data.rows || []
+    total.value = res.data.total || 0
   }).finally(() => {
     loading.value = false
     schedulePoll()
@@ -241,7 +304,7 @@ function loadRunList() {
 /**
  * 存在运行中记录时安排下一轮轮询
  */
-function schedulePoll() {
+function schedulePoll(): void {
   clearPoll()
   if (!visible.value) return
   const hasRunning = runList.value.some(row => row.status === 1)
@@ -252,7 +315,10 @@ function schedulePoll() {
   }
 }
 
-function clearPoll() {
+/**
+ * 停止轮询
+ */
+function clearPoll(): void {
   if (pollTimer) {
     clearTimeout(pollTimer)
     pollTimer = null
@@ -262,7 +328,7 @@ function clearPoll() {
 /**
  * 抽屉关闭后停表并清空勾选
  */
-function handleClosed() {
+function handleClosed(): void {
   clearPoll()
   selectedRuns.value = []
 }
@@ -273,9 +339,9 @@ onBeforeUnmount(() => {
 
 /**
  * 切换页码重新查询
- * @param pageNo
+ * @param pageNo 页码
  */
-function handleCurrentChange(pageNo) {
+function handleCurrentChange(pageNo: number): void {
   query.value.pageNo = pageNo
   loadRunList()
 }
@@ -283,10 +349,10 @@ function handleCurrentChange(pageNo) {
 /**
  * 发起评估并回到第一页观察进度
  */
-function handleRunEval() {
+function handleRunEval(): void {
   runLoading.value = true
-  runEvalAPI({ setId: setId.value }).then(res => {
-    if (res.code !== 200) return
+  runEvalAPI({ setId: setId.value ?? undefined }).then(res => {
+    if (!isOk(res)) return
     ElMessage.success('评估已发起')
     query.value.pageNo = 1
     loadRunList()
@@ -298,9 +364,9 @@ function handleRunEval() {
 /**
  * 仅成功的运行可参与对比
  * @param row 运行行数据
- * @returns {boolean}
+ * @returns 是否可选
  */
-function canSelectRun(row) {
+function canSelectRun(row: KbEvalRunRow): boolean {
   return row.status === 2
 }
 
@@ -308,10 +374,12 @@ function canSelectRun(row) {
  * 勾选变化，超过两条时移除最早勾选的一条
  * @param rows 已勾选行
  */
-function handleSelectionChange(rows) {
+function handleSelectionChange(rows: KbEvalRunRow[]): void {
   if (rows.length > 2) {
     const removed = rows[0]
-    runTableRef.value.toggleRowSelection(removed, false)
+    if (removed) {
+      runTableRef.value?.toggleRowSelection(removed, false)
+    }
     return
   }
   selectedRuns.value = rows
@@ -321,14 +389,13 @@ function handleSelectionChange(rows) {
  * 打开运行详情
  * @param row 运行行数据
  */
-function handleOpenDetail(row) {
+function handleOpenDetail(row: KbEvalRunRow): void {
   detailRun.value = {}
   detailVisible.value = true
   detailLoading.value = true
   queryEvalRunDetailAPI({ id: row.id }).then(res => {
-    if (res.code === 200 && res.data) {
-      detailRun.value = res.data
-    }
+    if (!isOk(res) || !res.data) return
+    detailRun.value = res.data
   }).finally(() => {
     detailLoading.value = false
   })
@@ -337,10 +404,11 @@ function handleOpenDetail(row) {
 /**
  * 对比两次运行，以创建较早的为基准
  */
-function handleCompare() {
-  const sorted = [...selectedRuns.value].sort((a, b) => a.id - b.id)
+function handleCompare(): void {
+  const sorted = [...selectedRuns.value].sort((a, b) => (a.id || 0) - (b.id || 0))
   const baseRun = sorted[0]
   const curRun = sorted[1]
+  if (!baseRun || !curRun) return
   compareBaseId.value = baseRun.id
   compareCurId.value = curRun.id
   compareMetricRows.value = []
@@ -350,9 +418,9 @@ function handleCompare() {
   const basePromise = queryEvalRunDetailAPI({ id: baseRun.id })
   const curPromise = queryEvalRunDetailAPI({ id: curRun.id })
   Promise.all([basePromise, curPromise]).then(([baseRes, curRes]) => {
-    if (baseRes.code !== 200 || curRes.code !== 200) return
-    const baseDetail = baseRes.data || {}
-    const curDetail = curRes.data || {}
+    if (!baseRes || baseRes.code !== 200 || !curRes || curRes.code !== 200) return
+    const baseDetail: KbEvalRunRow = baseRes.data || {}
+    const curDetail: KbEvalRunRow = curRes.data || {}
     compareMetricRows.value = buildMetricRows(baseDetail, curDetail)
     compareItemRows.value = buildItemRows(baseDetail.items || [], curDetail.items || [])
   }).finally(() => {
@@ -364,10 +432,10 @@ function handleCompare() {
  * 构造指标对比行
  * @param baseDetail 基准运行详情
  * @param curDetail 当前运行详情
- * @returns {Array}
+ * @returns 指标对比行
  */
-function buildMetricRows(baseDetail, curDetail) {
-  const rows = []
+function buildMetricRows(baseDetail: KbEvalRunRow, curDetail: KbEvalRunRow): CompareMetricRow[] {
+  const rows: CompareMetricRow[] = []
   rows.push({
     name: '命中率',
     base: formatPercent(baseDetail.hitRate),
@@ -393,23 +461,23 @@ function buildMetricRows(baseDetail, curDetail) {
  * 构造逐题对比行，按问题文本对齐两次运行
  * @param baseItems 基准运行明细
  * @param curItems 当前运行明细
- * @returns {Array}
+ * @returns 逐题对比行
  */
-function buildItemRows(baseItems, curItems) {
-  const baseMap = new Map()
+function buildItemRows(baseItems: KbEvalRunItemRow[], curItems: KbEvalRunItemRow[]): CompareItemRow[] {
+  const baseMap = new Map<string, KbEvalRunItemRow>()
   baseItems.forEach(item => {
-    baseMap.set(item.question, item)
+    baseMap.set(item.question ?? '', item)
   })
-  const rows = []
-  const curQuestions = new Set()
+  const rows: CompareItemRow[] = []
+  const curQuestions = new Set<string>()
   curItems.forEach(item => {
-    curQuestions.add(item.question)
-    const baseItem = baseMap.get(item.question)
-    rows.push(buildItemRow(item.question, baseItem, item))
+    curQuestions.add(item.question ?? '')
+    const baseItem = baseMap.get(item.question ?? '')
+    rows.push(buildItemRow(item.question ?? '', baseItem ?? null, item))
   })
   baseItems.forEach(item => {
-    if (!curQuestions.has(item.question)) {
-      rows.push(buildItemRow(item.question, item, null))
+    if (!curQuestions.has(item.question ?? '')) {
+      rows.push(buildItemRow(item.question ?? '', item, null))
     }
   })
   return rows
@@ -420,9 +488,9 @@ function buildItemRows(baseItems, curItems) {
  * @param question 问题
  * @param baseItem 基准明细
  * @param curItem 当前明细
- * @returns {Object}
+ * @returns 单题对比行
  */
-function buildItemRow(question, baseItem, curItem) {
+function buildItemRow(question: string, baseItem: KbEvalRunItemRow | null, curItem: KbEvalRunItemRow | null): CompareItemRow {
   const baseHit = baseItem ? (baseItem.hit === 1 ? '命中' : '未中') : '不存在'
   const currentHit = curItem ? (curItem.hit === 1 ? '命中' : '未中') : '不存在'
   const baseRank = baseItem && baseItem.firstHitRank != null ? baseItem.firstHitRank : '-'
@@ -437,7 +505,7 @@ function buildItemRow(question, baseItem, curItem) {
   } else if (baseItem.hit === 1 && curItem.hit !== 1) {
     change = '丢失命中'
   } else if (baseItem.hit === 1 && curItem.hit === 1) {
-    const diff = baseItem.firstHitRank - curItem.firstHitRank
+    const diff = (baseItem.firstHitRank ?? 0) - (curItem.firstHitRank ?? 0)
     if (diff > 0) {
       change = `排名上升 ${diff} 位`
     } else if (diff < 0) {
@@ -452,9 +520,9 @@ function buildItemRow(question, baseItem, curItem) {
 /**
  * 导出运行报告 CSV
  */
-function handleExportCsv() {
+function handleExportCsv(): void {
   const run = detailRun.value
-  const lines = []
+  const lines: (string | number | undefined | null)[][] = []
   lines.push(['评测集', setName.value])
   lines.push(['运行id', run.id])
   lines.push(['状态', run.statusName])
@@ -494,9 +562,9 @@ function handleExportCsv() {
 /**
  * CSV 字段转义，含逗号引号换行时双引号包裹
  * @param field 字段值
- * @returns {string}
+ * @returns 转义文本
  */
-function escapeCsvField(field) {
+function escapeCsvField(field: string | number | undefined | null): string {
   const text = field == null ? '' : String(field)
   if (text.includes(',') || text.includes('"') || text.includes('\n')) {
     return '"' + text.replace(/"/g, '""') + '"'
@@ -507,9 +575,9 @@ function escapeCsvField(field) {
 /**
  * 命中率百分比展示
  * @param value 命中率
- * @returns {string}
+ * @returns 百分比文本
  */
-function formatPercent(value) {
+function formatPercent(value: number | undefined): string {
   if (value == null) return '-'
   return (value * 100).toFixed(2) + '%'
 }
@@ -517,9 +585,9 @@ function formatPercent(value) {
 /**
  * MRR 与 RR 展示，保留四位小数
  * @param value 数值
- * @returns {string}
+ * @returns 数值文本
  */
-function formatMrr(value) {
+function formatMrr(value: number | undefined): string {
   if (value == null) return '-'
   return value.toFixed(4)
 }
@@ -527,9 +595,9 @@ function formatMrr(value) {
 /**
  * 耗时展示
  * @param ms 毫秒
- * @returns {string}
+ * @returns 耗时文本
  */
-function formatDuration(ms) {
+function formatDuration(ms: number | undefined): string {
   if (ms == null) return '-'
   if (ms < 1000) return ms + 'ms'
   return (ms / 1000).toFixed(1) + 's'
@@ -539,9 +607,9 @@ function formatDuration(ms) {
  * 命中率差值，百分点展示
  * @param base 基准命中率
  * @param current 当前命中率
- * @returns {string}
+ * @returns 差值文本
  */
-function formatRateDelta(base, current) {
+function formatRateDelta(base: number | undefined, current: number | undefined): string {
   if (base == null || current == null) return '-'
   const delta = ((current - base) * 100).toFixed(2)
   return formatSigned(delta, ' pp')
@@ -551,9 +619,9 @@ function formatRateDelta(base, current) {
  * MRR 差值
  * @param base 基准 MRR
  * @param current 当前 MRR
- * @returns {string}
+ * @returns 差值文本
  */
-function formatMrrDelta(base, current) {
+function formatMrrDelta(base: number | undefined, current: number | undefined): string {
   if (base == null || current == null) return '-'
   const delta = (current - base).toFixed(4)
   return formatSigned(delta, '')
@@ -563,9 +631,9 @@ function formatMrrDelta(base, current) {
  * 命中题数差值
  * @param base 基准命中题数
  * @param current 当前命中题数
- * @returns {string}
+ * @returns 差值文本
  */
-function formatCountDelta(base, current) {
+function formatCountDelta(base: number | undefined, current: number | undefined): string {
   if (base == null || current == null) return '-'
   return formatSigned(current - base, ' 题')
 }
@@ -574,20 +642,25 @@ function formatCountDelta(base, current) {
  * 带符号差值展示
  * @param value 差值
  * @param suffix 单位后缀
- * @returns {string}
+ * @returns 差值文本
  */
-function formatSigned(value, suffix) {
+function formatSigned(value: number | string, suffix: string): string {
   const num = Number(value)
   if (num > 0) return '+' + value + suffix
-  return value + suffix
+  return String(value) + suffix
 }
+
+/**
+ * el-tag 可取的颜色类型
+ */
+type TagType = 'primary' | 'success' | 'info' | 'warning' | 'danger'
 
 /**
  * 状态标签颜色
  * @param status 状态值
- * @returns {string}
+ * @returns 标签类型
  */
-function statusTagType(status) {
+function statusTagType(status: number | undefined): TagType {
   if (status === 1) return 'warning'
   if (status === 2) return 'success'
   if (status === 3) return 'danger'
@@ -597,9 +670,9 @@ function statusTagType(status) {
 /**
  * 文档名列表拼接展示
  * @param names 名称列表
- * @returns {string}
+ * @returns 拼接文本
  */
-function joinNames(names) {
+function joinNames(names: string[] | undefined): string {
   if (!names || !names.length) return '-'
   return names.join('、')
 }
