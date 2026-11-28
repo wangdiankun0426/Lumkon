@@ -1,13 +1,13 @@
 ---
 name: web-coding
-description: Spark 项目前端 Web（spark-ui，Vue3 PC 端）编码规范。新增或修改 spark-ui 的 src/**、vite.config.ts、.env.*、index.html、新增页面、写 Vue 组件或对接后端接口时触发。提供目录约定、禁止项、必须项、已有能力复用与红线；完整代码模板与视觉风格细则在 references/ 下，生成代码前必须先 Read 加载，禁止凭摘要编造模板。
+description: Lumkon 项目前端 Web（lumkon-ui，Vue3 PC 端）编码规范。新增或修改 lumkon-ui 的 src/**、vite.config.ts、.env.*、index.html、新增页面、写 Vue 组件或对接后端接口时触发。提供目录约定、禁止项、必须项、已有能力复用与红线；完整代码模板与视觉风格细则在 references/ 下，生成代码前必须先 Read 加载，禁止凭摘要编造模板。
 ---
 
-# spark-ui 前端（Vue3 PC 端）编码规范
+# lumkon-ui 前端（Vue3 PC 端）编码规范
 
 ## 1. 触发边界
 
-**适用**：`spark-ui/` 目录下 `src/**`、`vite.config.ts`、`.env.*`、`index.html` 的创建、修改。
+**适用**：`lumkon-ui/` 目录下 `src/**`、`vite.config.ts`、`.env.*`、`index.html` 的创建、修改。
 
 **不适用**：纯文档、git 操作、`dist/`、`node_modules/`。
 
@@ -15,7 +15,7 @@ description: Spark 项目前端 Web（spark-ui，Vue3 PC 端）编码规范。�
 
 ## 2. 项目背景
 
-- **类型**：Vue 3 PC 端星火云应用平台前端（含首页、AI 应用、知识库、知识图谱、流程中心、表单/流程设计器、后台管理）。
+- **类型**：Vue 3 PC 端Lumkon前端（含首页、AI 应用、知识库、知识图谱、流程中心、表单/流程设计器、后台管理）。
 - **类型**：Vue `^3.5` + Vite `^8` + Element Plus `^2.14` + Vuex `^4.1.0` + Vue Router `^5.5` + **TypeScript（全量 strict，禁 `any`/`@ts-ignore`）**。
 - **其他依赖**：axios、echarts `^6`、@kangc/v-md-editor、@vue-office/*、pdfjs-dist `^6`、highlight.js；日历组件 @fullcalendar 已随依赖升级移除；v-md-editor 与 @vue-office 的类型垫片在 `src/types/v-md-editor.d.ts` / `vue-office.d.ts`（只声明实测成员，扩展新用法时补垫片而不是调用点 as）。
 - **类型闸门**：改完 `src/**` 必须跑 `npm run type-check`（vue-tsc --noEmit）零错误；tsconfig 关键约束——`.ts` 间相对/别名 import **无后缀**（例外：`formSchema.ts`/`formAction.ts`/`formEvent.ts`/`var/flowVariables.ts` 四个测试可达文件间用显式 `.ts` 后缀，node --test 原生 strip 需要）、`erasableSyntaxOnly`（禁 enum/namespace/参数属性，常量组用 `as const`）、`verbatimModuleSyntax`（纯类型必须 `import type`）、vuex 类型经 paths 指 `node_modules/vuex/types`。tests/*.test.ts 由 `npm test` 直跑。
@@ -52,7 +52,7 @@ description: Spark 项目前端 Web（spark-ui，Vue3 PC 端）编码规范。�
 3. 在 `.vue` 中写非 `scoped` 的 `<style>`（`src/styles/*.scss` 全局文件除外）
 4. 业务样式中硬编码颜色/字号/间距，或直接写 `var(--xxx)` 消费 CSS 变量 —— 三层架构：主题色只在 `theme.scss` / `element.scss` 的 `:root` 定义，`variables.scss` 做同名 `$` 映射，`.vue` / `.scss` 消费层一律引用 `variables.scss` 的 `$` 变量（如 `$app-text-secondary`、`$ds-brand`、`$shell-nav-text`），禁止直接写 `var(--app-text-secondary)`；不随主题变化的字面值也禁止写死 `#fff`，用 `$color-text-white` 等 token。豁免：组件私有动态 CSS 变量（如 `:style` 绑定的 `--z`，非主题色）、JS/echarts 画布场景（SCSS 不可达，用模块内色板常量）
     - **自定义属性右值必须插值**：给 CSS 自定义属性（`--xxx`）赋 SCSS 变量时写 `--el-tag-bg-color: #{$ds-info-bg};`，禁止裸写 `--el-tag-bg-color: $ds-info-bg;`——SCSS 对自定义属性右值按原样字符串处理、不求值，裸写会把 `$ds-info-bg` 字面输出到 CSS 导致失效。普通声明直接写 `color: $ds-brand;` 即可，仅自定义属性右值与 `calc()` 内需要 `#{}`
-    - **stylelint 强制**：以上三条红线由 `spark-ui/.stylelintrc.cjs` 静态拦截，提交前跑 `npm run lint:style`，退出码非 0 必须修复。消费层违规一律走 token 化治理，不得新增文件级豁免；`src/styles/**` 定义层与 `src/assets/icons/**` SVG 资源为永久豁免。组件私有动态 CSS 变量（如 `--z`）用 `// stylelint-disable-next-line function-disallowed-list` 行级豁免并注明原因；mask 遮罩的不透明色用 `$mask-opaque` 而非行级豁免
+    - **stylelint 强制**：以上三条红线由 `lumkon-ui/.stylelintrc.cjs` 静态拦截，提交前跑 `npm run lint:style`，退出码非 0 必须修复。消费层违规一律走 token 化治理，不得新增文件级豁免；`src/styles/**` 定义层与 `src/assets/icons/**` SVG 资源为永久豁免。组件私有动态 CSS 变量（如 `--z`）用 `// stylelint-disable-next-line function-disallowed-list` 行级豁免并注明原因；mask 遮罩的不透明色用 `$mask-opaque` 而非行级豁免
 5. 直接调用 `axios` —— 必须从 `@/api/request` 引入
 6. 硬编码 localStorage key 字符串 —— 用 `utils/keyUtils.ts#localStorageKey`
 7. 自行生成、保存或硬编码 DES 密钥 —— 密钥只来自 `getEncryptKeyAPI` 响应、即用即弃，禁写入源码/env/日志
@@ -83,7 +83,7 @@ description: Spark 项目前端 Web（spark-ui，Vue3 PC 端）编码规范。�
 4. API 命名 `功能+API`，从 `@/api/request` 引入命名导出 `request`；函数显式返回 `Promise<ApiResult<DTO> | undefined>`（blob 下载用 `requestBlob` 返回 `Promise<Blob | undefined>`），DTO/Query interface 定义在同 api 文件内 export、逐字段中文块注释，字段以后端 bean 查证为准禁止臆造
 5. GET/POST 都用 `params`（大文本保存等明确 body 场景除外，见禁止项 9）
 6. 业务页面路由由后端菜单种子驱动（`component` 串与 permission store 的 componentMap 键一致），不手工注入 `layoutRoutes`；静态 common/layout 路由保留，页面路由设 `meta.title`
-7. 新增 Vuex 模块必须 `namespaced: true` 并在 `store/index.ts` 注册；getter 消费走 `@/store/typed` 的 `useGetter`（组件）/`getTyped`（非组件），新增 getter 同步登记 `SparkGetters` 键表
+7. 新增 Vuex 模块必须 `namespaced: true` 并在 `store/index.ts` 注册；getter 消费走 `@/store/typed` 的 `useGetter`（组件）/`getTyped`（非组件），新增 getter 同步登记 `LumkonGetters` 键表
 8. 内容页面顶层容器 `class="app-container"`
 9. 敏感字段加密用 `utils/encryptUtil.ts#des()`
 10. 日期格式化用 `utils/dateUtil.ts`
@@ -117,10 +117,10 @@ description: Spark 项目前端 Web（spark-ui，Vue3 PC 端）编码规范。�
 | 响应契约 | `@/types/api` | `ApiResult<T>`/`PageData<T>`/`isOk`/`unwrap`/`ApiError`，消费信封一律先收窄 |
 | Tauri 门面 | `@/utils/tauri` | `hasTauri`/`tauri()`/`invokeTauri<T>(TauriCmd)`/`currentWindow()`，禁止再直引 `window.__TAURI__`；全局形状在 `@/types/tauri.d.ts` |
 | JSON 收口 | `@/utils/json` | `parseAs<T>`/`tryParseAs<T>`，业务代码禁止裸 `JSON.parse` 后直接取字段 |
-| store 门面 | `@/store/typed` | `useGetter`/`getTyped`/`useTypedStore` + `SparkGetters` 键表 |
+| store 门面 | `@/store/typed` | `useGetter`/`getTyped`/`useTypedStore` + `LumkonGetters` 键表 |
 | DES 加密 | `@/utils/encryptUtil.ts#des(str)` | 敏感字段加密 |
 | 日期格式化 | `@/utils/dateUtil.ts` | `getCurrentDate`、`formatDate` |
-| 存储 key | `@/utils/keyUtils.ts#localStorageKey` | `SPARK_USER_TOKEN`、`SPARK_USER_INFO` |
+| 存储 key | `@/utils/keyUtils.ts#localStorageKey` | `LUMKON_USER_TOKEN`、`LUMKON_USER_INFO` |
 | 文档类型 | `@/utils/documentUtil.ts` | `getDocumentCategory`、文件后缀映射 |
 | 身份与权限判定 | `@/utils/permissionUtil.ts` | `isSysAdmin()`/`isOrgAdmin()`/`checkPermi(perm)`，仅体验校验 |
 | 操作权限指令 | `@/directive/hasPermi.ts` | `v-hasPermi` 无权限移除元素，权限串与后端按钮种子一致 |

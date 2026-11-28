@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="https://spark.evancloud.top:7101/bundle/sysImg/logo.png" alt="星火云应用平台" width="128">
+  <img src="https://lumkon.evancloud.top:7101/bundle/sysImg/logo.png" alt="Lumkon" width="128">
 </p>
 
-<h1 align="center">星火云应用平台</h1>
+<h1 align="center">Lumkon</h1>
 
 <p align="center">
   ✨ <b>企业级 AI 应用平台 · 低代码平台</b> ✨
@@ -29,7 +29,7 @@
 
 ---
 
-星火云应用平台是一套**企业级 AI 协同办公平台**，以「即时通信、自定义表单、自定义流程、AI Agent、AI 工作流（Workflow）」五大能力为核心，深度融合 RAG 知识库、知识图谱、多模态大模型等 AI 基础设施，帮助企业**低代码、可视化**地快速构建和落地各类业务系统。
+Lumkon是一套**企业级 AI 应用平台**，以「即时通信、自定义表单、自定义流程、AI Agent、AI 工作流（Workflow）」五大能力为核心，深度融合 RAG 知识库、知识图谱、多模态大模型等 AI 基础设施，帮助企业**低代码、可视化**地快速构建和落地各类业务系统。
 
 平台对 AI 能力做了体系化建设：从模型接入与高可用、多模态对话、知识库与图谱双引擎检索，到 Agent 技能与 MCP 工具生态、DAG 工作流编排，再到链路追踪、成本统计、降级监控等 AI 治理能力，形成**「接入 — 增强 — 编排 — 治理」**的完整闭环，让 AI 能力真正可落地、可观测、可运营。
 
@@ -43,10 +43,10 @@
 
 | 终端类型        | 地址                                                                                                    |
 |-------------|-------------------------------------------------------------------------------------------------------|
-| PC 端        | https://spark.evancloud.top:7101                                                                      |
-| Windows 桌面端 | https://spark.evancloud.top:7101/bundle/sparkcloud_1.0.0_x64-setup.exe                                |
-| H5 移动端      | https://spark.evancloud.top:7102                                                                      |
-| 微信小程序       | <img src="https://spark.evancloud.top:7101/bundle/wechatUrl.png" alt="微信小程序" width="160" height="160"> |
+| PC 端        | https://lumkon.evancloud.top:7101                                                                      |
+| Windows 桌面端 | https://lumkon.evancloud.top:7101/bundle/lumkon_1.0.0_x64-setup.exe                                |
+| H5 移动端      | https://lumkon.evancloud.top:7102                                                                      |
+| 微信小程序       | <img src="https://lumkon.evancloud.top:7101/bundle/wechatUrl.png" alt="微信小程序" width="160" height="160"> |
 
 > 💡 **Windows 安装提示**：桌面端安装包暂未进行代码签名，首次打开若弹出「Windows 已保护你的电脑」提示，点击 **更多信息** → **仍要运行** 即可正常安装。
 
@@ -65,48 +65,73 @@
 
 **登录页**
 
-<img src="https://spark.evancloud.top:7101/bundle/sysImg/pc-login.png" alt="PC 登录页" width="100%">
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-login.png" alt="PC 登录页" width="100%">
 
-| 工作台 | AI 对话 |
-|---|---|
-| <img src="https://spark.evancloud.top:7101/bundle/sysImg/pc-workbench.png" alt="工作台" width="720"> | <img src="https://spark.evancloud.top:7101/bundle/sysImg/pc-aichat.png" alt="AI 对话" width="720"> |
+**工作台**
 
-| 知识库 | 知识图谱 |
-|---|---|
-| <img src="https://spark.evancloud.top:7101/bundle/sysImg/pc-knowledge.png" alt="知识库" width="720"> | <img src="https://spark.evancloud.top:7101/bundle/sysImg/pc-graph.png" alt="知识图谱" width="720"> |
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-workbench.png" alt="工作台" width="720">
 
-| AI 工作流设计器 | 自定义流程设计器 |
-|---|---|
-| <img src="https://spark.evancloud.top:7101/bundle/sysImg/pc-workflow.png" alt="AI 工作流设计器" width="720"> | <img src="https://spark.evancloud.top:7101/bundle/sysImg/pc-flow.png" alt="流程设计器" width="720"> |
+**AI 对话**
 
-| 站点监控 · 服务器 | 站点监控 · 接口请求 |
-|---|---|
-| <img src="https://spark.evancloud.top:7101/bundle/sysImg/pc-monitor-server.png" alt="服务器监控" width="720"> | <img src="https://spark.evancloud.top:7101/bundle/sysImg/pc-monitor-api.png" alt="接口请求监控" width="720"> |
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-aichat.png" alt="AI 对话" width="720">
+
+**知识库**
+
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-knowledge.png" alt="知识库" width="720">
+
+**知识图谱**
+
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-graph.png" alt="知识图谱" width="720">
+
+**AI 工作流设计器**
+
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-workflow.png" alt="AI 工作流设计器" width="720">
+
+**自定义流程设计器**
+
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-flow.png" alt="流程设计器" width="720">
+
+**站点监控 · 服务器**
+
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-monitor-server.png" alt="服务器监控" width="720">
+
+**站点监控 · 接口请求**
+
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-monitor-api.png" alt="接口请求监控" width="720">
 
 **深色主题**
 
-<img src="https://spark.evancloud.top:7101/bundle/sysImg/pc-dark.png" alt="深色主题" width="100%">
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-dark.png" alt="深色主题" width="100%">
 
 ### Windows 桌面端（Tauri 2）
 
 <p float="left">
-  <img src="https://spark.evancloud.top:7101/bundle/sysImg/desktop-home.png" alt="桌面端首页" width="48%">
+  <img src="https://lumkon.evancloud.top:7101/bundle/sysImg/desktop-home.png" alt="桌面端首页" width="48%">
 </p>
 
 ### H5 移动端
 
-<p float="left">
-  <img src="https://spark.evancloud.top:7101/bundle/sysImg/h5-login.png" alt="H5 登录页" width="30%">
-  <img src="https://spark.evancloud.top:7101/bundle/sysImg/h5-workbench.png" alt="H5 工作台" width="30%">
-  <img src="https://spark.evancloud.top:7101/bundle/sysImg/h5-chat.png" alt="H5 即时通信" width="30%">
-</p>
+**H5 登录页**
+
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/h5-login.png" alt="H5 登录页" width="30%">
+
+**H5 工作台**
+
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/h5-workbench.png" alt="H5 工作台" width="30%">
+
+**H5 即时通信**
+
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/h5-chat.png" alt="H5 即时通信" width="30%">
 
 ### 微信小程序
 
-<p float="left">
-  <img src="https://spark.evancloud.top:7101/bundle/sysImg/mp-workbench.png" alt="小程序工作台" width="24%">
-  <img src="https://spark.evancloud.top:7101/bundle/sysImg/mp-chat.png" alt="小程序消息" width="24%">
-</p>
+**小程序工作台**
+
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/mp-workbench.png" alt="小程序工作台" width="24%">
+
+**小程序消息**
+
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/mp-chat.png" alt="小程序消息" width="24%">
 
 ---
 
@@ -155,7 +180,7 @@
 - **引用溯源**：RAG 回答附带参考文档列表，点击直达文档预览；每轮对话可打开链路追踪抽屉查看完整执行过程
 - **会话体验**：贴纸表情、消息签收/已读状态、会话空间管理，AI 对话与人人聊天统一入口
 
-### 🧠 模型生态与高可用（spark-llm）
+### 🧠 模型生态与高可用（lumkon-llm）
 
 - **模型市场**：多厂商大模型统一接入，覆盖语言、向量（Embedding）、排序（Rerank）三类模型；供应商与模型分级管理，启停与权重配置
 - **安全存储**：API Key 加密落库，界面仅展示尾 4 位，主密钥服务端保管
@@ -171,7 +196,7 @@
 - **对话记忆**：基于 Redis 的会话记忆持久化，Token 预算记忆自动裁剪，多轮上下文稳定可控
 - **循环防护**：工具调用循环检测与熔断，防止 Agent 陷入无效重复执行
 
-### 📚 RAG 知识库（spark-kb）
+### 📚 RAG 知识库（lumkon-kb）
 
 - **文档管理中心**：文件上传（含分片上传）、在线预览（Word/Excel/PPT/PDF）、全文检索、版本管理与归档
 - **智能解析管线**：文档异步解析 → 分块 → 向量化 → ES 索引，事件驱动全链路自动化
@@ -181,7 +206,7 @@
 - **检索质量评测**：评测集管理（示例问题骨架种子）、命中率/MRR 指标计算、运行快照可复现、两次运行对比与 CSV 导出，检索效果量化可调优
 - **QA 问答对**：基于文档自动生成问答对，辅助检索与问答场景
 
-### 🕸️ 知识图谱（spark-kg）
+### 🕸️ 知识图谱（lumkon-kg）
 
 - **图谱构建**：基于 Neo4j 存储，复用文档事件链路异步抽取实体与关系；**Schema 浅本体约束**抽取方向，严格校验丢弃非法三元组，跨文档名称去重
 - **实体消解**：同义实体识别与合并（手动触发直接合并，图谱级重抽覆盖手动数据），图谱质量持续收敛
@@ -189,7 +214,7 @@
 - **社区检测与报告**：GDS Leiden 算法社区划分，逐社区 LLM 生成主题综述报告（手动触发、并发防护），报告向量化入 ES；智能体通过独立工具检索社区报告，**综述类、全局归纳类问题不再无解**
 - **图谱召回**：实体向量语义召回 + 图谱推理，与知识库召回互补，支撑统一检索
 
-### 🧩 AI 工作流 Workflow（spark-workflow）
+### 🧩 AI 工作流 Workflow（lumkon-workflow）
 
 - **可视化 DAG 设计器**：拖拽节点、连线编排 AI 能力链，变量引用下拉选择器（光标插入替代复制粘贴），网关节点条件分支，版本管理与启停控制
 - **丰富节点类型**：LLM 对话、Agent 任务、知识库检索、图谱检索、统一检索、HTTP 请求、代码执行、变量操作、迭代节点（循环处理）、子工作流、人工审核、Flowable 流程集成等
@@ -206,26 +231,26 @@
 - **降级显性化**：全平台降级点位（视觉回退 OCR、检索降级等）统一采集，分钟级快照留存，站点降级监控页直观呈现 AI 服务健康水位
 - **场景化计量**：对话、工作流、图谱抽取/推理、检索向量化/重排、图片描述、社区报告等十余类调用场景独立计量，成本归属清晰
 
-### 💬 即时通信（spark-chat）
+### 💬 即时通信（lumkon-chat）
 
 基于 WebSocket 的实时通讯：会话空间管理、一对一/群组消息收发、消息签收与已读状态、贴纸表情、用户关系维护。沟通数据安全可控，AI 对话与人人聊天共用一套消息基础设施，适用于企业内部协同场景。
 
-### 📝 自定义表单（spark-form）
+### 📝 自定义表单（lumkon-form）
 
 可视化**表单设计器**：拖拽表单字段、配置校验与布局、版本管理；设计器可视化动作事件 + 运行时钩子体系，动态显隐/必填等交互免代码配置；表单模板即建即用，提交数据统一沉淀为结构化对象与取值，可被流程/工作流引用。
 
-### 🔄 自定义流程（spark-flow）
+### 🔄 自定义流程（lumkon-flow）
 
 可视化**流程设计器** + Flowable 流程引擎：节点编排、审批人配置（发起人/指定用户/部门/角色/表单字段）、分支条件、通知提醒、审批动作（会签/或签/驳回/转办/加签/抄送）、流程实例跟踪与历史监控，覆盖请假、报销等典型审批场景；流程讨论与消息推送内置。
 
-### 🏢 权限与多租户（spark-manage）
+### 🏢 权限与多租户（lumkon-manage）
 
 - **三级权限体系**：菜单权限（动态路由，后端菜单树驱动）+ 按钮权限（操作级直接拦截）+ 数据权限（部门/个人数据范围），权限串前后端逐字一致
 - **四类菜单**：租户菜单、站点菜单、公共菜单、组织菜单分域管理；站点管理员逐租户配置菜单授权，角色在授权范围内分配
 - **多租户**：租户开通、账号配额、有效期管理；租户用户加入/移除、租户管理员设置；用户可加入多个租户，一键切换默认租户，菜单与数据权限整体生效
 - **组织协同**：用户/部门/角色管理，企业微信组织架构同步，登录日志与操作日志全量审计
 
-### 📈 站点监控（spark-monitor）
+### 📈 站点监控（lumkon-monitor）
 
 自研轻量内嵌监控，分钟级定时采集、快照自动过期清理，无需引入 Prometheus/Grafana，仅系统管理员可见：
 
@@ -235,7 +260,7 @@
 - **消息队列**：RabbitMQ 队列消息积压量、消费者数、无消费者/堆积异常告警
 - **降级监控**：AI 服务降级点位分钟级快照与趋势呈现
 
-### 📊 个人工作台（spark-home）
+### 📊 个人工作台（lumkon-home）
 
 工作台聚合展示：模型调用量与 Token 趋势、流程待办/已办/申请分布、通知公告、员工工作日历、待办事项、快捷入口及知识库/知识图谱统计卡片，个人数据服务端强制归属校验，图表随主题自适应。
 
@@ -264,25 +289,25 @@
 ## 📁 项目结构
 
 ```
-spark/
-├── spark-common/      # 公共模块：基类、枚举、工具类、常量、Bean
-├── spark-dao/         # 数据访问层：DAO 接口 + MyBatis Mapper XML
-├── spark-config/      # 配置模块：Redis、MQ、ES、AOP、短信等
-├── spark-manage/      # 系统管理：用户/部门/角色/日志/登录/通知、MQ 消费者
-├── spark-web/         # Web 层：Controller、过滤器、拦截器、异常处理、启动入口
-├── spark-chat/        # 即时通讯（WebSocket）
-├── spark-flow/        # 流程引擎（Flowable）
-├── spark-form/        # 表单引擎
-├── spark-kb/          # RAG 知识库
-├── spark-llm/         # 大模型接入、Agent、技能、MCP、向量/排序模型
-├── spark-kg/          # 知识图谱（Neo4j、社区检测与报告）
-├── spark-workflow/    # AI 工作流（DAG 编排、执行引擎）
-├── spark-home/        # 用户工作台：首页看板聚合
-├── spark-task/        # 定时/异步任务（任务实例框架 ITaskTypeHandler）
-├── spark-monitor/     # 站点监控（主机/JVM/接口/Redis/MQ 指标采集）
-├── spark-dms/         # 文档管理（上传、预览、在线编辑、分块）
-├── spark-ui/          # PC 前端（Vue 3 浏览器端 + Tauri 2 桌面端）
-├── spark-app/         # 移动端（uniapp：H5 + 微信小程序）
+lumkon/
+├── lumkon-common/      # 公共模块：基类、枚举、工具类、常量、Bean
+├── lumkon-dao/         # 数据访问层：DAO 接口 + MyBatis Mapper XML
+├── lumkon-config/      # 配置模块：Redis、MQ、ES、AOP、短信等
+├── lumkon-manage/      # 系统管理：用户/部门/角色/日志/登录/通知、MQ 消费者
+├── lumkon-web/         # Web 层：Controller、过滤器、拦截器、异常处理、启动入口
+├── lumkon-chat/        # 即时通讯（WebSocket）
+├── lumkon-flow/        # 流程引擎（Flowable）
+├── lumkon-form/        # 表单引擎
+├── lumkon-kb/          # RAG 知识库
+├── lumkon-llm/         # 大模型接入、Agent、技能、MCP、向量/排序模型
+├── lumkon-kg/          # 知识图谱（Neo4j、社区检测与报告）
+├── lumkon-workflow/    # AI 工作流（DAG 编排、执行引擎）
+├── lumkon-home/        # 用户工作台：首页看板聚合
+├── lumkon-task/        # 定时/异步任务（任务实例框架 ITaskTypeHandler）
+├── lumkon-monitor/     # 站点监控（主机/JVM/接口/Redis/MQ 指标采集）
+├── lumkon-dms/         # 文档管理（上传、预览、在线编辑、分块）
+├── lumkon-ui/          # PC 前端（Vue 3 浏览器端 + Tauri 2 桌面端）
+├── lumkon-app/         # 移动端（uniapp：H5 + 微信小程序）
 ├── sql/               # 数据库初始化脚本
 └── pom.xml            # Maven 父 POM
 ```
@@ -312,7 +337,7 @@ spark/
 | OSHI           | 6.6.5   | 主机与 JVM 硬件指标采集  |
 | WebSocket      | Spring  | 即时通信长连接         |
 
-### PC 前端（spark-ui）
+### PC 前端（lumkon-ui）
 
 | 技术              | 版本      | 说明              |
 |-----------------|---------|-----------------|
@@ -325,7 +350,7 @@ spark/
 | Tauri           | 2       | 桌面端框架（仅 Windows） |
 | Node.js         | 22.20.0 | 运行环境            |
 
-### 移动端（spark-app）
+### 移动端（lumkon-app）
 
 | 技术           | 版本      | 说明              |
 |--------------|---------|-----------------|
@@ -347,18 +372,18 @@ spark/
 # 1. 初始化数据库（执行 sql/ 目录下的脚本）
 
 # 2. 修改配置（数据库、Redis、RabbitMQ、Elasticsearch 等）
-#    编辑 spark-web/src/main/resources/application.yml
+#    编辑 lumkon-web/src/main/resources/application.yml
 
 # 3. 编译运行
 mvn clean install -DskipTests
-cd spark-web
+cd lumkon-web
 mvn spring-boot:run
 ```
 
 ### PC 前端
 
 ```bash
-cd spark-ui
+cd lumkon-ui
 
 # 安装依赖
 npm install
@@ -381,7 +406,7 @@ npm run pack:win
 前端资源支持在线热更新，改 `src/**` 或 `src-tauri/desktop/**` 无需重装客户端；Rust 代码与 `tauri.conf.json` 仍需重新打包。
 
 ```bash
-cd spark-ui
+cd lumkon-ui
 
 # 提升版本号（package.json 为唯一版本源）
 npm pkg set version=0.0.12
@@ -391,7 +416,7 @@ npm run build:web
 npm run pack:update -- "本次更新说明"
 
 # 上传到服务器静态目录，客户端启动时静默检查，也可在「设置 → 系统更新」手动触发
-# scp release/desktop/dist-0.0.12.zip release/desktop/latest.json <server>:/opt/spark/bundle/desktop/
+# scp release/desktop/dist-0.0.12.zip release/desktop/latest.json <server>:/opt/lumkon/bundle/desktop/
 ```
 
 清单地址由 `.env.prod` 的 `VITE_HOT_UPDATE_URL` 指定，服务器需直接返回 `latest.json` 本体（不可回落到 `index.html`）。升级到首个热更版本后会掉一次登录态（窗口源由 `tauri://localhost` 变为 `http://app.localhost`）。
@@ -399,7 +424,7 @@ npm run pack:update -- "本次更新说明"
 ### 移动端
 
 ```bash
-cd spark-app
+cd lumkon-app
 
 # 安装依赖
 npm install
@@ -423,7 +448,7 @@ npm run build:mp-weixin
 
 ## 🙏 致谢
 
-星火云应用平台的成长离不开开源社区的滋养。在设计与实现过程中，以下优秀开源项目给予了重要启发，在此一并致谢：
+Lumkon的成长离不开开源社区的滋养。在设计与实现过程中，以下优秀开源项目给予了重要启发，在此一并致谢：
 
 ### 设计参考
 
@@ -463,14 +488,17 @@ npm run build:mp-weixin
 
 如果本项目对你有帮助，欢迎请作者喝杯咖啡 ☕ 你的支持是持续更新的最大动力。
 
-| 微信                                                                                         | 支付宝                                                                                      |
-|--------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
-| <img src="https://spark.evancloud.top:7101/bundle/sysImg/wechatPay.png" alt="微信收款码" width="240"> | <img src="https://spark.evancloud.top:7101/bundle/sysImg/aliPay.png" alt="支付宝收款码" width="240"> |
+<table>
+  <tr>
+    <td align="center"><b>微信</b><br><img src="https://lumkon.evancloud.top:7101/bundle/sysImg/wechatPay.png" alt="微信收款码" width="240"></td>
+    <td align="center"><b>支付宝</b><br><img src="https://lumkon.evancloud.top:7101/bundle/sysImg/aliPay.png" alt="支付宝收款码" width="240"></td>
+  </tr>
+</table>
 
 ---
 
 <p align="center">
-  <img src="https://spark.evancloud.top:7101/bundle/sysImg/logo.png" alt="星火云应用平台" width="36"><br><br>
-  <b>星火云应用平台</b> · 让 AI 融入企业日常业务<br>
+  <img src="https://lumkon.evancloud.top:7101/bundle/sysImg/logo.png" alt="Lumkon" width="36"><br><br>
+  <b>Lumkon</b> · 让 AI 融入企业日常业务<br>
   Made with ❤️ by wangdiankun · <a href="LICENSE">MIT License</a>
 </p>

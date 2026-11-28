@@ -100,7 +100,7 @@ public ResultData<PageResult<UserResult>> pageUserList(UserQuery query) {
 ```
 
 ```xml
-<select id="queryUserList" resultType="com.spark.common.bean.sys.result.UserResult">
+<select id="queryUserList" resultType="com.lumkon.common.bean.sys.result.UserResult">
     select <include refid="Base_Column_List"/>
     from sys_user stu
     <include refid="searchCondition"/>

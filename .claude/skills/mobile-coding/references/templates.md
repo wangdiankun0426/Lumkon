@@ -1,4 +1,4 @@
-# spark-app 移动端代码模板（生成新文件前必读）
+# lumkon-app 移动端代码模板（生成新文件前必读）
 
 配套规范：`.claude/skills/mobile-coding/SKILL.md`（禁止项/红线）。
 
@@ -148,7 +148,7 @@ function submitForm(): void {
 - 变量只定义一处：`styles/theme.scss` 的两个 mixin（`theme-light-vars` / `theme-dark-vars`），分别挂在 `page, html, .theme-light` 与 `.theme-dark` 上，`App.vue` 全局引入。**新增变量必须亮/暗两套同时加且同名**，不允许只在一套里定义。
 - 样式架构对标 PC 三层变量：`theme.scss` 是定义层（只放 `--app-*`），`uni.scss` 是 SCSS 侧唯一变量入口（uni-app 插件自动注入每个编译单元，页面零 import 直接用，且只准放变量、禁止写规则），`base.scss`/`shell.scss` 是全局底座与结构类。静态刻度只在 `uni.scss` 维护：间距 `$spacing-xs~2xl`（4/8/10/14/16/24）、圆角 `$radius-bar/xs/sm/md/icon/lg/xl/2xl/pill`（2/6/8/9/12/14/16/20/999）、字号 `$font-size-caption/xs/sm/md/base/lg/title/title-lg`（11/11.5/12/13/14/15/18/24）、过渡 `$transition-fast/base/slow`（0.18/0.22/0.25s）、层级 `$z-sticky`/`$z-popup`，新代码禁止硬编码这些数值，孤值就近归档不新增档位。
 - 新增主题 token 流程：① `theme.scss` 亮/暗两套同名加 `--app-*` → ② `uni.scss` 加同名 `$app-*` 映射（右值为 `var(--app-*)`）→ ③ 需要以实色传 uview 组件 prop 时在 `utils/themeUtil.ts` 的 `themeTokens` 加同名 key（小程序无 DOM，这份实色表是刚需，与 theme.scss 双源对账、改色两处同改）→ ④ 消费处写 `$app-*` → ⑤ 提交前跑 `npm run lint:style`。
-- stylelint 三红线（`.stylelintrc.cjs`，与 PC 端 spark-ui 同规则集）：`function-disallowed-list` 禁 `var()`、`color-no-hex` 禁 hex、`declaration-property-value-disallowed-list` 拦截自定义属性右值裸 `$`（给 `--xxx` 赋 SCSS 变量必须 `#{$x}` 插值）。永久豁免：`src/styles/**` 定义层（hex+var 放行、插值红线保留）、`uni.scss`（映射右值）、`views/chat/index.vue`（hljs 色板）、`components/UserAvatar/index.vue`（头像分类渐变）；模板 prop 与 JS computed 里的实色不在 stylelint 管辖范围，走 themeUtil 双源契约。
+- stylelint 三红线（`.stylelintrc.cjs`，与 PC 端 lumkon-ui 同规则集）：`function-disallowed-list` 禁 `var()`、`color-no-hex` 禁 hex、`declaration-property-value-disallowed-list` 拦截自定义属性右值裸 `$`（给 `--xxx` 赋 SCSS 变量必须 `#{$x}` 插值）。永久豁免：`src/styles/**` 定义层（hex+var 放行、插值红线保留）、`uni.scss`（映射右值）、`views/chat/index.vue`（hljs 色板）、`components/UserAvatar/index.vue`（头像分类渐变）；模板 prop 与 JS computed 里的实色不在 stylelint 管辖范围，走 themeUtil 双源契约。
 - 样式里只准写 `uni.scss` 的 `$app-*` 同名变量，禁止裸写 `var(--app-*)`（定义层 theme.scss、映射右值与 JS 通道除外）。变量语义清单（定义名，消费时换 `$` 前缀）：文字 `--app-text-primary|regular|secondary|tertiary|placeholder|muted`，底色 `--app-bg-page|card|sub|overlay|hover`、`--app-page-base`、`--app-header-bg`、`--app-bg-tabbar`，描边 `--app-border|border-light|divide`，另有 `--app-primary*`、`--app-brand*`、`--app-brand-border`、`--app-error-border`、`--app-error-solid`（未读徽标实心红）、`--app-shadow-card`、`--app-shadow-brand`（品牌蓝辉光）、`--app-shadow-center`（凸起圆钮选中态整段阴影）、状态色 `--app-bg-info|success|warning|error|purple` 与其 `--app-text-*`、我的页宫格分类色板 `--app-tile-cyan|green|orange|blue|purple|theme` 及各自 `-bg`；品牌渐变填充面相关 `--app-gradient-fill` + 其上文字 `--app-fill-tx`（亮 #fff/暗 #e9f1ff）、hero 卡片 `--app-gradient-hero`/`--app-hero-border`、页面纹理 `--app-bg-texture`、头像底 `--app-avatar-bg`。
 - **渐变必须整段收进一个变量**（`$app-gradient-login|brand|fill|card|welcome|profile|hero`），页面只写 `background-image: $app-gradient-xxx`；禁止 `linear-gradient(...)` 里嵌变量的写法，部分小程序渲染层解析不了。`--app-title-gradient` 与 italic 标题禁用，新页不要用。
 - 需要具体色值传 prop 的地方（uview 的 `color` / `activeColor` / `placeholderStyle`、`up-parse` 的 `tag-style`、`up-input/up-textarea` 的 `customStyle` 底色）用 computed 按 `isDark` 给实色，**不传内联 `var()`**（小程序原生输入组件存疑）；同一色值跨文件重复时收进 `utils/themeUtil.ts`，现成函数：`getSearchBgColor`（搜索/选人弹层底）、`getHeaderIconColor`（头部返回/操作图标，亮 #2f7bff/暗 #8fb6ff）、`getOnFillColor`（品牌渐变填充面上的文字/图标，亮 #fff/暗 #e9f1ff）；单文件内的一次性色值就地写在 computed 里即可。
@@ -258,10 +258,10 @@ const encrypted: string = des(password, key)
 
 - 登录走 `store.dispatch('user/login', { loginForm: data })`，成功后 `uni.reLaunch` 到 `/pages/home/index`
 - token 即后端 sessionId，`user/login` 成功 `SET_TOKEN(res.data.sessionId)`；`store.getters['user/getToken']` 供 request.ts 注入 `Authorization`，`getUserInfo` 取用户信息；`logout` 清 token 与 userInfo
-- 组件内取 getter 用 `useGetter('user/getToken')`、非组件用 `getTyped(...)`（`@/store/typed`），新增 getter 同步登记 `SparkGetters` 键表
+- 组件内取 getter 用 `useGetter('user/getToken')`、非组件用 `getTyped(...)`（`@/store/typed`），新增 getter 同步登记 `LumkonGetters` 键表
 - 会话接口 `getSessionAPI` 请求 `/auth/session` 返回 userInfo 等会话数据
 - `code === 601` 由 request.ts 自动 `uni.reLaunch` 到 `/pages/login`，业务代码不重复处理
-- 新增模块必须 `namespaced: true` 并在 `store/index.ts` 注册，getter 同步登记 `store/typed.ts` 的 `SparkGetters`
+- 新增模块必须 `namespaced: true` 并在 `store/index.ts` 注册，getter 同步登记 `store/typed.ts` 的 `LumkonGetters`
 
 ### 7.1 登录平台与类型
 
@@ -304,4 +304,4 @@ easycom 自动引入，直接使用（无需 import）：
 | `VITE_HTTP_BASE_API` | API 基础地址（开发环境需配置，生产环境留空） |
 
 - 开发环境：`.env.dev`；生产环境：`.env.prod`
-- 版本号用 `__APP_VERSION__`（`vite.config.ts` 的 `define` 读 `package.json` 注入），页面直接取，不要再包 `typeof` 兜底；与 PC 端 `spark-ui` 同一套做法，但两端 `package.json` 各自独立。
+- 版本号用 `__APP_VERSION__`（`vite.config.ts` 的 `define` 读 `package.json` 注入），页面直接取，不要再包 `typeof` 兜底；与 PC 端 `lumkon-ui` 同一套做法，但两端 `package.json` 各自独立。

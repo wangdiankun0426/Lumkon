@@ -1,4 +1,4 @@
-# spark-ui 前端代码模板（生成新文件前必读）
+# lumkon-ui 前端代码模板（生成新文件前必读）
 
 配套规范：`.claude/skills/web-coding/SKILL.md`（禁止项/必须项/红线）。
 
@@ -250,7 +250,7 @@ meta 可用字段已在 `src/types/router.d.ts` 增强：`title` / `icon` / `cod
 ## 4. Vuex 模块
 
 - 新模块必须 `namespaced: true`，并在 `store/index.ts` 注册；state 用工厂函数，mutations/actions/getters 标注 `MutationTree<S>`/`ActionTree<S, RootState>`/`GetterTree<S, RootState>`
-- 登录态与 token 在 `user` 模块，getter 键表在 `store/typed.ts` 的 `SparkGetters`（新增 getter 必须登记）
+- 登录态与 token 在 `user` 模块，getter 键表在 `store/typed.ts` 的 `LumkonGetters`（新增 getter 必须登记）
 - 组件读 getter 用 `useGetter('user/getToken')`，非组件用 `getTyped(...)`，dispatch 字符串键保留
 
 ## 5. 性能与质量

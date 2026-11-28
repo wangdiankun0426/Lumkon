@@ -1,7 +1,7 @@
 .idea
 target
 docs
-spark.iml
+lumkon.iml
 application-local.yml
 sql/alert.sql
 .vite

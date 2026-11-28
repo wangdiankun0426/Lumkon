@@ -1,13 +1,13 @@
 ---
 name: backend-coding
-description: Spark 项目后端（Java）编码规范。创建/修改 Java 类（Controller/Service/DAO/Entity/VO/Query/Result）、MyBatis XML、生成接口、新增 CRUD/增删改查功能或涉及分层架构时触发。提供核心原则、命名规范、继承体系、红线与文件位置规则；完整代码模板与生成清单在 references/ 下，生成代码前必须先 Read 加载，禁止凭摘要编造模板。
+description: Lumkon 项目后端（Java）编码规范。创建/修改 Java 类（Controller/Service/DAO/Entity/VO/Query/Result）、MyBatis XML、生成接口、新增 CRUD/增删改查功能或涉及分层架构时触发。提供核心原则、命名规范、继承体系、红线与文件位置规则；完整代码模板与生成清单在 references/ 下，生成代码前必须先 Read 加载，禁止凭摘要编造模板。
 ---
 
-# Spark 后端（Java）编码规范
+# Lumkon 后端（Java）编码规范
 
 ## 1. 触发边界
 
-**适用**：仓库根各 `spark-*` Maven 模块（spark-common / spark-dao / spark-config / spark-manage / spark-web / spark-chat / spark-flow / spark-form / spark-kb / spark-llm / spark-kg / spark-task）中 `src/**` 的 Java 类与 MyBatis XML 的创建、修改。
+**适用**：仓库根各 `lumkon-*` Maven 模块（lumkon-common / lumkon-dao / lumkon-config / lumkon-manage / lumkon-web / lumkon-chat / lumkon-flow / lumkon-form / lumkon-kb / lumkon-llm / lumkon-kg / lumkon-task）中 `src/**` 的 Java 类与 MyBatis XML 的创建、修改。
 
 **不适用**：纯文档、git 操作、前端目录、`sql/` 脚本本身（但字段/表变更需按 SQL 变更规则同步 SQL）。
 
@@ -16,7 +16,7 @@ description: Spark 项目后端（Java）编码规范。创建/修改 Java 类�
 ## 2. 项目背景
 
 - **版本**：JDK 21 / SpringBoot 3.4.0 / Maven 3.9.9；MyBatis 3.0.4 + Druid 1.2.20；Fastjson2 / Hutool 5.8.40。
-- **无 `spark-service` 模块**；`BaseService` 位于 `spark-manage`。业务 Service 分布在领域模块（chat/flow/form/kb/kg/llm/manage/task），依赖 `spark-manage` 继承 `BaseService`。
+- **无 `lumkon-service` 模块**；`BaseService` 位于 `lumkon-manage`。业务 Service 分布在领域模块（chat/flow/form/kb/kg/llm/manage/task），依赖 `lumkon-manage` 继承 `BaseService`。
 - **分层严格**：`Controller → Service → DAO → Database`，禁止跨层或反向调用。
 - **返回格式**：所有 Service 方法返回 `ResultData<T>`；成功 `ResultData.OK`（200），失败 `result.setErrorCode(ErrorCodeEnum.XXX)`。
 
@@ -50,14 +50,14 @@ logger.info("readSkill name={}, skillIds={}", name, skillIds);
    - 因环境或依赖问题无法执行时，必须如实报告未验证原因和实际输出，不得声称测试通过。
 9. **`@LogOperate` 与手动 ID 生成需用户确认（强制询问）**：为写方法生成 `@LogOperate(operateType = OperateTypeEnum.XXX_*)`，或为业务对象手动生成 ID（`genObjectId` + 新增 `ObjectTypeEnum` 枚举 + `queryMaxId`）之前，**必须先询问用户是否需要**；得到用户肯定回答后再生成，**默认不生成**。用户确认不需要时：省略 `@LogOperate` 及对应的 `result.setObjId(...)`；省略 `genObjectId`/`queryMaxId` 与 `ObjectTypeEnum` 枚举，改用数据库自增（`useGeneratedKeys`）。
 10. **守护式编程（强制，所有方法必须遵守）**：每个方法入口对入参做防御性校验，非法参数快速失败（guard clause 提前 return），禁止依赖 try-catch 兜底业务异常。详则见 `references/guard-clauses.md`。
-11. **JSON 统一走 JsonUtil（强制）**：JSON 解析/序列化一律用 `spark-common` 的 `JsonUtil`（`toObject/toList/toMap/toMapList/toArray/toString/isValidJson/parseMap/parseList/getMap/getMapList/getArray`），业务代码只持有 `Map<String, Object>` / `List` 等 JDK 类型；Map 的类型化取值用 `MapUtil`（`getStringVal/getIntegerVal/getLongVal/getBooleanVal/getDoubleVal`）。**业务类禁止 import 或调用第三方 JSON 库（`com.alibaba.fastjson2` / `com.fasterxml.jackson` / `cn.hutool.json`）；`JsonUtil` 不具备所需能力时，必须先在 `JsonUtil` 中补充封装方法再在业务代码中调用，禁止以"缺方法/不方便"为由直接调用第三方库。** 唯一例外：纯数据 Bean 上的 Jackson 声明式注解（`@JsonFormat`/`@JsonInclude`/`@JsonProperty`，仅作字段元数据，不得用于手动解析或序列化）。收口目的是便于后续维护与 jar 升级；`JsonUtil` 与 `MapUtil` 是唯一允许触达 JSON 库的封装点。
+11. **JSON 统一走 JsonUtil（强制）**：JSON 解析/序列化一律用 `lumkon-common` 的 `JsonUtil`（`toObject/toList/toMap/toMapList/toArray/toString/isValidJson/parseMap/parseList/getMap/getMapList/getArray`），业务代码只持有 `Map<String, Object>` / `List` 等 JDK 类型；Map 的类型化取值用 `MapUtil`（`getStringVal/getIntegerVal/getLongVal/getBooleanVal/getDoubleVal`）。**业务类禁止 import 或调用第三方 JSON 库（`com.alibaba.fastjson2` / `com.fasterxml.jackson` / `cn.hutool.json`）；`JsonUtil` 不具备所需能力时，必须先在 `JsonUtil` 中补充封装方法再在业务代码中调用，禁止以"缺方法/不方便"为由直接调用第三方库。** 唯一例外：纯数据 Bean 上的 Jackson 声明式注解（`@JsonFormat`/`@JsonInclude`/`@JsonProperty`，仅作字段元数据，不得用于手动解析或序列化）。收口目的是便于后续维护与 jar 升级；`JsonUtil` 与 `MapUtil` 是唯一允许触达 JSON 库的封装点。
 12. **纯数据类用 Lombok，禁止手写样板（强制）**：一切纯数据持有类（含 entity/vo/query/result/dto，以及内部值对象、元数据持有类、快照类等）一律 Lombok 注解：可变对象 `@Data`；构造即不可变的用 `@Data` + `final` 字段（`@Data` 已含 `@RequiredArgsConstructor`，全字段 final 时即全参构造，**禁止再叠加 `@AllArgsConstructor`**）；final 与非 final 字段混存且确实需要全参构造时才允许 `@AllArgsConstructor`；需要无参构造再加 `@NoArgsConstructor`。**禁止手写 getter/setter、toString、equals/hashCode、全参构造**。注意：Spring 组件/含业务逻辑的类不在此列，其手工构造里允许有初始化逻辑。
-13. **禁止创建类中类（强制）**：新增代码一律不允许写内部类/嵌套类/静态内部类（含值对象、快照、DTO、枚举以外的一切数据结构）；需要的数据类型必须建独立顶层类文件。跨模块复用的数据对象放 `spark-common` 的 `bean/{module}/dto/` 包；仅单模块内部使用的放该模块对应业务包。本条约束新增代码，不溯及存量内部类（如 `RerankModel.RerankResult`），修改存量类时不做顺带搬迁。
+13. **禁止创建类中类（强制）**：新增代码一律不允许写内部类/嵌套类/静态内部类（含值对象、快照、DTO、枚举以外的一切数据结构）；需要的数据类型必须建独立顶层类文件。跨模块复用的数据对象放 `lumkon-common` 的 `bean/{module}/dto/` 包；仅单模块内部使用的放该模块对应业务包。本条约束新增代码，不溯及存量内部类（如 `RerankModel.RerankResult`），修改存量类时不做顺带搬迁。
 14. **表单动态规则边界**：静态 `hidden/required` 由服务端按表单版本 Schema 强制校验；`set-hidden/set-required` 的最终运行时状态由前端事件解释器计算。当前协议不记录事件轨迹，服务端不得把客户端提交的最终动态状态直接当作校验事实，也不得宣称已完成动态规则服务端闭环；如需改变该边界必须先单独设计可验证协议。
 
 ## 4. 基类字段（继承体系）
 
-所有基类在 `spark-common/src/main/java/com/spark/bean/base/`。继承关系（强制）：
+所有基类在 `lumkon-common/src/main/java/com/lumkon/bean/base/`。继承关系（强制）：
 - Query → `BaseQuery`；Result → `BaseResult`；VO → `BaseVO`；Entity → `BaseEntity`；Tree → `BaseTree`
 - Service 实现 → `BaseService<Q, R>`；DAO → `BaseDao<T>`
 
@@ -98,7 +98,7 @@ logger.info("readSkill name={}, skillIds={}", name, skillIds);
 | 类 | PascalCase | `DepartmentService` |
 | 方法/变量 | camelCase | `queryList`、`userName` |
 | 常量 | UPPER_SNAKE_CASE | `MAX_RETRY_COUNT` |
-| 包 | 小写 | `com.spark.service.system` |
+| 包 | 小写 | `com.lumkon.service.system` |
 
 - Controller 方法：`createXxx` / `updateXxx` / `deleteXxx` / `pageXxxList` / `queryXxxDetail` / `queryXxxTreeList`
 - DAO 数据方法：`insertDB` / `updateDBById` / `deleteDBById`（BaseDao 提供，自动填充审计字段）；查询 `queryXxxCount` / `queryXxxList` / `queryXxx` / `queryXxxMaxId` / `queryXxxTreeList`
@@ -139,18 +139,18 @@ taskInstanceResult.setDataList(dataList);
 
 | 类型 | 路径 |
 |------|------|
-| Controller | `spark-web/src/main/java/com/spark/web/controller/{module}/` |
-| Service 接口 | `spark-{module}/src/main/java/com/spark/{module}/service/IXxxService.java` |
-| Service 实现 | `spark-{module}/src/main/java/com/spark/{module}/service/impl/XxxServiceImpl.java` |
-| DAO | `spark-dao/src/main/java/com/spark/dao/{module}/XxxDao.java` |
-| Mapper XML | `spark-dao/src/main/resources/mapper/{module}/XxxDao.xml` |
-| Entity | `spark-common/src/main/java/com/spark/bean/{module}/entity/Xxx.java` |
-| VO | `spark-common/src/main/java/com/spark/bean/{module}/vo/XxxVO.java` |
-| Query | `spark-common/src/main/java/com/spark/bean/{module}/query/XxxQuery.java` |
-| Result | `spark-common/src/main/java/com/spark/bean/{module}/result/XxxResult.java` |
-| Tree | `spark-common/src/main/java/com/spark/bean/{module}/tree/XxxTree.java` |
-| DTO（跨模块传输的纯数据对象、元数据/快照值对象） | `spark-common/src/main/java/com/spark/bean/{module}/dto/Xxx.java`（仅单模块内部使用时放该模块业务包） |
-| Enum | `spark-common/src/main/java/com/spark/enums/` |
+| Controller | `lumkon-web/src/main/java/com/lumkon/web/controller/{module}/` |
+| Service 接口 | `lumkon-{module}/src/main/java/com/lumkon/{module}/service/IXxxService.java` |
+| Service 实现 | `lumkon-{module}/src/main/java/com/lumkon/{module}/service/impl/XxxServiceImpl.java` |
+| DAO | `lumkon-dao/src/main/java/com/lumkon/dao/{module}/XxxDao.java` |
+| Mapper XML | `lumkon-dao/src/main/resources/mapper/{module}/XxxDao.xml` |
+| Entity | `lumkon-common/src/main/java/com/lumkon/bean/{module}/entity/Xxx.java` |
+| VO | `lumkon-common/src/main/java/com/lumkon/bean/{module}/vo/XxxVO.java` |
+| Query | `lumkon-common/src/main/java/com/lumkon/bean/{module}/query/XxxQuery.java` |
+| Result | `lumkon-common/src/main/java/com/lumkon/bean/{module}/result/XxxResult.java` |
+| Tree | `lumkon-common/src/main/java/com/lumkon/bean/{module}/tree/XxxTree.java` |
+| DTO（跨模块传输的纯数据对象、元数据/快照值对象） | `lumkon-common/src/main/java/com/lumkon/bean/{module}/dto/Xxx.java`（仅单模块内部使用时放该模块业务包） |
+| Enum | `lumkon-common/src/main/java/com/lumkon/enums/` |
 
 业务模块：`chat` / `flow` / `form` / `kb` / `kg` / `llm` / `manage` / `system` / `log` / `auth` / `task` / `workflow`。
 

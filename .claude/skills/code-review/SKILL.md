@@ -1,9 +1,9 @@
 ---
 name: code-review
-description: Spark 项目代码复审（严格格式审计）。当用户要求复审、审查、检查生成的或已有的代码是否符合项目严格格式规范时触发。覆盖后端 Java/MyBatis、前端 Web spark-ui、移动端 spark-app 三类代码；复审前必须先 Read 各编码规范 skill 的规范文件（单一事实来源），逐条上报违规并分级（BLOCKER/MAJOR/MINOR），输出 file:line 定位与修复建议。
+description: Lumkon 项目代码复审（严格格式审计）。当用户要求复审、审查、检查生成的或已有的代码是否符合项目严格格式规范时触发。覆盖后端 Java/MyBatis、前端 Web lumkon-ui、移动端 lumkon-app 三类代码；复审前必须先 Read 各编码规范 skill 的规范文件（单一事实来源），逐条上报违规并分级（BLOCKER/MAJOR/MINOR），输出 file:line 定位与修复建议。
 ---
 
-# Spark 项目代码复审（格式审计）
+# Lumkon 项目代码复审（格式审计）
 
 ## 1. 目的
 
@@ -15,9 +15,9 @@ description: Spark 项目代码复审（严格格式审计）。当用户要求�
 
 | 分类 | 代码路径 | 复审前必读规范文件 |
 |------|----------|--------------------|
-| 后端 Java / MyBatis XML | 仓库根各 `spark-*` 模块 `src/**` | `.claude/skills/backend-coding/SKILL.md` 及其 `references/` 全部 |
-| 前端 Web | `spark-ui/src/**`、`vite.config.ts`、`.env.*`、`index.html` | `.claude/skills/web-coding/SKILL.md` 及其 `references/` 全部 |
-| 移动端 | `spark-app/src/**` | `.claude/skills/mobile-coding/SKILL.md` 及其 `references/` 全部 |
+| 后端 Java / MyBatis XML | 仓库根各 `lumkon-*` 模块 `src/**` | `.claude/skills/backend-coding/SKILL.md` 及其 `references/` 全部 |
+| 前端 Web | `lumkon-ui/src/**`、`vite.config.ts`、`.env.*`、`index.html` | `.claude/skills/web-coding/SKILL.md` 及其 `references/` 全部 |
+| 移动端 | `lumkon-app/src/**` | `.claude/skills/mobile-coding/SKILL.md` 及其 `references/` 全部 |
 
 ## 3. 复审流程
 
@@ -27,7 +27,7 @@ description: Spark 项目代码复审（严格格式审计）。当用户要求�
 4. 每条发现按 `文件:行号 — 违反规则 — 问题描述 — 修复建议` 上报
 5. 分级：
    - **BLOCKER**：红线违规（安全、禁用模式、各规范 skill 的红线章节）—— 必须修复后才能交付；TS 类：`@ts-ignore`/`@ts-expect-error`、用 `res!` 非空断言抹平 601 undefined 语义、绕过 `request<T>` 直连 axios
-   - **MAJOR**：强制规范未遵守（命名、结构、注释语言、返回格式、禁止项）；TS 类：显式 `any`、缺返回类型、`<script>` 无 `lang="ts"`、运行时对象 `defineProps({...})`/数组 `defineEmits([...])`、`enum`/`namespace`（违反 erasableSyntaxOnly）、新增 getter 未登记 `SparkGetters`、JSDoc 残留类型标签（`@param {string}`）、`proxy.$refs`/裸 `JSON.parse`、`.ts` import 带 `.js` 后缀（测试可达四文件除外）
+   - **MAJOR**：强制规范未遵守（命名、结构、注释语言、返回格式、禁止项）；TS 类：显式 `any`、缺返回类型、`<script>` 无 `lang="ts"`、运行时对象 `defineProps({...})`/数组 `defineEmits([...])`、`enum`/`namespace`（违反 erasableSyntaxOnly）、新增 getter 未登记 `LumkonGetters`、JSDoc 残留类型标签（`@param {string}`）、`proxy.$refs`/裸 `JSON.parse`、`.ts` import 带 `.js` 后缀（测试可达四文件除外）
    - **MINOR**：样式细节（空行、空格、标点）
 6. 复审前端可执行 `npm run type-check` 与 `npm run lint:style` 取证（非构建命令，允许），以后端模块单测标准同理如实报告受阻情况
 7. 结尾输出汇总表（各级数量）与按优先级排序的修复清单
@@ -57,10 +57,10 @@ description: Spark 项目代码复审（严格格式审计）。当用户要求�
 ### 输出示例
 
 ```text
-📄 spark-web/.../controller/xxx/XxxController.java
+📄 lumkon-web/.../controller/xxx/XxxController.java
 - [MAJOR] 36: Controller 方法应为 private — 当前为 public — 改为 private
 
-📄 spark-ui/src/pages/xxx/index.vue
+📄 lumkon-ui/src/pages/xxx/index.vue
 - [BLOCKER] 24: POST 接口用 data 传参 — 与后端 params 约定相悖 — 改为 params
 - [MINOR] 88: 注释写在行尾 — 应独立成行在代码上方 — 移动注释
 ```

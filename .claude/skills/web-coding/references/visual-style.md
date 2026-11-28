@@ -1,4 +1,4 @@
-# spark-ui 视觉风格与输出格式（涉及 UI 样式/布局时必读）
+# lumkon-ui 视觉风格与输出格式（涉及 UI 样式/布局时必读）
 
 配套规范：`.claude/skills/web-coding/SKILL.md`。
 

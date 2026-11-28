@@ -15,10 +15,10 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 # 创建目录
-RUN mkdir -p /opt/spark/app/spark.server.com
+RUN mkdir -p /opt/lumkon/app/lumkon.server.com
 
 # 指定路径
-WORKDIR /opt/spark/app/spark.server.com
+WORKDIR /opt/lumkon/app/lumkon.server.com
 
 # 暴露端口
 EXPOSE 8000
@@ -44,4 +44,4 @@ ENTRYPOINT java ${JAVA_OPTS} \
     -Dspring.config.location=file:./application-prod.yml \
     -Dlogging.config=file:./logback.xml \
     -Dloader.path=./lib \
-    -jar ./spark-1.0.0-SNAPSHOT.jar
+    -jar ./lumkon-1.0.0-SNAPSHOT.jar

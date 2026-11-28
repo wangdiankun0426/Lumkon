@@ -1,16 +1,16 @@
 #!/bin/bash
-# 星火云PC端Web自动更新脚本
+# LumkonPC端Web自动更新脚本
 # 用法：将新包 dist.zip 放到 /root 下，执行 sh deployWeb.sh
-# 流程：整个部署目录备份为 spark.ui.com_日期.序号 → 解压新包覆盖 → 清理临时文件
+# 流程：整个部署目录备份为 lumkon.ui.com_日期.序号 → 解压新包覆盖 → 清理临时文件
 # Web为静态资源，nginx挂载目录直接生效，无需重启容器
 
 set -e
 
 # 新包路径
 SRC_ZIP="/root/dist.zip"
-# 部署目录，与 docker-compose 中 spark-nginx 挂载路径一致
-APP_DIR="/opt/spark/app"
-DEPLOY_DIR="${APP_DIR}/spark.ui.com"
+# 部署目录，与 docker-compose 中 lumkon-nginx 挂载路径一致
+APP_DIR="/opt/lumkon/app"
+DEPLOY_DIR="${APP_DIR}/lumkon.ui.com"
 # 解压临时目录
 TMP_DIR="/root/web_deploy_tmp"
 
@@ -25,7 +25,7 @@ DATE_STR=$(date +%y%m%d)
 SEQ=1
 while true; do
     SUFFIX=$(printf "_%s.%02d" "${DATE_STR}" "${SEQ}")
-    BACKUP_DIR="${APP_DIR}/spark.ui.com${SUFFIX}"
+    BACKUP_DIR="${APP_DIR}/lumkon.ui.com${SUFFIX}"
     if [ ! -d "${BACKUP_DIR}" ]; then
         break
     fi

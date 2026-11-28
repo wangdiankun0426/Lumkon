@@ -1,10 +1,10 @@
-# Spark 后端代码模板（生成新文件前必读）
+# Lumkon 后端代码模板（生成新文件前必读）
 
 配套规范：`.claude/skills/backend-coding/SKILL.md`（核心原则/红线/文件位置）。
 
 ## 1. 导入顺序
 
-1. `com.spark.*`
+1. `com.lumkon.*`
 2. 第三方库（`org.slf4j` / `org.springframework` / `org.apache.commons` / `dev.langchain4j` 等）
 3. `java.*`
 
@@ -164,14 +164,14 @@ public interface EntityDao extends BaseDao<Entity> {
 - 数据权限：查询语句末尾追加 `${dataScopeSQL}`（配合 `@DataScope`）
 - **版本/事件/明细等从属于主对象的子表（强制）**：不建 tenant_id/dept_id 列、Service 分页不挂 `@DataScope`、XML 不写 `${dataScopeSQL}`；权限与租户隔离统一在**主对象表**（如 dms_document、表单模板、流程模板）上处理，子表查询必须带父对象 id 条件（如 docId），父对象可见性即子表可见性。典型：dms_document_version、flow_template_version、dms_document_event
 - 多参数 DAO 方法（如 `deleteByXxxId`）用 `@Param` 绑定，批量逻辑删除用 `updated_dt = now()`
-- `resultType` 用 `com.spark.bean.{module}.result.XxxResult` 全限定名
+- `resultType` 用 `com.lumkon.bean.{module}.result.XxxResult` 全限定名
 
 ### Mapper XML 模板（普通记录表，数据库自增）
 
 ```xml
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
-<mapper namespace="com.spark.dao.{module}.XxxDao" >
+<mapper namespace="com.lumkon.dao.{module}.XxxDao" >
     <sql id="allColumnList" >
         xxx_field , delete_flag , created_by , created_dt , updated_by , updated_dt
     </sql>
@@ -217,7 +217,7 @@ public interface EntityDao extends BaseDao<Entity> {
         <include refid="searchCondition" />
     </select>
 
-    <select id="queryXxxList" resultType="com.spark.bean.{module}.result.XxxResult">
+    <select id="queryXxxList" resultType="com.lumkon.bean.{module}.result.XxxResult">
         select <include refid="allColumnList" />
         from xxx_table
         where 1=1
@@ -228,7 +228,7 @@ public interface EntityDao extends BaseDao<Entity> {
         </if>
     </select>
 
-    <select id="queryXxx" resultType="com.spark.bean.{module}.result.XxxResult">
+    <select id="queryXxx" resultType="com.lumkon.bean.{module}.result.XxxResult">
         select <include refid="allColumnList" />
         from xxx_table
         where 1=1
@@ -316,7 +316,7 @@ void shouldNotRetryAfterFirstOutput() {
 
 - 后端功能或业务逻辑变更后，必须执行与变更相关的单元测试并确保全部通过，不能只生成测试代码。
 - 优先执行指定测试类及其关联测试，再按影响范围执行模块测试。必须带 `-P local` 激活本地 profile，`log.path`/`log.pattern` 定义在该 profile 中，漏掉会导致 logback 占位符不替换、日志写入字面量 `@log.path@` 目录。例如：
-  `mvn -P local -pl spark-web -am -Dtest=ModelInvokerTest -Dsurefire.failIfNoSpecifiedTests=false test`
+  `mvn -P local -pl lumkon-web -am -Dtest=ModelInvokerTest -Dsurefire.failIfNoSpecifiedTests=false test`
 - 测试失败时根据真实输出修复并重跑，不得删除测试、添加跳过注解或降低断言强度来逃避失败。
 - 交付说明必须列出实际执行的测试命令和结果；未执行、执行失败或环境受阻必须明确说明，禁止把静态检查表述为测试通过。
 - 不启动或重启应用服务，不以服务联调代替单元测试。

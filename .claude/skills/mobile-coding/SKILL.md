@@ -1,13 +1,13 @@
 ---
 name: mobile-coding
-description: Spark 项目前端移动端（spark-app，uni-app H5 / 微信小程序）编码规范。新增或修改 spark-app 的 src/**、pages.json、manifest.json、新增页面、对接后端接口、调整配色与亮/暗主题、改 uview 组件样式或底部导航时触发。提供项目背景、API 约定、禁止项与红线；完整页面/API 模板与平台适配细则在 references/ 下，生成代码前必须先 Read 加载，禁止凭摘要编造模板。
+description: Lumkon 项目前端移动端（lumkon-app，uni-app H5 / 微信小程序）编码规范。新增或修改 lumkon-app 的 src/**、pages.json、manifest.json、新增页面、对接后端接口、调整配色与亮/暗主题、改 uview 组件样式或底部导航时触发。提供项目背景、API 约定、禁止项与红线；完整页面/API 模板与平台适配细则在 references/ 下，生成代码前必须先 Read 加载，禁止凭摘要编造模板。
 ---
 
-# spark-app 移动端（uni-app）编码规范
+# lumkon-app 移动端（uni-app）编码规范
 
 ## 1. 触发边界
 
-**适用**：`spark-app/` 目录下 `src/**`、`pages.json`、`manifest.json` 的创建、修改。
+**适用**：`lumkon-app/` 目录下 `src/**`、`pages.json`、`manifest.json` 的创建、修改。
 
 **不适用**：纯文档、git 操作、`dist/`、`node_modules/`。
 
@@ -37,7 +37,7 @@ description: Spark 项目前端移动端（spark-app，uni-app H5 / 微信小程
 
 - 页面结构 `<template>` → `<script setup lang="ts">` → `<style scoped lang="scss">`，样式单位以 `px` 为主（全站先例统一用 px，`rpx` 仅限指示条等极少数需随屏宽等比缩放的装饰）
 - 组件一律**类型式**声明：`interface Props` + `withDefaults(defineProps<Props>(), {...})`、`defineEmits<{ 事件: [参数: 类型] }>()`，禁止运行时对象 props 与数组 emits；ref 必须带泛型（`ref<XxxRow[]>([])`、`ref<Xxx | null>(null)`），表单对象定义具名 interface
-- store 读取走 `@/store/typed` 的 `useGetter(key)`（组件）/ `getTyped(key)`（非组件），**新增 getter 必须同步登记 `SparkGetters` 键表**；dispatch/commit 字符串键保留
+- store 读取走 `@/store/typed` 的 `useGetter(key)`（组件）/ `getTyped(key)`（非组件），**新增 getter 必须同步登记 `LumkonGetters` 键表**；dispatch/commit 字符串键保留
 - 全局类型契约在 `src/types/`：`api.ts`（ApiResult/PageData/isOk/unwrap/ApiError）、`user.ts`（UserInfo/LoginData）、`ws.ts`（Chat 帧协议）；`uni.getStorageSync` 返回值按 `as string`/`as number` 或具名接口收口，键与值形状登记在 `utils/keyUtils.ts`
 - `uni.*`/`wx.*` 类型由 `@dcloudio/types` 提供；uview 组件实例 ref 用最小结构接口（如 `interface UpFormRef { validate: () => Promise<boolean> }`），不 import uview 内部类型路径
 - 字号、圆角、间距、过渡、浮层层级一律用 `uni.scss` 的静态刻度变量（`$font-size-*`/`$radius-*`/`$spacing-*`/`$transition-*`/`$z-*`），禁止硬编码数值；刻度无完全匹配值时就近归档，不为孤值新增档位；页面内相邻叠放的 `z-index: 0/1` 属局部 stacking 不入档
@@ -75,7 +75,7 @@ description: Spark 项目前端移动端（spark-app，uni-app H5 / 微信小程
 20. 出现 `any`、`@ts-ignore`、`@ts-expect-error` 字样 —— 全量 strict 红线；必要的单点 `as` 收口必须紧贴真实类型风险处并加中文注释说明
 21. 运行时对象 `defineProps({...})`、数组 `defineEmits([...])`、无泛型裸 `ref([])` —— 一律换类型式声明
 22. 使用 `enum`/`namespace`/构造函数参数属性 —— tsconfig 开了 `erasableSyntaxOnly`，常量组用 `as const` 对象 + 联合类型
-23. 新增 store getter 未登记 `SparkGetters` 键表、`.ts` 文件间 import 写 `.js`/`.ts` 后缀 —— 后缀一律省略（相对/别名都无后缀）永久豁免：`src/styles/**` 定义层、`uni.scss` 映射右值、chat 页 hljs 语法色板、UserAvatar 头像分类色板；页面私有色用 `// stylelint-disable color-no-hex` 块级豁免并注明原因（先例 login.vue 验证码按钮私有色），不得新增文件级豁免
+23. 新增 store getter 未登记 `LumkonGetters` 键表、`.ts` 文件间 import 写 `.js`/`.ts` 后缀 —— 后缀一律省略（相对/别名都无后缀）永久豁免：`src/styles/**` 定义层、`uni.scss` 映射右值、chat 页 hljs 语法色板、UserAvatar 头像分类色板；页面私有色用 `// stylelint-disable color-no-hex` 块级豁免并注明原因（先例 login.vue 验证码按钮私有色），不得新增文件级豁免
 
 ## 6. 红线（违反必须返工）
 

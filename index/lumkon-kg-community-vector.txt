@@ -1,4 +1,4 @@
-curl -u elastic -X PUT "http://localhost:9203/spark-kg-community-vector" -H "Content-Type: application/json" -d'
+curl -u elastic -X PUT "http://localhost:9203/lumkon-kg-community-vector" -H "Content-Type: application/json" -d'
 {
   "settings": {
     "number_of_shards": 1,

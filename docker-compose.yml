@@ -1,24 +1,24 @@
 version: '3.4'
 
 networks:
-  spark_network:
+  lumkon_network:
     driver: bridge
     ipam:
       config:
         - subnet: 172.10.0.1/24
 
 services:
-  spark-redis:
+  lumkon-redis:
     image: redis:7.2.0
-    container_name: spark-redis
+    container_name: lumkon-redis
     command: redis-server /etc/redis/redis.conf
     privileged: true
     networks:
-      spark_network:
+      lumkon_network:
         ipv4_address: 172.10.0.2
     volumes:
-      - /opt/spark/software/redis/data:/data
-      - /opt/spark/software/redis/conf/redis.conf:/etc/redis/redis.conf
+      - /opt/lumkon/software/redis/data:/data
+      - /opt/lumkon/software/redis/conf/redis.conf:/etc/redis/redis.conf
     restart: always
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -27,21 +27,21 @@ services:
       retries: 5
       start_period: 30s
 
-  spark-mysql:
+  lumkon-mysql:
     image: mysql:8.0.24
-    container_name: spark-mysql
+    container_name: lumkon-mysql
     privileged: true
     networks:
-      spark_network:
+      lumkon_network:
         ipv4_address: 172.10.0.3
     environment:
       - MYSQL_ROOT_PASSWORD=Qaz7410
       - TZ=Asia/Shanghai
       - LANG=C.UTF-8
     volumes:
-      - /opt/spark/software/mysql/conf/my.cnf:/etc/mysql/my.cnf
-      - /opt/spark/software/mysql/logs:/var/log/mysql
-      - /opt/spark/software/mysql/data:/var/lib/mysql
+      - /opt/lumkon/software/mysql/conf/my.cnf:/etc/mysql/my.cnf
+      - /opt/lumkon/software/mysql/logs:/var/log/mysql
+      - /opt/lumkon/software/mysql/data:/var/lib/mysql
     restart: always
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "--password=Qaz7410"]
@@ -50,18 +50,18 @@ services:
       retries: 10
       start_period: 30s
 
-  spark-rabbitmq:
+  lumkon-rabbitmq:
     image: rabbitmq:3.11
-    container_name: spark-rabbitmq
+    container_name: lumkon-rabbitmq
     privileged: true
     networks:
-      spark_network:
+      lumkon_network:
         ipv4_address: 172.10.0.4
     environment:
       - RABBITMQ_DEFAULT_USER=root
       - RABBITMQ_DEFAULT_PASS=Qaz7410
     volumes:
-      - /opt/spark/software/rabbitmq/data:/var/lib/rabbitmq
+      - /opt/lumkon/software/rabbitmq/data:/var/lib/rabbitmq
     restart: always
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "ping"]
@@ -70,23 +70,23 @@ services:
       retries: 10
       start_period: 60s
 
-  spark-elasticsearch:
+  lumkon-elasticsearch:
     image: "elasticsearch:8.8.1"
-    container_name: spark-elasticsearch
+    container_name: lumkon-elasticsearch
     environment:
       - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
       - discovery.type=single-node
       - COMPOSE_PROJECT_NAME=elasticsearch-server
     networks:
-      spark_network:
+      lumkon_network:
         ipv4_address: 172.10.0.6
     ports:
       - "9203:9203"
     volumes:
-      - /opt/spark/software/elasticsearch/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml
-      - /opt/spark/software/elasticsearch/data:/usr/share/elasticsearch/data
-      - /opt/spark/software/elasticsearch/plugins:/usr/share/elasticsearch/plugins
-      - /opt/spark/software/elasticsearch/logs:/usr/share/elasticsearch/logs
+      - /opt/lumkon/software/elasticsearch/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml
+      - /opt/lumkon/software/elasticsearch/data:/usr/share/elasticsearch/data
+      - /opt/lumkon/software/elasticsearch/plugins:/usr/share/elasticsearch/plugins
+      - /opt/lumkon/software/elasticsearch/logs:/usr/share/elasticsearch/logs
     restart: always
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/9203' || exit 1"]
@@ -95,12 +95,12 @@ services:
       retries: 15
       start_period: 60s
 
-  spark-neo4j:
+  lumkon-neo4j:
     image: neo4j:5.20.0-community
-    container_name: spark-neo4j
+    container_name: lumkon-neo4j
     privileged: true
     networks:
-      spark_network:
+      lumkon_network:
         ipv4_address: 172.10.0.8
     environment:
       - NEO4J_AUTH=neo4j/Qwer7410
@@ -111,9 +111,9 @@ services:
       - "7474:7474"
       - "7687:7687"
     volumes:
-      - /opt/spark/software/neo4j/data:/data
-      - /opt/spark/software/neo4j/logs:/logs
-      - /opt/spark/software/neo4j/plugins:/plugins
+      - /opt/lumkon/software/neo4j/data:/data
+      - /opt/lumkon/software/neo4j/logs:/logs
+      - /opt/lumkon/software/neo4j/plugins:/plugins
     restart: always
     healthcheck:
       test: ["CMD-SHELL", "wget -qO - http://localhost:7474 || exit 1"]
@@ -122,44 +122,44 @@ services:
       retries: 15
       start_period: 30s
 
-  spark-nginx:
+  lumkon-nginx:
     image: nginx:1.25
-    container_name: spark-nginx
+    container_name: lumkon-nginx
     privileged: true
     networks:
-      spark_network:
+      lumkon_network:
         ipv4_address: 172.10.0.5
     ports:
       - "8101:8101"
       - "8102:8102"
       - "8103:8103"
     volumes:
-      - /opt/spark/software/nginx/nginx.conf:/etc/nginx/nginx.conf
-      - /opt/spark/software/nginx/cert:/etc/nginx/cert
-      - /opt/spark/software/nginx/conf.d:/etc/nginx/conf.d
-      - /opt/spark/bundle:/opt/spark/bundle
-      - /opt/spark/app/spark.ui.com:/opt/spark/app/spark.ui.com
-      - /opt/spark/app/spark.h5.com:/opt/spark/app/spark.h5.com
-      - /opt/spark/software/nginx/log:/usr/log/nginx
+      - /opt/lumkon/software/nginx/nginx.conf:/etc/nginx/nginx.conf
+      - /opt/lumkon/software/nginx/cert:/etc/nginx/cert
+      - /opt/lumkon/software/nginx/conf.d:/etc/nginx/conf.d
+      - /opt/lumkon/bundle:/opt/lumkon/bundle
+      - /opt/lumkon/app/lumkon.ui.com:/opt/lumkon/app/lumkon.ui.com
+      - /opt/lumkon/app/lumkon.h5.com:/opt/lumkon/app/lumkon.h5.com
+      - /opt/lumkon/software/nginx/log:/usr/log/nginx
     restart: always
 
-  spark-ocr:
+  lumkon-ocr:
     image: ocr/chineseocr_lite:0.0.1
-    container_name: spark-ocr
+    container_name: lumkon-ocr
     privileged: true
     networks:
-      spark_network:
+      lumkon_network:
         ipv4_address: 172.10.0.9
     ports:
       - "8009:8089"
     restart: always
 
-  spark-onlyoffice:
+  lumkon-onlyoffice:
     image: onlyoffice/documentserver:9.3.0
-    container_name: spark-onlyoffice
+    container_name: lumkon-onlyoffice
     privileged: true
     networks:
-      spark_network:
+      lumkon_network:
         ipv4_address: 172.10.0.10
     environment:
       - JWT_ENABLED=false
@@ -167,35 +167,35 @@ services:
     ports:
       - "9000:80"
     volumes:
-      - /opt/spark/software/onlyoffice/logs:/var/log/onlyoffice
-      - /opt/spark/software/onlyoffice/data:/var/www/onlyoffice/Data
-      - /opt/spark/software/onlyoffice/cache:/var/lib/onlyoffice/documentserver/App_Data/cache/files
-      - /opt/spark/software/onlyoffice/fonts:/usr/share/fonts/truetype/custom
+      - /opt/lumkon/software/onlyoffice/logs:/var/log/onlyoffice
+      - /opt/lumkon/software/onlyoffice/data:/var/www/onlyoffice/Data
+      - /opt/lumkon/software/onlyoffice/cache:/var/lib/onlyoffice/documentserver/App_Data/cache/files
+      - /opt/lumkon/software/onlyoffice/fonts:/usr/share/fonts/truetype/custom
     restart: always
 
-  spark-server:
-    image: spark-server:1.0.0
-    container_name: spark-server
+  lumkon-server:
+    image: lumkon-server:1.0.0
+    container_name: lumkon-server
     privileged: true
     depends_on:
-      spark-mysql:
+      lumkon-mysql:
         condition: service_healthy
-      spark-redis:
+      lumkon-redis:
         condition: service_healthy
-      spark-rabbitmq:
+      lumkon-rabbitmq:
         condition: service_healthy
-      spark-elasticsearch:
+      lumkon-elasticsearch:
         condition: service_healthy
-      spark-neo4j:
+      lumkon-neo4j:
         condition: service_healthy
     networks:
-      spark_network:
+      lumkon_network:
         ipv4_address: 172.10.0.7
     volumes:
-      - /opt/spark/docs:/opt/spark/docs
-      - /opt/spark/logs:/opt/spark/logs
-      - /opt/spark/app/spark.server.com/spark-1.0.0-SNAPSHOT.jar:/opt/spark/app/spark.server.com/spark-1.0.0-SNAPSHOT.jar:ro
-      - /opt/spark/app/spark.server.com/lib:/opt/spark/app/spark.server.com/lib:ro
-      - /opt/spark/app/spark.server.com/application-prod.yml:/opt/spark/app/spark.server.com/application-prod.yml:ro
-      - /opt/spark/app/spark.server.com/logback.xml:/opt/spark/app/spark.server.com/logback.xml:ro
+      - /opt/lumkon/docs:/opt/lumkon/docs
+      - /opt/lumkon/logs:/opt/lumkon/logs
+      - /opt/lumkon/app/lumkon.server.com/lumkon-1.0.0-SNAPSHOT.jar:/opt/lumkon/app/lumkon.server.com/lumkon-1.0.0-SNAPSHOT.jar:ro
+      - /opt/lumkon/app/lumkon.server.com/lib:/opt/lumkon/app/lumkon.server.com/lib:ro
+      - /opt/lumkon/app/lumkon.server.com/application-prod.yml:/opt/lumkon/app/lumkon.server.com/application-prod.yml:ro
+      - /opt/lumkon/app/lumkon.server.com/logback.xml:/opt/lumkon/app/lumkon.server.com/logback.xml:ro
     restart: always

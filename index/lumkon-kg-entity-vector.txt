@@ -1,4 +1,4 @@
-curl -u elastic -X PUT "http://localhost:9203/spark-document-qa-vector" -H "Content-Type: application/json" -d'
+curl -u elastic -X PUT "http://localhost:9203/lumkon-kg-entity-vector" -H "Content-Type: application/json" -d'
 {
   "settings": {
     "number_of_shards": 1,
@@ -35,41 +35,32 @@ curl -u elastic -X PUT "http://localhost:9203/spark-document-qa-vector" -H "Cont
           "type": "long",
           "index": true
         },
-        "prtId": {
+        "graphId": {
             "type": "long",
             "index": true,
             "doc_values": true
-        },
-        "documentType": {
-            "type": "integer",
-            "index": true,
-            "doc_values": true
-        },
-        "docId": {
-           "type": "long",
-           "index": true,
-           "doc_values": true
-         },
-        "chunkId": {
-           "type": "long",
-           "index": true,
-           "doc_values": true
-         },
-         "answer": {
-           "type": "text",
-            "index": true
-         },
-          "question": {
-            "type": "text",
-             "index": true
           },
-         "questionEmbedding": {
-           "type": "dense_vector",
-           "dims": 1024,
+        "name": {
+           "type": "keyword",
            "index": true,
-           "similarity": "cosine",
+           "doc_values": true
+         },
+        "type": {
+           "type": "keyword",
+           "index": true,
+           "doc_values": true
+         },
+        "description": {
+           "type": "text",
+           "index": true
+         },
+         "embedding": {
+           "type": "dense_vector", //字段类型
+           "dims": 1024, //向量维度
+           "index": true, // 开启检索 用于knn
+           "similarity": "cosine", // 相似度计算方式：余弦相似度，与embedding模型归一化输出匹配
            "index_options": {
-             "type": "hnsw",
+             "type": "hnsw", //基于HNSW算法
              "m": 16,
              "ef_construction": 100
            }

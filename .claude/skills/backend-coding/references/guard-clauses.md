@@ -85,6 +85,6 @@ public void saveRetrieveLog(Long knowledgeId, String query, RetrieveDetailResult
 
 ## 5. 与 try-catch 的关系
 
-- **业务异常不靠 try-catch**：Controller 方法抛出的异常由 `spark-web` 的 `GlobalExceptionHandler` 统一转 `SYSTEM_ERROR`，Service 层不写 try-catch 拦截
+- **业务异常不靠 try-catch**：Controller 方法抛出的异常由 `lumkon-web` 的 `GlobalExceptionHandler` 统一转 `SYSTEM_ERROR`，Service 层不写 try-catch 拦截
 - **尽力而为的辅助逻辑可吞异常**：如保存日志这类失败不影响主流程的 void 操作，内部可用 try-catch 包裹吞掉异常（`logger.error(...)`），避免污染主流程——但这是唯一允许 try-catch 的场景
 - 守卫校验负责拦截**可预期的非法输入**；try-catch 只兜底**不可预期的系统异常**，两者职责不同，禁止用 try-catch 代替守卫校验
