@@ -1,5 +1,5 @@
 {
-  "name": "spark-app",
+  "name": "lumkon-app",
   "version": "1.0.0",
   "scripts": {
     "dev:h5": "uni --mode dev",

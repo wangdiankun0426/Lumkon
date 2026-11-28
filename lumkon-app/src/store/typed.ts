@@ -16,7 +16,7 @@ import type { ThemeName } from '@/utils/themeUtil';
 /**
  * 全项目实际使用的 getter 键表，新增 getter 时同步登记
  */
-export interface SparkGetters {
+export interface LumkonGetters {
   'user/getToken': string;
   'user/getUserInfo': UserInfo | null;
   'theme/getTheme': ThemeName;
@@ -28,8 +28,8 @@ export interface SparkGetters {
  * @param key getter 键
  * @returns getter 值
  */
-export function getTyped<K extends keyof SparkGetters>(key: K): SparkGetters[K] {
-  return store.getters[key] as SparkGetters[K];
+export function getTyped<K extends keyof LumkonGetters>(key: K): LumkonGetters[K] {
+  return store.getters[key] as LumkonGetters[K];
 }
 
 /**
@@ -45,7 +45,7 @@ export function useTypedStore(): Store<RootState> {
  * @param key getter 键
  * @returns 计算属性包装的 getter 值
  */
-export function useGetter<K extends keyof SparkGetters>(key: K): ComputedRef<SparkGetters[K]> {
+export function useGetter<K extends keyof LumkonGetters>(key: K): ComputedRef<LumkonGetters[K]> {
   const store = useTypedStore();
-  return computed(() => store.getters[key] as SparkGetters[K]);
+  return computed(() => store.getters[key] as LumkonGetters[K]);
 }

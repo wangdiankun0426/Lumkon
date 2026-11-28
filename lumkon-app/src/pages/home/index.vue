@@ -11,7 +11,7 @@
         />
         <view class="welcome-info">
           <text class="welcome-greeting">{{ greeting }}，{{ userInfo.name }}</text>
-          <text class="welcome-slogan">欢迎使用星火云应用平台，聚微光成智，燃无限可能！</text>
+          <text class="welcome-slogan">欢迎使用Lumkon，聚微光成智，燃无限可能！</text>
           <view class="welcome-date-row">
             <text class="welcome-date">{{ todayText }}</text>
           </view>
@@ -39,12 +39,12 @@
         </view>
       </view>
 
-      <!-- 星火助手卡：一键打开 AI 应用 -->
+      <!-- Lumkon助手卡：一键打开 AI 应用 -->
       <view class="assistant-card" @click="handleAssistant">
         <view class="assistant-ring assistant-ring--lg"></view>
         <view class="assistant-ring assistant-ring--md"></view>
         <view class="assistant-ring assistant-ring--sm"></view>
-        <text class="assistant-title">星火助手</text>
+        <text class="assistant-title">Lumkon助手</text>
         <text class="assistant-desc">问答、总结、写文档，一键打开 AI 应用</text>
         <view class="assistant-btn">
           <text class="assistant-btn__text">开始使用</text>
@@ -319,7 +319,7 @@ function handleQuickClick(key: string) {
 }
 
 /**
- * 星火助手卡：进入 AI 应用「AI 对话」页签
+ * Lumkon助手卡：进入 AI 应用「AI 对话」页签
  */
 function handleAssistant() {
   uni.reLaunch({url: '/pages/llm/index?tab=0'})

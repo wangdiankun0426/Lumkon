@@ -19,8 +19,7 @@
           <image class="brand-logo__img" :src="brandLogo" mode="aspectFit"/>
         </view>
         <view class="brand-name">
-          <text class="brand-name__cn">星火云AI</text>
-          <text class="brand-name__en">SPARK CLOUD</text>
+          <text class="brand-name__cn">Lumkon</text>
         </view>
       </view>
       <text class="login-title">欢迎回来</text>
@@ -819,18 +818,10 @@ $login-dark-wait-bg: #2b3a52;
 }
 
 .brand-name__cn {
-  font-size: 31rpx;
+  font-size: 40rpx;
   font-weight: 700;
   letter-spacing: 0.4rpx;
   color: $app-text-primary;
-}
-
-.brand-name__en {
-  font-size: 19rpx;
-  font-weight: 600;
-  letter-spacing: 3.2rpx;
-  color: $app-text-secondary;
-  opacity: 0.62;
 }
 
 .login-title {

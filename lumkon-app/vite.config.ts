@@ -3,7 +3,7 @@ import uni from '@dcloudio/vite-plugin-uni'
 import { resolve } from 'path'
 import { readFileSync } from 'fs'
 
-// 版本号与 package.json 同源，编译期注入为常量（与 PC 端 spark-ui 的 __APP_VERSION__ 一致）
+// 版本号与 package.json 同源，编译期注入为常量（与 PC 端 lumkon-ui 的 __APP_VERSION__ 一致）
 const pkg = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf-8'))
 
 export default defineConfig((mode) => {
