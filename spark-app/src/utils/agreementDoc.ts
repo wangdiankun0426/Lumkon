@@ -1,7 +1,7 @@
 /**
  * 用户协议与隐私政策文本，静态种子数据
  * 协议版本升级后本地同意凭证失效，用户需重新同意
- * 本文件须与 spark-ui/src/utils/agreementDoc.js 保持内容一致（仅类型化差异），修改时两端同步
+ * 本文件内容与 spark-ui/src/utils/agreementDoc.ts 保持同步，修改时两端一致
  *
  * @author wangdiankun
  * @since 2026-11-28

@@ -10,6 +10,7 @@
  * @since 2026-11-28
  */
 import store from '@/store';
+import { parseAs } from '@/utils/json';
 import type { ApiResult } from '@/types/api';
 
 /**
@@ -39,7 +40,7 @@ export function uploadChatImageAPI(filePath: string): Promise<ApiResult<DmsUploa
         'Authorization': token
       },
       success: uploadFileRes => {
-        const data = JSON.parse(uploadFileRes.data) as ApiResult<DmsUploadResult>;
+        const data = parseAs<ApiResult<DmsUploadResult>>(uploadFileRes.data);
         if (data.code === 200) {
           resolve(data);
         } else {

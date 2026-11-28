@@ -23,4 +23,9 @@ export const localStorageKey = {
    * 主题，值为 'light' 或 'dark'
    */
   THEME: 'SPARK_APP_THEME',
+
+  /**
+   * 协议同意凭证，值为 AgreementAck 结构
+   */
+  AGREEMENT: 'sparkAgreementAgree',
 };

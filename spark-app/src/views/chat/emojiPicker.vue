@@ -39,7 +39,6 @@ import { ref } from "vue"
 import { emojiList, stickerList } from "@/views/chat/emojiData"
 import type { EmojiItem, StickerItem } from "@/views/chat/emojiData"
 
-
 /**
  * 表情面板页签
  */

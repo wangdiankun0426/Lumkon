@@ -215,6 +215,7 @@ import {getHeaderIconColor, getSearchBgColor} from '@/utils/themeUtil'
 import {useGetter} from "@/store/typed";
 import {isOk} from "@/types/api";
 import {useDebounceFn} from "@/utils/debounce";
+import {parseAs} from "@/utils/json";
 
 /**
  * 详情页视图模型，补齐后端 BaseEntity 随详情返回的发起人字段
@@ -347,7 +348,7 @@ function handleLoadDetail(): void {
     }
     instance.value = res.data;
     // 给模板字段回填 value 与 showValue
-    const formJson = (res.data.formJson ? JSON.parse(res.data.formJson) : {}) as {widgetList?: FormWidget[]};
+    const formJson = parseAs<{widgetList?: FormWidget[]}>(res.data.formJson || '{}');
     const values = res.data.values || [];
     const codes = values.map(value => value.code);
     (formJson.widgetList || []).forEach(widget => {
@@ -619,7 +620,6 @@ function statusTone(status?: number): string {
   color: $app-fill-tx;
   font-weight: 600;
 }
-
 
 .detail-body {
   flex: 1;

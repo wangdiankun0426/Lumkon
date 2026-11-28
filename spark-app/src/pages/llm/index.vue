@@ -288,7 +288,6 @@ const {isDark, themeClass} = useTheme()
 const brandColor = computed(() => getHeaderIconColor(isDark.value))
 const chevronColor = computed(() => getChevronColor(isDark.value))
 
-
 // 会话选择弹层：点击智能体/模型后先选会话再进入对话
 const {
   show: sessionPickerShow,
@@ -299,7 +298,6 @@ const {
   handleSelect: handleSessionSelect,
   handleNew: handleSessionNew
 } = useAiSessionPicker()
-
 
 // AI应用页签配置：AI对话放首位，是平台最常用的入口
 const allowedTabs: LlmTab[] = [

@@ -202,6 +202,7 @@ import SectionTitle from '@/components/SectionTitle/index.vue'
 import {useGetter} from '@/store/typed'
 import {isOk} from '@/types/api'
 import {useDebounceFn} from '@/utils/debounce'
+import {parseAs, tryParseAs} from '@/utils/json'
 
 /**
  * 节点运行行视图模型，_expanded 控制入参出参展开
@@ -335,13 +336,8 @@ const canReview = computed(() => {
   }
   const userInfo = userInfoGetter.value
   const userId = userInfo ? userInfo.id : undefined
-  let reviewerIds = ''
-  try {
-    const info = JSON.parse(reviewNode.outputJson || '{}') as ReviewNodeOutput
-    reviewerIds = info.reviewerIds || ''
-  } catch (e) {
-    reviewerIds = ''
-  }
+  const info = tryParseAs<ReviewNodeOutput>(reviewNode.outputJson)
+  const reviewerIds = info?.reviewerIds || ''
   if (!reviewerIds) {
     return true
   }
@@ -439,7 +435,7 @@ function loadFormData(objId: string | null): void {
       const values = res.data.values || []
       if (formJson && values.length > 0) {
         try {
-          const formConfig = (typeof formJson === 'string' ? JSON.parse(formJson) : formJson) as FormConfigLite
+          const formConfig = parseAs<FormConfigLite>(formJson)
           const widgetList = formConfig.widgetList || []
           const fields: FormFieldRow[] = []
           values.forEach((v: FormValueItem) => {
@@ -471,7 +467,7 @@ function loadFormData(objId: string | null): void {
 function getNodeText(jsonStr?: string): string {
   if (!jsonStr) return ''
   try {
-    const out = (typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr) as NodeOutputLite
+    const out = parseAs<NodeOutputLite>(jsonStr)
     if (typeof out.text === 'string' && out.text) {
       return out.text
     }

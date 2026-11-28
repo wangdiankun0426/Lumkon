@@ -49,7 +49,7 @@ export interface FormValueDetail {
 
 /**
  * 查询表单数据
- * @param query 查询参数 {objId: 实例ID}
+ * @param query 查询参数，objId为实例id
  * @returns 表单数据详情
  */
 export function detailFormValueAPI(query: Record<string, unknown>): Promise<ApiResult<FormValueDetail> | undefined> {

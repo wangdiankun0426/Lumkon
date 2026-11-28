@@ -334,7 +334,6 @@ function handleMsgClick(item: MessageRow): void {
   background-color: $app-bg-page;
 }
 
-
 .msg-filter {
   display: flex;
   align-items: center;

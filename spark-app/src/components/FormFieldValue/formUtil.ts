@@ -8,6 +8,7 @@
  * @author wangdiankun
  * @since 2026-11-28
  */
+import { tryParseAs } from '@/utils/json'
 
 /**
  * 表单字段值，含 ID、选项值、原始文本，多选为逗号串
@@ -192,12 +193,12 @@ function parseAttachmentJson(raw: FormFieldValue): AttachmentItem[] {
     if (typeof raw !== 'string' || !/^\s*[{\[]/.test(raw)) {
         return list
     }
-    try {
-        const parsed = JSON.parse(raw)
-        collectAttachmentItems(list, Array.isArray(parsed) ? parsed : [parsed])
-    } catch (e) {
+    const parsed = tryParseAs<RawAttachmentItem | RawAttachmentItem[]>(raw)
+    if (parsed === null) {
         // 展示值超长被截断等 JSON 不完整场景，逐个抢救已写入完整的附件对象
         collectAttachmentItems(list, extractAttachmentObjects(raw))
+    } else {
+        collectAttachmentItems(list, Array.isArray(parsed) ? parsed : [parsed])
     }
     return list
 }
@@ -238,10 +239,10 @@ function collectAttachmentItems(list: AttachmentItem[], items: RawAttachmentItem
 function extractAttachmentObjects(text: string): RawAttachmentItem[] {
     const objects: RawAttachmentItem[] = []
     for (const fragment of extractJsonFragments(text)) {
-        try {
-            objects.push(JSON.parse(fragment))
-        } catch (e) {
-            // 对象本身不完整时跳过
+        // 对象本身不完整时跳过
+        const obj = tryParseAs<RawAttachmentObject>(fragment)
+        if (obj !== null) {
+            objects.push(obj)
         }
     }
     return objects

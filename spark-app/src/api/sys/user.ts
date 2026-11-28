@@ -11,6 +11,7 @@
  */
 import store from '@/store';
 import { request } from '@/api/request';
+import { parseAs } from '@/utils/json';
 import type { ApiResult, PageData } from '@/types/api';
 
 /**
@@ -97,7 +98,7 @@ export function uploadAvatarAPI(filePath: string): Promise<ApiResult<null>> {
         'Authorization': token
       },
       success: uploadFileRes => {
-        const data = JSON.parse(uploadFileRes.data) as ApiResult<null>;
+        const data = parseAs<ApiResult<null>>(uploadFileRes.data);
         if (data.code === 200) {
           resolve(data);
         } else {

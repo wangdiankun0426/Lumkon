@@ -13,7 +13,14 @@ import theme, { type ThemeState } from './modules/theme';
  * 根状态，仅登记模块状态形状，业务读取一律走命名空间 getter
  */
 export interface RootState {
+  /**
+   * 用户模块状态
+   */
   user: UserState;
+
+  /**
+   * 主题模块状态
+   */
   theme: ThemeState;
 }
 

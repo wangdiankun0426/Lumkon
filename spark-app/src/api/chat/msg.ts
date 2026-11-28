@@ -105,7 +105,7 @@ export function pageMsgListAPI(params: Record<string, unknown>): Promise<ApiResu
 
 /**
  * 重试失败消息
- * @param params { id } 失败消息id
+ * @param params 查询参数，id为失败消息id
  * @returns 仅状态信封
  */
 export function retryMsgAPI(params: Record<string, unknown>): Promise<ApiResult<null> | undefined> {

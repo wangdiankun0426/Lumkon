@@ -286,6 +286,7 @@ import {getValidateCodeAPI, getSmsCodeAPI, getEmailCodeAPI, getEncryptKeyAPI} fr
 import {des} from '@/utils/encryptUtil';
 import {AGREEMENT_VERSION} from '@/utils/agreementDoc';
 import type {AgreementType} from '@/utils/agreementDoc';
+import {localStorageKey} from '@/utils/keyUtils';
 import {useTheme} from '@/utils/useTheme';
 import {
   getPrimaryColor,
@@ -411,7 +412,7 @@ const brandLogo = computed(() => (isDark.value ? '/static/icons/logo.png' : '/st
 const loginBtnStyle = computed(() => ({
   height: '104rpx',
   borderRadius: '28rpx',
-  boxShadow: '$app-shadow-brand',
+  boxShadow: 'var(--app-shadow-brand)',
   fontSize: '31rpx',
   fontWeight: '700',
   letterSpacing: '6rpx',
@@ -500,15 +501,13 @@ const validateImg = ref<string | undefined>(undefined);
 const count = ref(0);
 const timer = ref<ReturnType<typeof setInterval> | undefined>(undefined);
 
-const AGREEMENT_KEY = 'sparkAgreementAgree';
-
 /**
  * 读取本地协议同意凭证，版本不一致视为未同意
  * @returns 是否已同意当前版本协议
  */
 function getStoredAgreed(): boolean {
   // 缓存未写入时为 ''，写入后是 AgreementAck 结构
-  const record = uni.getStorageSync(AGREEMENT_KEY) as AgreementAck | '';
+  const record = uni.getStorageSync(localStorageKey.AGREEMENT) as AgreementAck | '';
   return !!(record && record.version === AGREEMENT_VERSION);
 }
 
@@ -520,9 +519,9 @@ const agreed = ref(getStoredAgreed());
 function toggleAgree() {
   agreed.value = !agreed.value;
   if (agreed.value) {
-    uni.setStorageSync(AGREEMENT_KEY, {version: AGREEMENT_VERSION, time: Date.now()});
+    uni.setStorageSync(localStorageKey.AGREEMENT, {version: AGREEMENT_VERSION, time: Date.now()});
   } else {
-    uni.removeStorageSync(AGREEMENT_KEY);
+    uni.removeStorageSync(localStorageKey.AGREEMENT);
   }
 }
 
@@ -531,7 +530,7 @@ function toggleAgree() {
  * @param type 协议类型
  */
 function openAgreement(type: AgreementType) {
-  uni.navigateTo({url: `/pages//base/agreement/index?type=${type}`});
+  uni.navigateTo({url: `/pages/base/agreement/index?type=${type}`});
 }
 
 // #ifdef MP-WEIXIN
@@ -645,10 +644,10 @@ function switchLoginType(type: number) {
  * 获取验证码
  */
 function onValidateImgError(e: Event) {
-  console.error('验证码图片加载失败:', JSON.stringify((e as ImageErrorEvent).detail));
+  console.error('validateImg load failed', JSON.stringify((e as ImageErrorEvent).detail));
 }
 function onValidateImgLoad(e: Event) {
-  console.log('验证码图片加载成功');
+  console.log('validateImg loaded');
 }
 function getValidateImg() {
   getValidateCodeAPI().then(res => {

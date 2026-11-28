@@ -223,6 +223,7 @@ import type { ChatMsgAttRow } from "@/api/chat/msg"
 import { uploadChatImageAPI, downloadChatImageAPI } from "@/api/chat/image"
 import type { DmsUploadResult } from "@/api/chat/image"
 import { renderMarkdown, getMdTagStyle } from "@/utils/markdownUtil"
+import { parseAs } from "@/utils/json"
 import { useChatHistory } from "@/views/chat/chatMessage"
 import { parseSticker, buildStickerMessage } from "@/views/chat/emojiData"
 import { useTheme } from "@/utils/useTheme"
@@ -657,7 +658,7 @@ function initEventChannel(): void {
       })
     }
   } catch (e) {
-    console.error('eventChannel初始化失败', e)
+    console.error('initEventChannel failed', e)
   }
 }
 
@@ -732,7 +733,7 @@ function handleSpaceCreated(res: ApiResult<ChatSpaceCreateResult> | undefined): 
       })
     }
   } catch (e) {
-    console.error('通知space-created失败', e)
+    console.error('emit space-created failed', e)
   }
   return loadNoReadMessageList()
 }
@@ -978,14 +979,13 @@ function createPlatformSocket(): SocketLike | null {
   const token = getTyped('user/getToken')
   let wsUrl = process.env.BASE_HTTP_API + '/ws/chat?sessionId=' + token;
   wsUrl = wsUrl.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:')
-  console.log('连接WebSocket:', wsUrl)
   // #ifdef H5
   return new WebSocket(wsUrl)
   // #endif
   // #ifdef MP-WEIXIN
   const task = wx.connectSocket({ url: wsUrl, header: { 'content-type': 'application/json', 'Authorization': token } })
   if (!task) {
-    console.error('wx.connectSocket 返回为空，WebSocket 连接失败')
+    console.error('connectSocket returned empty task')
     return null
   }
   // 保留原 defineProperty 动态挂法：onXxx 为只写 setter，赋值落入 _onXxx 槽，SocketTask 事件再触发槽回调
@@ -1083,7 +1083,7 @@ function closeWebsocket(): void {
 }
 
 function setErrorMessage(): void {
-  console.log('webSocket 连接发生错误')
+  console.log('webSocket error')
   connected.value = false
   // 当前连接已不可用却可能不触发 onclose，置空引用保证重连时能重新创建
   websocket.value = null
@@ -1091,7 +1091,7 @@ function setErrorMessage(): void {
 }
 
 function setOnopenMessage(): void {
-  console.log('webSocket 连接成功')
+  console.log('webSocket open')
   // 连接可用，解锁输入框
   connected.value = true
   clearReconnectTimer()
@@ -1334,11 +1334,11 @@ function adoptSelfMsg(chatMsg: WsRecvChatMsg): void {
 function setOnmessageMessage(event: WsMessageEvent): void {
   let frame: WsRecvFrame | null = null
   try {
-    const parsed: unknown = JSON.parse(event.data)
-    // 协议外帧（非对象或无chatMsg）原先会在后续取值时抛错，此处显式忽略
+    const parsed: unknown = parseAs<unknown>(event.data)
+    // 协议外帧原先会在后续取值时抛错，此处显式忽略
     frame = isWsFrame(parsed) ? parsed : null
   } catch (e) {
-    console.error('解析消息失败', e)
+    console.error('parse ws frame failed', e)
     return
   }
   if (!frame) {
@@ -1409,7 +1409,7 @@ function setOncloseMessage(event?: WsCloseEvent): void {
   if (websocket.value && websocket.value.readyState !== 3) {
     return
   }
-  console.log('webSocket 连接关闭')
+  console.log('webSocket close')
   // 连接已断开，置空引用，重连时才能重新创建
   websocket.value = null
   connected.value = false

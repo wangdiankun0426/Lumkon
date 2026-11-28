@@ -237,7 +237,7 @@ export function pageCopyMyListAPI(params: Record<string, unknown>): Promise<ApiR
 
 /**
  * 查询流程实例详情
- * @param params 查询参数 {id: 实例id}
+ * @param params 查询参数，id为实例id
  * @returns 流程实例详情
  */
 export function showInstanceDetailAPI(params: Record<string, unknown>): Promise<ApiResult<FlowInstanceDetail> | undefined> {

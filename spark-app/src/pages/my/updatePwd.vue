@@ -26,7 +26,7 @@
         <up-button
             type="primary"
             :color="btnColor"
-            :custom-style="{ height: '80rpx', borderRadius: '12rpx', boxShadow: '$app-shadow-brand', marginTop: 'calc(100vh - 360px)' }"
+            :custom-style="{ height: '80rpx', borderRadius: '12rpx', boxShadow: 'var(--app-shadow-brand)', marginTop: 'calc(100vh - 360px)' }"
             @click="submitPasswordForm"
         >
           <text class="update-password-text">保 存</text>

@@ -112,7 +112,7 @@ export interface UseChatHistoryReturn {
  * 滚动到顶部时按页加载更早的历史，加载后用 scroll-into-view 定位到加载前的最早一条，避免视口跳动
  * 服务端按 id 倒序返回，统一转成旧到新的正序使用，历史页插到列表头部
  * @param spaceId 会话空间 id，ref 或 computed
- * @param filter 历史查询的额外检索条件，ref 对象，如 { createdStartTime, createdEndTime }
+ * @param filter 历史查询的额外检索条件，ref 包装的键值对象
  * @returns 列表状态、滚动绑定值与操作方法
  */
 export function useChatHistory(

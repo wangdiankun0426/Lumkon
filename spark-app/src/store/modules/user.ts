@@ -7,6 +7,7 @@
 import type { ActionTree, GetterTree, MutationTree } from 'vuex';
 import { loginAPI } from '@/api/auth/login';
 import { localStorageKey } from '@/utils/keyUtils';
+import { parseAs } from '@/utils/json';
 import type { ApiResult } from '@/types/api';
 import type { LoginData, UserInfo } from '@/types/user';
 import type { RootState } from '../index';
@@ -36,10 +37,10 @@ function getUserInfoFromStorage(): UserInfo | null {
   try {
     const userInfoStr = uni.getStorageSync(localStorageKey.USERINFO) as string;
     if (userInfoStr) {
-      return JSON.parse(userInfoStr) as UserInfo;
+      return parseAs<UserInfo>(userInfoStr);
     }
   } catch (e) {
-    console.error('解析用户信息失败:', e);
+    console.error('parse stored userInfo failed', e);
   }
   return null;
 }
@@ -52,7 +53,7 @@ function getTokenFromStorage(): string {
   try {
     return (uni.getStorageSync(localStorageKey.TOKEN) as string) || '';
   } catch (e) {
-    console.error('读取 token 失败:', e);
+    console.error('read token from storage failed', e);
     return '';
   }
 }
