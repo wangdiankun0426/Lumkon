@@ -1,0 +1,767 @@
+package com.lumkon.kg.service.impl;
+
+import com.lumkon.common.bean.base.PageResult;
+import com.lumkon.common.bean.base.ResultData;
+import com.lumkon.common.bean.base.ScopeResolver;
+import com.lumkon.common.bean.base.SessionHolder;
+import com.lumkon.common.bean.base.SessionSnapshot;
+import com.lumkon.common.bean.kg.dto.KgEntityTypeSchema;
+import com.lumkon.common.bean.kg.dto.KgRelationTypeSchema;
+import com.lumkon.common.bean.kg.entity.KgEntity;
+import com.lumkon.common.bean.kg.entity.KgGraph;
+import com.lumkon.common.bean.kg.entity.KgRelation;
+import com.lumkon.common.bean.kg.query.KgCommunityQuery;
+import com.lumkon.common.bean.kg.query.KgEntityQuery;
+import com.lumkon.common.bean.kg.query.KgGraphQuery;
+import com.lumkon.common.bean.kg.query.KgRelationQuery;
+import com.lumkon.common.bean.kg.result.KgCommunityResult;
+import com.lumkon.common.bean.kg.result.KgEntityResult;
+import com.lumkon.common.bean.kg.result.KgGraphResult;
+import com.lumkon.common.bean.kg.result.KgRelationResult;
+import com.lumkon.common.bean.kg.vo.KgGraphVO;
+import com.lumkon.common.bean.llm.query.ModelQuery;
+import com.lumkon.common.bean.llm.result.ModelResult;
+import com.lumkon.config.aspectj.annotation.DataScope;
+import com.lumkon.config.aspectj.annotation.LogPrint;
+import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.dao.dms.DocumentEventDao;
+import com.lumkon.dao.kg.KgCommunityDao;
+import com.lumkon.dao.kg.KgEntityDao;
+import com.lumkon.dao.kg.KgGraphDao;
+import com.lumkon.dao.kg.KgRelationDao;
+import com.lumkon.dao.llm.ModelDao;
+import com.lumkon.common.enums.DocumentEventStatusEnum;
+import com.lumkon.common.enums.ErrorCodeEnum;
+import com.lumkon.common.enums.KgCommunityStatusEnum;
+import com.lumkon.common.enums.ModelUsageSceneEnum;
+import com.lumkon.common.enums.ObjectTypeEnum;
+import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.StatusEnum;
+import com.lumkon.kg.community.CommunityReportRunner;
+import com.lumkon.kg.service.IKgGraphService;
+import com.lumkon.llm.model.factory.ModelFactory;
+import com.lumkon.kg.retrieve.KgRetrieve;
+import com.lumkon.kg.store.KgCommunityVectorStore;
+import com.lumkon.kg.store.KgVectorStore;
+import com.lumkon.kg.store.KgGraphStore;
+import com.lumkon.manage.BaseService;
+import com.lumkon.prompt.PromptTemplateLoader;
+import com.lumkon.common.utils.BeanUtil;
+import com.lumkon.common.utils.CollectionUtil;
+import com.lumkon.common.utils.JsonUtil;
+import com.lumkon.common.utils.KgSchemaUtil;
+import com.lumkon.common.llm.ModelUsageSceneHolder;
+import com.lumkon.common.utils.SessionContextUtil;
+import com.lumkon.common.utils.StringUtil;
+import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.input.Prompt;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * +++/\_/\
+ * + ( °w° )=
+ * +++)   (  //
+ * + (__ __)//
+ *
+ * @author wangdiankun
+ * @since 2026-07-22 15:00:00
+ * 知识图谱服务实现
+ */
+@Service
+@LogPrint
+public class KgGraphServiceImpl extends BaseService<KgGraphQuery, KgGraphResult> implements IKgGraphService {
+    private final static Logger logger = LoggerFactory.getLogger(KgGraphServiceImpl.class);
+    @Autowired
+    private KgGraphDao kgGraphDao;
+    @Autowired
+    private KgEntityDao kgEntityDao;
+    @Autowired
+    private KgRelationDao kgRelationDao;
+    @Autowired
+    private DocumentEventDao documentEventDao;
+    @Autowired
+    private ModelDao modelDao;
+    @Autowired
+    private KgGraphStore kgGraphStore;
+    @Autowired
+    private ModelFactory modelFactory;
+    @Autowired
+    private KgVectorStore kgVectorStore;
+    @Autowired
+    private KgRetrieve kgRetrieve;
+    @Autowired
+    private KgCommunityDao kgCommunityDao;
+    @Autowired
+    private KgCommunityVectorStore kgCommunityVectorStore;
+    @Autowired
+    private CommunityReportRunner communityReportRunner;
+
+    /**
+     * 创建知识图谱
+     * @param kgGraphVO 图谱数据
+     * @return 创建结果
+     */
+    @Override
+    @LogOperate(operateType = OperateTypeEnum.KG_GRAPH_INSERT)
+    public ResultData<Void> createKgGraph(KgGraphVO kgGraphVO) {
+        ResultData<Void> result = new ResultData<>();
+        if (kgGraphVO == null || kgGraphVO.getName() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        boolean schemaValid = this.validateGraphSchema(kgGraphVO.getEntityTypes(), kgGraphVO.getRelationTypes());
+        if (!schemaValid) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        KgGraph kgGraph = new KgGraph();
+        BeanUtil.copyProperties(kgGraphVO, kgGraph);
+        // 非站点管理员强制归属当前租户
+        if (!SessionHolder.isSysAdmin()) {
+            kgGraph.setTenantId(SessionHolder.getCurrentTenantId());
+        }
+        if (kgGraph.getStatus() == null) {
+            kgGraph.setStatus(StatusEnum.NORMAL.getValue());
+        }
+        Long id = super.genObjectId(ObjectTypeEnum.KG_GRAPH);
+        kgGraph.setId(id);
+        int count = kgGraphDao.insertDB(kgGraph);
+        if (count < 1) {
+            result.setErrorCode(ErrorCodeEnum.INSERT_DATA_FAIL);
+            return result;
+        }
+        result.setObjId(id);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 修改知识图谱
+     * @param kgGraphVO 图谱数据
+     * @return 修改结果
+     */
+    @Override
+    @LogOperate(operateType = OperateTypeEnum.KG_GRAPH_UPDATE)
+    public ResultData<Void> updateKgGraph(KgGraphVO kgGraphVO) {
+        ResultData<Void> result = new ResultData<>();
+        if (kgGraphVO == null || kgGraphVO.getId() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        KgGraphQuery query = new KgGraphQuery();
+        query.setId(kgGraphVO.getId());
+        super.scopeTenant(query);
+        KgGraphResult kgGraphResult = kgGraphDao.queryKgGraph(query);
+        if (kgGraphResult == null) {
+            result.setErrorCode(ErrorCodeEnum.KG_GRAPH_NOT_EXIST);
+            return result;
+        }
+        String entityTypesJson = kgGraphVO.getEntityTypes() != null ? kgGraphVO.getEntityTypes() : kgGraphResult.getEntityTypes();
+        String relationTypesJson = kgGraphVO.getRelationTypes() != null ? kgGraphVO.getRelationTypes() : kgGraphResult.getRelationTypes();
+        boolean schemaValid = this.validateGraphSchema(entityTypesJson, relationTypesJson);
+        if (!schemaValid) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        boolean schemaChanged = this.isSchemaChanged(kgGraphVO, kgGraphResult);
+        KgGraph kgGraph = new KgGraph();
+        BeanUtil.copyProperties(kgGraphVO, kgGraph);
+        int count = kgGraphDao.updateDBById(kgGraph);
+        if (count < 1) {
+            result.setErrorCode(ErrorCodeEnum.UPDATE_DATA_FAIL);
+            return result;
+        }
+        if (schemaChanged) {
+            KgEntityQuery entityQuery = new KgEntityQuery();
+            entityQuery.setGraphId(kgGraphVO.getId());
+            entityQuery.setStatus(StatusEnum.NORMAL.getValue());
+            int entityCount = kgEntityDao.queryKgEntityCount(entityQuery);
+            if (entityCount > 0) {
+                result.setMessage("Schema 已变更，存量抽取结果可能失效，建议执行重新抽取重建图谱");
+            }
+        }
+        result.setObjId(kgGraph.getId());
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 重新抽取知识图谱，清空全部实体与关系并重置文档事件待定时任务重建
+     * @param kgGraphVO 图谱数据
+     * @return 重抽结果
+     */
+    @Override
+    @LogOperate(operateType = OperateTypeEnum.KG_GRAPH_REBUILD)
+    public ResultData<Void> rebuildKgGraph(KgGraphVO kgGraphVO) {
+        ResultData<Void> result = new ResultData<>();
+        if (kgGraphVO == null || kgGraphVO.getId() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        Long graphId = kgGraphVO.getId();
+        KgGraphQuery query = new KgGraphQuery();
+        query.setId(graphId);
+        super.scopeTenant(query);
+        KgGraphResult kgGraphResult = kgGraphDao.queryKgGraph(query);
+        if (kgGraphResult == null) {
+            result.setErrorCode(ErrorCodeEnum.KG_GRAPH_NOT_EXIST);
+            return result;
+        }
+        KgEntityQuery entityQuery = new KgEntityQuery();
+        entityQuery.setGraphId(graphId);
+        entityQuery.setPage(false);
+        List<KgEntityResult> entityList = kgEntityDao.queryKgEntityList(entityQuery);
+        for (KgEntityResult entityResult : entityList) {
+            KgEntity entity = new KgEntity();
+            entity.setId(entityResult.getId());
+            kgEntityDao.deleteDBById(entity);
+        }
+        KgRelationQuery relationQuery = new KgRelationQuery();
+        relationQuery.setGraphId(graphId);
+        relationQuery.setPage(false);
+        List<KgRelationResult> relationList = kgRelationDao.queryKgRelationList(relationQuery);
+        for (KgRelationResult relationResult : relationList) {
+            KgRelation relation = new KgRelation();
+            relation.setId(relationResult.getId());
+            kgRelationDao.deleteDBById(relation);
+        }
+        // 同步清理 Neo4j 图数据
+        try {
+            kgGraphStore.deleteByGraphId(graphId);
+        } catch (Exception e) {
+            logger.error("rebuildKgGraph kgGraphStore error, graphId={}", graphId, e);
+        }
+        // 同步清理ES实体向量数据
+        try {
+            kgVectorStore.deleteByGraphId(graphId);
+        } catch (Exception e) {
+            logger.error("rebuildKgGraph entityVector error, graphId={}", graphId, e);
+        }
+        // 同步清理社区报告并复位状态
+        try {
+            Long userId = SessionHolder.getCurrentUserId();
+            kgCommunityDao.deleteByGraphId(graphId, userId);
+            KgGraph statusGraph = new KgGraph();
+            statusGraph.setId(graphId);
+            Integer notGenerated = KgCommunityStatusEnum.NOT_GENERATED.getValue();
+            statusGraph.setCommunityStatus(notGenerated);
+            kgGraphDao.updateDBById(statusGraph);
+        } catch (Exception e) {
+            logger.error("rebuildKgGraph community error, graphId={}", graphId, e);
+        }
+        try {
+            kgCommunityVectorStore.deleteByGraphId(graphId);
+        } catch (Exception e) {
+            logger.error("rebuildKgGraph communityVector error, graphId={}", graphId, e);
+        }
+        Integer documentType = ObjectTypeEnum.KG_GRAPH.getValue();
+        Integer pendingStatus = DocumentEventStatusEnum.PENDING.getValue();
+        Integer successStatus = DocumentEventStatusEnum.SUCCESS.getValue();
+        int resetCount = documentEventDao.resetGraphStatusByGraphId(graphId, documentType, pendingStatus, successStatus);
+        logger.info("rebuildKgGraph success, graphId={}, entityCount={}, relationCount={}, resetCount={}",
+                graphId, entityList.size(), relationList.size(), resetCount);
+        result.setObjId(graphId);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 删除知识图谱
+     * @param kgGraphVO 图谱数据
+     * @return 删除结果
+     */
+    @Override
+    @LogOperate(operateType = OperateTypeEnum.KG_GRAPH_DELETE)
+    public ResultData<Void> deleteKgGraph(KgGraphVO kgGraphVO) {
+        ResultData<Void> result = new ResultData<>();
+        if (kgGraphVO == null || kgGraphVO.getId() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        KgGraphQuery query = new KgGraphQuery();
+        query.setId(kgGraphVO.getId());
+        super.scopeTenant(query);
+        KgGraphResult kgGraphResult = kgGraphDao.queryKgGraph(query);
+        if (kgGraphResult == null) {
+            result.setCode(ResultData.OK);
+            return result;
+        }
+        KgGraph kgGraph = new KgGraph();
+        kgGraph.setId(kgGraphVO.getId());
+        int count = kgGraphDao.deleteDBById(kgGraph);
+        if (count < 1) {
+            result.setErrorCode(ErrorCodeEnum.DELETE_DATA_FAIL);
+            return result;
+        }
+        // 同步清理 Neo4j 图数据
+        try {
+            kgGraphStore.deleteByGraphId(kgGraphVO.getId());
+        } catch (Exception e) {
+            logger.error("deleteKgGraph kgGraphStore error, graphId={}", kgGraphVO.getId(), e);
+        }
+        // 同步清理ES实体向量数据
+        try {
+            kgVectorStore.deleteByGraphId(kgGraphVO.getId());
+        } catch (Exception e) {
+            logger.error("deleteKgGraph entityVector error, graphId={}", kgGraphVO.getId(), e);
+        }
+        // 同步清理社区报告与向量
+        try {
+            Long userId = SessionHolder.getCurrentUserId();
+            Long graphId = kgGraphVO.getId();
+            kgCommunityDao.deleteByGraphId(graphId, userId);
+        } catch (Exception e) {
+            logger.error("deleteKgGraph community error, graphId={}", kgGraphVO.getId(), e);
+        }
+        try {
+            kgCommunityVectorStore.deleteByGraphId(kgGraphVO.getId());
+        } catch (Exception e) {
+            logger.error("deleteKgGraph communityVector error, graphId={}", kgGraphVO.getId(), e);
+        }
+        result.setObjId(kgGraph.getId());
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 分页查询知识图谱
+     * @param query 查询条件
+     * @return 分页结果
+     */
+    @Override
+    @DataScope
+    public ResultData<PageResult<KgGraphResult>> pageKgGraphList(KgGraphQuery query) {
+        ResultData<PageResult<KgGraphResult>> result = new ResultData<>();
+        if (query == null) {
+            query = new KgGraphQuery();
+        }
+        PageResult<KgGraphResult> pageResult = super.pageList(query);
+        result.setData(pageResult);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 查询知识图谱详情
+     * @param query 查询条件
+     * @return 详情
+     */
+    @Override
+    @LogOperate(operateType = OperateTypeEnum.KG_GRAPH_DETAIL)
+    public ResultData<KgGraphResult> queryKgGraphDetail(KgGraphQuery query) {
+        ResultData<KgGraphResult> result = new ResultData<>();
+        if (query == null || query.getId() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        super.scopeTenant(query);
+        KgGraphResult kgGraphResult = kgGraphDao.queryKgGraph(query);
+        if (kgGraphResult == null) {
+            result.setErrorCode(ErrorCodeEnum.KG_GRAPH_NOT_EXIST);
+            return result;
+        }
+        result.setData(kgGraphResult);
+        result.setObjId(kgGraphResult.getId());
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 按需展开节点关联子图
+     * @param nodeId 节点 id
+     * @param depth 扩展深度
+     * @return 子图数据
+     */
+    @Override
+    public ResultData<Map<String, Object>> expandNodeVisual(Long nodeId, int depth) {
+        ResultData<Map<String, Object>> result = new ResultData<>();
+        if (nodeId == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        // 解析节点所属图谱并校验访问权限
+        KgEntityQuery nodeQuery = new KgEntityQuery();
+        nodeQuery.setId(nodeId);
+        KgEntityResult nodeEntity = kgEntityDao.queryKgEntity(nodeQuery);
+        if (nodeEntity == null || !checkGraphAccess(nodeEntity.getGraphId())) {
+            result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+            return result;
+        }
+        Map<String, Object> subgraph = kgGraphStore.expandNode(nodeId, depth);
+        // 补充节点关联度
+        List<KgEntity> nodes = (List<KgEntity>) subgraph.get("nodes");
+        if (CollectionUtil.isNotEmpty(nodes)) {
+            List<Long> nodeIds = nodes.stream().map(KgEntity::getId).toList();
+            Map<Long, Integer> degrees = kgGraphStore.queryNodeDegrees(nodeIds);
+            subgraph.put("degrees", degrees);
+        }
+        result.setData(subgraph);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 查询图谱统计信息
+     * @param graphId 图谱 id
+     * @return 统计信息
+     */
+    @Override
+    public ResultData<Map<String, Object>> queryGraphStats(Long graphId) {
+        ResultData<Map<String, Object>> result = new ResultData<>();
+        if (graphId == null || !checkGraphAccess(graphId)) {
+            result.setErrorCode(graphId == null ? ErrorCodeEnum.INVALID_PARAM : ErrorCodeEnum.NO_PERMISSION);
+            return result;
+        }
+        Map<String, Object> stats = kgGraphStore.queryGraphStats(graphId);
+        // 连通分量数
+        try {
+            Map<Integer, List<Long>> components = kgGraphStore.findConnectedComponents(graphId);
+            stats.put("componentCount", components.size());
+        } catch (Exception e) {
+            logger.warn("queryGraphStats wcc fail, graphId={}", graphId, e);
+            stats.put("componentCount", -1);
+        }
+        result.setData(stats);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 图谱推理
+     * @param question 问题
+     * @param graphIds 图谱 id 列表
+     * @return 推理结果
+     */
+    @Override
+    public ResultData<String> reason(String question, List<Long> graphIds) {
+        ResultData<String> result = new ResultData<>();
+        if (StringUtil.isBlank(question) || CollectionUtil.isEmpty(graphIds)) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        if (graphIds.stream().anyMatch(graphId -> !checkGraphAccess(graphId))) {
+            result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+            return result;
+        }
+        // 1. 检索相关三元组
+        ResultData<List<String>> retrieval = kgRetrieve.retrieve(question, graphIds);
+        if (retrieval.getCode() != ResultData.OK || CollectionUtil.isEmpty(retrieval.getData())) {
+            result.setData("根据当前知识图谱未检索到与问题相关的关系信息，无法进行推理。");
+            result.setCode(ResultData.OK);
+            return result;
+        }
+        // 2. 组装推理上下文
+        StringBuilder context = new StringBuilder();
+        for (int i = 0; i < retrieval.getData().size(); i++) {
+            context.append(i + 1).append(". ").append(retrieval.getData().get(i)).append("\n");
+        }
+        ModelUsageSceneHolder.push(ModelUsageSceneEnum.KG_REASON);
+        try {
+            // 3. 加载推理模板并调用 LLM
+            Map<String, Object> variables = new HashMap<>();
+            variables.put("question", question);
+            variables.put("context", context.toString());
+            Prompt prompt = PromptTemplateLoader.create("prompts/kg-reasoning.txt", variables);
+            ChatModel chatModel = modelFactory.getDefaultNoThinkChatModel();
+            String answer = chatModel.chat(prompt.text());
+            logger.info("reason success, question={}, triplets={}", question, retrieval.getData().size());
+            result.setData(answer);
+        } catch (Exception e) {
+            logger.error("reason error, question={}", question, e);
+            result.setErrorCode(ErrorCodeEnum.SYSTEM_ERROR);
+            return result;
+        } finally {
+            ModelUsageSceneHolder.pop();
+        }
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 查询两个实体之间的最短路径
+     * @param fromEntityId 起始实体 id
+     * @param toEntityId 目标实体 id
+     * @return 路径数据
+     */
+    @Override
+    public ResultData<Map<String, Object>> findShortestPath(Long fromEntityId, Long toEntityId) {
+        ResultData<Map<String, Object>> result = new ResultData<>();
+        Long fromGraphId = getAccessibleEntityGraphId(fromEntityId);
+        Long toGraphId = getAccessibleEntityGraphId(toEntityId);
+        if (fromGraphId == null || !Objects.equals(fromGraphId, toGraphId)) {
+            result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+            return result;
+        }
+        result.setData(kgGraphStore.findShortestPath(fromEntityId, toEntityId));
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 触发生成图谱社区报告，异步执行
+     * @param kgGraphVO 图谱数据
+     * @return 触发结果
+     */
+    @Override
+    @LogOperate(operateType = OperateTypeEnum.KG_COMMUNITY_GENERATE)
+    public ResultData<Void> generateCommunityReport(KgGraphVO kgGraphVO) {
+        ResultData<Void> result = new ResultData<>();
+        if (kgGraphVO == null || kgGraphVO.getId() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        Long graphId = kgGraphVO.getId();
+        KgGraphQuery query = new KgGraphQuery();
+        query.setId(graphId);
+        super.scopeTenant(query);
+        KgGraphResult kgGraphResult = kgGraphDao.queryKgGraph(query);
+        if (kgGraphResult == null) {
+            result.setErrorCode(ErrorCodeEnum.KG_GRAPH_NOT_EXIST);
+            return result;
+        }
+        Integer runningStatus = KgCommunityStatusEnum.RUNNING.getValue();
+        if (runningStatus.equals(kgGraphResult.getCommunityStatus())) {
+            result.setErrorCode(ErrorCodeEnum.KG_COMMUNITY_RUNNING);
+            return result;
+        }
+        SessionSnapshot snapshot = SessionContextUtil.capture();
+        communityReportRunner.execute(graphId, kgGraphResult, snapshot);
+        result.setObjId(graphId);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 分页查询图谱社区报告，归属经图谱收口
+     * @param query 查询条件
+     * @return 分页结果
+     */
+    @Override
+    public ResultData<PageResult<KgCommunityResult>> pageCommunityList(KgCommunityQuery query) {
+        ResultData<PageResult<KgCommunityResult>> result = new ResultData<>();
+        if (query == null || query.getGraphId() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        boolean accessible = this.checkGraphAccess(query.getGraphId());
+        if (!accessible) {
+            result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+            return result;
+        }
+        int total = kgCommunityDao.queryKgCommunityCount(query);
+        PageResult<KgCommunityResult> pageResult = new PageResult<>();
+        pageResult.setTotal(total);
+        if (total > 0) {
+            List<KgCommunityResult> list = kgCommunityDao.queryKgCommunityList(query);
+            pageResult.setRows(list);
+        }
+        result.setData(pageResult);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 查询社区报告详情，归属经图谱收口
+     * @param query 查询条件
+     * @return 详情
+     */
+    @Override
+    public ResultData<KgCommunityResult> queryCommunityDetail(KgCommunityQuery query) {
+        ResultData<KgCommunityResult> result = new ResultData<>();
+        if (query == null || query.getId() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        KgCommunityResult communityResult = kgCommunityDao.queryKgCommunity(query);
+        if (communityResult == null) {
+            result.setErrorCode(ErrorCodeEnum.KG_COMMUNITY_NOT_EXIST);
+            return result;
+        }
+        boolean accessible = this.checkGraphAccess(communityResult.getGraphId());
+        if (!accessible) {
+            result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+            return result;
+        }
+        result.setData(communityResult);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 校验当前用户对图谱的访问权限
+     * @param graphId 图谱 id
+     * @return 是否有权限
+     */
+    private boolean checkGraphAccess(Long graphId) {
+        if (graphId == null) {
+            return false;
+        }
+        KgGraphQuery query = new KgGraphQuery();
+        query.setId(graphId);
+        super.scopeTenant(query);
+        KgGraphResult graph = kgGraphDao.queryKgGraph(query);
+        if (graph == null) {
+            return false;
+        }
+        Long userId = SessionHolder.getCurrentUserId();
+        if (userId == null) {
+            return false;
+        }
+        Long graphDeptId = graph.getDeptId();
+        Long graphCreatedBy = graph.getCreatedBy();
+        return ScopeResolver.matches(graphDeptId, graphCreatedBy);
+    }
+
+    /**
+     * 校验实体所属图谱并返回图谱 id
+     * @param entityId 实体 id
+     * @return 图谱 id
+     */
+    private Long getAccessibleEntityGraphId(Long entityId) {
+        if (entityId == null) {
+            return null;
+        }
+        KgEntityQuery query = new KgEntityQuery();
+        query.setId(entityId);
+        KgEntityResult entity = kgEntityDao.queryKgEntity(query);
+        return entity != null && checkGraphAccess(entity.getGraphId()) ? entity.getGraphId() : null;
+    }
+
+    /**
+     * 解析 LLM 返回的 JSON 对象，兼容代码块包裹
+     * @param response LLM 响应文本
+     * @return 动态map
+     */
+    private Map<String, Object> parseJsonObject(String response) {
+        if (response == null || response.isBlank()) {
+            return null;
+        }
+        String trimmed = response.trim();
+        if (trimmed.startsWith("```")) {
+            int start = trimmed.indexOf('\n');
+            int end = trimmed.lastIndexOf("```");
+            if (start > 0 && end > start) {
+                trimmed = trimmed.substring(start + 1, end).trim();
+            }
+        }
+        try {
+            return JsonUtil.toMap(trimmed);
+        } catch (Exception e) {
+            logger.error("parseJsonObject fail, response={}", response, e);
+            return null;
+        }
+    }
+
+    /**
+     * 校验图谱Schema结构与端点引用
+     * @param entityTypesJson 实体类型Schema JSON
+     * @param relationTypesJson 关系类型Schema JSON
+     * @return 校验结果
+     */
+    private boolean validateGraphSchema(String entityTypesJson, String relationTypesJson) {
+        List<KgEntityTypeSchema> entityTypes = KgSchemaUtil.parseEntityTypes(entityTypesJson);
+        if (entityTypes == null) {
+            return false;
+        }
+        List<KgRelationTypeSchema> relationTypes = KgSchemaUtil.parseRelationTypes(relationTypesJson);
+        if (relationTypes == null) {
+            return false;
+        }
+        return KgSchemaUtil.validateSchema(entityTypes, relationTypes);
+    }
+
+    /**
+     * 判断本次提交是否变更了Schema内容
+     * @param kgGraphVO 提交的图谱数据
+     * @param kgGraphResult 存量图谱数据
+     * @return 变更结果
+     */
+    private boolean isSchemaChanged(KgGraphVO kgGraphVO, KgGraphResult kgGraphResult) {
+        if (kgGraphVO.getEntityTypes() != null) {
+            List<KgEntityTypeSchema> newEntityTypes = KgSchemaUtil.parseEntityTypes(kgGraphVO.getEntityTypes());
+            List<KgEntityTypeSchema> oldEntityTypes = KgSchemaUtil.parseEntityTypes(kgGraphResult.getEntityTypes());
+            if (!Objects.equals(newEntityTypes, oldEntityTypes)) {
+                return true;
+            }
+        }
+        if (kgGraphVO.getRelationTypes() != null) {
+            List<KgRelationTypeSchema> newRelationTypes = KgSchemaUtil.parseRelationTypes(kgGraphVO.getRelationTypes());
+            List<KgRelationTypeSchema> oldRelationTypes = KgSchemaUtil.parseRelationTypes(kgGraphResult.getRelationTypes());
+            if (!Objects.equals(newRelationTypes, oldRelationTypes)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 补充列表数据
+     * @param list 列表
+     */
+    @Override
+    protected void supplyList(List<KgGraphResult> list) {
+        if (CollectionUtil.isEmpty(list)) {
+            return;
+        }
+        super.supplyCreatedByName(list);
+        super.supplyUpdatedByName(list);
+        list.forEach(kr -> kr.setStatusName(StatusEnum.indexOf(kr.getStatus()).getDesc()));
+        Set<Long> modelIds = new HashSet<>();
+        for (KgGraphResult kr : list) {
+            if (kr.getExtractModelId() != null) {
+                modelIds.add(kr.getExtractModelId());
+            }
+        }
+        Map<Long, String> modelNameMap = new HashMap<>();
+        if (!modelIds.isEmpty()) {
+            ModelQuery modelQuery = new ModelQuery();
+            modelQuery.setIds(new ArrayList<>(modelIds));
+            List<ModelResult> modelList = modelDao.queryModelList(modelQuery);
+            for (ModelResult model : modelList) {
+                modelNameMap.put(model.getId(), model.getName());
+            }
+        }
+        list.forEach(kr -> kr.setExtractModelName(modelNameMap.get(kr.getExtractModelId())));
+    }
+
+    /**
+     * 查询数量
+     * @param query 查询参数
+     * @return 数量
+     */
+    @Override
+    protected int queryCount(KgGraphQuery query) {
+        return kgGraphDao.queryKgGraphCount(query);
+    }
+
+    /**
+     * 查询列表
+     * @param query 查询参数
+     * @return 列表
+     */
+    @Override
+    protected List<KgGraphResult> queryList(KgGraphQuery query) {
+        return kgGraphDao.queryKgGraphList(query);
+    }
+
+    /**
+     * 查询最大ID
+     * @return 最大ID
+     */
+    @Override
+    protected Long queryMaxId() {
+        return kgGraphDao.queryKgGraphMaxId();
+    }
+
+}

@@ -3,30 +3,30 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <name>spark</name>
-    <description>spark后端项目顶层模块</description>
-    <groupId>com.spark</groupId>
-    <artifactId>spark</artifactId>
+    <name>lumkon</name>
+    <description>lumkon后端项目顶层模块</description>
+    <groupId>com.lumkon</groupId>
+    <artifactId>lumkon</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <modules>
-        <module>spark-chat</module>
-        <module>spark-common</module>
-        <module>spark-config</module>
-        <module>spark-dao</module>
-        <module>spark-kb</module>
-        <module>spark-flow</module>
-        <module>spark-form</module>
-        <module>spark-llm</module>
-        <module>spark-manage</module>
-        <module>spark-web</module>
-        <module>spark-kg</module>
-        <module>spark-task</module>
-        <module>spark-workflow</module>
-        <module>spark-dms</module>
-        <module>spark-monitor</module>
-        <module>spark-home</module>
+        <module>lumkon-chat</module>
+        <module>lumkon-common</module>
+        <module>lumkon-config</module>
+        <module>lumkon-dao</module>
+        <module>lumkon-kb</module>
+        <module>lumkon-flow</module>
+        <module>lumkon-form</module>
+        <module>lumkon-llm</module>
+        <module>lumkon-manage</module>
+        <module>lumkon-web</module>
+        <module>lumkon-kg</module>
+        <module>lumkon-task</module>
+        <module>lumkon-workflow</module>
+        <module>lumkon-dms</module>
+        <module>lumkon-monitor</module>
+        <module>lumkon-home</module>
     </modules>
 
     <properties>

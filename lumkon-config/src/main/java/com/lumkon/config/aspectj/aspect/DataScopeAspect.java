@@ -1,0 +1,103 @@
+package com.lumkon.config.aspectj.aspect;
+
+import com.lumkon.common.bean.base.BaseException;
+import com.lumkon.common.constant.AspectOrder;
+import com.lumkon.config.aspectj.annotation.DataScope;
+import com.lumkon.common.bean.base.BaseQuery;
+import com.lumkon.common.bean.base.ScopeResolver;
+import com.lumkon.common.bean.base.SessionHolder;
+import com.lumkon.common.enums.ErrorCodeEnum;
+import com.lumkon.common.utils.StringUtil;
+import org.aspectj.lang.JoinPoint;
+import org.aspectj.lang.Signature;
+import org.aspectj.lang.annotation.Aspect;
+import org.aspectj.lang.annotation.Before;
+import org.aspectj.lang.annotation.Pointcut;
+import org.aspectj.lang.reflect.MethodSignature;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+
+import java.lang.reflect.Method;
+
+/**
+ * +++/\_/\
+ * + ( °w° )=
+ * +++)   (  //
+ * + (__ __)//
+ *
+ * @author wangdiankun
+ * @since 2024/3/26 9:36
+ * 方法共有
+ * 前置通知 @Before(“pointcut()”)、
+ * 后置通知 @After(“pointcut()”)、
+ * 返回时通知 @AfterReturning(pointcut = “pointcut()”,returning = “object”)、
+ * 抛出异常时通知 @AfterThrowing(“pointcut()”)、
+ * 环绕通知 @Around(“pointcut()”)
+ *
+ * @order 设置优先级，值越低优先级越高
+ */
+@Aspect
+@Component
+@Order(AspectOrder.DATA_SCOPE)
+public class DataScopeAspect {
+    private final static Logger logger = LoggerFactory.getLogger(DataScopeAspect.class);
+
+    /**
+     * 切点
+     * @within(com.fang.cloud.common.aspect.Ump) 扫类
+     * @annotation(com.lumkon.flow.aspectj.annotation.DataScope) 扫方法
+     */
+    @Pointcut("@annotation(com.lumkon.config.aspectj.annotation.DataScope)")
+    public void pointcut() {}
+
+    /**
+     * 方法之前
+     */
+    @Before(value = ("pointcut()"))
+    public void doBefore(JoinPoint joinPoint) {
+        // 入口无条件清空入参数据权限片段，防止请求注入
+        Object[] args = joinPoint.getArgs();
+        BaseQuery baseQuery = null;
+        if (args.length > 0 && args[0] instanceof BaseQuery) {
+            baseQuery = (BaseQuery) args[0];
+            baseQuery.setDataScopeSQL("");
+        }
+        // 管理员不过滤权限
+        if (SessionHolder.isSysAdmin() || SessionHolder.isOrgAdmin()) {
+            return;
+        }
+        // 获得注解
+        DataScope annotation = getAnnotation(joinPoint);
+        if (annotation == null) {
+            logger.error("annotation is null");
+            return;
+        }
+        String tableAlias = annotation.tableAlias();
+        // 未登录快速失败
+        Long userId = SessionHolder.getCurrentUserId();
+        if (userId == null) {
+            throw new BaseException(ErrorCodeEnum.NOT_LOGIN);
+        }
+        // 按多角色档位 OR 合并构造数据权限片段
+        String scopeSql = ScopeResolver.buildSql(tableAlias);
+        if (StringUtil.isNotBlank(scopeSql) && baseQuery != null) {
+            baseQuery.setDataScopeSQL(scopeSql);
+            logger.info("scope sql={}", scopeSql);
+        }
+    }
+
+    /**
+     * 是否存在注解，如果存在就获取
+     */
+    private DataScope getAnnotation(JoinPoint joinPoint) {
+        Signature signature = joinPoint.getSignature();
+        MethodSignature methodSignature = (MethodSignature) signature;
+        Method method = methodSignature.getMethod();
+        if (method != null) {
+            return method.getAnnotation(DataScope.class);
+        }
+        return null;
+    }
+}

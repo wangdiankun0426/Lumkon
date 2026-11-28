@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.lumkon.dao.audit.AuditEventDao" >
+    <sql id="listColumnList">
+        id, event_id, tenant_id, category, action, event_time, duration_ms, actor_id,
+        attempt_account, resource_type, resource_id, resource_name, result, fail_reason, source_ip, trace_id
+    </sql>
+
+    <sql id="allColumnList">
+        <include refid="listColumnList"/>, before_value, after_value
+    </sql>
+
+    <sql id="searchCondition">
+        <if test="tenantId != null">
+            and tenant_id = #{tenantId}
+        </if>
+        <if test="category != null and category != ''">
+            and category = #{category}
+        </if>
+        <if test="startTime != null">
+            and event_time <![CDATA[>=]]> #{startTime}
+        </if>
+        <if test="endTime != null">
+            and event_time <![CDATA[<]]> #{endTime}
+        </if>
+        <if test="action != null and action != ''">
+            and action = #{action}
+        </if>
+        <if test="result != null and result != ''">
+            and result = #{result}
+        </if>
+        <if test="actorId != null">
+            and actor_id = #{actorId}
+        </if>
+        <if test="attemptAccount != null and attemptAccount != ''">
+            and attempt_account = #{attemptAccount}
+        </if>
+        <if test="resourceName != null and resourceName != ''">
+            and resource_name like concat(#{resourceName}, '%')
+        </if>
+        <if test="sourceIp != null and sourceIp != ''">
+            and source_ip = #{sourceIp}
+        </if>
+        <if test="traceId != null and traceId != ''">
+            and trace_id = #{traceId}
+        </if>
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into audit_event (
+            event_id, tenant_id, category, action, event_time, duration_ms, actor_id,
+            attempt_account, resource_type, resource_id, resource_name, result, fail_reason,
+            before_value, after_value, source_ip, trace_id
+        ) values (
+            #{eventId}, #{tenantId}, #{category}, #{action}, #{eventTime}, #{durationMs}, #{actorId},
+            #{attemptAccount}, #{resourceType}, #{resourceId}, #{resourceName}, #{result}, #{failReason},
+            #{beforeValue}, #{afterValue}, #{sourceIp}, #{traceId}
+        )
+    </insert>
+
+    <select id="queryEventCount" resultType="java.lang.Integer">
+        select count(1)
+        from audit_event
+        where 1 = 1
+        <include refid="searchCondition"/>
+    </select>
+
+    <select id="queryEventList" resultType="com.lumkon.common.bean.audit.result.AuditEventResult">
+        select <include refid="listColumnList"/>
+        from audit_event
+        where 1 = 1
+        <include refid="searchCondition"/>
+        order by event_time desc, id desc
+        <if test="page == true">
+            limit #{startRow}, #{pageSize}
+        </if>
+    </select>
+
+    <select id="queryByEventId" resultType="com.lumkon.common.bean.audit.entity.AuditEvent">
+        select <include refid="allColumnList"/>
+        from audit_event
+        where event_id = #{eventId}
+        and tenant_id = #{tenantId}
+        limit 1
+    </select>
+
+    <delete id="deleteExpired">
+        delete from audit_event
+        where id in (
+            select id from (
+                select id from audit_event
+                where event_time <![CDATA[<]]> #{expireTime}
+                order by event_time, id
+                limit #{limit}
+            ) expired_event
+        )
+    </delete>
+</mapper>

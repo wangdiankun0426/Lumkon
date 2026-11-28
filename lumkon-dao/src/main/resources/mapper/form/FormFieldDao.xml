@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.lumkon.dao.form.FormFieldDao" >
+    <sql id="allColumnList" >
+     id , form_id , rev_id, label , code , type , delete_flag , created_by , created_dt , updated_by , updated_dt
+    </sql>
+
+    <sql id="searchCondition">
+        <if test="id != null">
+            and id = #{id}
+        </if>
+        <if test="ids != null and ids.size() > 0">
+            and id in (
+            <foreach collection="ids" item="id" separator=",">
+                #{id}
+            </foreach>
+            )
+        </if>
+        <if test="formId != null">
+            and form_id = #{formId}
+        </if>
+        <if test="revId != null">
+            and rev_id = #{revId}
+        </if>
+        <if test="code != null">
+            and code = #{code}
+        </if>
+        <if test="codes != null and codes.size() > 0">
+            and code in (
+            <foreach collection="codes" item="code" separator=",">
+                #{code}
+            </foreach>
+            )
+        </if>
+        <if test="deleteFlag != null and id == null and ids == null">
+            and delete_flag = #{deleteFlag}
+        </if>
+    </sql>
+
+    <insert id="batchInsert">
+        insert into form_field (form_id , rev_id, label , code , type , delete_flag , created_by , created_dt , updated_by , updated_dt)
+        values
+         <foreach collection="fieldList" item="field" separator=",">
+             (#{formId} , #{revId} , #{field.label}  , #{field.code}  , #{field.type} , 1, #{createdBy}, now(), #{createdBy}, now())
+         </foreach>
+    </insert>
+
+    <update id="deleteByRevId">
+        update form_field set delete_flag = -1 , updated_by = #{updatedBy} , updated_dt = now()
+        where rev_id = #{revId} and delete_flag = 1
+    </update>
+
+    <select id="queryFormFieldList" resultType="com.lumkon.common.bean.form.result.FormFieldResult">
+        select <include refid="allColumnList"/>
+        from form_field
+        where delete_flag = 1
+        <include refid="searchCondition"/>
+    </select>
+
+    <select id="queryFormField" resultType="com.lumkon.common.bean.form.result.FormFieldResult">
+        select <include refid="allColumnList"/>
+        from form_field
+        where delete_flag = 1
+        <include refid="searchCondition"/>
+        limit 1
+    </select>
+
+</mapper>

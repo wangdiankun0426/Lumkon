@@ -1,0 +1,81 @@
+package com.lumkon.chat.service;
+
+import com.lumkon.common.bean.base.PageResult;
+import com.lumkon.common.bean.base.ResultData;
+import com.lumkon.common.bean.chat.entity.ChatMsg;
+import com.lumkon.common.bean.chat.query.ChatMsgQuery;
+import com.lumkon.common.bean.chat.result.ChatMsgResult;
+import com.lumkon.common.bean.chat.vo.ChatMsgVO;
+import jakarta.websocket.Session;
+
+import java.util.List;
+
+/**
+ * +++/\_/\
+ * + ( °w° )=
+ * +++)   (  //
+ * + (__ __)//
+ *
+ * @author wangdiankun
+ * @since 2024/4/14 21:58
+ */
+public interface IChatMsgService {
+
+    /**
+     * 创建聊天消息
+     * @param chatMsgVO
+     * @return
+     */
+    ResultData<ChatMsg> createChatMsg(ChatMsgVO chatMsgVO);
+
+    /**
+     * 创建agent消息
+     * @param chatMsgVO 聊天消息
+     * @param sessions 提问账号的全部在线连接，流式回复广播到所有连接
+     * @return
+     */
+    void createAgentChatMsg(ChatMsgVO chatMsgVO, List<Session> sessions);
+
+    /**
+     * 创建model消息
+     * @param chatMsgVO 聊天消息
+     * @param sessions 提问账号的全部在线连接，流式回复广播到所有连接
+     * @return
+     */
+    void createModelChatMsg(ChatMsgVO chatMsgVO, List<Session> sessions);
+
+    /**
+     * 重试失败消息，复用原问题重发并原地更新失败行
+     * @param chatMsgVO 聊天消息，id为失败消息id
+     * @return 结果
+     */
+    ResultData<Void> retryChatMsg(ChatMsgVO chatMsgVO);
+
+    /**
+     * 签收聊天消息
+     * @param chatMsgVO
+     * @return
+     */
+    ResultData<Void> signChatMsg(ChatMsgVO chatMsgVO);
+
+    /**
+     * 阅读聊天消息
+     * @param chatMsgVO
+     * @return
+     */
+    ResultData<Void> readChatMsg(ChatMsgVO chatMsgVO);
+
+    /**
+     * 查询未读消息列表
+     * @param query
+     * @return
+     */
+    ResultData<List<ChatMsgResult>> queryNoReadChatMsgList(ChatMsgQuery query);
+
+    /**
+     * 分页查询列表
+     * @param query
+     * @return
+     */
+    ResultData<PageResult<ChatMsgResult>> pageChatMsgList(ChatMsgQuery query);
+}

@@ -1,0 +1,143 @@
+package com.lumkon.llm.model.fallback;
+
+import com.lumkon.common.bean.base.SessionHolder;
+import com.lumkon.common.bean.llm.dto.ModelInfo;
+import com.lumkon.common.bean.llm.dto.UsageSnapshot;
+import com.lumkon.common.llm.ModelUsageSceneHolder;
+import com.lumkon.llm.model.circuit.ProviderCircuitBreaker;
+import com.lumkon.llm.model.error.ModelErrorClassifier;
+import com.lumkon.llm.model.error.ModelInvocationException;
+import com.lumkon.llm.model.ratelimit.TenantRateLimiter;
+import com.lumkon.llm.usage.ModelRetryContext;
+import com.lumkon.llm.usage.ModelUsageRecorder;
+import dev.langchain4j.data.embedding.Embedding;
+import dev.langchain4j.data.segment.TextSegment;
+import dev.langchain4j.model.embedding.EmbeddingModel;
+import dev.langchain4j.model.output.Response;
+import dev.langchain4j.model.output.TokenUsage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.List;
+
+/**
+ * +++/\_/\
+ * + ( °w° )=
+ * +++)   (  //
+ * + (__ __)//
+ *
+ * @author wangdiankun
+ * @since 2026-11-19 09:00:00
+ * 向量模型有序降级外观
+ */
+public class FallbackEmbeddingModel implements EmbeddingModel {
+    private static final Logger logger = LoggerFactory.getLogger(FallbackEmbeddingModel.class);
+    private final List<FallbackModelTarget<EmbeddingModel>> targets;
+    private final ProviderCircuitBreaker circuitBreaker;
+    private final TenantRateLimiter rateLimiter;
+    private final ModelUsageRecorder usageRecorder;
+
+    public FallbackEmbeddingModel(List<FallbackModelTarget<EmbeddingModel>> targets, ProviderCircuitBreaker circuitBreaker,
+                                  TenantRateLimiter rateLimiter, ModelUsageRecorder usageRecorder) {
+        if (targets == null || targets.isEmpty() || circuitBreaker == null || rateLimiter == null || usageRecorder == null) {
+            throw new IllegalArgumentException("fallback embeddingModel targets, circuitBreaker, rateLimiter and usageRecorder must not be empty");
+        }
+        this.targets = List.copyOf(targets);
+        this.circuitBreaker = circuitBreaker;
+        this.rateLimiter = rateLimiter;
+        this.usageRecorder = usageRecorder;
+    }
+
+    @Override
+    public Response<List<Embedding>> embedAll(List<TextSegment> segments) {
+        if (segments == null) {
+            throw new IllegalArgumentException("segments must not be null");
+        }
+        Long tenantId = SessionHolder.getCurrentTenantId();
+        if (!rateLimiter.tryAcquire(tenantId)) {
+            this.recordRateLimited();
+            throw TenantRateLimiter.rateLimitException();
+        }
+        ModelRetryContext context = ModelRetryContext.current();
+        if (context == null) {
+            context = new ModelRetryContext();
+        }
+        try {
+            for (int index = 0; index < targets.size(); index++) {
+                FallbackModelTarget<EmbeddingModel> target = targets.get(index);
+                ModelInfo modelInfo = target.getModelInfo();
+                Long modelId = modelInfo.getModelId();
+                Long providerId = modelInfo.getProviderId();
+                if (!circuitBreaker.tryAcquire(providerId)) {
+                    logger.warn("model fallback target circuit rejected, modelId={}, providerId={}", modelId, providerId);
+                    continue;
+                }
+                context.selectTarget(modelInfo, index > 0);
+                if (ModelRetryContext.current() != context) {
+                    ModelRetryContext.bind(context);
+                }
+                try {
+                    EmbeddingModel delegate = target.getDelegate();
+                    Response<List<Embedding>> response = delegate.embedAll(segments);
+                    circuitBreaker.recordSuccess(providerId);
+                    this.recordTokens(tenantId, response);
+                    return response;
+                } catch (RuntimeException e) {
+                    ModelInvocationException exception = ModelErrorClassifier.wrap(e);
+                    if (exception.isRetryable()) {
+                        circuitBreaker.recordFailure(providerId);
+                    }
+                    if (index >= targets.size() - 1 || !ModelFallbackPolicy.shouldFallback(exception)) {
+                        throw exception;
+                    }
+                    FallbackModelTarget<EmbeddingModel> nextTarget = targets.get(index + 1);
+                    ModelInfo nextModelInfo = nextTarget.getModelInfo();
+                    Long nextModelId = nextModelInfo.getModelId();
+                    logger.warn("model fallback target failed, modelId={}, nextModelId={}, errorType={}",
+                            modelId, nextModelId, exception.getErrorType());
+                } finally {
+                    ModelRetryContext.unbind(context);
+                }
+            }
+        } finally {
+            ModelRetryContext.unbind(context);
+            rateLimiter.release(tenantId);
+        }
+        throw ModelFallbackPolicy.circuitOpenException();
+    }
+
+    @Override
+    public int dimension() {
+        FallbackModelTarget<EmbeddingModel> target = targets.get(0);
+        EmbeddingModel delegate = target.getDelegate();
+        return delegate.dimension();
+    }
+
+    /**
+     * 采集一条被租户限流拒绝的用量
+     */
+    private void recordRateLimited() {
+        FallbackModelTarget<EmbeddingModel> rootTarget = targets.get(0);
+        ModelInfo rootModelInfo = rootTarget.getModelInfo();
+        UsageSnapshot snapshot = new UsageSnapshot(SessionHolder.getCurrentTenantId(), SessionHolder.getCurrentUserId(),
+                SessionHolder.getCurrentDeptId(), ModelUsageSceneHolder.current().getValue());
+        usageRecorder.recordRateLimited(rootModelInfo, snapshot);
+    }
+
+    /**
+     * 成功调用后回填租户token计数
+     * @param tenantId 租户id
+     * @param response 模型响应
+     */
+    private void recordTokens(Long tenantId, Response<List<Embedding>> response) {
+        if (response == null) {
+            return;
+        }
+        TokenUsage tokenUsage = response.tokenUsage();
+        if (tokenUsage == null) {
+            return;
+        }
+        Integer totalTokens = tokenUsage.totalTokenCount();
+        rateLimiter.recordTokens(tenantId, totalTokens);
+    }
+}
