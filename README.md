@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v1.0.0-4C82F7?style=flat-square" alt="Version">
+  <img src="https://img.shields.io/badge/Version-v2.0.0-4C82F7?style=flat-square" alt="Version">
   <img src="https://img.shields.io/badge/JDK-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="JDK 21">
   <img src="https://img.shields.io/badge/Spring%20Boot-3.4.0-6DB33F?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot">
   <img src="https://img.shields.io/badge/Vue-3.5.46-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white" alt="Vue 3">
