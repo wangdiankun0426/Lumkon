@@ -23,14 +23,26 @@ function listFiles(dir) {
 }
 
 /**
+ * 保留名单的比较键
+ * Tauri 产物名与目标名可能只差大小写，Windows 下两者指向同一个文件，
+ * 不折叠大小写就会认不出本次产物而把它当历史产物删除
+ * @param {string} file 文件绝对或相对路径
+ * @returns {string} 用于比对的路径键
+ */
+function keepKey(file) {
+  const full = path.resolve(file)
+  return process.platform === 'win32' ? full.toLowerCase() : full
+}
+
+/**
  * 删除目录下除 keep 之外的所有文件，并清掉因之变空的子目录
  * @returns {{removed: number, freed: number}} 删除的文件数与释放的字节数
  */
 function prune(dir, keep) {
-  const keepSet = new Set(keep.map(file => path.resolve(file)))
+  const keepSet = new Set(keep.map(keepKey))
   const result = {removed: 0, freed: 0}
   for (const file of listFiles(dir)) {
-    if (keepSet.has(path.resolve(file))) continue
+    if (keepSet.has(keepKey(file))) continue
     result.freed += fs.statSync(file).size
     fs.rmSync(file, {force: true})
     result.removed += 1
