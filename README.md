@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/JDK-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="JDK 21">
   <img src="https://img.shields.io/badge/Spring%20Boot-3.4.0-6DB33F?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot">
   <img src="https://img.shields.io/badge/Vue-3.5.46-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white" alt="Vue 3">
-  <img src="https://img.shields.io/badge/LangChain4j-1.4-4C82F7?style=flat-square" alt="LangChain4j">
+  <img src="https://img.shields.io/badge/LangChain4j-1.24.0-4C82F7?style=flat-square" alt="LangChain4j">
   <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="License">
 </p>
 
@@ -325,14 +325,15 @@ lumkon/
 | JDK            | 21      | 运行环境            |
 | SpringBoot     | 3.4.0   | 后端框架            |
 | Maven          | 3.9.9   | 构建工具            |
-| MySQL          | 8.0.31  | 关系型数据库          |
+| MySQL          | 8.0.24  | 关系型数据库          |
+| Connector/J    | 8.0.31  | MySQL JDBC 驱动       |
 | Redis          | 7.2.0   | 缓存 / 对话记忆       |
 | RabbitMQ       | 3.11    | 消息队列            |
-| Elasticsearch  | 8.1.3   | 全文搜索引擎 / 向量检索  |
-| LangChain4j    | 1.4     | 大模型开发框架         |
+| Elasticsearch  | 8.8.1   | 全文搜索引擎 / 向量检索  |
+| LangChain4j    | 1.24.0  | 大模型开发框架         |
 | MCP SDK        | 0.14.1  | MCP 工具服务接入       |
 | Flowable       | 7.2.0   | 流程引擎            |
-| Neo4j + GDS    | 5.27.0  | 图数据库 / 社区检测算法   |
+| Neo4j Java Driver | 5.27.0 | 图数据库驱动，服务端需 5.x、社区检测依赖 GDS |
 | Druid          | 1.2.20  | 数据库连接池 / SQL 监控 |
 | OSHI           | 6.6.5   | 主机与 JVM 硬件指标采集  |
 | WebSocket      | Spring  | 即时通信长连接         |
@@ -348,16 +349,16 @@ lumkon/
 | Vuex            | 4.1.0   | 状态管理            |
 | ECharts         | 6.1.0   | 数据可视化           |
 | Tauri           | 2       | 桌面端框架（仅 Windows） |
-| Node.js         | 22.20.0 | 运行环境            |
+| Node.js         | >= 20   | 运行环境            |
 
 ### 移动端（lumkon-app）
 
 | 技术           | 版本      | 说明              |
 |--------------|---------|-----------------|
-| uniapp       | 3.0.0   | 跨平台框架           |
-| Vue          | 3.4.23  | 前端框架            |
-| Vite         | 4.3.5   | 构建工具            |
-| uViewPlus    | 3.3.21  | UI 组件库          |
+| uniapp       | 3.0.0-5030420261029002 | 跨平台框架（dcloudio 按构建号发版） |
+| Vue          | 3.4.21  | 前端框架            |
+| Vite         | 5.2.8   | 构建工具            |
+| uViewPlus    | 3.8.138 | UI 组件库          |
 | Vuex         | 4.1.0   | 状态管理            |
 
 ---
@@ -388,7 +389,7 @@ cd lumkon-ui
 # 安装依赖
 npm install
 
-# 浏览器端开发（默认监听 127.0.0.1:80）
+# 浏览器端开发（默认监听 127.0.0.1:7101，strictPort，端口被占用直接报错）
 npm run dev:web
 
 # 浏览器端构建
