@@ -44,4 +44,4 @@ ENTRYPOINT java ${JAVA_OPTS} \
     -Dspring.config.location=file:./application-prod.yml \
     -Dlogging.config=file:./logback.xml \
     -Dloader.path=./lib \
-    -jar ./lumkon-1.0.0-SNAPSHOT.jar
+    -jar ./lumkon-2.0.0-SNAPSHOT.jar

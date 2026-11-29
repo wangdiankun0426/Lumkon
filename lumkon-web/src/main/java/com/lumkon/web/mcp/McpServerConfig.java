@@ -59,7 +59,7 @@ public class McpServerConfig {
     public McpSyncServer mcpSyncServer(HttpServletStreamableServerTransportProvider transportProvider,
                                        McpServerExecutor mcpServerExecutor) {
         return McpServer.sync(transportProvider)
-                .serverInfo("lumkon-mcp-server", "1.0.0")
+                .serverInfo("lumkon-mcp-server", "2.0.0")
                 .capabilities(McpSchema.ServerCapabilities.builder().tools(true).build())
                 .tools(mcpServerExecutor.toolSpecifications())
                 .build();

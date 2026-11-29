@@ -1,6 +1,6 @@
 {
   "name": "lumkon-app",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "scripts": {
     "dev:h5": "uni --mode dev",
     "build:h5": "uni build --mode prod",

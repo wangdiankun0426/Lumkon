@@ -6,35 +6,35 @@
     <parent>
         <groupId>com.lumkon</groupId>
         <artifactId>lumkon</artifactId>
-        <version>1.0.0-SNAPSHOT</version>
+        <version>2.0.0-SNAPSHOT</version>
     </parent>
 
     <name>lumkon-kg</name>
     <description>lumkon-kg 知识图谱模块</description>
     <artifactId>lumkon-kg</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>2.0.0-SNAPSHOT</version>
     <packaging>jar</packaging>
 
     <dependencies>
         <dependency>
             <groupId>com.lumkon</groupId>
             <artifactId>lumkon-config</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <version>2.0.0-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>com.lumkon</groupId>
             <artifactId>lumkon-llm</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <version>2.0.0-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>com.lumkon</groupId>
             <artifactId>lumkon-manage</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <version>2.0.0-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>com.lumkon</groupId>
             <artifactId>lumkon-monitor</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <version>2.0.0-SNAPSHOT</version>
         </dependency>
         <!-- Neo4j Java Driver -->
         <dependency>

@@ -174,7 +174,7 @@ services:
     restart: always
 
   lumkon-server:
-    image: lumkon-server:1.0.0
+    image: lumkon-server:2.0.0
     container_name: lumkon-server
     privileged: true
     depends_on:
@@ -194,7 +194,7 @@ services:
     volumes:
       - /opt/lumkon/docs:/opt/lumkon/docs
       - /opt/lumkon/logs:/opt/lumkon/logs
-      - /opt/lumkon/app/lumkon.server.com/lumkon-1.0.0-SNAPSHOT.jar:/opt/lumkon/app/lumkon.server.com/lumkon-1.0.0-SNAPSHOT.jar:ro
+      - /opt/lumkon/app/lumkon.server.com/lumkon-2.0.0-SNAPSHOT.jar:/opt/lumkon/app/lumkon.server.com/lumkon-2.0.0-SNAPSHOT.jar:ro
       - /opt/lumkon/app/lumkon.server.com/lib:/opt/lumkon/app/lumkon.server.com/lib:ro
       - /opt/lumkon/app/lumkon.server.com/application-prod.yml:/opt/lumkon/app/lumkon.server.com/application-prod.yml:ro
       - /opt/lumkon/app/lumkon.server.com/logback.xml:/opt/lumkon/app/lumkon.server.com/logback.xml:ro
