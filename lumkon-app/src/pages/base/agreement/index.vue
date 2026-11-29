@@ -1,21 +1,27 @@
 <template>
   <view class="agreement-container safe-area-page" :class="themeClass">
-    <PageHeader :title="doc.title" @back="onClickBack"/>
+    <PageHeader :title="doc ? doc.title : ''" @back="onClickBack"/>
 
     <scroll-view scroll-y class="agreement-body">
-      <view class="doc-meta">
-        <text class="doc-desc">更新日期：{{ doc.updateDate }}　版本：{{ doc.version }}</text>
-      </view>
-      <view class="doc-section" v-for="(section, index) in doc.sections" :key="index">
-        <text class="section-heading">{{ section.heading }}</text>
-        <text
-            class="section-paragraph"
-            v-for="(paragraph, pIndex) in section.paragraphs"
-            :key="pIndex"
-        >{{ paragraph }}</text>
-      </view>
-      <view class="doc-footer">
-        <text class="footer-text">本文件更新日期：{{ doc.updateDate }}，自发布之日起生效。</text>
+      <template v-if="doc">
+        <view class="doc-meta">
+          <text class="doc-desc">更新日期：{{ doc.updateDate }}　版本：{{ doc.version }}</text>
+        </view>
+        <view class="doc-section" v-for="(section, index) in doc.sections" :key="index">
+          <text class="section-heading">{{ section.heading }}</text>
+          <text
+              class="section-paragraph"
+              v-for="(paragraph, pIndex) in section.paragraphs"
+              :key="pIndex"
+          >{{ paragraph }}</text>
+        </view>
+        <view class="doc-footer">
+          <text class="footer-text">本文件更新日期：{{ doc.updateDate }}，自发布之日起生效。</text>
+        </view>
+      </template>
+      <view v-else class="doc-state">
+        <text class="state-text">{{ loadFailed ? '协议加载失败' : '协议加载中…' }}</text>
+        <text v-if="loadFailed" class="state-retry" @click="retryLoad">点击重试</text>
       </view>
     </scroll-view>
   </view>
@@ -25,20 +31,49 @@ import {computed, ref} from 'vue';
 import {onLoad} from '@dcloudio/uni-app';
 import {useTheme} from '@/utils/useTheme';
 import PageHeader from '@/components/PageHeader/index.vue';
-import {agreementMap} from '@/utils/agreementDoc';
-import type {AgreementType} from '@/utils/agreementDoc';
+import {getAgreement} from '@/utils/agreement';
+import type {AgreementDocDto, AgreementDto, AgreementType} from '@/api/auth/agreement';
 
 const {themeClass} = useTheme();
 
 const docType = ref<AgreementType>('service');
+const agreement = ref<AgreementDto | null>(null);
+const loadFailed = ref<boolean>(false);
 
-const doc = computed(() => agreementMap[docType.value] || agreementMap.service);
+const doc = computed<AgreementDocDto | null>(() => {
+  if (!agreement.value) {
+    return null;
+  }
+  return agreement.value[docType.value];
+});
 
 onLoad((options) => {
   if (options && (options.type === 'service' || options.type === 'privacy')) {
     docType.value = options.type;
   }
+  loadAgreement();
 });
+
+/**
+ * 拉取协议内容，失败置可重试状态
+ */
+function loadAgreement() {
+  getAgreement().then(dto => {
+    if (dto) {
+      agreement.value = dto;
+    } else {
+      loadFailed.value = true;
+    }
+  });
+}
+
+/**
+ * 失败后重新拉取协议，缓存已在失败时复位
+ */
+function retryLoad() {
+  loadFailed.value = false;
+  loadAgreement();
+}
 
 /**
  * 返回上一页
@@ -119,5 +154,23 @@ function onClickBack() {
     color: $app-text-secondary;
     text-align: center;
   }
+}
+
+.doc-state {
+  padding: 120rpx 0;
+  text-align: center;
+}
+
+.state-text {
+  display: block;
+  font-size: 26rpx;
+  color: $app-text-secondary;
+}
+
+.state-retry {
+  display: block;
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  color: $app-brand;
 }
 </style>

@@ -1,31 +1,69 @@
 <template>
   <div class="agreement-page">
     <div class="agreement-body">
-      <div class="doc-meta">
-        <h1 class="doc-name">{{ doc.title }}</h1>
-        <div class="doc-desc">更新日期：{{ doc.updateDate }}　版本：{{ doc.version }}</div>
+      <template v-if="doc">
+        <div class="doc-meta">
+          <h1 class="doc-name">{{ doc.title }}</h1>
+          <div class="doc-desc">更新日期：{{ doc.updateDate }}　版本：{{ doc.version }}</div>
+        </div>
+        <div v-for="(section, index) in doc.sections" :key="index" class="doc-section">
+          <h2 class="section-heading">{{ section.heading }}</h2>
+          <p
+              v-for="(paragraph, pIndex) in section.paragraphs"
+              :key="pIndex"
+              class="section-paragraph"
+          >{{ paragraph }}</p>
+        </div>
+        <div class="doc-footer">本文件更新日期：{{ doc.updateDate }}，自发布之日起生效。</div>
+      </template>
+      <div v-else class="doc-state">
+        <p class="state-text">{{ loadFailed ? '协议加载失败' : '协议加载中…' }}</p>
+        <el-button v-if="loadFailed" type="primary" link @click="retryLoad">点击重试</el-button>
       </div>
-      <div v-for="(section, index) in doc.sections" :key="index" class="doc-section">
-        <h2 class="section-heading">{{ section.heading }}</h2>
-        <p
-            v-for="(paragraph, pIndex) in section.paragraphs"
-            :key="pIndex"
-            class="section-paragraph"
-        >{{ paragraph }}</p>
-      </div>
-      <div class="doc-footer">本文件更新日期：{{ doc.updateDate }}，自发布之日起生效。</div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { agreementMap } from '@/utils/agreementDoc'
+import { getAgreement } from '@/utils/agreement'
+import type { AgreementDocDto, AgreementDto } from '@/api/manage/auth/agreement'
 
 const route = useRoute()
 
-const doc = computed(() => (route.query.type === 'privacy' ? agreementMap.privacy : agreementMap.service))
+const agreement = ref<AgreementDto | null>(null)
+const loadFailed = ref<boolean>(false)
+
+const doc = computed<AgreementDocDto | null>(() => {
+  if (!agreement.value) {
+    return null
+  }
+  return route.query.type === 'privacy' ? agreement.value.privacy : agreement.value.service
+})
+
+loadAgreement()
+
+/**
+ * 拉取协议内容，失败置可重试状态
+ */
+function loadAgreement(): void {
+  getAgreement().then(dto => {
+    if (dto) {
+      agreement.value = dto
+    } else {
+      loadFailed.value = true
+    }
+  })
+}
+
+/**
+ * 失败后重新拉取协议，缓存已在失败时复位
+ */
+function retryLoad(): void {
+  loadFailed.value = false
+  loadAgreement()
+}
 </script>
 
 <style scoped lang="scss">
@@ -88,6 +126,17 @@ const doc = computed(() => (route.query.type === 'privacy' ? agreementMap.privac
   padding: $spacing-lg 0;
   font-size: 13px;
   text-align: center;
+  color: $color-text-secondary;
+}
+
+.doc-state {
+  padding: $spacing-xl 0;
+  text-align: center;
+}
+
+.state-text {
+  margin: 0;
+  font-size: 14px;
   color: $color-text-secondary;
 }
 </style>

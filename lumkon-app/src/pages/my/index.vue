@@ -103,7 +103,7 @@ import {getSessionAPI, logoutAPI} from "@/api/auth/login";
 import {isOk} from "@/types/api";
 import {useGetter, useTypedStore} from "@/store/typed";
 import type {UserInfo} from "@/types/user";
-import type {AgreementType} from "@/utils/agreementDoc";
+import type {AgreementType} from "@/api/auth/agreement";
 import UserAvatar from "@/components/UserAvatar/index.vue"
 import ThemeGlyph from "@/components/ThemeGlyph/index.vue"
 import TenantSwitch from "@/components/TenantSwitch/index.vue"

@@ -283,9 +283,8 @@
 <script setup lang="ts">
 import {getValidateCodeAPI, getSmsCodeAPI, getEmailCodeAPI, getEncryptKeyAPI} from '@/api/auth/login';
 import {des} from '@/utils/encryptUtil';
-import {AGREEMENT_VERSION} from '@/utils/agreementDoc';
-import type {AgreementType} from '@/utils/agreementDoc';
-import {localStorageKey} from '@/utils/keyUtils';
+import {getAgreement, readStoredAgreementAck, writeAgreementAck, clearAgreementAck} from '@/utils/agreement';
+import type {AgreementType} from '@/api/auth/agreement';
 import {useTheme} from '@/utils/useTheme';
 import {
   getPrimaryColor,
@@ -341,21 +340,6 @@ interface LoginForm {
    * 登录方式 1-账号 2-手机号 3-邮箱
    */
   loginType: number;
-}
-
-/**
- * 协议同意本地凭证，版本不一致视为未同意
- */
-interface AgreementAck {
-  /**
-   * 同意时的协议版本
-   */
-  version: string;
-
-  /**
-   * 同意时间戳
-   */
-  time: number;
 }
 
 /**
@@ -500,27 +484,50 @@ const validateImg = ref<string | undefined>(undefined);
 const count = ref(0);
 const timer = ref<ReturnType<typeof setInterval> | undefined>(undefined);
 
+const agreed = ref(false);
+
+// 用户手动操作过勾选后，异步协议结果不再覆盖其选择
+let agreementTouched = false;
+
 /**
- * 读取本地协议同意凭证，版本不一致视为未同意
- * @returns 是否已同意当前版本协议
+ * 初始化同意态，本地凭证与远端协议版本严格比对，协议获取失败时按本地存量凭证放行
  */
-function getStoredAgreed(): boolean {
-  // 缓存未写入时为 ''，写入后是 AgreementAck 结构
-  const record = uni.getStorageSync(localStorageKey.AGREEMENT) as AgreementAck | '';
-  return !!(record && record.version === AGREEMENT_VERSION);
+function initAgreement(): void {
+  getAgreement().then(dto => {
+    if (agreementTouched) {
+      return;
+    }
+    const record = readStoredAgreementAck();
+    if (dto) {
+      agreed.value = !!(record && record.version === dto.version);
+    } else {
+      // 版本未知时按存量凭证放行但不发起静默登录，避免未确认版本就收集 openid
+      agreed.value = !!record;
+      return;
+    }
+    // #ifdef MP-WEIXIN
+    // 已同意协议且未手动登出才自动静默登录
+    if (agreed.value && !store.state.user.wxSkipAutoLogin) {
+      wxQuickLogin();
+    }
+    // #endif
+  });
 }
 
-const agreed = ref(getStoredAgreed());
-
 /**
- * 切换协议勾选状态并持久化
+ * 切换协议勾选状态并持久化，勾选拿到远端版本才落库，取消时移除
  */
 function toggleAgree() {
   agreed.value = !agreed.value;
+  agreementTouched = true;
   if (agreed.value) {
-    uni.setStorageSync(localStorageKey.AGREEMENT, {version: AGREEMENT_VERSION, time: Date.now()});
+    getAgreement().then(dto => {
+      if (dto) {
+        writeAgreementAck(dto.version);
+      }
+    });
   } else {
-    uni.removeStorageSync(localStorageKey.AGREEMENT);
+    clearAgreementAck();
   }
 }
 
@@ -571,11 +578,10 @@ function wxQuickLogin(): void {
   });
 }
 
-// 进入登录页时未手动登出且已同意协议才自动静默登录，避免同意前收集 openid
-if (!store.state.user.wxSkipAutoLogin && agreed.value) {
-  wxQuickLogin();
-}
 // #endif
+
+// 进入登录页即初始化协议同意态，确认协议版本后才决定是否静默登录
+initAgreement();
 
 getValidateImg();
 

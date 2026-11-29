@@ -175,9 +175,7 @@
 <script setup lang="ts">
 import {getValidateCodeAPI, getSmsCodeAPI, getEmailCodeAPI, getSessionAPI, getEncryptKeyAPI, type LoginForm} from '@/api/manage/auth/login';
 import { des } from '@/utils/encryptUtil';
-import { AGREEMENT_VERSION } from '@/utils/agreementDoc';
-import { localStorageKey } from '@/utils/keyUtils';
-import { tryParseAs } from '@/utils/json';
+import { getAgreement, readStoredAgreementAck, writeAgreementAck, clearAgreementAck } from '@/utils/agreement';
 import Validate from '@/assets/icons/validate.vue';
 import { ref, onMounted } from "vue";
 import { useRouter } from 'vue-router';
@@ -258,28 +256,41 @@ const count = ref<number>(0);
 // 倒计时句柄不进模板，用普通变量
 let timerId: ReturnType<typeof setInterval> | undefined;
 
-/**
- * 读取本地协议同意凭证，版本不一致视为未同意
- */
-function getStoredAgreed(): boolean {
-  const record = tryParseAs<{ version?: string }>(localStorage.getItem(localStorageKey.AGREEMENT_KEY));
-  return !!(record && record.version === AGREEMENT_VERSION);
-}
+const agreed = ref<boolean>(false);
 
-const agreed = ref<boolean>(getStoredAgreed());
+// 用户手动操作过勾选后，异步协议结果不再覆盖其选择
+let agreementTouched = false;
 
 // 未勾选协议提交时，在勾选区内联红字提示，不弹 toast
 const agreementError = ref<boolean>(false);
 
 /**
- * 勾选时持久化同意凭证，取消时移除
+ * 初始化同意态，本地凭证与远端协议版本严格比对，协议获取失败时按本地存量凭证放行
+ */
+function initAgreement(): void {
+  getAgreement().then(dto => {
+    if (agreementTouched) {
+      return;
+    }
+    const record = readStoredAgreementAck();
+    agreed.value = dto ? !!(record && record.version === dto.version) : !!record;
+  });
+}
+
+/**
+ * 勾选时持久化同意凭证，拿到远端版本才落库，取消时移除
  */
 function onAgreeChange(value: boolean | string | number): void {
+  agreementTouched = true;
   if (value) {
-    localStorage.setItem(localStorageKey.AGREEMENT_KEY, JSON.stringify({version: AGREEMENT_VERSION, time: Date.now()}));
+    getAgreement().then(dto => {
+      if (dto) {
+        writeAgreementAck(dto.version);
+      }
+    });
     agreementError.value = false;
   } else {
-    localStorage.removeItem(localStorageKey.AGREEMENT_KEY);
+    clearAgreementAck();
   }
 }
 
@@ -369,6 +380,7 @@ function getValidateImg(): void {
 onMounted(() => {
   store.dispatch('user/logout');
   store.dispatch('permission/reset');
+  initAgreement();
 });
 
 /**
