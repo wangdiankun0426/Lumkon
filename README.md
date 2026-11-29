@@ -44,7 +44,7 @@ Lumkon是一套**企业级 AI 应用平台**，以「即时通信、自定义表
 | 终端类型        | 地址                                                                                                    |
 |-------------|-------------------------------------------------------------------------------------------------------|
 | PC 端        | https://lumkon.evancloud.top:7101                                                                      |
-| Windows 桌面端 | https://lumkon.evancloud.top:7101/bundle/lumkon_1.0.0_x64-setup.exe                                |
+| Windows 桌面端 | https://lumkon.evancloud.top:7101/bundle/lumkon_2.0.0_x64-setup.exe                                |
 | H5 移动端      | https://lumkon.evancloud.top:7102                                                                      |
 | 微信小程序       | <img src="https://lumkon.evancloud.top:7101/bundle/wechatUrl.png" alt="微信小程序" width="160" height="160"> |
 
@@ -69,35 +69,35 @@ Lumkon是一套**企业级 AI 应用平台**，以「即时通信、自定义表
 
 **工作台**
 
-<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-workbench.png" alt="工作台" width="720">
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-workbench.png" alt="工作台" width="100%">
 
 **AI 对话**
 
-<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-aichat.png" alt="AI 对话" width="720">
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-aichat.png" alt="AI 对话" width="100%">
 
 **知识库**
 
-<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-knowledge.png" alt="知识库" width="720">
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-knowledge.png" alt="知识库" width="100%">
 
 **知识图谱**
 
-<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-graph.png" alt="知识图谱" width="720">
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-graph.png" alt="知识图谱" width="100%">
 
 **AI 工作流设计器**
 
-<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-workflow.png" alt="AI 工作流设计器" width="720">
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-workflow.png" alt="AI 工作流设计器" width="100%">
 
 **自定义流程设计器**
 
-<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-flow.png" alt="流程设计器" width="720">
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-flow.png" alt="流程设计器" width="100%">
 
 **站点监控 · 服务器**
 
-<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-monitor-server.png" alt="服务器监控" width="720">
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-monitor-server.png" alt="服务器监控" width="100%">
 
 **站点监控 · 接口请求**
 
-<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-monitor-api.png" alt="接口请求监控" width="720">
+<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/pc-monitor-api.png" alt="接口请求监控" width="100%">
 
 **深色主题**
 
@@ -106,32 +106,23 @@ Lumkon是一套**企业级 AI 应用平台**，以「即时通信、自定义表
 ### Windows 桌面端（Tauri 2）
 
 <p float="left">
-  <img src="https://lumkon.evancloud.top:7101/bundle/sysImg/desktop-home.png" alt="桌面端首页" width="48%">
+  <img src="https://lumkon.evancloud.top:7101/bundle/sysImg/desktop-home.png" alt="桌面端首页" width="100%">
 </p>
 
 ### H5 移动端
 
-**H5 登录页**
-
-<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/h5-login.png" alt="H5 登录页" width="30%">
-
-**H5 工作台**
-
-<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/h5-workbench.png" alt="H5 工作台" width="30%">
-
-**H5 即时通信**
-
-<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/h5-chat.png" alt="H5 即时通信" width="30%">
+<p float="left">
+  <img src="https://lumkon.evancloud.top:7101/bundle/sysImg/h5-login.png" alt="H5 登录页" width="30%">
+  <img src="https://lumkon.evancloud.top:7101/bundle/sysImg/h5-workbench.png" alt="H5 工作台" width="30%">
+  <img src="https://lumkon.evancloud.top:7101/bundle/sysImg/h5-chat.png" alt="H5 即时通信" width="30%">
+</p>
 
 ### 微信小程序
 
-**小程序工作台**
-
-<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/mp-workbench.png" alt="小程序工作台" width="24%">
-
-**小程序消息**
-
-<img src="https://lumkon.evancloud.top:7101/bundle/sysImg/mp-chat.png" alt="小程序消息" width="24%">
+<p float="left">
+  <img src="https://lumkon.evancloud.top:7101/bundle/sysImg/mp-workbench.png" alt="小程序工作台" width="24%">
+  <img src="https://lumkon.evancloud.top:7101/bundle/sysImg/mp-chat.png" alt="小程序消息" width="24%">
+</p>
 
 ---
 
@@ -410,14 +401,14 @@ npm run pack:win
 cd lumkon-ui
 
 # 提升版本号（package.json 为唯一版本源）
-npm pkg set version=1.0.1
+npm pkg set version=2.0.1
 
-# 构建前端，产出 release/desktop/{dist-1.0.1.zip, latest.json}
+# 构建前端，产出 release/desktop/{dist-2.0.1.zip, latest.json}
 npm run build:web
 npm run pack:update -- "本次更新说明"
 
 # 上传到服务器静态目录，客户端启动时静默检查，也可在「设置 → 系统更新」手动触发
-# scp release/desktop/dist-1.0.1.zip release/desktop/latest.json <server>:/opt/lumkon/bundle/desktop/
+# scp release/desktop/dist-2.0.1.zip release/desktop/latest.json <server>:/opt/lumkon/bundle/desktop/
 ```
 
 清单地址由 `.env.prod` 的 `VITE_HOT_UPDATE_URL` 指定，服务器需直接返回 `latest.json` 本体（不可回落到 `index.html`）。升级到首个热更版本后会掉一次登录态（窗口源由 `tauri://localhost` 变为 `http://app.localhost`）。

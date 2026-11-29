@@ -123,7 +123,7 @@ services:
       start_period: 30s
 
   lumkon-nginx:
-    image: nginx:1.25
+    image: nginx:1.31.9
     container_name: lumkon-nginx
     privileged: true
     networks:
@@ -155,7 +155,7 @@ services:
     restart: always
 
   lumkon-onlyoffice:
-    image: onlyoffice/documentserver:9.3.0
+    image: onlyoffice/documentserver:10.0
     container_name: lumkon-onlyoffice
     privileged: true
     networks:
