@@ -72,10 +72,16 @@ export function clearAgreementAck(): void {
  * @returns 协议内容，失败返回 null
  */
 async function loadAgreement(): Promise<AgreementDto | null> {
-  const res = await getAgreementAPI();
-  if (!isOk(res)) {
+  try {
+    const res = await getAgreementAPI();
+    if (!isOk(res)) {
+      cachedPromise = null;
+      return null;
+    }
+    return res.data;
+  } catch {
+    // HTTP 级失败（断网/5xx）时 axios 直接 reject，不收口会让 rejected 缓存驻留、协议初始化回调被跳过
     cachedPromise = null;
     return null;
   }
-  return res.data;
 }
