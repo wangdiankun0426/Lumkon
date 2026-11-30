@@ -36,10 +36,10 @@ public enum ErrorCodeEnum {
     VALIDATE_CHECK_ERROR(605,"验证码错误"),
     PHONE_NOT_EXIST(606,"手机号不存在"),
     EMAIL_NOT_EXIST(607,"邮箱不存在"),
-    LOGIN_TYPE_UNKNOWN(607,"未知登录类型"),
     WECOM_NOT_BIND_USER(608,"企微账号未绑定用户"),
     WECOM_LOGIN_FAIL(609,"企微登录失败"),
     WECHAT_LOGIN_FAIL(610,"微信登录失败"),
+    LOGIN_TYPE_UNKNOWN(611,"未知登录类型"),
     // 用户相关状态码
     USER_SAME_LOGIN_NAME_EXIST(701,"相同登录名的用户已存在"),
     USER_NOT_EXIST(702, "用户不存在"),
@@ -119,6 +119,12 @@ public enum ErrorCodeEnum {
     // 知识库相关状态码
     KNOWLEDGE_NOT_EXIST(2101, "知识库不存在"),
     KNOWLEDGE_DOCUMENT_NOT_EXIST(2102, "知识库文档不存在"),
+    DOCUMENT_CATEGORY_NOT_EXIST(2103, "文档分类不存在"),
+    DOCUMENT_CATEGORY_NAME_EXIST(2104, "相同名称的分类已存在"),
+    DOCUMENT_CATEGORY_HAS_CHILD(2105, "存在子分类，不允许删除"),
+    DOCUMENT_CATEGORY_HAS_DOCUMENT(2106, "分类下存在文档，不允许删除"),
+    ZIP_FILE_INVALID(2107, "压缩包格式非法或无法解析"),
+    DOCUMENT_CATEGORY_CODE_EXHAUSTED(2108, "同层级分类数量已达上限"),
     // MCP相关状态码
     MCP_NOT_EXIST(2201, "MCP服务不存在"),
     MCP_CONNECT_FAIL(2202, "MCP服务连接失败"),
