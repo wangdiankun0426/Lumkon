@@ -304,7 +304,7 @@ function closeDeptForm(): void {
   deptForm.value.id = undefined;
   deptForm.value.deptNum = undefined;
   deptForm.value.status = 1;
-  deptForm.value.orderNum = 0;
+  deptForm.value.orderNum = 1;
   deptFormVisible.value = false;
 }
 

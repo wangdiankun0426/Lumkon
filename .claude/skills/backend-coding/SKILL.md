@@ -31,7 +31,7 @@ description: Lumkon 项目后端（Java）编码规范。创建/修改 Java 类�
    非实体对象级别的普通记录表（如 `sys_notice`、`sys_message` 等无 ObjectTypeEnum 枚举的）用数据库自增：`insert` 用 `useGeneratedKeys="true" keyProperty="id"`，无需 `setId`/`queryMaxId`。
 4. **审计字段**：由 `BaseDao.insertDB/updateDBById/deleteDBById` 自动填充（created_by/dept_id/updated_by/timestamp），禁止手工赋值。
 5. **ResultData.code 为 int 原生类型（强制）**：`ResultData.code` 是 `int`（默认 500），**禁止判空**（`getCode() == null` 是不可达的死代码）；判断成功直接 `result.getCode() != ResultData.OK` 比较。注意 `ResultData.OK` 同为 `int`，禁止 `.equals()` 调用。
-6. **操作日志与 objId**：写方法加 `@LogOperate(operateType = OperateTypeEnum.XXX_INSERT)`；带 `@LogOperate` 的方法成功返回前必须 `result.setObjId(...)` 设置操作对象 id，否则操作日志保存不到操作对象。
+6. **审计事件与 objId**：写方法加 `@AuditEvent(eventType = AuditEventEnum.XXX_INSERT)`（不记录失败的加 `onlySuccess = true`），事件由 `AuditEventAspect` 唯一入口构造并投递，业务无需挂载；带 `@AuditEvent` 的方法成功返回前必须 `result.setObjId(...)` 设置操作对象 id（切片据此回填 resourceId）。
 7. **注释与消息**：注释、用户可见消息用中文；`logger.info/warn/error/debug` 消息必须**纯英文、首字母小写的驼峰规则、输出值用 `key={}` 占位**。细则：消息文本首字母小写、不大写开头；多词标识符/方法名/key 保持 camelCase（如 `agentId`、`readSkill`、`executeContentTask`）；单词与缩写全小写（如 `mcp`、`neo4j`、`dag`、`mq`、`es`、`ws`）。禁止中文、禁止 `: {}`/`：{}`/裸 `{}` 占位。示例：
 
 ```java
@@ -48,7 +48,7 @@ logger.info("readSkill name={}, skillIds={}", name, skillIds);
    - 后端功能或业务逻辑新增、修改时，必须同步编写或更新单元测试，并实际执行相关测试直至全部通过。测试命令所需的主代码与测试代码编译属于单测执行过程，不受前一项限制。
    - 测试失败必须修复代码或测试后重新执行，禁止只写测试不运行、未通过就交付，或通过删除测试、跳过测试、弱化断言来制造通过结果。
    - 因环境或依赖问题无法执行时，必须如实报告未验证原因和实际输出，不得声称测试通过。
-9. **`@LogOperate` 与手动 ID 生成需用户确认（强制询问）**：为写方法生成 `@LogOperate(operateType = OperateTypeEnum.XXX_*)`，或为业务对象手动生成 ID（`genObjectId` + 新增 `ObjectTypeEnum` 枚举 + `queryMaxId`）之前，**必须先询问用户是否需要**；得到用户肯定回答后再生成，**默认不生成**。用户确认不需要时：省略 `@LogOperate` 及对应的 `result.setObjId(...)`；省略 `genObjectId`/`queryMaxId` 与 `ObjectTypeEnum` 枚举，改用数据库自增（`useGeneratedKeys`）。
+9. **`@AuditEvent` 与手动 ID 生成需用户确认（强制询问）**：为写方法生成 `@AuditEvent(eventType = ...)` 注解，或为业务对象手动生成 ID（`genObjectId` + 新增 `ObjectTypeEnum` 枚举 + `queryMaxId`）之前，**必须先询问用户是否需要**；得到用户肯定回答后再生成，**默认不生成**。用户确认不需要时：省略 `@AuditEvent` 注解及对应的 `result.setObjId(...)`；省略 `genObjectId`/`queryMaxId` 与 `ObjectTypeEnum` 枚举，改用数据库自增（`useGeneratedKeys`）。
 10. **守护式编程（强制，所有方法必须遵守）**：每个方法入口对入参做防御性校验，非法参数快速失败（guard clause 提前 return），禁止依赖 try-catch 兜底业务异常。详则见 `references/guard-clauses.md`。
 11. **JSON 统一走 JsonUtil（强制）**：JSON 解析/序列化一律用 `lumkon-common` 的 `JsonUtil`（`toObject/toList/toMap/toMapList/toArray/toString/isValidJson/parseMap/parseList/getMap/getMapList/getArray`），业务代码只持有 `Map<String, Object>` / `List` 等 JDK 类型；Map 的类型化取值用 `MapUtil`（`getStringVal/getIntegerVal/getLongVal/getBooleanVal/getDoubleVal`）。**业务类禁止 import 或调用第三方 JSON 库（`com.alibaba.fastjson2` / `com.fasterxml.jackson` / `cn.hutool.json`）；`JsonUtil` 不具备所需能力时，必须先在 `JsonUtil` 中补充封装方法再在业务代码中调用，禁止以"缺方法/不方便"为由直接调用第三方库。** 唯一例外：纯数据 Bean 上的 Jackson 声明式注解（`@JsonFormat`/`@JsonInclude`/`@JsonProperty`，仅作字段元数据，不得用于手动解析或序列化）。收口目的是便于后续维护与 jar 升级；`JsonUtil` 与 `MapUtil` 是唯一允许触达 JSON 库的封装点。
 12. **纯数据类用 Lombok，禁止手写样板（强制）**：一切纯数据持有类（含 entity/vo/query/result/dto，以及内部值对象、元数据持有类、快照类等）一律 Lombok 注解：可变对象 `@Data`；构造即不可变的用 `@Data` + `final` 字段（`@Data` 已含 `@RequiredArgsConstructor`，全字段 final 时即全参构造，**禁止再叠加 `@AllArgsConstructor`**）；final 与非 final 字段混存且确实需要全参构造时才允许 `@AllArgsConstructor`；需要无参构造再加 `@NoArgsConstructor`。**禁止手写 getter/setter、toString、equals/hashCode、全参构造**。注意：Spring 组件/含业务逻辑的类不在此列，其手工构造里允许有初始化逻辑。

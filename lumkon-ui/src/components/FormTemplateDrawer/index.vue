@@ -494,7 +494,7 @@ function handleOpenCreateFormForm(): void {
   formForm.value.id = undefined;
   formForm.value.name = undefined;
   formForm.value.type = props.type;
-  formForm.value.orderNum = 99;
+  formForm.value.orderNum = 1;
   formFormTitle.value = "创建表单";
   formFormVisible.value = true;
 }

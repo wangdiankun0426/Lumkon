@@ -173,7 +173,7 @@ if (templateResult == null) {
 ## 8. 编码规则与禁止项
 
 - 身份判定走 `SessionHolder.isSysAdmin()` / `isOrgAdmin()`，禁手写魔数位运算。
-- 操作权限串与按钮种子逐字一致；新增写接口 `@LogOperate` 须先询问用户（见 SKILL.md 核心原则第 9 条）。
+- 操作权限串与按钮种子逐字一致；新增写接口 `@AuditEvent(eventType = ...)` 须先询问用户（见 SKILL.md 核心原则第 9 条）。
 - 数据权限子表不挂 `@DataScope`；`${dataScopeSQL}` 用 `${}` 拼接。
 - 租户断言前置；分页方法禁重复 `setTenantId`。
 - 跨线程用 `SessionSnapshot` / `SessionContextUtil`，禁丢会话。

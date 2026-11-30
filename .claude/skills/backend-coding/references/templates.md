@@ -49,7 +49,7 @@ public class EntityServiceImpl extends BaseService<EntityQuery, EntityResult> im
     // @Autowired 字段间不空行
 
     @Override
-    @LogOperate(operateType = OperateTypeEnum.XXX_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.XXX_INSERT)
     public ResultData<Void> createEntity(EntityVO entityVO) {
         ResultData<Void> result = new ResultData<>();
         // 参数校验：通常抽成私有 validateXxx 方法
@@ -81,7 +81,7 @@ public class EntityServiceImpl extends BaseService<EntityQuery, EntityResult> im
 - 列表补充数据抽成 `supplyXxxList(List<XxxResult> list)` 私有方法（用 `super.supplyCreatedByName(list)` / `supplyUpdatedByName(list)` 补创建人/修改人名）
 - 方法顺序按 `public → protected → private`，所有 private 方法集中放在类尾部全部 public 方法之后，禁止插在两个 public 方法之间
 - `@Transactional` 仅在真正需要时（多表写操作）添加，默认不加
-- 上面模板中的 `@LogOperate` 与 `entity.setId(super.genObjectId(ObjectTypeEnum.XXX))` 均为**条件代码**：生成前必须先询问用户是否需要，得到肯定回答后再生成，默认不生成（见 SKILL.md 核心原则第 8 条）
+- 上面模板中的 `@AuditEvent(eventType = ...)` 与 `entity.setId(super.genObjectId(ObjectTypeEnum.XXX))` 均为**条件代码**：生成前必须先询问用户是否需要，得到肯定回答后再生成，默认不生成（见 SKILL.md 核心原则第 8 条）
 - **守护式校验必须在方法体第一行开始**：先校验入参，再写业务逻辑；校验不通过立即 `return`，禁止"先执行后判断"或依赖 try-catch 拦截非法参数（详则见 `guard-clauses.md`）
 
 ## 4. 分页模板（强制）
@@ -269,7 +269,7 @@ int deleteByXxxId(@Param("xxxId") Long xxxId, @Param("updatedBy") Long userId);
 - **错误码**：用 `ErrorCodeEnum.XXX`（如 `INVALID_PARAM`、`DEPT_NOT_EXIST`），不硬编码数字
 - **状态枚举**：用 `StatusEnum`（NORMAL 等）
 - **对象类型**：`ObjectTypeEnum` 配合 `genObjectId`；新增 `ObjectTypeEnum` 枚举与手动 ID 生成须先询问用户是否需要，默认不生成
-- **操作日志枚举**：`OperateTypeEnum.XXX_INSERT / XXX_UPDATE / XXX_DELETE`；写方法加 `@LogOperate` 须先询问用户是否需要，确认生成后成功时 `result.setObjId(...)` 设置操作对象 id（否则操作日志保存不到操作对象）
+- **审计动作枚举**：`AuditEventEnum.XXX_INSERT / XXX_UPDATE / XXX_DELETE`（含审计分类属性，认证动作归 AUTH）；写方法加 `@AuditEvent(eventType = ...)` 须先询问用户是否需要，确认生成后成功时 `result.setObjId(...)` 设置操作对象 id（切片据此回填审计资源id）
 - **树结构**：`TreeUtil<T>` 转换 List → Tree（`convertTreeList`）
 - **日志**：SLF4J，消息必须纯英文、首字母小写驼峰（标识符/方法名/key 保持 camelCase，单词缩写全小写）、输出值用 `key={}` 占位；`logger.error("create agent error, agentId={}, errMsg={}", agentId, e.getMessage(), e)`
 - **Redis**：`RedisService`（`incr/setObj` 等），如部门编码生成

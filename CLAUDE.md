@@ -8,6 +8,8 @@ Lumkon，集成 RAG 知识库、工作流引擎（Flowable）、AI Agent、知�
 - **Return format**: All Service methods return `ResultData<T>`, success code `ResultData.OK` (200), error via `result.setErrorCode(ErrorCodeEnum.XXX)`.
 - **Audit fields**: Automatically populated via `BaseDao.insertDB/updateDBById/deleteDBById` (created_by/dept_id/updated_by/timestamp); 业务层禁止直接调 `insert/updateById/deleteById`。
 - **Comments & messages**: All comments and user-facing messages must be in Chinese; `logger.info/warn/error/debug` messages must be in English.
+- **模块与包落位**: `lumkon-common` 只放 bean/constant/enums/utils（SPI 接口除外，如 `task/ITaskTypeHandler`）；跨模块端口接口定义在能力消费方模块并按能力分包（如 `llm/retrieve`、`llm/runner`），实现方依赖消费方模块完成注入；MQ 业务消费者放各业务域包的 `mq/` 子包，`config` 只保留死信消费与 AOP 切面；业务域包内按角色分包：接口平铺 + `impl/` + `mq/` + `util/`；会话强耦合的上下文 holder 放 `bean/{域}/holder/`；poi/itext/pdfbox/langchain4j 等重型三方依赖由实际使用方模块声明，common 不做传递。
+- **审计事件模型**: 写方法标记 `@AuditEvent(eventType = AuditEventEnum.XXX)`（仅方法级；登录等不记录失败的场景加 `onlySuccess = true`），业务无需构造或挂载事件；`config/aspectj/aspect/AuditEventAspect` 是唯一投递入口：方法结束后按注解构造事件（填充租户/操作人/链路/IP，资源类型取动作首段）、按返回码补全 SUCCESS/FAILURE/DENIED 与失败原因、补耗时后经 `MqProducer` 直发 MQ，投递异常只记日志不阻断业务；审计动作统一用 `AuditEventEnum`（含 AUTH/OPERATE 分类），登录失败与越权行为不记录。
 - **详细编码规范见 skills**：`.claude/skills/` 下的 `backend-coding`（Java/MyBatis）、`web-coding`（lumkon-ui）、`mobile-coding`（lumkon-app）在生成/修改对应代码时自动加载，含完整模板、禁止项与红线，以其为唯一事实来源。
 
 ## Backend Verification and Service Restrictions
@@ -52,7 +54,7 @@ Lumkon，集成 RAG 知识库、工作流引擎（Flowable）、AI Agent、知�
 | `lumkon-app` | 移动端：uni-app（H5 / 微信小程序），uview-plus |
 
 ## 新增业务功能
-生成新业务功能（Entity → DAO → Service → Controller 全链路，含 SQL 变更）时，按 `backend-coding` skill 的生成清单执行（`.claude/skills/backend-coding/references/checklist.md`），该 skill 会在编码时自动加载。要点：类头猫脸注释（`@author wangdiankun` + `@since`）；中文注释；写方法是否加 `@LogOperate` 与手动 ID 生成须先询问用户；SQL 变更写入 `sql/alert.sql`（最新在底部）并同步 `sql/table.sql`；生成完成后无需编译验证。
+生成新业务功能（Entity → DAO → Service → Controller 全链路，含 SQL 变更）时，按 `backend-coding` skill 的生成清单执行（`.claude/skills/backend-coding/references/checklist.md`），该 skill 会在编码时自动加载。要点：类头猫脸注释（`@author wangdiankun` + `@since`）；中文注释；写方法是否加 `@AuditEvent(eventType = AuditEventEnum.XXX)` 与手动 ID 生成须先询问用户；SQL 变更写入 `sql/alert.sql`（最新在底部）并同步 `sql/table.sql`；生成完成后无需编译验证。
 
 ---
 
