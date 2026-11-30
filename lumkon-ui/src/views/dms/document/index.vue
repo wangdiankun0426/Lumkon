@@ -33,9 +33,6 @@
         <el-button v-hasPermi="['dms:upload:importZip']" type="primary" plain @click="handleOpenZipImport">
           <el-icon style="margin-right: 4px"><FolderAdd /></el-icon>压缩包导入
         </el-button>
-        <el-button v-hasPermi="['dms:document:move']" type="primary" plain @click="handleOpenMoveDialog" :disabled="selectedIds.length === 0">
-          <el-icon style="margin-right: 4px"><FolderOpened /></el-icon>移动到分类
-        </el-button>
         <el-button v-hasPermi="['dms:document:delete']" type="danger" @click="handleBatchDelete" :disabled="selectedIds.length === 0">
           <el-icon style="margin-right: 4px"><Delete /></el-icon>删除
           <span v-if="selectedIds.length > 0">({{ selectedIds.length }})</span>
@@ -49,20 +46,20 @@
     <!-- 主体：左分类树 + 右文档列表 -->
     <div class="kd-body">
       <!-- 左侧文档分类树 -->
-      <div class="category-pane">
-        <div class="category-pane-title-row">
-          <div class="category-pane-title">文档分类</div>
+      <div class="kd-category-pane">
+        <div class="kd-category-pane-title-row">
+          <div class="kd-category-pane-title">文档分类</div>
           <el-button v-hasPermi="['dms:category:create']" type="primary" size="small" @click="handleCreateRootCategory">
             <el-icon><Plus /></el-icon>新增分类
           </el-button>
         </div>
-        <div class="category-tree-box">
+        <div class="kd-category-tree-box">
           <div
-              class="category-virtual-item"
-              :class="{ 'category-virtual-item-active': categoryMode === 'all' }"
+              class="kd-category-virtual-item"
+              :class="{ 'kd-category-virtual-item-active': categoryMode === 'all' }"
               @click="handleSelectAllDocuments"
           >
-            <el-icon class="category-node-icon"><Grid /></el-icon>全部文档
+            <el-icon class="kd-category-node-icon"><Grid /></el-icon>全部文档
           </div>
           <el-tree
               ref="categoryTreeRef"
@@ -74,16 +71,16 @@
               @node-click="handleCategoryNodeClick"
           >
             <template #default="{ data }">
-              <div class="category-node">
-                <el-icon class="category-node-icon"><Folder /></el-icon>
-                <span class="category-node-label">{{ data.name }}</span>
-                <span v-if="data.docCount" class="category-node-count">{{ data.docCount }}</span>
+              <div class="kd-category-node">
+                <el-icon class="kd-category-node-icon"><Folder /></el-icon>
+                <span class="kd-category-node-label">{{ data.name }}</span>
+                <span v-if="data.documentCount" class="kd-category-node-count">{{ data.documentCount }}</span>
                 <el-dropdown
                     v-if="hasCategoryOps"
                     trigger="hover"
                     @command="(command: string) => handleCategoryCommand(command, data)"
                 >
-                  <span class="category-node-more" @click.stop>
+                  <span class="kd-category-node-more" @click.stop>
                     <el-icon><MoreFilled /></el-icon>
                   </span>
                   <template #dropdown>
@@ -260,43 +257,6 @@
         @success="handleCategoryChanged"
     />
 
-    <!-- 移动到分类 -->
-    <el-drawer
-        v-model="moveVisible"
-        title="移动到分类"
-        direction="ltr"
-        size="26%"
-        :before-close="handleCloseMove"
-        :close-on-click-modal="false"
-    >
-      <el-form label-width="auto">
-        <el-form-item label="目标分类">
-          <el-tree-select
-              v-model="moveCategoryId"
-              :data="categoryTree"
-              :props="{ label: 'name', children: 'children' }"
-              node-key="id"
-              check-strictly
-              :render-after-expand="false"
-              placeholder="请选择目标分类"
-              style="width: 100%"
-          />
-        </el-form-item>
-      </el-form>
-      <form-tip
-          :tips="[
-            '已选 ' + selectedIds.length + ' 个文档，移动后立即生效并同步检索过滤；',
-            '移动到某分类后，该分类及其子分类的筛选与召回范围随之更新。'
-          ]"
-      />
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="handleSubmitMove">移动</el-button>
-          <el-button @click="handleCloseMove">取消</el-button>
-        </div>
-      </template>
-    </el-drawer>
-
     <!-- 分类新增/修改 -->
     <category-edit-drawer
         v-model="categoryEditVisible"
@@ -384,7 +344,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import {
   pageDocumentListAPI, updateDocumentAPI, queryDocumentDetailAPI, deleteDocumentAPI,
-  batchDeleteDocumentAPI, batchResetDocumentEventAPI, batchMoveDocumentAPI,
+  batchDeleteDocumentAPI, batchResetDocumentEventAPI,
   type DocumentQuery, type DocumentResult, type DocumentSaveParams
 } from '@/api/dms/document'
 import {
@@ -392,8 +352,8 @@ import {
   type DocumentCategoryTreeNode
 } from '@/api/dms/documentCategory'
 import { checkPermi } from '@/utils/permissionUtil'
-import CategoryEditDrawer from '@/views/dms/document/CategoryEditDrawer.vue'
-import ZipImportDrawer from '@/views/dms/document/ZipImportDrawer.vue'
+import CategoryEditDrawer from './CategoryEditDrawer.vue'
+import ZipImportDrawer from './ZipImportDrawer.vue'
 import type { TreeInstance } from 'element-plus'
 import { queryKnowledgeDetailAPI } from '@/api/kb/knowledge'
 import { queryGraphDetailAPI } from '@/api/kg/graph'
@@ -411,9 +371,9 @@ import { parseAs } from '@/utils/json'
 import {
   ArrowLeft, Collection, Connection, Search, Refresh, DocumentAdd,
   HelpFilled, Grid, Edit, Delete, Tickets, Files, Upload, EditPen,
-  Plus, Folder, FolderAdd, FolderOpened, MoreFilled
+  Plus, Folder, FolderAdd, MoreFilled
 } from '@element-plus/icons-vue'
-import { getDocumentCategory, DOCUMENT_CATEGORY } from '@/utils/documentUtil'
+import { getFileType, FILE_TYPE } from '@/utils/documentUtil'
 
 /**
  * 文档修改表单本地类型，sizeStr/kbName 等为只读展示字段
@@ -568,8 +528,6 @@ const categoryEditVisible = ref<boolean>(false)
 const categoryEditNode = ref<DocumentCategoryTreeNode | null>(null)
 const categoryDefaultPrtId = ref<number>(0)
 const zipImportVisible = ref<boolean>(false)
-const moveVisible = ref<boolean>(false)
-const moveCategoryId = ref<number | undefined>(undefined)
 
 // 分类操作入口开关，无任何分类管理权限时隐藏更多气泡
 const hasCategoryOps = computed<boolean>(() => checkPermi('dms:category:create')
@@ -935,9 +893,9 @@ function handlePreviewDocument(row: DocumentResult): void {
  * @param row 文档行数据
  */
 function isEditableDocument(row: DocumentResult): boolean {
-  const category = getDocumentCategory(row.ext)
-  return category === DOCUMENT_CATEGORY.MARKDOWN || category === DOCUMENT_CATEGORY.TXT
-      || category === DOCUMENT_CATEGORY.WORD || category === DOCUMENT_CATEGORY.EXCEL || category === DOCUMENT_CATEGORY.PPT
+  const category = getFileType(row.ext)
+  return category === FILE_TYPE.MARKDOWN || category === FILE_TYPE.TXT
+      || category === FILE_TYPE.WORD || category === FILE_TYPE.EXCEL || category === FILE_TYPE.PPT
 }
 
 /**
@@ -1064,7 +1022,7 @@ function handleCategoryCommand(command: string, data: DocumentCategoryTreeNode):
 }
 
 /**
- * 分类树或列表变动后统一刷新，文档上传/移动/导入成功回调
+ * 分类树或列表变动后统一刷新，文档上传/导入成功回调
  */
 function handleCategoryChanged(): void {
   loadCategoryTree()
@@ -1076,42 +1034,6 @@ function handleCategoryChanged(): void {
  */
 function handleOpenZipImport(): void {
   zipImportVisible.value = true
-}
-
-/**
- * 打开移动到分类抽屉
- */
-function handleOpenMoveDialog(): void {
-  if (selectedIds.value.length === 0) return
-  moveCategoryId.value = undefined
-  moveVisible.value = true
-}
-
-/**
- * 关闭移动抽屉并复位选择
- */
-function handleCloseMove(): void {
-  moveCategoryId.value = undefined
-  moveVisible.value = false
-}
-
-/**
- * 提交批量移动分类
- */
-function handleSubmitMove(): void {
-  if (!moveCategoryId.value || moveCategoryId.value <= 0) {
-    ElMessage.warning('请选择目标分类')
-    return
-  }
-  const targetId = moveCategoryId.value
-  batchMoveDocumentAPI(selectedIds.value, targetId).then(res => {
-    if (!isOk(res)) return
-    ElMessage.success('移动成功')
-    selectedIds.value = []
-    tableRef.value?.clearSelection()
-    handleCloseMove()
-    handleCategoryChanged()
-  })
 }
 
 /**
@@ -1211,7 +1133,7 @@ function handleBatchEvent(): void {
   align-items: flex-start;
 }
 
-.category-pane {
+.kd-category-pane {
   width: 240px;
   flex-shrink: 0;
   background-color: $bg-card;
@@ -1221,7 +1143,7 @@ function handleBatchEvent(): void {
   padding: $spacing-md;
 }
 
-.category-pane-title-row {
+.kd-category-pane-title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1229,13 +1151,13 @@ function handleBatchEvent(): void {
   padding: $spacing-xs $spacing-sm $spacing-sm;
 }
 
-.category-pane-title {
+.kd-category-pane-title {
   font-size: 13px;
   font-weight: 600;
   color: $color-text-secondary;
 }
 
-.category-tree-box {
+.kd-category-tree-box {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1243,7 +1165,7 @@ function handleBatchEvent(): void {
   overflow-y: auto;
 }
 
-.category-virtual-item {
+.kd-category-virtual-item {
   display: flex;
   align-items: center;
   gap: $spacing-sm;
@@ -1259,14 +1181,14 @@ function handleBatchEvent(): void {
     background-color: $color-primary-soft;
   }
 
-  &.category-virtual-item-active {
+  &.kd-category-virtual-item-active {
     background-color: $color-primary-light;
     border-color: $color-primary;
     color: $color-primary;
   }
 }
 
-.category-node {
+.kd-category-node {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -1276,12 +1198,12 @@ function handleBatchEvent(): void {
   font-size: 13px;
 }
 
-.category-node-icon {
+.kd-category-node-icon {
   flex-shrink: 0;
   color: $color-primary;
 }
 
-.category-node-label {
+.kd-category-node-label {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -1289,13 +1211,13 @@ function handleBatchEvent(): void {
   white-space: nowrap;
 }
 
-.category-node-count {
+.kd-category-node-count {
   flex-shrink: 0;
   font-size: 11px;
   color: $color-text-placeholder;
 }
 
-.category-node-more {
+.kd-category-node-more {
   display: none;
   align-items: center;
   justify-content: center;
@@ -1312,11 +1234,11 @@ function handleBatchEvent(): void {
   }
 }
 
-:deep(.el-tree-node__content:hover) .category-node-more {
+:deep(.el-tree-node__content:hover) .kd-category-node-more {
   display: flex;
 }
 
-.category-node-more:hover {
+.kd-category-node-more:hover {
   background-color: $color-primary-light;
   color: $color-primary;
 }

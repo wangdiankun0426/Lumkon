@@ -111,12 +111,4 @@ public interface IDocumentService {
      * @return 处理结果
      */
     ResultData<Void> batchResetEvent(List<Long> ids);
-
-    /**
-     * 批量移动文档到分类
-     * @param ids 文档ID列表
-     * @param categoryId 目标分类id，null或0表示移回未分类
-     * @return 移动结果
-     */
-    ResultData<Void> batchMoveCategory(List<Long> ids, Long categoryId);
 }

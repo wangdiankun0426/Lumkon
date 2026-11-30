@@ -29,11 +29,10 @@ import com.lumkon.dao.dms.DocumentVersionDao;
 import com.lumkon.dao.kb.KnowledgeDao;
 import com.lumkon.dao.kg.KgGraphDao;
 import com.lumkon.dao.dms.AttachmentDao;
-import com.lumkon.common.kb.IDocumentEsSync;
 import com.lumkon.dms.service.IDocumentCategoryService;
 import com.lumkon.dms.service.IDocumentService;
 import com.lumkon.common.utils.CollectionUtil;
-import com.lumkon.common.utils.FileUtil;
+import com.lumkon.dms.parse.FileUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.manage.BaseService;
 import org.slf4j.Logger;
@@ -79,8 +78,6 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
     private FileUtil fileUtil;
     @Autowired
     private IDocumentCategoryService documentCategoryService;
-    @Autowired
-    private IDocumentEsSync documentEsSync;
 
     /**
      * 根据系统附件归档文档并挂到分类
@@ -466,68 +463,6 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
             } catch (Exception e) {
                 logger.error("batchResetEvent error, id={}", id, e);
             }
-        }
-        result.setCode(ResultData.OK);
-        return result;
-    }
-
-    /**
-     * 批量移动文档到分类，categoryId 为空或0时移回未分类，成功后同步ES元数据
-     * @param ids 文档ID列表
-     * @param categoryId 目标分类id
-     * @return 移动结果
-     */
-    @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_UPDATE)
-    public ResultData<Void> batchMoveCategory(List<Long> ids, Long categoryId) {
-        ResultData<Void> result = new ResultData<>();
-        if (CollectionUtil.isEmpty(ids)) {
-            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
-            return result;
-        }
-        Long targetId = categoryId == null || categoryId <= 0 ? null : categoryId;
-        DocumentCategoryResult category = null;
-        if (targetId != null) {
-            category = documentCategoryService.queryCategoryById(targetId);
-            if (category == null) {
-                result.setErrorCode(ErrorCodeEnum.DOCUMENT_CATEGORY_NOT_EXIST);
-                return result;
-            }
-        }
-        List<Long> validIds = new ArrayList<>();
-        for (Long id : ids) {
-            DocumentQuery documentQuery = new DocumentQuery();
-            documentQuery.setId(id);
-            super.scopeTenant(documentQuery);
-            DocumentResult documentResult = documentDao.queryDocument(documentQuery);
-            if (documentResult == null) {
-                continue;
-            }
-            boolean ownerMismatch = category != null && !category.getOwnerId().equals(documentResult.getPrtId());
-            if (ownerMismatch) {
-                result.setErrorCode(ErrorCodeEnum.DOCUMENT_CATEGORY_NOT_EXIST);
-                return result;
-            }
-            validIds.add(id);
-        }
-        if (validIds.isEmpty()) {
-            result.setCode(ResultData.OK);
-            return result;
-        }
-        Long userId = SessionHolder.getCurrentUserId();
-        String categoryCode = category == null ? null : category.getCode();
-        int count = documentDao.updateCategoryIdByIds(validIds, targetId, categoryCode, userId);
-        if (count < 1) {
-            result.setErrorCode(ErrorCodeEnum.UPDATE_DATA_FAIL);
-            return result;
-        }
-        try {
-            Long esCategoryId = targetId == null ? 0L : targetId;
-            String esCategoryCode = categoryCode == null ? "" : categoryCode;
-            documentEsSync.updateCategoryByDocIds(validIds, esCategoryId, esCategoryCode);
-        } catch (Exception e) {
-            // ES元数据同步失败不阻断移动结果，数据库为准，重新索引后自愈
-            logger.error("sync es category fail, docIds={}, categoryId={}", validIds, targetId, e);
         }
         result.setCode(ResultData.OK);
         return result;

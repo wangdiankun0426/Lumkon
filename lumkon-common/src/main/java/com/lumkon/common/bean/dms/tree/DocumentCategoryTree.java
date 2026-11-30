@@ -39,5 +39,5 @@ public class DocumentCategoryTree extends BaseTree<DocumentCategoryTree> {
     /**
      * 分类下文档数量
      **/
-    private Integer docCount;
+    private Integer documentCount;
 }

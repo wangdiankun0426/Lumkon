@@ -173,6 +173,26 @@ public class DocumentCategoryServiceImplTest {
     }
 
     /**
+     * 验证换父级成功：分类表与文档表冗余码按前缀重编，仅数据库操作不触碰ES
+     */
+    @Test
+    void shouldReparentWithDbCodeRewrite() {
+        DocumentCategoryResult self = this.buildCategory(850000000019L, 0L, "001", OWNER_KB_ID);
+        DocumentCategoryResult parent = this.buildCategory(860000000019L, 0L, "002", OWNER_KB_ID);
+        when(documentCategoryDao.queryDocumentCategory(any(DocumentCategoryQuery.class))).thenReturn(self, parent);
+        when(documentCategoryDao.queryDocumentCategoryList(any(DocumentCategoryQuery.class))).thenReturn(new ArrayList<>());
+        when(redisService.incr(any(String.class), anyLong())).thenReturn(7L);
+        when(documentCategoryDao.updateDBById(any(DocumentCategory.class))).thenReturn(1);
+        DocumentCategoryVO vo = new DocumentCategoryVO();
+        vo.setId(self.getId());
+        vo.setPrtId(parent.getId());
+        ResultData<Void> result = categoryService.updateCategory(vo);
+        assertEquals(ResultData.OK, result.getCode());
+        verify(documentCategoryDao).replaceCodePrefix(OWNER_KB_ID, "001", "002007", 201L);
+        verify(documentDao).replaceCategoryCodePrefix(OWNER_KB_ID, "001", "002007");
+    }
+
+    /**
      * 验证存在子分类时删除被拦截并返回专用错误码
      */
     @Test

@@ -87,16 +87,6 @@ public interface DocumentDao extends BaseDao<Document> {
     List<DocumentCountResult> queryDocumentCountGroupByCategory(@Param("prtId") Long prtId);
 
     /**
-     * 批量更新文档所属分类，同步刷新修改人，categoryId 为 null 时归入未分类
-     * @param ids 文档id列表
-     * @param categoryId 分类id，null 表示未分类
-     * @param categoryCode 分类码，null 表示未分类
-     * @param updatedBy 修改人id
-     * @return 更新数量
-     */
-    int updateCategoryIdByIds(@Param("ids") List<Long> ids, @Param("categoryId") Long categoryId, @Param("categoryCode") String categoryCode, @Param("updatedBy") Long updatedBy);
-
-    /**
      * 按分类码前缀批量重编文档冗余分类码，码值仅在归属对象内唯一必须按归属限定，用于分类换父级后穿透口径保持
      * @param ownerId 归属对象id
      * @param oldCode 原节点码

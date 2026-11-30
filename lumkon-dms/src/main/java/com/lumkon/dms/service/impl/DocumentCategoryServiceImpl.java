@@ -17,7 +17,6 @@ import com.lumkon.common.bean.kg.result.KgGraphResult;
 import com.lumkon.common.constant.ObjectCacheKey;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
-import com.lumkon.common.kb.IDocumentEsSync;
 import com.lumkon.common.enums.OperateTypeEnum;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.StringUtil;
@@ -66,8 +65,6 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
     private KgGraphDao kgGraphDao;
     @Autowired
     private RedisService redisService;
-    @Autowired
-    private IDocumentEsSync documentEsSync;
 
     /**
      * 新增分类
@@ -164,12 +161,6 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
         if (!newCode.equals(category.getCode())) {
             documentCategoryDao.replaceCodePrefix(category.getOwnerId(), category.getCode(), newCode, userId);
             documentDao.replaceCategoryCodePrefix(category.getOwnerId(), category.getCode(), newCode);
-            try {
-                documentEsSync.updateCategoryCodeByPrefix(category.getCode(), newCode);
-            } catch (Exception e) {
-                // ES分类码重编失败不阻断改名，数据库为准，重新索引后自愈
-                logger.error("sync es category code fail, oldCode={}, newCode={}", category.getCode(), newCode, e);
-            }
         }
         DocumentCategory entity = new DocumentCategory();
         entity.setId(category.getId());
@@ -213,8 +204,8 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
             result.setErrorCode(ErrorCodeEnum.DOCUMENT_CATEGORY_HAS_CHILD);
             return result;
         }
-        int docCount = this.queryDocCountOfCategory(category.getOwnerId(), category.getId());
-        if (docCount > 0) {
+        int documentCount = this.queryDocumentCountOfCategory(category.getOwnerId(), category.getId());
+        if (documentCount > 0) {
             result.setErrorCode(ErrorCodeEnum.DOCUMENT_CATEGORY_HAS_DOCUMENT);
             return result;
         }
@@ -264,7 +255,7 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
         Map<Long, Integer> countMap = this.queryDocCountMap(query.getOwnerId());
         for (DocumentCategoryTree node : nodes) {
             Integer count = countMap.get(node.getId());
-            node.setDocCount(count == null ? 0 : count);
+            node.setDocumentCount(count == null ? 0 : count);
         }
         TreeUtil<DocumentCategoryTree> treeUtil = new TreeUtil<>();
         List<DocumentCategoryTree> treeList = treeUtil.convertTreeList(nodes);
@@ -526,6 +517,7 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
         entity.setCode(code);
         entity.setPrtId(prtId);
         entity.setOrderNum(orderNum);
+        // 租户取归属对象而非当前会话，zip导入跨归属对象建档时会话租户可能与目标库不一致
         entity.setTenantId(owner.getTenantId());
         int count = documentCategoryDao.insertDB(entity);
         if (count < 1) {
@@ -540,7 +532,7 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
      * @param categoryId 分类id
      * @return 文档数量
      */
-    private int queryDocCountOfCategory(Long ownerId, Long categoryId) {
+    private int queryDocumentCountOfCategory(Long ownerId, Long categoryId) {
         Map<Long, Integer> countMap = this.queryDocCountMap(ownerId);
         Integer count = countMap.get(categoryId);
         return count == null ? 0 : count;

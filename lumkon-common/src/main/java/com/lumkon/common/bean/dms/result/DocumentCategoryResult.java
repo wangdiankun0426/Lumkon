@@ -49,5 +49,5 @@ public class DocumentCategoryResult extends BaseResult {
     /**
      * 分类下文档数量
      **/
-    private Integer docCount;
+    private Integer documentCount;
 }

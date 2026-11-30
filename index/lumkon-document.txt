@@ -27,15 +27,6 @@ curl -u elastic -X PUT "http://localhost:9203/lumkon-document" -H "Content-Type:
         "type": "integer",
         "index": true
       },
-      "categoryId": {
-        "type": "long",
-        "index": true,
-        "doc_values": true
-      },
-      "categoryCode": {
-        "type": "keyword",
-        "index": true
-      },
       "name": {
         "type": "text", // 用于全文搜索的字符串字段，会被分词存储，不能精确查询
         "index": true,

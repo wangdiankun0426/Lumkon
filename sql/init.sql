@@ -264,7 +264,6 @@ VALUES
 ('分类新增', 'menu.llm.knowledge.document', 'menu.llm.knowledge.document.f.category.create', 4, 'dms:category:create', NULL, NULL, NULL, 22, 1, 1, 0, 1, 101, now()),
 ('分类修改', 'menu.llm.knowledge.document', 'menu.llm.knowledge.document.f.category.update', 4, 'dms:category:update', NULL, NULL, NULL, 23, 1, 1, 0, 1, 101, now()),
 ('分类删除', 'menu.llm.knowledge.document', 'menu.llm.knowledge.document.f.category.delete', 4, 'dms:category:delete', NULL, NULL, NULL, 24, 1, 1, 0, 1, 101, now()),
-('文档移动', 'menu.llm.knowledge.document', 'menu.llm.knowledge.document.f.document.move', 4, 'dms:document:move', NULL, NULL, NULL, 25, 1, 1, 0, 1, 101, now()),
 ('压缩包导入', 'menu.llm.knowledge.document', 'menu.llm.knowledge.document.f.upload.importZip', 4, 'dms:upload:importZip', NULL, NULL, NULL, 26, 1, 1, 0, 1, 101, now()),
 -- 图谱文档按钮，与知识库文档同 perms
 ('文档查询', 'menu.llm.graph.document', 'menu.llm.graph.document.f.document.query', 4, 'dms:document:query', NULL, NULL, NULL, 1, 1, 1, 0, 1, 101, now()),
@@ -291,7 +290,6 @@ VALUES
 ('分类新增', 'menu.llm.graph.document', 'menu.llm.graph.document.f.category.create', 4, 'dms:category:create', NULL, NULL, NULL, 22, 1, 1, 0, 1, 101, now()),
 ('分类修改', 'menu.llm.graph.document', 'menu.llm.graph.document.f.category.update', 4, 'dms:category:update', NULL, NULL, NULL, 23, 1, 1, 0, 1, 101, now()),
 ('分类删除', 'menu.llm.graph.document', 'menu.llm.graph.document.f.category.delete', 4, 'dms:category:delete', NULL, NULL, NULL, 24, 1, 1, 0, 1, 101, now()),
-('文档移动', 'menu.llm.graph.document', 'menu.llm.graph.document.f.document.move', 4, 'dms:document:move', NULL, NULL, NULL, 25, 1, 1, 0, 1, 101, now()),
 ('压缩包导入', 'menu.llm.graph.document', 'menu.llm.graph.document.f.upload.importZip', 4, 'dms:upload:importZip', NULL, NULL, NULL, 26, 1, 1, 0, 1, 101, now()),
 -- 流程模板按钮，管理挂业务菜单、浏览挂全员流程申请
 ('流程模板新增', 'menu.bus.flow', 'menu.bus.flow.f.template.create', 4, 'flow:template:create', NULL, NULL, NULL, 1, 1, 1, 0, 1, 101, now()),

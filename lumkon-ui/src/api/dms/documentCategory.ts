@@ -45,7 +45,7 @@ export interface DocumentCategoryTreeNode {
     /**
      * 分类下文档数量
      */
-    docCount?: number;
+    documentCount?: number;
 
     /**
      * 子分类

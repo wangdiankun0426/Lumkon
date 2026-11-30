@@ -91,15 +91,6 @@
         where id = #{id}
     </update>
 
-    <update id="updateCategoryIdByIds">
-        update dms_document set category_id = #{categoryId} , category_code = #{categoryCode} , updated_by = #{updatedBy} , updated_dt = now()
-        where id in (
-        <foreach collection="ids" item="id" separator=",">
-            #{id}
-        </foreach>
-        )
-    </update>
-
     <update id="replaceCategoryCodePrefix">
         update dms_document set category_code = concat(#{newCode}, substring(category_code, char_length(#{oldCode}) + 1)) , updated_dt = now()
         where prt_id = #{ownerId} and category_code like concat(#{oldCode}, '%')

@@ -143,16 +143,4 @@ public class DocumentController {
     public ResultData<Void> batchResetEvent(@RequestParam List<Long> ids) {
         return documentService.batchResetEvent(ids);
     }
-
-    /**
-     * 批量移动文档到分类，categoryId 为空或0表示移回未分类
-     * @param ids 文档ID列表
-     * @param categoryId 目标分类id
-     * @return 移动结果
-     */
-    @RequiresPermi("dms:document:move")
-    @PostMapping("batchMove")
-    public ResultData<Void> batchMoveCategory(@RequestParam List<Long> ids, @RequestParam(value = "categoryId", required = false) Long categoryId) {
-        return documentService.batchMoveCategory(ids, categoryId);
-    }
 }
