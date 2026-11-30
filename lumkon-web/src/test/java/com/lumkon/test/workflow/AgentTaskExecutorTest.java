@@ -1,7 +1,7 @@
 package com.lumkon.test.workflow;
 
 import com.lumkon.common.enums.ModelUsageSceneEnum;
-import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.holder.ModelUsageSceneHolder;
 import com.lumkon.llm.agent.IAgent;
 import com.lumkon.llm.agent.AgentFactory;
 import com.lumkon.llm.agent.guard.AgentToolGuard;

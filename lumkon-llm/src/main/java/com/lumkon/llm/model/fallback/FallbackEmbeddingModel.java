@@ -3,7 +3,7 @@ package com.lumkon.llm.model.fallback;
 import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.bean.llm.dto.ModelInfo;
 import com.lumkon.common.bean.llm.dto.UsageSnapshot;
-import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.holder.ModelUsageSceneHolder;
 import com.lumkon.llm.model.circuit.ProviderCircuitBreaker;
 import com.lumkon.llm.model.error.ModelErrorClassifier;
 import com.lumkon.llm.model.error.ModelInvocationException;

@@ -16,7 +16,7 @@ import com.lumkon.common.enums.ModelUsageSceneEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.llm.model.factory.ModelFactory;
-import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.holder.ModelUsageSceneHolder;
 import com.lumkon.kb.chunk.TextChunkUtil;
 import com.lumkon.prompt.PromptTemplateLoader;
 import com.lumkon.common.utils.CollectionUtil;

@@ -1,4 +1,4 @@
-package com.lumkon.config.es;
+package com.lumkon.config.elasticsearch;
 
 import co.elastic.clients.elasticsearch._types.FieldValue;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;

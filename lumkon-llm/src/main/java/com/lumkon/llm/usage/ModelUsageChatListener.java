@@ -5,7 +5,7 @@ import com.lumkon.common.bean.llm.dto.ModelInfo;
 import com.lumkon.common.bean.llm.dto.UsageSnapshot;
 import com.lumkon.common.enums.ModelErrorTypeEnum;
 import com.lumkon.common.enums.ModelUsageSceneEnum;
-import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.holder.ModelUsageSceneHolder;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.common.utils.TraceLogUtil;
 import com.lumkon.llm.model.error.ModelErrorClassifier;

@@ -19,7 +19,7 @@ import com.lumkon.common.enums.ModelUsageSceneEnum;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.EncryptUtil;
 import com.lumkon.common.utils.JsonUtil;
-import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.holder.ModelUsageSceneHolder;
 import com.lumkon.common.utils.StringUtil;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.input.Prompt;

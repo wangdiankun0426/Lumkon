@@ -7,7 +7,7 @@ import com.lumkon.common.bean.workflow.dto.WfAgentToolField;
 import com.lumkon.common.bean.workflow.dto.WfSyncResult;
 import com.lumkon.common.enums.ModelUsageSceneEnum;
 import com.lumkon.common.enums.WorkflowInstanceStatusEnum;
-import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.holder.ModelUsageSceneHolder;
 import com.lumkon.common.utils.JsonUtil;
 import com.lumkon.llm.runner.IWfAgentRunner;
 import com.lumkon.llm.tools.WorkflowExecutionRegistry;

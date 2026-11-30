@@ -23,7 +23,7 @@ import com.lumkon.common.utils.*;
 import com.lumkon.dms.parse.FileUtil;
 import com.lumkon.dms.parse.OCRUtil;
 import com.lumkon.kg.schema.KgSchemaUtil;
-import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.holder.ModelUsageSceneHolder;
 import com.lumkon.dao.dms.DocumentDao;
 import com.lumkon.dao.dms.DocumentEventDao;
 import com.lumkon.dao.kg.KgEntityDao;
@@ -1055,7 +1055,7 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
     private void createOrUpdateDocument(String id, Map<String, Object> document) {
         IndexOperations indexOps = elasticsearchOperations.indexOps(IndexCoordinates.of(ESIndexName.DOCUMENT_INDEX_NAME));
         if (!indexOps.exists()) {
-            logger.error("createOrUpdateDocument error, es index not exist");
+            logger.error("createOrUpdateDocument error, elasticsearch index not exist");
             return;
         }
         // 使用 IndexQuery 设置 ID 和文档内容

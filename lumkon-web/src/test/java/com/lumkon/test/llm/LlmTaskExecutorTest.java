@@ -2,7 +2,7 @@ package com.lumkon.test.llm;
 
 import com.lumkon.common.enums.ModelErrorTypeEnum;
 import com.lumkon.common.enums.ModelUsageSceneEnum;
-import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.holder.ModelUsageSceneHolder;
 import com.lumkon.llm.model.error.ModelInvocationException;
 import com.lumkon.llm.model.factory.ModelFactory;
 import com.lumkon.workflow.engine.executor.LlmTaskExecutor;

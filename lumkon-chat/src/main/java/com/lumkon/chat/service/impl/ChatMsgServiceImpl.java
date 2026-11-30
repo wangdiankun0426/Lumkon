@@ -41,7 +41,7 @@ import com.lumkon.chat.service.IChatMsgService;
 import com.lumkon.chat.service.IChatSpaceService;
 import com.lumkon.chat.service.UserChannelRel;
 import com.lumkon.common.utils.CollectionUtil;
-import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.holder.ModelUsageSceneHolder;
 import com.lumkon.common.utils.SessionContextUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.common.utils.TraceLogUtil;

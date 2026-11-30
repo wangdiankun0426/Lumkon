@@ -4,7 +4,7 @@ import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.bean.base.SessionSnapshot;
 import com.lumkon.common.constant.DefaultBaseParam;
 import com.lumkon.common.enums.ModelUsageSceneEnum;
-import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.holder.ModelUsageSceneHolder;
 import org.slf4j.MDC;
 
 import java.util.Map;

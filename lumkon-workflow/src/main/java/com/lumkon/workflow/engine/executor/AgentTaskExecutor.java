@@ -10,7 +10,7 @@ import com.lumkon.llm.tools.WorkflowExecutionRegistry;
 import com.lumkon.manage.BaseService;
 import com.lumkon.common.utils.JsonUtil;
 import com.lumkon.common.utils.MapUtil;
-import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.holder.ModelUsageSceneHolder;
 import com.lumkon.common.utils.StringUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

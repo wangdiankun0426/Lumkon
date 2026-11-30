@@ -1,4 +1,4 @@
-package com.lumkon.common.bean.base;
+package com.lumkon.config.wecom.exception;
 
 /**
  * +++/\_/\

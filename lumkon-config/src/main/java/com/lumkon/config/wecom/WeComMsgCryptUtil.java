@@ -1,6 +1,6 @@
 package com.lumkon.config.wecom;
 
-import com.lumkon.common.bean.base.AESException;
+import com.lumkon.config.wecom.exception.AESException;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;

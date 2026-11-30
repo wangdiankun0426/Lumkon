@@ -3,7 +3,7 @@ package com.lumkon.llm.usage;
 import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.bean.llm.dto.ModelInfo;
 import com.lumkon.common.bean.llm.dto.UsageSnapshot;
-import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.holder.ModelUsageSceneHolder;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.model.output.Response;
 import dev.langchain4j.model.output.TokenUsage;
