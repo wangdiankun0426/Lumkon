@@ -1,11 +1,12 @@
 /**
- * DMS 上传与附件接口
- * 整包上传、分片上传会话与附件下载，字段对齐后端 DmsUploadController 与 AttachmentResult
+ * DMS 上传接口
+ * 整包上传与分片上传会话，字段对齐后端 DmsUploadController；附件类型复用 attachment.ts
  *
  * @author wangdiankun
  * @since 2026-11-28
  */
-import { request, requestBlob } from '@/api/request';
+import { request } from '@/api/request';
+import type { AttachmentResult } from './attachment';
 import type { ApiResult } from '@/types/api';
 
 /**
@@ -64,51 +65,6 @@ interface BaseResultFields {
 }
 
 /**
- * 上传与附件详情返回的附件信息，对齐后端 AttachmentResult
- */
-export interface AttachmentResult extends BaseResultFields {
-    /**
-     * 文件名称
-     */
-    name?: string;
-
-    /**
-     * 文件大小
-     */
-    size?: number;
-
-    /**
-     * 文件大小字符串，后端派生字段恒有值
-     */
-    sizeStr?: string;
-
-    /**
-     * 存储路径
-     */
-    path?: string;
-
-    /**
-     * 拓展名
-     */
-    ext?: string;
-
-    /**
-     * 上传人ID
-     */
-    ownerId?: number;
-
-    /**
-     * 上传人名称
-     */
-    ownerName?: string;
-
-    /**
-     * 归档文档id
-     */
-    docId?: number;
-}
-
-/**
  * 整包上传查询参数，对齐后端 @RequestParam
  */
 export interface UploadFileParams {
@@ -126,16 +82,6 @@ export interface UploadFileParams {
      * 文档分类id，null或不传表示未分类
      */
     categoryId?: number | string;
-}
-
-/**
- * 附件下载参数，对齐后端 AttachmentQuery，id 必填
- */
-export interface AttachmentDownloadParams {
-    /**
-     * 附件id
-     */
-    id: number;
 }
 
 /**
@@ -227,19 +173,6 @@ export function uploadFileAPI(file: File, params?: UploadFileParams): Promise<Ap
 }
 
 /**
- * 下载附件，二进制流
- * @param params 下载参数
- * @returns Blob，601 场景解析为 undefined
- */
-export function downloadAttachmentAPI(params: AttachmentDownloadParams): Promise<Blob | undefined> {
-    return requestBlob({
-        url: '/dms/attachment/download',
-        method: 'get',
-        params
-    });
-}
-
-/**
  * 初始化分片上传会话
  * @param params 分片参数
  * @returns 上传会话id信封
@@ -293,5 +226,48 @@ export function mergeUploadAPI(params: MergeUploadParams): Promise<ApiResult<Att
         url: '/dms/upload/merge',
         method: 'post',
         params
+    });
+}
+
+/**
+ * zip导入结果回报，对齐后端 ZipImportResult
+ */
+export interface ZipImportResult {
+    /**
+     * 成功创建的文档数量
+     */
+    createdCount?: number;
+
+    /**
+     * 新建的分类数量
+     */
+    createdCategoryCount?: number;
+
+    /**
+     * 后缀不支持被跳过的文件相对路径
+     */
+    skippedFiles?: string[];
+
+    /**
+     * 创建失败的文件相对路径
+     */
+    failedFiles?: string[];
+}
+
+/**
+ * zip整包导入，按文件夹层级自动建分类并创建文档
+ * @param file zip压缩包
+ * @param prtId 归档目标父id
+ * @returns 导入结果信封
+ */
+export function importZipAPI(file: File, prtId: number): Promise<ApiResult<ZipImportResult> | undefined> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return request<ZipImportResult>({
+        url: '/dms/upload/importZip',
+        method: 'post',
+        params: { prtId },
+        data: formData,
+        headers: { 'Content-Type': 'multipart/form-data' }
     });
 }

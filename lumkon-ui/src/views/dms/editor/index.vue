@@ -37,7 +37,7 @@ import { queryDocumentDetailAPI, downloadDocumentAPI } from '@/api/dms/document'
 import { queryOnlyOfficeConfigAPI, type OnlyOfficeConfig } from '@/api/dms/onlyoffice'
 import { isOk } from '@/types/api'
 import { chunkUploadFile } from '@/utils/chunkUploadUtil'
-import { getDocumentCategory, DOCUMENT_CATEGORY } from '@/utils/documentUtil'
+import { getFileType, FILE_TYPE } from '@/utils/documentUtil'
 
 interface OnlyOfficeDocEditor {
   /**
@@ -102,13 +102,13 @@ function loadDocument(): void {
     }
     documentName.value = res.data.name ?? ''
     documentExt.value = res.data.ext ?? ''
-    const category = getDocumentCategory(documentExt.value)
-    if (category === DOCUMENT_CATEGORY.MARKDOWN || category === DOCUMENT_CATEGORY.TXT) {
+    const category = getFileType(documentExt.value)
+    if (category === FILE_TYPE.MARKDOWN || category === FILE_TYPE.TXT) {
       editMode.value = 'markdown'
       loadContent()
       return
     }
-    if (category === DOCUMENT_CATEGORY.WORD || category === DOCUMENT_CATEGORY.EXCEL || category === DOCUMENT_CATEGORY.PPT) {
+    if (category === FILE_TYPE.WORD || category === FILE_TYPE.EXCEL || category === FILE_TYPE.PPT) {
       editMode.value = 'onlyoffice'
       renderOnlyOffice()
       return

@@ -60,6 +60,7 @@ import { ElMessage } from 'element-plus'
 import type { UploadRawFile, UploadRequestOptions } from 'element-plus'
 import { UploadFilled } from '@element-plus/icons-vue'
 import { chunkUploadFile } from '@/utils/chunkUploadUtil'
+import { formatFileSize } from '@/utils/documentUtil'
 import FormTip from '@/components/FormTip/index.vue'
 
 /**
@@ -277,19 +278,6 @@ function handleResume(): void {
     uploadProgress.value.statusText = '继续上传中...'
     doUpload(lastFile.value, lastUploadId.value)
   }
-}
-
-/**
- * 格式化文件大小
- * @param bytes 字节数
- * @returns 格式化大小
- */
-function formatFileSize(bytes: number): string {
-  if (bytes === 0) return '0 B'
-  const k = 1024
-  const sizes = ['B', 'KB', 'MB', 'GB']
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return (bytes / Math.pow(k, i)).toFixed(2) + ' ' + (sizes[i] ?? '')
 }
 
 /**

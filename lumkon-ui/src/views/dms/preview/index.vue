@@ -105,7 +105,7 @@ import { queryDocumentDetailAPI, downloadDocumentAPI } from '@/api/dms/document'
 import { downloadDocumentVersionAPI } from '@/api/dms/documentVersion'
 import { queryAttachmentDetailAPI, downloadAttachmentAPI } from '@/api/dms/attachment'
 import { isOk } from '@/types/api'
-import { getDocumentCategory, DOCUMENT_CATEGORY } from '@/utils/documentUtil'
+import { getFileType, FILE_TYPE } from '@/utils/documentUtil'
 
 // worker 以静态资源直出，pdf.js 自行按 module worker 加载
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
@@ -122,15 +122,15 @@ const TYPE_UNSUPPORTED = 'unsupported'
 
 // 类别 -> 预览类型
 const CATEGORY_PREVIEW_MAP: Record<string, string> = {
-  [DOCUMENT_CATEGORY.WORD]: TYPE_WORD,
-  [DOCUMENT_CATEGORY.EXCEL]: TYPE_EXCEL,
-  [DOCUMENT_CATEGORY.PDF]: TYPE_PDF,
-  [DOCUMENT_CATEGORY.PPT]: TYPE_PPT,
-  [DOCUMENT_CATEGORY.TXT]: TYPE_MARKDOWN,
-  [DOCUMENT_CATEGORY.MARKDOWN]: TYPE_MARKDOWN,
-  [DOCUMENT_CATEGORY.IMAGE]: TYPE_IMAGE,
-  [DOCUMENT_CATEGORY.VIDEO]: TYPE_VIDEO,
-  [DOCUMENT_CATEGORY.AUDIO]: TYPE_AUDIO
+  [FILE_TYPE.WORD]: TYPE_WORD,
+  [FILE_TYPE.EXCEL]: TYPE_EXCEL,
+  [FILE_TYPE.PDF]: TYPE_PDF,
+  [FILE_TYPE.PPT]: TYPE_PPT,
+  [FILE_TYPE.TXT]: TYPE_MARKDOWN,
+  [FILE_TYPE.MARKDOWN]: TYPE_MARKDOWN,
+  [FILE_TYPE.IMAGE]: TYPE_IMAGE,
+  [FILE_TYPE.VIDEO]: TYPE_VIDEO,
+  [FILE_TYPE.AUDIO]: TYPE_AUDIO
 }
 
 /**
@@ -167,7 +167,7 @@ const canvasList = ref<HTMLCanvasElement[]>([])
 const filePreviewRef = ref<HTMLElement | null>(null)
 const pptxOptions = ref<{ width?: number; height?: number }>({})
 
-const previewType = computed<string>(() => CATEGORY_PREVIEW_MAP[getDocumentCategory(documentExt.value)] || TYPE_UNSUPPORTED)
+const previewType = computed<string>(() => CATEGORY_PREVIEW_MAP[getFileType(documentExt.value)] || TYPE_UNSUPPORTED)
 
 loadDocumentDetail()
 
@@ -211,8 +211,8 @@ function loadDocumentDetail(): void {
  * @returns 扩展名
  */
 function resolveDownloadExt(): string {
-  const category = getDocumentCategory(documentExt.value)
-  if (category === DOCUMENT_CATEGORY.PDF) {
+  const category = getFileType(documentExt.value)
+  if (category === FILE_TYPE.PDF) {
     return 'pdf'
   }
   return (documentExt.value || '').toLowerCase().replace(/^\./, '')

@@ -33,18 +33,18 @@
       </el-form-item>
     </el-form>
 
-    <div v-if="result" class="zip-result">
-      <div class="zip-result-summary">
+    <div v-if="result" class="kd-zip-result">
+      <div class="kd-zip-result-summary">
         <span>成功导入 <b>{{ result.createdCount ?? 0 }}</b> 个文档</span>
         <span>新建 <b>{{ result.createdCategoryCount ?? 0 }}</b> 个分类</span>
       </div>
-      <div v-if="result.skippedFiles && result.skippedFiles.length > 0" class="zip-result-list">
-        <div class="zip-result-list-title">已跳过（后缀不支持）：</div>
-        <div v-for="item in result.skippedFiles" :key="item" class="zip-result-item">{{ item }}</div>
+      <div v-if="result.skippedFiles && result.skippedFiles.length > 0" class="kd-zip-result-list">
+        <div class="kd-zip-result-list-title">已跳过（后缀不支持）：</div>
+        <div v-for="item in result.skippedFiles" :key="item" class="kd-zip-result-item">{{ item }}</div>
       </div>
-      <div v-if="result.failedFiles && result.failedFiles.length > 0" class="zip-result-list">
-        <div class="zip-result-list-title">导入失败：</div>
-        <div v-for="item in result.failedFiles" :key="item" class="zip-result-item">{{ item }}</div>
+      <div v-if="result.failedFiles && result.failedFiles.length > 0" class="kd-zip-result-list">
+        <div class="kd-zip-result-list-title">导入失败：</div>
+        <div v-for="item in result.failedFiles" :key="item" class="kd-zip-result-item">{{ item }}</div>
       </div>
     </div>
 
@@ -69,7 +69,7 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { UploadFile, UploadInstance, UploadRawFile } from 'element-plus'
 import { UploadFilled } from '@element-plus/icons-vue'
-import { importZipAPI, type ZipImportResult } from '@/api/dms/document'
+import { importZipAPI, type ZipImportResult } from '@/api/dms/dms'
 import { isOk } from '@/types/api'
 import FormTip from '@/components/FormTip/index.vue'
 
@@ -154,7 +154,7 @@ function handleClose(): void {
   gap: $spacing-sm;
 }
 
-.zip-result {
+.kd-zip-result {
   padding: $spacing-sm $spacing-md;
   margin-bottom: $spacing-sm;
   border: 1px solid $border-color-light;
@@ -162,24 +162,24 @@ function handleClose(): void {
   background-color: $bg-card;
 }
 
-.zip-result-summary {
+.kd-zip-result-summary {
   display: flex;
   gap: $spacing-lg;
   font-size: 13px;
   color: $color-text-primary;
 }
 
-.zip-result-list {
+.kd-zip-result-list {
   margin-top: $spacing-sm;
 }
 
-.zip-result-list-title {
+.kd-zip-result-list-title {
   font-size: 12px;
   color: $color-text-secondary;
   margin-bottom: $spacing-xs;
 }
 
-.zip-result-item {
+.kd-zip-result-item {
   font-size: 12px;
   color: $color-text-secondary;
   line-height: 20px;

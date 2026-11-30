@@ -5,6 +5,7 @@ import {
     mergeUploadAPI,
     uploadFileAPI
 } from '@/api/dms/dms';
+import { formatFileSize } from './documentUtil';
 import { isOk } from '@/types/api';
 
 // 默认分片阈值：1MB，不超过直接整包上传
@@ -292,17 +293,3 @@ function chunkBytes(chunkIndex: number, chunkSize: number, fileSize: number): nu
     return end - start;
 }
 
-/**
- * 格式化文件大小
- * @param bytes 字节数
- * @returns 格式化大小
- */
-function formatFileSize(bytes: number): string {
-    if (!bytes || bytes <= 0) {
-        return '0 B';
-    }
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return (bytes / Math.pow(k, i)).toFixed(2) + ' ' + sizes[i];
-}

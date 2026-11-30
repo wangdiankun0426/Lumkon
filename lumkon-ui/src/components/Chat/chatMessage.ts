@@ -10,7 +10,7 @@ import type { Ref } from 'vue'
 import type { ScrollbarInstance } from 'element-plus'
 import { getNoReadMsgListAPI, pageMsgListAPI } from '@/api/chat/msg'
 import type { ChatMsgAttRow, ChatMsgPageQuery, ChatMsgRow } from '@/api/chat/msg'
-import { downloadAttachmentAPI } from '@/api/dms/dms'
+import { downloadAttachmentAPI } from '@/api/dms/attachment'
 import { isOk } from '@/types/api'
 
 // 每页加载的历史消息条数

@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Component } from 'vue'
-import { getDocumentCategory, DOCUMENT_CATEGORY } from '@/utils/documentUtil'
+import { getFileType, FILE_TYPE } from '@/utils/documentUtil'
 import DefaultDocumentIcon from '@/components/DocumentIcon/docIcon/unkonw.vue'
 
 const documentIconModules = import.meta.glob<{ default: Component }>(
@@ -23,15 +23,15 @@ Object.entries(documentIconModules).forEach(([path, mod]) => {
 
 // 类别 -> 默认图标文件名（用于没有同名图标的后缀 fallback，如 jpg/png 走 image.vue）
 const CATEGORY_ICON_FALLBACK: Record<string, string> = {
-  [DOCUMENT_CATEGORY.WORD]: 'doc',
-  [DOCUMENT_CATEGORY.EXCEL]: 'xls',
-  [DOCUMENT_CATEGORY.PPT]: 'ppt',
-  [DOCUMENT_CATEGORY.PDF]: 'pdf',
-  [DOCUMENT_CATEGORY.TXT]: 'txt',
-  [DOCUMENT_CATEGORY.MARKDOWN]: 'md',
-  [DOCUMENT_CATEGORY.IMAGE]: 'image',
-  [DOCUMENT_CATEGORY.VIDEO]: 'video',
-  [DOCUMENT_CATEGORY.AUDIO]: 'audio'
+  [FILE_TYPE.WORD]: 'doc',
+  [FILE_TYPE.EXCEL]: 'xls',
+  [FILE_TYPE.PPT]: 'ppt',
+  [FILE_TYPE.PDF]: 'pdf',
+  [FILE_TYPE.TXT]: 'txt',
+  [FILE_TYPE.MARKDOWN]: 'md',
+  [FILE_TYPE.IMAGE]: 'image',
+  [FILE_TYPE.VIDEO]: 'video',
+  [FILE_TYPE.AUDIO]: 'audio'
 }
 
 interface Props {
@@ -52,7 +52,7 @@ const iconComponent = computed<Component>(() => {
   const exactIcon = documentIconMap[ext]
   if (exactIcon) return exactIcon
   // 找不到则按类别 fallback 到统一图标
-  const category = getDocumentCategory(ext)
+  const category = getFileType(ext)
   const fallbackName = CATEGORY_ICON_FALLBACK[category]
   return (fallbackName && documentIconMap[fallbackName]) || DefaultDocumentIcon
 })
