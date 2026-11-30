@@ -21,7 +21,7 @@ import com.lumkon.dao.flow.FlowTemplateNodeTaskParamDao;
 import com.lumkon.dao.flow.FlowTemplateSequenceDao;
 import com.lumkon.dao.flow.FlowTemplateVersionDao;
 import com.lumkon.common.enums.ErrorCodeEnum;
-import com.lumkon.flow.service.FlowableService;
+import com.lumkon.flow.service.IFlowableService;
 import com.lumkon.flow.service.IFlowTemplateVersionService;
 import com.lumkon.manage.BaseService;
 import com.lumkon.common.utils.CollectionUtil;
@@ -58,7 +58,7 @@ public class TemplateVersionServiceImpl extends BaseService<FlowTemplateVersionQ
     @Autowired
     private FlowTemplateDao templateDao;
     @Autowired
-    private FlowableService flowableService;
+    private IFlowableService flowableService;
     @Autowired
     private FlowTemplateSequenceDao templateSequenceDao;
     @Autowired

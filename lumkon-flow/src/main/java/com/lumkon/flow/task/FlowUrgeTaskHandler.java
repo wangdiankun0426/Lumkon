@@ -13,7 +13,7 @@ import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.FlowInstanceStatusEnum;
 import com.lumkon.common.enums.MessageTypeEnum;
 import com.lumkon.common.enums.TaskTypeEnum;
-import com.lumkon.flow.service.FlowMessageService;
+import com.lumkon.flow.service.IFlowMessageService;
 import com.lumkon.common.task.ITaskTypeHandler;
 import com.lumkon.common.utils.MapUtil;
 import com.lumkon.common.utils.StringUtil;
@@ -42,7 +42,7 @@ public class FlowUrgeTaskHandler implements ITaskTypeHandler {
     @Autowired
     private FlowInstanceNodeDao instanceNodeDao;
     @Autowired
-    private FlowMessageService flowMessageService;
+    private IFlowMessageService flowMessageService;
 
     /**
      * 处理的任务类型

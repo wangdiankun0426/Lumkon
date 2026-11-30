@@ -15,7 +15,7 @@ import com.lumkon.dao.form.FormObjValueDao;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.MessageTypeEnum;
 import com.lumkon.flow.service.BaseFlowService;
-import com.lumkon.flow.service.FlowMessageService;
+import com.lumkon.flow.service.IFlowMessageService;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.JsonUtil;
 import com.lumkon.common.utils.StringUtil;
@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
  * @since 2026/8/6 21:34
  */
 @Service
-public class FlowMessageServiceImpl extends BaseFlowService implements FlowMessageService {
+public class FlowMessageServiceImpl extends BaseFlowService implements IFlowMessageService {
     private final static Logger logger = LoggerFactory.getLogger(FlowMessageServiceImpl.class);
     @Autowired
     private FlowInstanceDao instanceDao;

@@ -36,9 +36,9 @@ import com.lumkon.dao.form.FormObjValueDao;
 import com.lumkon.dao.sys.RoleUserDao;
 import com.lumkon.dao.sys.UserDao;
 import com.lumkon.flow.service.BaseFlowService;
-import com.lumkon.flow.service.FlowEventService;
-import com.lumkon.flow.service.FlowMessageService;
-import com.lumkon.flow.service.FlowableService;
+import com.lumkon.flow.service.IFlowEventService;
+import com.lumkon.flow.service.IFlowMessageService;
+import com.lumkon.flow.service.IFlowableService;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.DateUtil;
 import com.lumkon.common.utils.JsonUtil;
@@ -61,7 +61,7 @@ import java.util.stream.Collectors;
  * @since 2026/8/6 22:43
  */
 @Service
-public class FlowEventServiceImpl extends BaseFlowService implements FlowEventService {
+public class FlowEventServiceImpl extends BaseFlowService implements IFlowEventService {
     private final static Logger logger = LoggerFactory.getLogger(FlowEventServiceImpl.class);
     @Autowired
     private FlowInstanceDao instanceDao;
@@ -76,9 +76,9 @@ public class FlowEventServiceImpl extends BaseFlowService implements FlowEventSe
     @Autowired
     private RoleUserDao roleUserDao;
     @Autowired
-    private FlowableService flowableService;
+    private IFlowableService flowableService;
     @Autowired
-    private FlowMessageService flowMessageService;
+    private IFlowMessageService flowMessageService;
     @Autowired
     private FormObjValueDao objValueDao;
     @Autowired

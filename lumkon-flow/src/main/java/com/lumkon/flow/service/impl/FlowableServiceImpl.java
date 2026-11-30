@@ -5,7 +5,7 @@ import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.FlowTemplateTypeEnum;
-import com.lumkon.flow.service.FlowableService;
+import com.lumkon.flow.service.IFlowableService;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.JsonUtil;
 import com.lumkon.common.utils.MapUtil;
@@ -38,7 +38,7 @@ import java.util.Map;
  * @since 2025/11/1 14:44
  */
 @Service
-public class FlowableServiceImpl implements FlowableService {
+public class FlowableServiceImpl implements IFlowableService {
     private final static Logger logger = LoggerFactory.getLogger(FlowableServiceImpl.class);
     @Autowired
     private RepositoryService repositoryService;

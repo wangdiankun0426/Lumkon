@@ -14,9 +14,9 @@ import com.lumkon.dao.flow.FlowInstanceNodeDao;
 import com.lumkon.common.enums.FlowInstanceStatusEnum;
 import com.lumkon.common.enums.FlowNodeTaskExecuteEnum;
 import com.lumkon.common.enums.MessageTypeEnum;
-import com.lumkon.flow.service.FlowMessageService;
-import com.lumkon.flow.service.FlowEventService;
-import com.lumkon.flow.service.FlowableService;
+import com.lumkon.flow.service.IFlowMessageService;
+import com.lumkon.flow.service.IFlowEventService;
+import com.lumkon.flow.service.IFlowableService;
 import org.flowable.common.engine.api.delegate.event.*;
 import org.flowable.engine.delegate.event.FlowableActivityEvent;
 import org.flowable.engine.delegate.event.FlowableCancelledEvent;
@@ -46,11 +46,11 @@ public class GlobalFlowableEventListener implements FlowableEventListener {
     @Autowired
     private FlowInstanceNodeDao instanceNodeDao;
     @Autowired
-    private FlowableService flowableService;
+    private IFlowableService flowableService;
     @Autowired
-    private FlowMessageService flowMessageService;
+    private IFlowMessageService flowMessageService;
     @Autowired
-    private FlowEventService flowEventService;
+    private IFlowEventService flowEventService;
 
     /**
      * 全局事件监听

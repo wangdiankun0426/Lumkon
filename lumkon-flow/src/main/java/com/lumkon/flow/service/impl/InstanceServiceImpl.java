@@ -25,8 +25,8 @@ import com.lumkon.dao.flow.*;
 import com.lumkon.dao.form.FormObjDao;
 import com.lumkon.dao.form.FormObjValueDao;
 import com.lumkon.dao.form.FormVersionDao;
-import com.lumkon.flow.service.FlowMessageService;
-import com.lumkon.flow.service.FlowableService;
+import com.lumkon.flow.service.IFlowMessageService;
+import com.lumkon.flow.service.IFlowableService;
 import com.lumkon.flow.service.IFlowInstanceService;
 import com.lumkon.form.service.IFormObjValueService;
 import com.lumkon.manage.BaseService;
@@ -58,7 +58,7 @@ public class InstanceServiceImpl extends BaseService<FlowInstanceQuery, FlowInst
     @Autowired
     private FlowInstanceDao instanceDao;
     @Autowired
-    private FlowableService flowableService;
+    private IFlowableService flowableService;
     @Autowired
     private IFormObjValueService formObjValueService;
     @Autowired
@@ -80,7 +80,7 @@ public class InstanceServiceImpl extends BaseService<FlowInstanceQuery, FlowInst
     @Autowired
     private FlowTemplateNodeDao templateNodeDao;
     @Autowired
-    private FlowMessageService flowMessageService;
+    private IFlowMessageService flowMessageService;
     @Autowired
     private FlowTemplateDao templateDao;
 
