@@ -1,6 +1,6 @@
 package com.lumkon.test.audit;
 
-import com.lumkon.common.audit.AuditCsvUtil;
+import com.lumkon.manage.audit.AuditCsvUtil;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

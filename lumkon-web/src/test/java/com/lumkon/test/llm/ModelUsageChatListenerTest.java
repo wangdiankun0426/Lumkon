@@ -4,7 +4,7 @@ import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.bean.llm.dto.ModelInfo;
 import com.lumkon.common.utils.TraceLogUtil;
 import com.lumkon.llm.trace.ModelTraceRecorder;
-import com.lumkon.llm.trace.TraceSpanState;
+import com.lumkon.common.bean.llm.TraceSpanState;
 import com.lumkon.llm.usage.ModelRetryContext;
 import com.lumkon.llm.usage.ModelUsageChatListener;
 import com.lumkon.llm.usage.ModelUsageRecorder;

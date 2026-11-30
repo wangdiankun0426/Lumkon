@@ -1,12 +1,13 @@
 package com.lumkon.llm.trace;
 
 import com.lumkon.common.bean.base.SessionHolder;
+import com.lumkon.common.bean.llm.TraceSpanState;
 import com.lumkon.common.bean.llm.dto.ModelInfo;
 import com.lumkon.common.bean.llm.entity.LlmTrace;
 import com.lumkon.common.constant.DefaultBaseParam;
 import com.lumkon.common.enums.ModelUsageSceneEnum;
 import com.lumkon.common.enums.TraceSpanTypeEnum;
-import com.lumkon.common.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.common.utils.TraceLogUtil;
 import com.lumkon.dao.llm.LlmTraceDao;

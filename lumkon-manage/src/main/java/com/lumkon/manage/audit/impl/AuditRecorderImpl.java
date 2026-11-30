@@ -1,6 +1,6 @@
 package com.lumkon.manage.audit.impl;
 
-import com.lumkon.common.audit.IAuditRecorder;
+import com.lumkon.config.audit.IAuditRecorder;
 import com.lumkon.common.bean.audit.entity.AuditEvent;
 import com.lumkon.common.bean.audit.entity.AuditEventOutbox;
 import com.lumkon.common.enums.AuditOutboxStatusEnum;

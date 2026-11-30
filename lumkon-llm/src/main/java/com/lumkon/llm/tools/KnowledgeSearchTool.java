@@ -7,7 +7,7 @@ import com.lumkon.common.bean.dms.result.DocumentResult;
 import com.lumkon.common.bean.kb.result.KnowledgeResult;
 import com.lumkon.dao.dms.DocumentDao;
 import com.lumkon.dao.kb.KnowledgeDao;
-import com.lumkon.common.kb.IKbRetriever;
+import com.lumkon.llm.retrieve.IKbRetriever;
 import com.lumkon.common.bean.llm.result.RetrieveResult;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.StringUtil;

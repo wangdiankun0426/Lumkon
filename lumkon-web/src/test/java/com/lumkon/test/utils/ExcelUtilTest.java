@@ -1,6 +1,6 @@
 package com.lumkon.test.utils;
 
-import com.lumkon.common.utils.ExcelUtil;
+import com.lumkon.dms.parse.ExcelUtil;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;

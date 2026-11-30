@@ -1,6 +1,6 @@
 package com.lumkon.manage.sys.impl;
 
-import com.lumkon.common.audit.AuditDiffContext;
+import com.lumkon.config.audit.AuditDiffContext;
 import com.lumkon.config.aspectj.annotation.LogPrint;
 import com.lumkon.config.aspectj.annotation.LogOperate;
 import com.lumkon.common.bean.base.BaseException;

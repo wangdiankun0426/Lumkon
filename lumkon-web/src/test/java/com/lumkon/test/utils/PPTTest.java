@@ -1,7 +1,7 @@
 package com.lumkon.test.utils;
 
 
-import com.lumkon.common.utils.PPTUtil;
+import com.lumkon.dms.parse.PPTUtil;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 

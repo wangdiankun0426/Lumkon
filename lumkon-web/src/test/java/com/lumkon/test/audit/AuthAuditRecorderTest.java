@@ -1,6 +1,6 @@
 package com.lumkon.test.audit;
 
-import com.lumkon.common.audit.IAuditRecorder;
+import com.lumkon.config.audit.IAuditRecorder;
 import com.lumkon.common.bean.audit.entity.AuditEvent;
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.sys.vo.LoginVO;

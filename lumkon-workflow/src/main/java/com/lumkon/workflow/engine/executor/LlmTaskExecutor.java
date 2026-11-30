@@ -3,7 +3,7 @@ package com.lumkon.workflow.engine.executor;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ModelUsageSceneEnum;
 import com.lumkon.common.enums.WorkflowTemplateTypeEnum;
-import com.lumkon.common.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
 import com.lumkon.common.utils.JsonUtil;
 import com.lumkon.common.utils.MapUtil;
 import com.lumkon.common.utils.StringUtil;

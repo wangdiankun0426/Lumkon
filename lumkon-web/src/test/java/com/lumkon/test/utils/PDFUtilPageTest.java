@@ -1,7 +1,7 @@
 package com.lumkon.test.utils;
 
-import com.lumkon.common.utils.OCRUtil;
-import com.lumkon.common.utils.PDFUtil;
+import com.lumkon.dms.parse.OCRUtil;
+import com.lumkon.dms.parse.PDFUtil;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;

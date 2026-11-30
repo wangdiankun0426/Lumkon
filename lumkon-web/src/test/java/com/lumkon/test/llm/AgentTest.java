@@ -1,6 +1,6 @@
 package com.lumkon.test.llm;
 
-import com.lumkon.llm.IAgent;
+import com.lumkon.llm.agent.IAgent;
 import com.lumkon.llm.agent.AgentFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

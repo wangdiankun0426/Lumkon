@@ -2,7 +2,7 @@ package com.lumkon.kg.retrieve;
 
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.kg.entity.KgCommunity;
-import com.lumkon.common.kg.IKgCommunityRetriever;
+import com.lumkon.llm.retrieve.IKgCommunityRetriever;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.kg.store.KgCommunityVectorStore;

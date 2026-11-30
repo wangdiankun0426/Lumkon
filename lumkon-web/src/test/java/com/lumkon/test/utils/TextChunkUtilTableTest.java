@@ -1,6 +1,6 @@
 package com.lumkon.test.utils;
 
-import com.lumkon.common.utils.TextChunkUtil;
+import com.lumkon.kb.chunk.TextChunkUtil;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

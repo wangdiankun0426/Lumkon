@@ -1,6 +1,6 @@
 package com.lumkon.task;
 
-import com.lumkon.common.audit.IAuditEventService;
+import com.lumkon.manage.audit.IAuditEventService;
 import com.lumkon.common.bean.base.ResultData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -9,7 +9,7 @@ import com.lumkon.common.enums.TraceSpanTypeEnum;
 import com.lumkon.common.utils.TraceLogUtil;
 import com.lumkon.dao.llm.LlmTraceDao;
 import com.lumkon.llm.trace.ModelTraceRecorder;
-import com.lumkon.llm.trace.TraceSpanState;
+import com.lumkon.common.bean.llm.TraceSpanState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -1,7 +1,7 @@
 package com.lumkon.task;
 
 import com.lumkon.common.bean.base.ResultData;
-import com.lumkon.common.utils.FileUtil;
+import com.lumkon.dms.parse.FileUtil;
 import com.lumkon.task.service.IDocumentTaskService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -4,7 +4,7 @@ import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.WorkflowTemplateTypeEnum;
 import com.lumkon.common.utils.JsonUtil;
-import com.lumkon.common.kg.IKgRetriever;
+import com.lumkon.llm.retrieve.IKgRetriever;
 import com.lumkon.manage.BaseService;
 import com.lumkon.common.utils.MapUtil;
 import com.lumkon.common.utils.StringUtil;

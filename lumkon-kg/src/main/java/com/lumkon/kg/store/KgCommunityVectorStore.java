@@ -7,7 +7,7 @@ import com.lumkon.common.bean.kg.result.KgCommunityResult;
 import com.lumkon.common.bean.kg.result.KgGraphResult;
 import com.lumkon.common.constant.ESIndexName;
 import com.lumkon.common.enums.ModelUsageSceneEnum;
-import com.lumkon.common.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.JsonUtil;
 import com.lumkon.common.utils.StringUtil;

@@ -1,7 +1,7 @@
 package com.lumkon.test.utils;
 
 
-import com.lumkon.common.utils.PDFUtil;
+import com.lumkon.dms.parse.PDFUtil;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 

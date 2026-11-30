@@ -13,7 +13,7 @@ import com.lumkon.common.constant.ObjectCacheKey;
 import com.lumkon.common.enums.KgCommunityStatusEnum;
 import com.lumkon.common.enums.ModelUsageSceneEnum;
 import com.lumkon.common.enums.StatusEnum;
-import com.lumkon.common.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
 import com.lumkon.common.utils.JsonUtil;
 import com.lumkon.common.utils.MapUtil;
 import com.lumkon.common.utils.SessionContextUtil;

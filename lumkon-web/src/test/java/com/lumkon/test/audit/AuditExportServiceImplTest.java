@@ -1,7 +1,7 @@
 package com.lumkon.test.audit;
 
-import com.lumkon.common.audit.IAuditEventService;
-import com.lumkon.common.audit.IAuditRecorder;
+import com.lumkon.manage.audit.IAuditEventService;
+import com.lumkon.config.audit.IAuditRecorder;
 import com.lumkon.common.bean.audit.entity.AuditExportTask;
 import com.lumkon.common.bean.audit.query.AuditEventQuery;
 import com.lumkon.common.bean.audit.result.AuditEventResult;

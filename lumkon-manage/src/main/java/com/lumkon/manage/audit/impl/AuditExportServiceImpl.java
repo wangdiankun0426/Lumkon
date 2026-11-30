@@ -1,9 +1,9 @@
 package com.lumkon.manage.audit.impl;
 
-import com.lumkon.common.audit.AuditCsvUtil;
-import com.lumkon.common.audit.AuditEventFactory;
-import com.lumkon.common.audit.IAuditEventService;
-import com.lumkon.common.audit.IAuditRecorder;
+import com.lumkon.manage.audit.AuditCsvUtil;
+import com.lumkon.config.audit.AuditEventFactory;
+import com.lumkon.manage.audit.IAuditEventService;
+import com.lumkon.config.audit.IAuditRecorder;
 import com.lumkon.common.bean.audit.entity.AuditEvent;
 import com.lumkon.common.bean.audit.entity.AuditExportTask;
 import com.lumkon.common.bean.audit.query.AuditEventQuery;

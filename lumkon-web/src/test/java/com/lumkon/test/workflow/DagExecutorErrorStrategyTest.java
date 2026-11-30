@@ -10,7 +10,7 @@ import com.lumkon.common.bean.workflow.result.WfInstanceNodeResult;
 import com.lumkon.common.enums.ModelErrorTypeEnum;
 import com.lumkon.common.enums.WorkflowInstanceStatusEnum;
 import com.lumkon.common.enums.WorkflowNodeStatusEnum;
-import com.lumkon.common.sys.IMessageService;
+import com.lumkon.manage.sys.IMessageService;
 import com.lumkon.common.utils.JsonUtil;
 import com.lumkon.common.utils.TraceLogUtil;
 import com.lumkon.dao.workflow.WfInstanceDao;

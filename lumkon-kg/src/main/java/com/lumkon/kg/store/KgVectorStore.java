@@ -13,7 +13,7 @@ import com.lumkon.dao.kg.KgGraphDao;
 import com.lumkon.llm.model.factory.ModelFactory;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.JsonUtil;
-import com.lumkon.common.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
 import com.lumkon.common.utils.StringUtil;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.FieldValue;

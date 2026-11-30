@@ -1,7 +1,7 @@
 package com.lumkon.test.utils;
 
 import com.lumkon.common.bean.dms.dto.PdfTableRegion;
-import com.lumkon.common.utils.PdfTableUtil;
+import com.lumkon.dms.parse.PdfTableUtil;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;

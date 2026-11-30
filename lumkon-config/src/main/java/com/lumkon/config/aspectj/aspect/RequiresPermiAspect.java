@@ -1,7 +1,7 @@
 package com.lumkon.config.aspectj.aspect;
 
-import com.lumkon.common.audit.AuditEventFactory;
-import com.lumkon.common.audit.IAuditRecorder;
+import com.lumkon.config.audit.AuditEventFactory;
+import com.lumkon.config.audit.IAuditRecorder;
 import com.lumkon.common.bean.audit.entity.AuditEvent;
 import com.lumkon.common.bean.base.BaseException;
 import com.lumkon.common.bean.base.SessionHolder;

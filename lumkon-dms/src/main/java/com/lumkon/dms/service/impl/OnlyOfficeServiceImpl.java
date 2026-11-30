@@ -6,7 +6,7 @@ import com.lumkon.common.bean.dms.query.DocumentQuery;
 import com.lumkon.common.bean.dms.result.DocumentResult;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.constant.ObjectCacheKey;
-import com.lumkon.common.utils.FileUtil;
+import com.lumkon.dms.parse.FileUtil;
 import com.lumkon.common.utils.MapUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.config.aspectj.annotation.LogPrint;

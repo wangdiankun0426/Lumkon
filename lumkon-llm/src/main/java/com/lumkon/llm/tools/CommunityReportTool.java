@@ -1,7 +1,7 @@
 package com.lumkon.llm.tools;
 
 import com.lumkon.common.bean.base.ResultData;
-import com.lumkon.common.kg.IKgCommunityRetriever;
+import com.lumkon.llm.retrieve.IKgCommunityRetriever;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.StringUtil;
 import dev.langchain4j.agent.tool.Tool;

@@ -1,6 +1,6 @@
 package com.lumkon.manage.sys.impl;
 
-import com.lumkon.common.audit.AuditDiffContext;
+import com.lumkon.config.audit.AuditDiffContext;
 import com.lumkon.common.bean.base.BaseAssert;
 import com.lumkon.common.bean.base.BaseException;
 import com.lumkon.common.bean.sys.query.DepartmentQuery;

@@ -7,7 +7,7 @@ import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.WorkflowTemplateTypeEnum;
 import com.lumkon.common.utils.JsonUtil;
 import com.lumkon.dao.kb.KnowledgeDao;
-import com.lumkon.common.kb.IKbRetriever;
+import com.lumkon.llm.retrieve.IKbRetriever;
 import com.lumkon.manage.BaseService;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.MapUtil;

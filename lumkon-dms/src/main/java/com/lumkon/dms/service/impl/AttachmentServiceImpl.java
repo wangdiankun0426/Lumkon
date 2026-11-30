@@ -13,7 +13,7 @@ import com.lumkon.common.enums.ObjectTypeEnum;
 import com.lumkon.common.enums.OperateTypeEnum;
 import com.lumkon.dms.service.IAttachmentService;
 import com.lumkon.manage.BaseService;
-import com.lumkon.common.utils.FileUtil;
+import com.lumkon.dms.parse.FileUtil;
 import com.lumkon.common.utils.StringUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

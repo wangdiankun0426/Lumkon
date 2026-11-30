@@ -1,6 +1,6 @@
 package com.lumkon.test.llm;
 
-import com.lumkon.llm.IAgent;
+import com.lumkon.llm.agent.IAgent;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.Content;

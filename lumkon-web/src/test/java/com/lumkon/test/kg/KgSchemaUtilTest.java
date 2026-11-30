@@ -2,7 +2,7 @@ package com.lumkon.test.kg;
 
 import com.lumkon.common.bean.kg.dto.KgEntityTypeSchema;
 import com.lumkon.common.bean.kg.dto.KgRelationTypeSchema;
-import com.lumkon.common.utils.KgSchemaUtil;
+import com.lumkon.kg.schema.KgSchemaUtil;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

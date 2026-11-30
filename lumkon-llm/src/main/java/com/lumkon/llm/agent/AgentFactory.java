@@ -10,7 +10,7 @@ import com.lumkon.common.bean.llm.entity.Agent;
 import com.lumkon.common.bean.llm.entity.Mcp;
 import com.lumkon.common.bean.llm.query.McpQuery;
 import com.lumkon.common.enums.AgentToolEnum;
-import com.lumkon.llm.IAgent;
+import com.lumkon.llm.agent.IAgent;
 import com.lumkon.llm.agent.guard.AgentToolErrorHandler;
 import com.lumkon.llm.agent.guard.AgentToolGuard;
 import com.lumkon.llm.agent.guard.GuardedToolExecutor;

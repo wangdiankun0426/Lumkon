@@ -18,7 +18,7 @@ import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ModelUsageSceneEnum;
 import com.lumkon.common.enums.OperateTypeEnum;
 import com.lumkon.common.enums.StatusEnum;
-import com.lumkon.common.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
 import com.lumkon.kg.service.IKgEntityService;
 import com.lumkon.kg.store.KgVectorStore;
 import com.lumkon.kg.store.KgGraphStore;

@@ -1,6 +1,6 @@
 package com.lumkon.manage.audit.impl;
 
-import com.lumkon.common.audit.IAuditEventService;
+import com.lumkon.manage.audit.IAuditEventService;
 import com.lumkon.common.bean.audit.entity.AuditEvent;
 import com.lumkon.common.bean.audit.query.AuditEventQuery;
 import com.lumkon.common.bean.audit.result.AuditActionResult;

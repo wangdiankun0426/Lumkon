@@ -4,7 +4,7 @@ import com.lumkon.common.bean.base.BaseContext;
 import com.lumkon.common.bean.workflow.config.RetryConfig;
 import com.lumkon.common.bean.workflow.entity.WfInstance;
 import com.lumkon.common.enums.WorkflowInstanceStatusEnum;
-import com.lumkon.common.sys.IMessageService;
+import com.lumkon.manage.sys.IMessageService;
 import com.lumkon.common.utils.TraceLogUtil;
 import com.lumkon.dao.workflow.WfInstanceDao;
 import com.lumkon.dao.workflow.WfInstanceNodeDao;

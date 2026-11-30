@@ -8,7 +8,7 @@ import com.lumkon.dao.dms.AttachmentDao;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.WorkflowTemplateTypeEnum;
 import com.lumkon.manage.BaseService;
-import com.lumkon.common.utils.FileUtil;
+import com.lumkon.dms.parse.FileUtil;
 import com.lumkon.common.utils.MapUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.common.utils.TextUtil;

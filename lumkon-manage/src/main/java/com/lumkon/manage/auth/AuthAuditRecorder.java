@@ -1,7 +1,7 @@
 package com.lumkon.manage.auth;
 
-import com.lumkon.common.audit.AuditEventFactory;
-import com.lumkon.common.audit.IAuditRecorder;
+import com.lumkon.config.audit.AuditEventFactory;
+import com.lumkon.config.audit.IAuditRecorder;
 import com.lumkon.common.bean.audit.entity.AuditEvent;
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.sys.entity.Session;

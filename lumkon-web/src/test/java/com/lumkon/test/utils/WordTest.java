@@ -1,7 +1,7 @@
 package com.lumkon.test.utils;
 
 
-import com.lumkon.common.utils.WordUtil;
+import com.lumkon.dms.parse.WordUtil;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 

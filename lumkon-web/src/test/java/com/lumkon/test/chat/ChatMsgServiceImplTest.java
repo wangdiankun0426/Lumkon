@@ -20,7 +20,7 @@ import com.lumkon.dao.chat.ChatMsgAttDao;
 import com.lumkon.dao.chat.ChatMsgDao;
 import com.lumkon.dao.llm.AgentDao;
 import com.lumkon.dao.llm.ModelDao;
-import com.lumkon.llm.IAgent;
+import com.lumkon.llm.agent.IAgent;
 import com.lumkon.llm.agent.AgentFactory;
 import com.lumkon.llm.agent.guard.AgentToolGuard;
 import com.lumkon.llm.agent.guard.AgentToolLimitException;

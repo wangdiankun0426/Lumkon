@@ -17,7 +17,7 @@ import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.common.enums.WorkflowInstanceStatusEnum;
 import com.lumkon.common.enums.WorkflowTriggerTypeEnum;
-import com.lumkon.common.workflow.IWfSyncRunner;
+import com.lumkon.llm.runner.IWfSyncRunner;
 import com.lumkon.dao.workflow.WfTemplateDao;
 import com.lumkon.form.service.IFormService;
 import com.lumkon.workflow.engine.WfAgentRunner;

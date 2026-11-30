@@ -6,7 +6,7 @@ import com.lumkon.common.bean.sys.query.MessageQuery;
 import com.lumkon.common.bean.sys.result.MessageCountResult;
 import com.lumkon.common.bean.sys.result.MessageResult;
 import com.lumkon.common.bean.sys.vo.MessageVO;
-import com.lumkon.common.sys.IMessageService;
+import com.lumkon.manage.sys.IMessageService;
 import com.lumkon.config.aspectj.annotation.RequiresPermi;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;

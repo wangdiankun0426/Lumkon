@@ -1,6 +1,6 @@
 package com.lumkon.test.audit;
 
-import com.lumkon.common.audit.AuditDiffContext;
+import com.lumkon.config.audit.AuditDiffContext;
 import com.lumkon.manage.audit.AuditOperationRecorder;
 import com.lumkon.common.bean.audit.dto.AuditDiffSnapshot;
 import com.lumkon.common.bean.base.ResultData;

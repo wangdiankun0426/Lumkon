@@ -14,7 +14,7 @@ import com.lumkon.common.bean.sys.vo.MessageVO;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.MessageTypeEnum;
 import com.lumkon.common.enums.OperateTypeEnum;
-import com.lumkon.common.sys.IMessageService;
+import com.lumkon.manage.sys.IMessageService;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.config.aspectj.annotation.LogOperate;
