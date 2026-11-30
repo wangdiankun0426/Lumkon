@@ -395,17 +395,16 @@ html.theme-light {
     outline: none;
   }
 
-  // 渐变只画在内容区，延伸进透明 border 会在 Chrome 边缘渲染出异色细线
+  // 无描边无投影：渐变铺满整个按钮，透明 border 会透出卡片白底形成白色描边
   &--primary:not(.is-text):not(.is-link):not(.is-plain) {
     background: $ds-grad !important;
-    background-clip: padding-box !important;
-    border-color: transparent !important;
+    border-width: 0 !important;
     color: $color-text-white !important;
-    box-shadow: $ds-glow;
+    box-shadow: none;
 
     &:hover {
       filter: brightness(1.06);
-      box-shadow: $ds-glow-strong;
+      box-shadow: none;
       transform: none;
     }
 

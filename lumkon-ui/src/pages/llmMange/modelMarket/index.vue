@@ -19,12 +19,6 @@
             @keyup.enter="handleSearch"
             @clear="handleSearch"
         />
-        <el-button
-            v-hasPermi="['llm:model:create']"
-            type="primary"
-            @click="handleOpenCreateModel">
-          <el-icon><Plus /></el-icon>新增模型
-        </el-button>
       </div>
     </div>
 
@@ -34,7 +28,12 @@
       <div class="provider-pane">
         <div class="provider-pane-title-row">
           <div class="provider-pane-title">厂商列表</div>
-          <el-button v-hasPermi="['llm:provider:create']" type="primary" size="small" @click="handleOpenCreateProvider">
+          <el-button
+              v-hasPermi="['llm:provider:create']"
+              type="primary"
+              size="small"
+              @click="handleOpenCreateProvider"
+          >
             <el-icon><Plus /></el-icon>新增厂商
           </el-button>
         </div>
@@ -127,6 +126,13 @@
             <span class="model-pane-total">共 {{ total }} 个模型</span>
           </div>
           <div class="model-toolbar-actions">
+            <el-button
+                v-hasPermi="['llm:model:create']"
+                type="primary"
+                size="small"
+                @click="handleOpenCreateModel">
+              <el-icon><Plus /></el-icon>新增模型
+            </el-button>
             <el-radio-group v-model="modelTypeFilter" size="small">
               <el-radio-button :value="0">全部</el-radio-button>
               <el-radio-button :value="1">
@@ -267,6 +273,7 @@
             '厂商名称建议与官方名称保持一致，会展示在模型选择列表中；',
             '厂商图标填图标 URL 或图标标识，用于列表中的品牌展示；',
             'API 地址为该厂商的接口基址，需带协议头，如 https://api.openai.com；',
+            '平台目前仅支持 OpenAI 兼容协议的接口（如 OpenAI、DeepSeek、通义千问兼容模式等），其他协议（如 Anthropic 原生接口）暂不支持；',
             providerForm.id ? '厂商密钥请在密钥管理中维护，仅显示尾 4 位，完整密钥不会回显；' : '新建厂商需填写初始密钥，保存后仅显示尾 4 位，完整密钥不会回显；',
             '排序用于控制厂商在列表中的展示顺序。'
           ]"
@@ -379,14 +386,16 @@
               style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="调用超时（毫秒）" prop="timeoutMs">
+        <el-form-item label="调用超时" prop="timeoutMs">
           <el-input-number
               v-model="modelForm.timeoutMs"
               :min="1000"
               :max="600000"
               :step="1000"
               style="width: 100%"
-          />
+          >
+            <template #suffix>毫秒</template>
+          </el-input-number>
         </el-form-item>
         <el-form-item label="额外重试次数" prop="maxRetries">
           <el-input-number
@@ -398,7 +407,7 @@
               style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="上下文窗口（Token）" prop="contextLength">
+        <el-form-item label="上下文窗口" prop="contextLength">
           <el-input-number
               v-model="modelForm.contextLength"
               :min="1"
@@ -406,9 +415,11 @@
               :precision="0"
               placeholder="如 8192，留空按条数窗口保留记忆"
               style="width: 100%"
-          />
+          >
+            <template #suffix>Token</template>
+          </el-input-number>
         </el-form-item>
-        <el-form-item label="输入单价（元/百万Token）" prop="inputPrice">
+        <el-form-item label="输入单价" prop="inputPrice">
           <el-input-number
               v-model="modelForm.inputPrice"
               :min="0"
@@ -416,9 +427,11 @@
               :precision="4"
               placeholder="如 2.0000，留空不计费"
               style="width: 100%"
-          />
+          >
+            <template #suffix>元/百万Token</template>
+          </el-input-number>
         </el-form-item>
-        <el-form-item label="输出单价（元/百万Token）" prop="outputPrice">
+        <el-form-item label="输出单价" prop="outputPrice">
           <el-input-number
               v-model="modelForm.outputPrice"
               :min="0"
@@ -426,9 +439,11 @@
               :precision="4"
               placeholder="如 6.0000，留空不计费"
               style="width: 100%"
-          />
+          >
+            <template #suffix>元/百万Token</template>
+          </el-input-number>
         </el-form-item>
-        <el-form-item label="缓存输入单价（元/百万Token）" prop="cacheInputPrice">
+        <el-form-item label="缓存输入单价" prop="cacheInputPrice">
           <el-input-number
               v-model="modelForm.cacheInputPrice"
               :min="0"
@@ -436,7 +451,9 @@
               :precision="4"
               placeholder="如 0.4000，留空按输入单价计"
               style="width: 100%"
-          />
+          >
+            <template #suffix>元/百万Token</template>
+          </el-input-number>
         </el-form-item>
         <el-form-item label="状态" prop="status">
           <el-switch
@@ -903,7 +920,7 @@ function createEmptyProviderForm(): ProviderSaveParams {
  */
 function handleOpenCreateProvider(): void {
   providerForm.value = createEmptyProviderForm()
-  providerForm.value.orderNum = 999
+  providerForm.value.orderNum = 1
   providerFormTitle.value = '新建厂商'
   providerFormVisible.value = true
 }
@@ -1072,6 +1089,10 @@ function createEmptyModelForm(): ModelForm {
  */
 function handleOpenCreateModel(): void {
   modelForm.value = createEmptyModelForm()
+  // 左侧已选中具体厂商时自动带入供应商，全部厂商视图下留空由用户自行选择
+  if (activeProviderId.value !== null) {
+    modelForm.value.providerId = activeProviderId.value
+  }
   fallbackCandidateList.value = []
   modelFormTitle.value = '新建模型'
   modelFormVisible.value = true
@@ -1458,7 +1479,12 @@ function handleProviderCommand(command: string, provider: ProviderRow): void {
   white-space: nowrap;
 }
 
+// 厂商描述最多渲染三行，超出省略号截断
 .provider-item-count {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   font-size: 11px;
   color: $color-text-placeholder;
 }
