@@ -45,7 +45,7 @@ public class MqProducer {
             return null;
         }
         CorrelationData correlationData = new CorrelationData(eventId);
-        amqpTemplate.convertAndSend("lumkon_exchange", MqQueueKey.AUDIT_EVENT_KEY, message, correlationData);
+        amqpTemplate.convertAndSend(MqQueueKey.LUMKON_EXCHANGE, MqQueueKey.AUDIT_EVENT_KEY, message, correlationData);
         return correlationData;
     }
 
@@ -55,6 +55,6 @@ public class MqProducer {
      * @param message 消息内容
      */
     private void sendMq(String routeKey, String message) {
-        amqpTemplate.convertAndSend("lumkon_exchange", routeKey, message);
+        amqpTemplate.convertAndSend(MqQueueKey.LUMKON_EXCHANGE, routeKey, message);
     }
 }

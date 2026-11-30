@@ -73,7 +73,7 @@ public class KbTaskHandler implements ITaskTypeHandler {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
-        String categoryIdStr = MapUtil.getStringVal(params, TaskParamCode.DOC_CATEGORY_ID);
+        String categoryIdStr = MapUtil.getStringVal(params, TaskParamCode.DOCUMENT_CATEGORY_ID);
         Long categoryId = StringUtil.isNotBlank(categoryIdStr) && StringUtil.isNumeric(categoryIdStr) ? Long.parseLong(categoryIdStr) : null;
         Map<String, String> outputMap = new HashMap<>();
         for (Long kbId : kbIds) {

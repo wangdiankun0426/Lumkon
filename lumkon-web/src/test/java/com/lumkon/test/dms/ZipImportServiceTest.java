@@ -2,7 +2,7 @@ package com.lumkon.test.dms;
 
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.dms.result.ZipImportResult;
-import com.lumkon.common.utils.FileUtil;
+import com.lumkon.dms.parse.FileUtil;
 import com.lumkon.dms.service.IDocumentCategoryService;
 import com.lumkon.dms.service.IDocumentService;
 import com.lumkon.dms.service.impl.DmsUploadServiceImpl;

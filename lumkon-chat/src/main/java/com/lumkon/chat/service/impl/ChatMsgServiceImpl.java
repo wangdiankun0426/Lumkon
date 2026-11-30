@@ -22,7 +22,7 @@ import com.lumkon.common.bean.llm.result.ModelResult;
 import com.lumkon.common.enums.*;
 import com.lumkon.config.aspectj.annotation.LogPrint;
 import com.lumkon.dao.llm.ModelDao;
-import com.lumkon.llm.IAgent;
+import com.lumkon.llm.agent.IAgent;
 import com.lumkon.llm.agent.AgentFactory;
 import com.lumkon.llm.agent.guard.AgentToolGuard;
 import com.lumkon.llm.tools.KnowledgeSearchTool;
@@ -41,7 +41,7 @@ import com.lumkon.chat.service.IChatMsgService;
 import com.lumkon.chat.service.IChatSpaceService;
 import com.lumkon.chat.service.UserChannelRel;
 import com.lumkon.common.utils.CollectionUtil;
-import com.lumkon.common.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
 import com.lumkon.common.utils.SessionContextUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.common.utils.TraceLogUtil;
@@ -667,7 +667,7 @@ public class ChatMsgServiceImpl extends BaseService<ChatMsgQuery, ChatMsgResult>
             chatMsg.setReadStatus(ChatMsgStatusEnum.OK.getValue());
             for (Long id : ids) {
                 chatMsg.setId(id);
-                chatMsgDao.updateById(chatMsg);
+                chatMsgDao.updateDBById(chatMsg);
             }
         }
         this.supplyList(chatMsgList);

@@ -12,6 +12,11 @@ package com.lumkon.common.constant;
 public class MqQueueKey {
 
     /**
+     * 业务交换机
+     */
+    public final static String LUMKON_EXCHANGE = "lumkon_exchange";
+
+    /**
      * 系统消息队列
      */
     public final static String SYS_MSG = "sysMsg";

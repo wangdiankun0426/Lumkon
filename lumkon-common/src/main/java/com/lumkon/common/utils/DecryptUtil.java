@@ -79,7 +79,7 @@ public class DecryptUtil {
     private static int toDigit(char ch, int index) {
         int digit = Character.digit(ch, 16);
         if (digit == -1) {
-            logger.error("illegal hexadecimal character " + ch + " at index " + index);
+            logger.error("illegal hexadecimal character, ch={}, index={}", ch, index);
             return -1;
         } else {
             return digit;

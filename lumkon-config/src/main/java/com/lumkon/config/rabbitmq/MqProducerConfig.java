@@ -1,5 +1,6 @@
 package com.lumkon.config.rabbitmq;
 
+import com.lumkon.common.constant.MqQueueKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.DirectExchange;
@@ -8,6 +9,16 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * +++/\_/\
+ * + ( °w° )=
+ * +++)   (  //
+ * + (__ __)//
+ *
+ * @author wangdiankun
+ * @since 2026/11/28 19:16
+ * rabbitmq生产者配置，声明交换机与发送确认回调
+ */
 @Configuration
 public class MqProducerConfig {
     private static final Logger logger = LoggerFactory.getLogger(MqProducerConfig.class);
@@ -39,7 +50,7 @@ public class MqProducerConfig {
      * @return 直连交换机
      */
     @Bean
-    public DirectExchange lumkonExchange() {
-        return new DirectExchange("lumkon_exchange", true, false);
+    public DirectExchange LumkonExchange() {
+        return new DirectExchange(MqQueueKey.LUMKON_EXCHANGE, true, false);
     }
 }

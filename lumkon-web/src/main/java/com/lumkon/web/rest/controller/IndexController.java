@@ -23,7 +23,7 @@ public class IndexController {
     @GetMapping
     public ResultData<Void> index() {
         ResultData<Void> result = new ResultData<>();
-        result.setMessage("welcome to use lumkon server !");
+        result.setMessage("欢迎使用 Lumkon 服务端");
         result.setCode(ResultData.OK);
         return result;
     }

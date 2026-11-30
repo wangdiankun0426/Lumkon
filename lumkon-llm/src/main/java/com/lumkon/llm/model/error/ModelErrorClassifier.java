@@ -1,6 +1,5 @@
 package com.lumkon.llm.model.error;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.lumkon.common.enums.ModelErrorTypeEnum;
 import dev.langchain4j.exception.AuthenticationException;
 import dev.langchain4j.exception.HttpException;
@@ -184,7 +183,8 @@ public final class ModelErrorClassifier {
             if (current instanceof UnresolvedModelServerException || current instanceof UnresolvedAddressException) {
                 return ModelErrorTypeEnum.NETWORK;
             }
-            if (current instanceof JsonProcessingException) {
+            // JSON解析异常继承自IOException，但属数据问题而非网络问题，按Jackson包名识别归为UNKNOWN
+            if (current.getClass().getName().startsWith("com.fasterxml.jackson")) {
                 return ModelErrorTypeEnum.UNKNOWN;
             }
             if (current instanceof IOException) {

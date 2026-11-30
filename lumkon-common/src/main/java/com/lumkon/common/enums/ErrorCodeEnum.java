@@ -119,11 +119,12 @@ public enum ErrorCodeEnum {
     // 知识库相关状态码
     KNOWLEDGE_NOT_EXIST(2101, "知识库不存在"),
     KNOWLEDGE_DOCUMENT_NOT_EXIST(2102, "知识库文档不存在"),
+    // 文档分类相关状态码，知识库与图谱双域复用
     DOCUMENT_CATEGORY_NOT_EXIST(2103, "文档分类不存在"),
     DOCUMENT_CATEGORY_NAME_EXIST(2104, "相同名称的分类已存在"),
     DOCUMENT_CATEGORY_HAS_CHILD(2105, "存在子分类，不允许删除"),
     DOCUMENT_CATEGORY_HAS_DOCUMENT(2106, "分类下存在文档，不允许删除"),
-    ZIP_FILE_INVALID(2107, "压缩包格式非法或无法解析"),
+    DOCUMENT_ZIP_FILE_INVALID(2107, "压缩包格式非法或无法解析"),
     DOCUMENT_CATEGORY_CODE_EXHAUSTED(2108, "同层级分类数量已达上限"),
     // MCP相关状态码
     MCP_NOT_EXIST(2201, "MCP服务不存在"),

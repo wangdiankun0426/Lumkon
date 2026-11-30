@@ -30,7 +30,7 @@ public class TaskParamCode {
     /**
      * 归档目标文档分类ID
      */
-    public final static String DOC_CATEGORY_ID = "docCategoryId";
+    public final static String DOCUMENT_CATEGORY_ID = "docCategoryId";
 
     /**
      * 已归档文档ID

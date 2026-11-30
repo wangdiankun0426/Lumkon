@@ -8,7 +8,7 @@ import com.lumkon.common.bean.sys.result.AttachmentResult;
 import com.lumkon.common.constant.ObjectCacheKey;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
-import com.lumkon.common.utils.FileUtil;
+import com.lumkon.dms.parse.FileUtil;
 import com.lumkon.common.utils.JsonUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.config.aspectj.annotation.LogPrint;
@@ -339,7 +339,7 @@ public class DmsUploadServiceImpl extends BaseService<AttachmentQuery, Attachmen
             return result;
         } catch (IOException e) {
             logger.error("importZip error, prtId={}, errMsg={}", prtId, e.getMessage(), e);
-            result.setErrorCode(ErrorCodeEnum.ZIP_FILE_INVALID);
+            result.setErrorCode(ErrorCodeEnum.DOCUMENT_ZIP_FILE_INVALID);
             return result;
         } finally {
             if (tmpFile.exists() && !tmpFile.delete()) {
@@ -526,7 +526,7 @@ public class DmsUploadServiceImpl extends BaseService<AttachmentQuery, Attachmen
                 ZipEntry entry = entries.nextElement();
                 entryCount++;
                 if (entryCount > ZIP_MAX_ENTRIES) {
-                    throw new BaseException(ErrorCodeEnum.ZIP_FILE_INVALID);
+                    throw new BaseException(ErrorCodeEnum.DOCUMENT_ZIP_FILE_INVALID);
                 }
                 if (entry.isDirectory()) {
                     continue;
