@@ -22,7 +22,7 @@ import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.common.enums.WorkflowInstanceStatusEnum;
 import com.lumkon.common.enums.WorkflowNodeStatusEnum;
 import com.lumkon.common.utils.TraceLogUtil;
-import com.lumkon.common.bean.workflow.WorkflowCallStackHolder;
+import com.lumkon.common.bean.workflow.holder.WorkflowCallStackHolder;
 import com.lumkon.config.redis.RedisService;
 import com.lumkon.dao.workflow.WfInstanceDao;
 import com.lumkon.dao.workflow.WfInstanceNodeDao;

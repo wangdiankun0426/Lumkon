@@ -11,13 +11,13 @@ import com.lumkon.common.bean.llm.query.ModelQuery;
 import com.lumkon.common.bean.llm.result.ModelResult;
 import com.lumkon.config.aspectj.annotation.DataScope;
 import com.lumkon.config.aspectj.annotation.LogPrint;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.dao.kb.KnowledgeDao;
 import com.lumkon.dao.llm.ModelDao;
 import com.lumkon.common.enums.ChunkStrategyEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.kb.service.IKbService;
 import com.lumkon.manage.BaseService;
@@ -60,7 +60,7 @@ public class KbServiceImpl extends BaseService<KnowledgeQuery, KnowledgeResult> 
      * @return 创建结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KNOWLEDGE_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.KNOWLEDGE_INSERT)
     public ResultData<Void> createKnowledge(KnowledgeVO knowledgeVO) {
         ResultData<Void> result = new ResultData<>();
         if (knowledgeVO == null) {
@@ -122,7 +122,7 @@ public class KbServiceImpl extends BaseService<KnowledgeQuery, KnowledgeResult> 
      * @return 修改结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KNOWLEDGE_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.KNOWLEDGE_UPDATE)
     public ResultData<Void> updateKnowledge(KnowledgeVO knowledgeVO) {
         ResultData<Void> result = new ResultData<>();
         if (knowledgeVO == null || knowledgeVO.getId() == null) {
@@ -159,7 +159,7 @@ public class KbServiceImpl extends BaseService<KnowledgeQuery, KnowledgeResult> 
      * @return 删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KNOWLEDGE_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.KNOWLEDGE_DELETE)
     public ResultData<Void> deleteKnowledge(KnowledgeVO knowledgeVO) {
         ResultData<Void> result = new ResultData<>();
         if (knowledgeVO == null || knowledgeVO.getId() == null) {
@@ -210,7 +210,6 @@ public class KbServiceImpl extends BaseService<KnowledgeQuery, KnowledgeResult> 
      * @return 详情
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KNOWLEDGE_DETAIL)
     public ResultData<KnowledgeResult> queryKnowledgeDetail(KnowledgeQuery query) {
         ResultData<KnowledgeResult> result = new ResultData<>();
         if (query == null || query.getId() == null) {

@@ -30,12 +30,7 @@
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col v-if="isAuth" :xs="24" :sm="12" :md="4">
-            <el-form-item label="尝试账号">
-              <el-input v-model="filters.attemptAccount" clearable placeholder="输入脱敏账号" />
-            </el-form-item>
-          </el-col>
-          <el-col v-else :xs="24" :sm="12" :md="4">
+          <el-col :xs="24" :sm="12" :md="4">
             <el-form-item label="操作者">
               <select-user v-model="filters.actorId" placeholder="选择操作者" style="width: 100%" />
             </el-form-item>
@@ -43,11 +38,6 @@
           <el-col :xs="24" :sm="12" :md="4">
             <el-form-item label="来源IP">
               <el-input v-model="filters.sourceIp" clearable placeholder="输入来源IP" />
-            </el-form-item>
-          </el-col>
-          <el-col v-if="!isAuth" :xs="24" :sm="12" :md="4">
-            <el-form-item label="资源">
-              <el-input v-model="filters.resourceName" clearable placeholder="输入资源名称" />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="4">
@@ -61,7 +51,6 @@
     <!--操作按钮-->
     <div class="audit-actions">
       <el-button v-if="isAuth" @click="onlineVisible = true"><el-icon><User /></el-icon>在线会话</el-button>
-      <el-button v-hasPermi="[exportPermission]" @click="openExport"><el-icon><Download /></el-icon>导出</el-button>
       <el-button type="warning" class="audit-actions-right" @click="resetFilters"><el-icon><Refresh /></el-icon>重置</el-button>
       <el-button type="info" class="audit-actions-right" @click="search"><el-icon><Search /></el-icon>查询</el-button>
     </div>
@@ -70,11 +59,11 @@
         <template #default="scope">{{ formatDate(scope.row.eventTime) }}</template>
       </el-table-column>
       <el-table-column label="操作者" min-width="150">
-        <template #default="scope">{{ scope.row.actorName || scope.row.attemptAccount || '未认证主体' }}</template>
+        <template #default="scope">{{ scope.row.actorName || '系统' }}</template>
       </el-table-column>
       <el-table-column prop="actionName" label="事件" min-width="180" />
       <el-table-column v-if="!isAuth" label="资源" min-width="150">
-        <template #default="scope">{{ scope.row.resourceName || scope.row.resourceId || '无' }}</template>
+        <template #default="scope">{{ scope.row.resourceId || '无' }}</template>
       </el-table-column>
       <el-table-column v-if="!isAuth" prop="durationMs" label="耗时毫秒" width="110" align="right" />
       <el-table-column label="结果" width="100" align="center">
@@ -98,7 +87,6 @@
     />
     <audit-event-detail v-model="detailVisible" :event-data="detailData" :loading="detailLoading" />
     <online-session-drawer v-if="isAuth" v-model="onlineVisible" />
-    <audit-export-drawer v-model="exportVisible" :scope="scope" :filter-query="exportFilterQuery" />
   </div>
 </template>
 
@@ -112,7 +100,6 @@ import {formatDate} from '@/utils/dateUtil'
 import { isOk } from '@/types/api'
 import AuditEventDetail from '@/pages/orgMange/log/components/AuditEventDetail.vue'
 import OnlineSessionDrawer from '@/pages/orgMange/log/components/OnlineSessionDrawer.vue'
-import AuditExportDrawer from '@/pages/orgMange/log/components/AuditExportDrawer.vue'
 import SelectUser from '@/components/SelectUser/index.vue'
 
 /**
@@ -140,11 +127,6 @@ interface AuditFilters {
   result?: string;
 
   /**
-   * 登录尝试账号，认证视图专用
-   */
-  attemptAccount?: string;
-
-  /**
    * 操作人id，操作视图专用
    */
   actorId?: number;
@@ -153,11 +135,6 @@ interface AuditFilters {
    * 来源IP
    */
   sourceIp?: string;
-
-  /**
-   * 资源名称
-   */
-  resourceName?: string;
 
   /**
    * 链路追踪id
@@ -169,7 +146,6 @@ const props = defineProps<{
   scope: AuditScope;
 }>()
 const isAuth = computed<boolean>(() => props.scope === 'AUTH')
-const exportPermission = computed<string>(() => isAuth.value ? 'audit:auth:export' : 'audit:operate:export')
 const loading = ref<boolean>(false)
 const records = ref<AuditEventRow[]>([])
 const total = ref<number>(0)
@@ -181,8 +157,6 @@ const detailVisible = ref<boolean>(false)
 const detailLoading = ref<boolean>(false)
 const detailData = ref<AuditEventRow | null>(null)
 const onlineVisible = ref<boolean>(false)
-const exportVisible = ref<boolean>(false)
-const exportFilterQuery = ref<AuditEventQuery>({})
 
 onMounted(() => {
   loadActions()
@@ -194,7 +168,7 @@ onMounted(() => {
  * @returns 筛选项
  */
 function createEmptyFilters(): AuditFilters {
-  return {action: undefined, result: undefined, attemptAccount: undefined, actorId: undefined, sourceIp: undefined, resourceName: undefined, traceId: undefined}
+  return {action: undefined, result: undefined, actorId: undefined, sourceIp: undefined, traceId: undefined}
 }
 
 /**
@@ -245,11 +219,9 @@ function buildEventQuery(): AuditEventQuery {
     action: filters.action,
     result: filters.result,
     sourceIp: filters.sourceIp,
-    resourceName: filters.resourceName,
     traceId: filters.traceId
   }
   if (isAuth.value) {
-    eventQuery.attemptAccount = filters.attemptAccount
   } else {
     eventQuery.actorId = filters.actorId
   }
@@ -300,14 +272,6 @@ async function openDetail(row: Partial<AuditEventRow>): Promise<void> {
   } finally {
     detailLoading.value = false
   }
-}
-
-/**
- * 使用当前筛选条件打开导出任务
- */
-function openExport(): void {
-  exportFilterQuery.value = buildEventQuery()
-  exportVisible.value = true
 }
 
 /**

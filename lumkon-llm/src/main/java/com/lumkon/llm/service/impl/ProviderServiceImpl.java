@@ -10,11 +10,11 @@ import com.lumkon.common.bean.llm.query.ProviderQuery;
 import com.lumkon.common.bean.llm.result.ProviderResult;
 import com.lumkon.common.bean.llm.vo.ProviderVO;
 import com.lumkon.config.aspectj.annotation.DataScope;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.dao.llm.ProviderDao;
 import com.lumkon.common.enums.CircuitStateEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.dao.llm.ProviderKeyDao;
 import com.lumkon.llm.agent.AgentFactory;
@@ -65,7 +65,7 @@ public class ProviderServiceImpl extends BaseService<ProviderQuery, ProviderResu
      * @return 创建结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.PROVIDER_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.PROVIDER_INSERT)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> createProvider(ProviderVO providerVO) {
         ResultData<Void> result = new ResultData<>();
@@ -120,7 +120,7 @@ public class ProviderServiceImpl extends BaseService<ProviderQuery, ProviderResu
      * @return 修改结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.PROVIDER_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.PROVIDER_UPDATE)
     public ResultData<Void> updateProvider(ProviderVO providerVO) {
         ResultData<Void> result = new ResultData<>();
         if (providerVO == null || providerVO.getId() == null) {
@@ -160,7 +160,7 @@ public class ProviderServiceImpl extends BaseService<ProviderQuery, ProviderResu
      * @return  删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.PROVIDER_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.PROVIDER_DELETE)
     public ResultData<Void> deleteProvider(ProviderVO providerVO) {
         ResultData<Void> result = new ResultData<>();
         if (providerVO == null || providerVO.getId() == null) {
@@ -214,7 +214,7 @@ public class ProviderServiceImpl extends BaseService<ProviderQuery, ProviderResu
      * @return 详情
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.PROVIDER_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.PROVIDER_DELETE)
     public ResultData<ProviderResult> queryProviderDetail(ProviderQuery query) {
         ResultData<ProviderResult> result = new ResultData<>();
         if (query == null || query.getId() == null) {

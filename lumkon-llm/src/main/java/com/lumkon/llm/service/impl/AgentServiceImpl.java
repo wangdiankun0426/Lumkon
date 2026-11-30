@@ -1,7 +1,7 @@
 package com.lumkon.llm.service.impl;
 
 import com.lumkon.config.aspectj.annotation.DataScope;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.common.bean.base.PageResult;
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.base.SessionHolder;
@@ -31,7 +31,7 @@ import com.lumkon.dao.workflow.WfTemplateDao;
 import com.lumkon.common.enums.AgentToolEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.llm.agent.AgentFactory;
 import com.lumkon.llm.service.IAgentService;
@@ -87,7 +87,7 @@ public class AgentServiceImpl extends BaseService<AgentQuery, AgentResult> imple
      * @return 创建结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.AGENT_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.AGENT_INSERT)
     public ResultData<Void> createAgent(AgentVO agentVO) {
         ResultData<Void> result = new ResultData<>();
         if (agentVO == null) {
@@ -126,7 +126,7 @@ public class AgentServiceImpl extends BaseService<AgentQuery, AgentResult> imple
      * @return 修改结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.AGENT_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.AGENT_UPDATE)
     public ResultData<Void> updateAgent(AgentVO agentVO) {
         ResultData<Void> result = new ResultData<>();
         if (agentVO == null || agentVO.getId() == null) {
@@ -169,7 +169,7 @@ public class AgentServiceImpl extends BaseService<AgentQuery, AgentResult> imple
      * @return  删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.AGENT_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.AGENT_DELETE)
     public ResultData<Void> deleteAgent(AgentVO agentVO) {
         ResultData<Void> result = new ResultData<>();
         if (agentVO == null || agentVO.getId() == null) {
@@ -222,7 +222,6 @@ public class AgentServiceImpl extends BaseService<AgentQuery, AgentResult> imple
      * @return 详情
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.AGENT_DETAIL)
     public ResultData<AgentResult> queryAgentDetail(AgentQuery query) {
         ResultData<AgentResult> result = new ResultData<>();
         if (query == null || query.getId() == null) {

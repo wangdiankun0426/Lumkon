@@ -109,7 +109,7 @@ public class KbEvalRunnerTest {
         items.add(second);
         KnowledgeResult knowledge = new KnowledgeResult();
         List<Long> kbIds = List.of(1L);
-        when(kbRetrieve.retrieveDocRanking(eq("问题一"), anyList(), any(KnowledgeResult.class))).thenThrow(new RuntimeException("es down"));
+        when(kbRetrieve.retrieveDocRanking(eq("问题一"), anyList(), any(KnowledgeResult.class))).thenThrow(new RuntimeException("elasticsearch down"));
         when(kbRetrieve.retrieveDocRanking(eq("问题二"), anyList(), any(KnowledgeResult.class))).thenReturn(List.of(7L));
         kbEvalRunner.execute(1021L, items, kbIds, knowledge);
         ArgumentCaptor<KbEvalRunItem> itemCaptor = ArgumentCaptor.forClass(KbEvalRunItem.class);
@@ -117,7 +117,7 @@ public class KbEvalRunnerTest {
         KbEvalRunItem errorItem = itemCaptor.getAllValues().get(0);
         assertEquals(0, errorItem.getHit());
         assertEquals(0.0, errorItem.getRr());
-        assertEquals("es down", errorItem.getErrorMsg());
+        assertEquals("elasticsearch down", errorItem.getErrorMsg());
         ArgumentCaptor<KbEvalRun> runCaptor = ArgumentCaptor.forClass(KbEvalRun.class);
         verify(kbEvalRunDao, times(3)).updateDBById(runCaptor.capture());
         KbEvalRun finish = runCaptor.getAllValues().get(2);

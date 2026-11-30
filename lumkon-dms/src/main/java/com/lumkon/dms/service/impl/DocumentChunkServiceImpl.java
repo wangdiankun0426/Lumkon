@@ -13,10 +13,10 @@ import com.lumkon.common.bean.dms.result.DocumentEventResult;
 import com.lumkon.common.bean.dms.result.DocumentResult;
 import com.lumkon.common.bean.kb.result.KnowledgeResult;
 import com.lumkon.common.constant.ESIndexName;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.config.aspectj.annotation.LogPrint;
-import com.lumkon.config.aspectj.annotation.LogOperate;
-import com.lumkon.config.es.ESDataScope;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
+import com.lumkon.config.elasticsearch.ESDataScope;
 import com.lumkon.dao.dms.DocumentDao;
 import com.lumkon.dao.dms.DocumentEventDao;
 import com.lumkon.dao.kb.KnowledgeDao;
@@ -267,7 +267,7 @@ public class DocumentChunkServiceImpl extends BaseService<DocumentQuery, Documen
      * @return 操作结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_EVENT_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.DOCUMENT_EVENT_UPDATE)
     public ResultData<Void> rechunkDocument(Long docId) {
         ResultData<Void> result = new ResultData<>();
         if (docId == null) {
@@ -326,7 +326,7 @@ public class DocumentChunkServiceImpl extends BaseService<DocumentQuery, Documen
      * @return 操作结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_CHUNK_EDIT)
+    @AuditEvent(eventType = AuditEventEnum.DOCUMENT_CHUNK_EDIT)
     public ResultData<Void> updateChunk(Long docId, Integer chunkIndex, String content) {
         ResultData<Void> result = new ResultData<>();
         if (docId == null || chunkIndex == null || StringUtil.isBlank(content)) {

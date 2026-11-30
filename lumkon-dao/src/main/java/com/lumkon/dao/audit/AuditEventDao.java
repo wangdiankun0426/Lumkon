@@ -42,12 +42,4 @@ public interface AuditEventDao extends BaseDao<AuditEvent> {
      * @return 审计事件
      */
     AuditEvent queryByEventId(@Param("eventId") String eventId, @Param("tenantId") Long tenantId);
-
-    /**
-     * 分批删除到期事件
-     * @param expireTime 过期时间
-     * @param limit 删除上限
-     * @return 删除数量
-     */
-    int deleteExpired(@Param("expireTime") Instant expireTime, @Param("limit") int limit);
 }

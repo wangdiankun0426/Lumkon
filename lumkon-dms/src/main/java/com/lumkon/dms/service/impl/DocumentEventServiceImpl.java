@@ -8,11 +8,11 @@ import com.lumkon.common.bean.dms.result.DocumentEventResult;
 import com.lumkon.common.bean.dms.result.DocumentResult;
 import com.lumkon.common.bean.dms.vo.DocumentEventVO;
 import com.lumkon.config.aspectj.annotation.LogPrint;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.dao.dms.DocumentDao;
 import com.lumkon.dao.dms.DocumentEventDao;
 import com.lumkon.common.enums.ErrorCodeEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.dms.service.IDocumentEventService;
 import com.lumkon.manage.BaseService;
 import org.slf4j.Logger;
@@ -45,7 +45,6 @@ public class DocumentEventServiceImpl extends BaseService<DocumentEventQuery, Do
      * @return 文档事件详情
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_EVENT_DETAIL)
     public ResultData<DocumentEventResult> queryDocumentEventDetail(DocumentEventQuery query) {
         ResultData<DocumentEventResult> result = new ResultData<>();
         if (query == null || query.getDocId() == null) {
@@ -74,7 +73,7 @@ public class DocumentEventServiceImpl extends BaseService<DocumentEventQuery, Do
      * @return 修改结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_EVENT_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.DOCUMENT_EVENT_UPDATE)
     public ResultData<Void> updateDocumentEvent(DocumentEventVO documentEventVO) {
         ResultData<Void> result = new ResultData<>();
         if (documentEventVO == null || documentEventVO.getId() == null) {

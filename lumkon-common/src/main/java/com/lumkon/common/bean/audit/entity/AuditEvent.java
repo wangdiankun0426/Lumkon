@@ -23,10 +23,6 @@ public class AuditEvent extends BaseEntity {
      */
     private String eventId;
 
-    /**
-     * 审计分类：AUTH认证，OPERATE操作
-     */
-    private String category;
 
     /**
      * 动作编码
@@ -48,10 +44,6 @@ public class AuditEvent extends BaseEntity {
      */
     private Long actorId;
 
-    /**
-     * 登录尝试账号
-     */
-    private String attemptAccount;
 
     /**
      * 资源类型
@@ -63,10 +55,6 @@ public class AuditEvent extends BaseEntity {
      */
     private String resourceId;
 
-    /**
-     * 资源名称
-     */
-    private String resourceName;
 
     /**
      * 结果：SUCCESS成功，FAILURE失败，DENIED已拒绝
@@ -78,15 +66,7 @@ public class AuditEvent extends BaseEntity {
      */
     private String failReason;
 
-    /**
-     * 变更前值JSON
-     */
-    private String beforeValue;
 
-    /**
-     * 变更后值JSON
-     */
-    private String afterValue;
 
     /**
      * 来源IP

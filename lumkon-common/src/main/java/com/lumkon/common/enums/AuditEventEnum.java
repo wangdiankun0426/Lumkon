@@ -9,9 +9,13 @@ package com.lumkon.common.enums;
  * @author wangdiankun
  * @since 2024/4/3 17:07
  */
-public enum OperateTypeEnum {
+public enum AuditEventEnum {
     // 其他操作记录
     UNKNOWN(1, "未知操作"),
+    // 认证相关操作记录
+    LOGIN_SUCCESS(2, "登录成功", AuditCategoryEnum.AUTH),
+    LOGOUT(3, "退出登录", AuditCategoryEnum.AUTH),
+    FORCE_LOGOUT(4, "强制退出会话", AuditCategoryEnum.AUTH),
     // 用户相关的操作记录
     USER_INSERT(10, "新增用户"),
     USER_UPDATE(11, "修改用户"),
@@ -81,13 +85,13 @@ public enum OperateTypeEnum {
     KG_RELATION_UPDATE(121, "修改图谱关系"),
     KG_RELATION_DELETE(122, "删除图谱关系"),
     KG_RELATION_DETAIL(123, "查询图谱关系详情"),
-    // workFlow相关操作记录
-    WORKFLOW_INSERT(130, "新增workFlow"),
-    WORKFLOW_UPDATE(131, "修改workFlow"),
-    WORKFLOW_DELETE(132, "删除workFlow"),
-    WORKFLOW_DETAIL(133, "查询workFlow详情"),
-    WORKFLOW_VERSION_SAVE(134, "保存workFlow版本"),
-    WORKFLOW_IMPORT(135, "导入workFlow"),
+    // 工作流相关操作记录
+    WORKFLOW_INSERT(130, "新增工作流"),
+    WORKFLOW_UPDATE(131, "修改工作流"),
+    WORKFLOW_DELETE(132, "删除工作流"),
+    WORKFLOW_DETAIL(133, "查询工作流详情"),
+    WORKFLOW_VERSION_SAVE(134, "保存工作流版本"),
+    WORKFLOW_IMPORT(135, "导入工作流"),
     // 表单相关操作记录
     FORM_INSERT(140, "新增表单"),
     FORM_UPDATE(141, "修改表单"),
@@ -104,7 +108,7 @@ public enum OperateTypeEnum {
     MODEL_UPDATE(161, "修改模型"),
     MODEL_DELETE(162, "删除模型"),
     MODEL_DETAIL(163, "查询模型详情"),
-    // agent相关操作
+    // 智能体相关操作
     AGENT_INSERT(170, "新增智能体"),
     AGENT_UPDATE(171, "修改智能体"),
     AGENT_DELETE(172, "删除智能体"),
@@ -113,7 +117,7 @@ public enum OperateTypeEnum {
     PROVIDER_KEY_INSERT(174, "新增模型厂商密钥"),
     PROVIDER_KEY_UPDATE(175, "修改模型厂商密钥"),
     PROVIDER_KEY_DELETE(176, "删除模型厂商密钥"),
-    // skill相关操作
+    // 技能相关操作
     SKILL_INSERT(180, "新增技能"),
     SKILL_UPDATE(181, "修改技能"),
     SKILL_DELETE(182, "删除技能"),
@@ -131,13 +135,17 @@ public enum OperateTypeEnum {
     // 文档分类相关的操作记录
     DOCUMENT_CATEGORY_INSERT(200, "新增文档分类"),
     DOCUMENT_CATEGORY_UPDATE(201, "修改文档分类"),
-    DOCUMENT_CATEGORY_DELETE(202, "删除文档分类")
-
+    DOCUMENT_CATEGORY_DELETE(202, "删除文档分类"),
     ;
 
     private Integer value;
 
     private String desc;
+
+    /**
+     * 审计分类，认证动作归 AUTH，其余默认操作审计
+     */
+    private AuditCategoryEnum category;
 
     public Integer getValue() {
         return value;
@@ -155,13 +163,28 @@ public enum OperateTypeEnum {
         this.desc = desc;
     }
 
-    OperateTypeEnum(Integer value, String desc) {
+    AuditEventEnum(Integer value, String desc) {
         this.value = value;
         this.desc = desc;
+        this.category = AuditCategoryEnum.OPERATE;
     }
 
-    public static OperateTypeEnum indexOf(Integer value){
-        for(OperateTypeEnum item:values()){
+    AuditEventEnum(Integer value, String desc, AuditCategoryEnum category) {
+        this.value = value;
+        this.desc = desc;
+        this.category = category;
+    }
+
+    /**
+     * 取审计分类
+     * @return 审计分类
+     */
+    public AuditCategoryEnum getCategory() {
+        return category;
+    }
+
+    public static AuditEventEnum indexOf(Integer value){
+        for(AuditEventEnum item:values()){
             if(item.getValue().equals(value)){
                 return item;
             }

@@ -9,9 +9,9 @@ import com.lumkon.common.bean.workflow.query.WfTemplateVersionQuery;
 import com.lumkon.common.bean.workflow.result.WfTemplateResult;
 import com.lumkon.common.bean.workflow.result.WfTemplateVersionResult;
 import com.lumkon.common.bean.workflow.vo.WfTemplateVersionVO;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.config.aspectj.annotation.LogPrint;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.dao.workflow.WfTemplateDao;
 import com.lumkon.dao.workflow.WfTemplateVersionDao;
 import com.lumkon.common.enums.ErrorCodeEnum;
@@ -51,7 +51,7 @@ public class WorkflowVersionServiceImpl extends BaseService<WfTemplateVersionQue
      * @return 保存结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.WORKFLOW_VERSION_SAVE)
+    @AuditEvent(eventType = AuditEventEnum.WORKFLOW_VERSION_SAVE)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> saveVersion(WfTemplateVersionVO versionVO) {
         ResultData<Void> result = new ResultData<>();

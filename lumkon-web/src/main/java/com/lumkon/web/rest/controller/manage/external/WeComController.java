@@ -4,7 +4,7 @@ import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.enums.TenantConfigEnum;
 import com.lumkon.manage.external.IWeComService;
-import com.lumkon.common.bean.base.AESException;
+import com.lumkon.config.wecom.exception.AESException;
 import com.lumkon.config.wecom.WeComMsgCryptUtil;
 import com.lumkon.manage.sys.ITenantConfigService;
 import jakarta.servlet.http.HttpServletRequest;

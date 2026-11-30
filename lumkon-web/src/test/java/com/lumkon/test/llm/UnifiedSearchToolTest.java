@@ -139,7 +139,7 @@ public class UnifiedSearchToolTest {
         this.stubKg(List.of("北京大学-属于-高校"));
         KnowledgeResult knowledge = new KnowledgeResult();
         when(knowledgeDao.queryKnowledge(any())).thenReturn(knowledge);
-        when(kbRetrieve.retrieve(anyString(), anyList(), any(KnowledgeResult.class))).thenThrow(new RuntimeException("es down"));
+        when(kbRetrieve.retrieve(anyString(), anyList(), any(KnowledgeResult.class))).thenThrow(new RuntimeException("elasticsearch down"));
         String answer = tool.searchUnified(MEMORY_ID, "问题");
         assertEquals("抱歉，统一知识检索过程中出现异常", answer);
     }

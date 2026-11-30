@@ -13,11 +13,11 @@ import com.lumkon.common.bean.sys.result.MessageUserResult;
 import com.lumkon.common.bean.sys.vo.MessageVO;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.MessageTypeEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.manage.sys.IMessageService;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.StringUtil;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.config.aspectj.annotation.LogPrint;
 import com.lumkon.dao.sys.MessageDao;
 import com.lumkon.dao.sys.MessageUserDao;
@@ -197,7 +197,7 @@ public class MessageServiceImpl extends BaseService<MessageQuery, MessageResult>
      * @return 发送结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.MESSAGE_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.MESSAGE_INSERT)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> sendMessage(MessageVO messageVO) {
         ResultData<Void> result = new ResultData<>();
@@ -236,7 +236,7 @@ public class MessageServiceImpl extends BaseService<MessageQuery, MessageResult>
      */
     // 消息与关联用户同事务删除，关联删除失败回滚避免消息丢失
     @Override
-    @LogOperate(operateType = OperateTypeEnum.MESSAGE_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.MESSAGE_DELETE)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> deleteMessage(MessageVO messageVO) {
         ResultData<Void> result = new ResultData<>();

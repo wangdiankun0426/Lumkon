@@ -1,5 +1,7 @@
 package com.lumkon.dms.service.impl;
 
+import com.lumkon.common.enums.AuditEventEnum;
+
 import com.lumkon.common.bean.base.BaseException;
 import com.lumkon.common.bean.base.PageResult;
 import com.lumkon.common.bean.base.ResultData;
@@ -22,7 +24,7 @@ import com.lumkon.common.bean.sys.result.AttachmentResult;
 import com.lumkon.common.enums.*;
 import com.lumkon.config.aspectj.annotation.DataScope;
 import com.lumkon.config.aspectj.annotation.LogPrint;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.dao.dms.DocumentDao;
 import com.lumkon.dao.dms.DocumentEventDao;
 import com.lumkon.dao.dms.DocumentVersionDao;
@@ -87,7 +89,7 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
      * @return 归档结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.DOCUMENT_INSERT)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Long> fileDocument(Long attId, Long prtId, Long categoryId) {
         ResultData<Long> result = new ResultData<>();
@@ -150,7 +152,7 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
      * @return 创建结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.DOCUMENT_INSERT)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Long> createDocument(String name, String ext, Long size, String path, Long prtId, Long categoryId) {
         ResultData<Long> result = new ResultData<>();
@@ -241,7 +243,7 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
      * @return 修改结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.DOCUMENT_UPDATE)
     public ResultData<Void> updateDocument(DocumentVO documentVO) {
         ResultData<Void> result = new ResultData<>();
         if (documentVO == null || documentVO.getId() == null) {
@@ -277,7 +279,7 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
      * @return 删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.DOCUMENT_DELETE)
     public ResultData<Void> deleteDocument(DocumentVO documentVO) {
         ResultData<Void> result = new ResultData<>();
         if (documentVO == null || documentVO.getId() == null) {
@@ -328,7 +330,6 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
      * @return 文档详情
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_DETAIL)
     public ResultData<DocumentResult> queryDocumentDetail(DocumentQuery query) {
         ResultData<DocumentResult> result = new ResultData<>();
         if (query == null || query.getId() == null) {
@@ -398,7 +399,7 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
      * @return 删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.DOCUMENT_DELETE)
     public ResultData<Void> batchDelDocument(List<Long> ids) {
         ResultData<Void> result = new ResultData<>();
         if (CollectionUtil.isEmpty(ids)) {
@@ -431,7 +432,7 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
      * @return 处理结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_EVENT_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.DOCUMENT_EVENT_UPDATE)
     public ResultData<Void> batchResetEvent(List<Long> ids) {
         ResultData<Void> result = new ResultData<>();
         if (CollectionUtil.isEmpty(ids)) {

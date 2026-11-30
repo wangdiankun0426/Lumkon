@@ -84,7 +84,7 @@ public class KgCommunityRetrieveTest {
      */
     @Test
     void shouldRecordErrorSpanOnException() {
-        when(kgCommunityVectorStore.semanticSearch(anyString(), any(), anyInt())).thenThrow(new RuntimeException("es down"));
+        when(kgCommunityVectorStore.semanticSearch(anyString(), any(), anyInt())).thenThrow(new RuntimeException("elasticsearch down"));
         ResultData<List<String>> result = kgCommunityRetrieve.retrieve("整体脉络是什么", List.of(1L));
         assertEquals(ResultData.OK, result.getCode());
         assertTrue(result.getData().isEmpty());

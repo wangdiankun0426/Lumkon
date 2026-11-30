@@ -1,14 +1,8 @@
 package com.lumkon.config.aspectj.aspect;
 
-import com.lumkon.config.audit.AuditEventFactory;
-import com.lumkon.config.audit.IAuditRecorder;
-import com.lumkon.common.bean.audit.entity.AuditEvent;
 import com.lumkon.common.bean.base.BaseException;
 import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.constant.AspectOrder;
-import com.lumkon.common.enums.AuditActionEnum;
-import com.lumkon.common.enums.AuditCategoryEnum;
-import com.lumkon.common.enums.AuditResultEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.StringUtil;
@@ -21,7 +15,6 @@ import org.aspectj.lang.annotation.Pointcut;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
@@ -47,8 +40,6 @@ public class RequiresPermiAspect {
      * 站点管理员通配权限串
      */
     private static final String ALL_PERMISSION = "*:*:*";
-    @Autowired
-    private IAuditRecorder auditRecorder;
 
     /**
      * 切点
@@ -57,7 +48,7 @@ public class RequiresPermiAspect {
     public void pointcut() {}
 
     /**
-     * 方法之前校验操作权限
+     * 方法之前校验操作权限，拒绝行为不记录审计
      */
     @Before(value = "pointcut()")
     public void doBefore(JoinPoint joinPoint) {
@@ -84,30 +75,7 @@ public class RequiresPermiAspect {
             return;
         }
         logger.warn("permission denied, userId={}, perms={}", userId, perms);
-        this.recordDenied(perms);
         throw new BaseException(ErrorCodeEnum.NO_PERMISSION);
-    }
-
-    /**
-     * 记录权限拒绝审计事件
-     * @param perms 目标权限串
-     */
-    private void recordDenied(String perms) {
-        String action = AuditActionEnum.ACCESS_DENIED.getAction();
-        AuditEvent event = AuditEventFactory.create(AuditCategoryEnum.OPERATE, action, AuditResultEnum.DENIED);
-        if (event == null) {
-            return;
-        }
-        event.setResourceType("PERMISSION");
-        event.setResourceId(perms);
-        event.setResourceName(perms);
-        String failReason = ErrorCodeEnum.NO_PERMISSION.getDesc();
-        event.setFailReason(failReason);
-        boolean recorded = auditRecorder.record(event);
-        if (!recorded) {
-            String eventId = event.getEventId();
-            logger.error("permission denied audit record failed, eventId={}", eventId);
-        }
     }
 
     /**

@@ -74,15 +74,14 @@ class AuditEventServiceImplTest {
     }
 
     /**
-     * 验证分页查询按当前租户和视图分类收口并返回标准分页结构
+     * 验证分页查询按当前租户收口且认证视图派生命中动作集合过滤
      */
     @Test
     void shouldPageEventsWithTenantAndCategory() {
         AuditEventQuery query = this.createQuery();
         AuditEventResult row = new AuditEventResult();
         row.setEventId("event-1");
-        row.setCategory("AUTH");
-        row.setAction("auth.login.success");
+        row.setAction("LOGIN_SUCCESS");
         row.setResult("SUCCESS");
         when(auditEventDao.queryEventCount(any(AuditEventQuery.class))).thenReturn(1);
         when(auditEventDao.queryEventList(any(AuditEventQuery.class))).thenReturn(List.of(row));
@@ -90,7 +89,8 @@ class AuditEventServiceImplTest {
         PageResult<AuditEventResult> page = result.getData();
         assertEquals(ResultData.OK, result.getCode());
         assertEquals(103L, query.getTenantId());
-        assertEquals("AUTH", query.getCategory());
+        assertNotNull(query.getActionIn());
+        org.junit.jupiter.api.Assertions.assertTrue(query.getActionIn().contains("LOGIN_SUCCESS"));
         assertEquals(1, page.getTotal());
         assertEquals(1, page.getRows().size());
         AuditEventResult first = page.getRows().get(0);
@@ -156,7 +156,6 @@ class AuditEventServiceImplTest {
         AuditEventQuery query = this.createQuery();
         AuditEventResult row = new AuditEventResult();
         row.setEventId("event-1");
-        row.setCategory("OPERATE");
         row.setAction("ROLE_UPDATE");
         row.setResult("SUCCESS");
         row.setActorId(201L);
@@ -173,7 +172,7 @@ class AuditEventServiceImplTest {
     }
 
     /**
-     * 验证操作审计按操作人id精确过滤，条件透传不被分页收口改写
+     * 验证操作审计按操作人id精确过滤且排除集合派生，条件不被分页收口改写
      */
     @Test
     void shouldKeepActorIdFilter() {
@@ -184,7 +183,8 @@ class AuditEventServiceImplTest {
         ResultData<PageResult<AuditEventResult>> result = auditEventService.pageEventList(AuditCategoryEnum.OPERATE, query);
         assertEquals(ResultData.OK, result.getCode());
         assertEquals(201L, query.getActorId());
-        assertEquals("OPERATE", query.getCategory());
+        assertNotNull(query.getActionNotIn());
+        org.junit.jupiter.api.Assertions.assertTrue(query.getActionNotIn().contains("LOGIN_SUCCESS"));
     }
 
     /**
@@ -218,23 +218,20 @@ class AuditEventServiceImplTest {
     @Test
     void shouldRejectDetailOutsideCategory() {
         AuditEvent event = this.createEvent(1L, NOW);
-        event.setCategory("OPERATE");
+        event.setAction("ROLE_UPDATE");
         when(auditEventDao.queryByEventId("event-1", 103L)).thenReturn(event);
         ResultData<AuditEventResult> result = auditEventService.queryEventDetail(AuditCategoryEnum.AUTH, "event-1");
         assertEquals(ErrorCodeEnum.AUDIT_EVENT_NOT_EXIST.getValue(), result.getCode());
     }
 
     /**
-     * 验证详情返回白名单差异JSON解析结果和操作动作名称
+     * 验证详情返回动作名称与实时补齐的操作人名称
      */
     @Test
-    void shouldReturnDetailWithDiffAndActionName() {
+    void shouldReturnDetailWithActionName() {
         AuditEvent event = this.createEvent(1L, NOW);
-        event.setCategory("OPERATE");
         event.setAction("ROLE_UPDATE");
         event.setActorId(201L);
-        event.setBeforeValue("{\"name\":\"旧角色\"}");
-        event.setAfterValue("{\"name\":\"新角色\"}");
         when(auditEventDao.queryByEventId("event-1", 103L)).thenReturn(event);
         UserResult user = new UserResult();
         user.setId(201L);
@@ -245,8 +242,6 @@ class AuditEventServiceImplTest {
         assertEquals(ResultData.OK, result.getCode());
         assertEquals("修改角色", detail.getActionName());
         assertEquals("张三", detail.getActorName());
-        assertEquals("旧角色", detail.getBeforeValue().get("name"));
-        assertEquals("新角色", detail.getAfterValue().get("name"));
     }
 
     /**
@@ -299,8 +294,7 @@ class AuditEventServiceImplTest {
         event.setId(id);
         event.setEventId("event-1");
         event.setTenantId(103L);
-        event.setCategory("AUTH");
-        event.setAction("auth.login.success");
+        event.setAction("LOGIN_SUCCESS");
         event.setResult("SUCCESS");
         event.setEventTime(eventTime);
         return event;

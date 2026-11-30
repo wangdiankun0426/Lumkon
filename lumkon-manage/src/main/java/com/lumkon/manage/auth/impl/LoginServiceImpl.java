@@ -15,6 +15,10 @@ import com.lumkon.common.bean.sys.entity.ValidateCode;
 import com.lumkon.common.bean.sys.vo.UserVO;
 import com.lumkon.common.enums.*;
 import com.lumkon.common.utils.*;
+import com.lumkon.common.enums.AuditEventEnum;
+import com.lumkon.common.utils.TraceLogUtil;
+import com.lumkon.common.utils.StringUtil;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.config.aspectj.annotation.LogPrint;
 import com.lumkon.config.rabbitmq.MqProducer;
 import com.lumkon.config.wecom.response.WeComUserRes;
@@ -28,7 +32,6 @@ import com.lumkon.common.bean.sys.vo.RouterVO;
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.dao.sys.*;
-import com.lumkon.manage.auth.AuthAuditRecorder;
 import com.lumkon.manage.auth.ILoginService;
 import com.lumkon.config.redis.RedisService;
 import com.lumkon.manage.auth.ILoginValidateService;
@@ -94,8 +97,6 @@ public class LoginServiceImpl implements ILoginService {
     @Autowired
     private IPermissionService permissionService;
     @Autowired
-    private AuthAuditRecorder authAuditRecorder;
-    @Autowired
     private IOnlineSessionService onlineSessionService;
 
     /**
@@ -104,6 +105,7 @@ public class LoginServiceImpl implements ILoginService {
      * @return 登录结果
      */
     @Override
+    @AuditEvent(eventType = AuditEventEnum.LOGIN_SUCCESS, onlySuccess = true)
     public ResultData<Session> login(LoginVO loginVO) {
         ResultData<Session> result = new ResultData<>();
         try {
@@ -119,8 +121,6 @@ public class LoginServiceImpl implements ILoginService {
         } catch (RuntimeException exception) {
             result.setErrorCode(ErrorCodeEnum.SYSTEM_ERROR);
             throw exception;
-        } finally {
-            authAuditRecorder.recordLogin(loginVO, result);
         }
     }
 
@@ -129,6 +129,7 @@ public class LoginServiceImpl implements ILoginService {
      * @return 登出结果
      */
     @Override
+    @AuditEvent(eventType = AuditEventEnum.LOGOUT)
     public ResultData<Void> logout() {
         ResultData<Void> result = new ResultData<>();
         String sessionId = SessionHolder.getCurrentSessionId();
@@ -160,8 +161,6 @@ public class LoginServiceImpl implements ILoginService {
         } catch (RuntimeException exception) {
             result.setErrorCode(ErrorCodeEnum.SYSTEM_ERROR);
             throw exception;
-        } finally {
-            authAuditRecorder.recordLogout(result);
         }
     }
 
@@ -171,6 +170,7 @@ public class LoginServiceImpl implements ILoginService {
      * @return 退出结果
      */
     @Override
+    @AuditEvent(eventType = AuditEventEnum.FORCE_LOGOUT)
     public ResultData<Void> forceLogout(LoginVO loginVO) {
         ResultData<Void> result = new ResultData<>();
         String sessionId = loginVO == null ? null : loginVO.getSessionId();
@@ -221,8 +221,6 @@ public class LoginServiceImpl implements ILoginService {
         } catch (RuntimeException exception) {
             result.setErrorCode(ErrorCodeEnum.SYSTEM_ERROR);
             throw exception;
-        } finally {
-            authAuditRecorder.recordForceLogout(targetSession, result);
         }
     }
 

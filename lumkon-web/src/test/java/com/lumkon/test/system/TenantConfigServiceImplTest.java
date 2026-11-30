@@ -11,7 +11,6 @@ import com.lumkon.common.enums.AccountTypeEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.TenantConfigEnum;
 import com.lumkon.dao.sys.TenantConfigDao;
-import com.lumkon.manage.audit.AuditOperationRecorder;
 import com.lumkon.manage.sys.impl.TenantConfigServiceImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,9 +49,6 @@ public class TenantConfigServiceImplTest {
         tenantConfigService = new TenantConfigServiceImpl();
         tenantConfigDao = mock(TenantConfigDao.class);
         ReflectionTestUtils.setField(tenantConfigService, "tenantConfigDao", tenantConfigDao);
-        AuditOperationRecorder operationRecorder = mock(AuditOperationRecorder.class);
-        when(operationRecorder.recordSuccess(any(), any())).thenReturn(true);
-        ReflectionTestUtils.setField(tenantConfigService, "auditOperationRecorder", operationRecorder);
         Session session = new Session();
         session.setUserId(101L);
         session.setTenantId(0L);

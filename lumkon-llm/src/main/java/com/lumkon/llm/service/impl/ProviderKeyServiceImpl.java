@@ -9,12 +9,12 @@ import com.lumkon.common.bean.llm.result.ProviderKeyResult;
 import com.lumkon.common.bean.llm.result.ProviderResult;
 import com.lumkon.common.bean.llm.vo.ProviderKeyVO;
 import com.lumkon.common.enums.ErrorCodeEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.common.utils.BeanUtil;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.StringUtil;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.dao.llm.ProviderDao;
 import com.lumkon.dao.llm.ProviderKeyDao;
 import com.lumkon.llm.agent.AgentFactory;
@@ -57,7 +57,7 @@ public class ProviderKeyServiceImpl extends BaseService<ProviderKeyQuery, Provid
      * @return 创建结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.PROVIDER_KEY_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.PROVIDER_KEY_INSERT)
     public ResultData<Void> createProviderKey(ProviderKeyVO providerKeyVO) {
         ResultData<Void> result = new ResultData<>();
         if (providerKeyVO == null) {
@@ -118,7 +118,7 @@ public class ProviderKeyServiceImpl extends BaseService<ProviderKeyQuery, Provid
      * @return 修改结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.PROVIDER_KEY_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.PROVIDER_KEY_UPDATE)
     public ResultData<Void> updateProviderKey(ProviderKeyVO providerKeyVO) {
         ResultData<Void> result = new ResultData<>();
         if (providerKeyVO == null) {
@@ -185,7 +185,7 @@ public class ProviderKeyServiceImpl extends BaseService<ProviderKeyQuery, Provid
      * @return 删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.PROVIDER_KEY_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.PROVIDER_KEY_DELETE)
     public ResultData<Void> deleteProviderKey(ProviderKeyVO providerKeyVO) {
         ResultData<Void> result = new ResultData<>();
         if (providerKeyVO == null) {

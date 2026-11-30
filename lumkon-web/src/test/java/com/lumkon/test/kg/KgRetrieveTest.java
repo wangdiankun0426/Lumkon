@@ -96,7 +96,7 @@ public class KgRetrieveTest {
         when(chatModel.chat(anyString())).thenReturn("[\"实体A\"]");
         KgEntity entityA = buildEntity(11L, "实体A");
         when(kgGraphStore.queryEntityByName(1L, "实体A")).thenReturn(List.of(entityA));
-        when(kgVectorStore.semanticSearch(anyString(), any(), anyInt())).thenThrow(new RuntimeException("es down"));
+        when(kgVectorStore.semanticSearch(anyString(), any(), anyInt())).thenThrow(new RuntimeException("elasticsearch down"));
         KgEntity entityB = buildEntity(12L, "实体B");
         RelationEdge edge = buildEdge(11L, 12L, "属于");
         Map<String, Object> subgraph = Map.of("nodes", List.of(entityA, entityB), "edges", List.of(edge));

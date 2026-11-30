@@ -6,11 +6,11 @@ import com.lumkon.common.bean.sys.entity.Attachment;
 import com.lumkon.common.bean.sys.query.AttachmentQuery;
 import com.lumkon.common.bean.sys.result.AttachmentResult;
 import com.lumkon.config.aspectj.annotation.LogPrint;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.dao.dms.AttachmentDao;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.dms.service.IAttachmentService;
 import com.lumkon.manage.BaseService;
 import com.lumkon.dms.parse.FileUtil;
@@ -84,7 +84,7 @@ public class AttachmentServiceImpl extends BaseService<AttachmentQuery, Attachme
      * @return 附件结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.ATTACHMENT_UPLOAD)
+    @AuditEvent(eventType = AuditEventEnum.ATTACHMENT_UPLOAD)
     public ResultData<AttachmentResult> saveAttachment(String fileName, String fileExt, Long fileSize, String filePath) {
         ResultData<AttachmentResult> result = new ResultData<>();
         if (StringUtil.isBlank(fileName) || StringUtil.isBlank(fileExt) || fileSize == null || StringUtil.isBlank(filePath)) {
@@ -124,7 +124,7 @@ public class AttachmentServiceImpl extends BaseService<AttachmentQuery, Attachme
      * @return 附件结果（含存储路径和文件名）
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.ATTACHMENT_DOWNLOAD)
+    @AuditEvent(eventType = AuditEventEnum.ATTACHMENT_DOWNLOAD)
     public ResultData<AttachmentResult> downloadAttachment(AttachmentQuery query) {
         ResultData<AttachmentResult> result = new ResultData<>();
         if (query == null || query.getId() == null) {
@@ -155,7 +155,6 @@ public class AttachmentServiceImpl extends BaseService<AttachmentQuery, Attachme
      * @return 附件详情（含名称、后缀、大小）
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.ATTACHMENT_DETAIL)
     public ResultData<AttachmentResult> queryAttachmentDetail(AttachmentQuery query) {
         ResultData<AttachmentResult> result = new ResultData<>();
         if (query == null || query.getId() == null) {

@@ -19,11 +19,11 @@ import com.lumkon.common.bean.form.result.FormVersionResult;
 import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.config.aspectj.annotation.DataScope;
 import com.lumkon.config.aspectj.annotation.LogPrint;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.dao.workflow.WfTemplateDao;
 import com.lumkon.dao.workflow.WfTemplateVersionDao;
 import com.lumkon.dao.workflow.WfInstanceDao;
@@ -80,7 +80,7 @@ public class WorkflowServiceImpl extends BaseService<WfTemplateQuery, WfTemplate
      * @return
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.WORKFLOW_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.WORKFLOW_INSERT)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> createWorkflow(WfTemplateVO templateVO) {
         ResultData<Void> result = new ResultData<>();
@@ -129,7 +129,7 @@ public class WorkflowServiceImpl extends BaseService<WfTemplateQuery, WfTemplate
      * @return
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.WORKFLOW_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.WORKFLOW_UPDATE)
     public ResultData<Void> updateWorkflow(WfTemplateVO templateVO) {
         ResultData<Void> result = new ResultData<>();
         if (templateVO == null || templateVO.getId() == null) {
@@ -167,7 +167,7 @@ public class WorkflowServiceImpl extends BaseService<WfTemplateQuery, WfTemplate
      * @return
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.WORKFLOW_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.WORKFLOW_DELETE)
     public ResultData<Void> deleteWorkflow(WfTemplateVO templateVO) {
         ResultData<Void> result = new ResultData<>();
         if (templateVO == null || templateVO.getId() == null) {
@@ -224,7 +224,6 @@ public class WorkflowServiceImpl extends BaseService<WfTemplateQuery, WfTemplate
      * @return
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.WORKFLOW_DETAIL)
     public ResultData<WfTemplateResult> queryWorkflowDetail(WfTemplateQuery query) {
         ResultData<WfTemplateResult> result = new ResultData<>();
         if (query == null || query.getId() == null) {
@@ -334,7 +333,7 @@ public class WorkflowServiceImpl extends BaseService<WfTemplateQuery, WfTemplate
      * @return 导入结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.WORKFLOW_IMPORT)
+    @AuditEvent(eventType = AuditEventEnum.WORKFLOW_IMPORT)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> importWorkflow(WfTemplateVO templateVO) {
         ResultData<Void> result = new ResultData<>();

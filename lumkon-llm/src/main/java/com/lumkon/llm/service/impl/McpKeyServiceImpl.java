@@ -8,13 +8,13 @@ import com.lumkon.common.bean.llm.result.McpKeyResult;
 import com.lumkon.common.bean.llm.vo.McpKeyVO;
 import com.lumkon.common.constant.ObjectCacheKey;
 import com.lumkon.common.enums.ErrorCodeEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.common.utils.BeanUtil;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.JsonUtil;
 import com.lumkon.common.utils.StringUtil;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.config.aspectj.annotation.LogPrint;
 import com.lumkon.config.redis.RedisService;
 import com.lumkon.dao.llm.McpKeyDao;
@@ -62,7 +62,7 @@ public class McpKeyServiceImpl extends BaseService<McpKeyQuery, McpKeyResult> im
      * @return 创建结果，data为生成的完整密钥
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.MCP_KEY_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.MCP_KEY_INSERT)
     public ResultData<String> createMcpKey(McpKeyVO mcpKeyVO) {
         ResultData<String> result = new ResultData<>();
         Long currentUserId = SessionHolder.getCurrentUserId();
@@ -104,7 +104,7 @@ public class McpKeyServiceImpl extends BaseService<McpKeyQuery, McpKeyResult> im
      * @return 删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.MCP_KEY_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.MCP_KEY_DELETE)
     public ResultData<Void> deleteMcpKey(McpKeyVO mcpKeyVO) {
         ResultData<Void> result = new ResultData<>();
         if (mcpKeyVO == null || mcpKeyVO.getId() == null) {

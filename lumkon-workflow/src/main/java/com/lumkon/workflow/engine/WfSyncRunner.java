@@ -28,7 +28,7 @@ import com.lumkon.common.utils.MapUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.common.utils.TraceLogUtil;
 import com.lumkon.llm.runner.IWfSyncRunner;
-import com.lumkon.common.bean.workflow.WorkflowCallStackHolder;
+import com.lumkon.common.bean.workflow.holder.WorkflowCallStackHolder;
 import com.lumkon.dao.workflow.WfInstanceDao;
 import com.lumkon.dao.workflow.WfInstanceNodeDao;
 import com.lumkon.dao.workflow.WfTemplateDao;

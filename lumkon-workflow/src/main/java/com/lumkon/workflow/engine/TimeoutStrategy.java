@@ -1,7 +1,7 @@
 package com.lumkon.workflow.engine;
 
 import com.lumkon.common.utils.SessionContextUtil;
-import com.lumkon.common.bean.workflow.WorkflowCallStackHolder;
+import com.lumkon.common.bean.workflow.holder.WorkflowCallStackHolder;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

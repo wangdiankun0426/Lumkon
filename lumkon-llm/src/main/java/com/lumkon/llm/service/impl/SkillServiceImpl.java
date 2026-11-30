@@ -11,11 +11,11 @@ import com.lumkon.common.bean.llm.result.SkillFileResult;
 import com.lumkon.common.bean.llm.result.SkillResult;
 import com.lumkon.common.bean.llm.vo.SkillVO;
 import com.lumkon.config.aspectj.annotation.DataScope;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.dao.llm.SkillDao;
 import com.lumkon.dao.llm.SkillFileDao;
 import com.lumkon.common.enums.ErrorCodeEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.llm.agent.AgentFactory;
 import com.lumkon.llm.service.ISkillService;
@@ -62,7 +62,7 @@ public class SkillServiceImpl extends BaseService<SkillQuery, SkillResult> imple
      * @return 创建结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.SKILL_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.SKILL_INSERT)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> createSkill(SkillVO skillVO) {
         ResultData<Void> result = new ResultData<>();
@@ -105,7 +105,7 @@ public class SkillServiceImpl extends BaseService<SkillQuery, SkillResult> imple
      * @return 修改结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.SKILL_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.SKILL_UPDATE)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> updateSkill(SkillVO skillVO) {
         ResultData<Void> result = new ResultData<>();
@@ -155,7 +155,7 @@ public class SkillServiceImpl extends BaseService<SkillQuery, SkillResult> imple
      * @return 删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.SKILL_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.SKILL_DELETE)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> deleteSkill(SkillVO skillVO) {
         ResultData<Void> result = new ResultData<>();
@@ -210,7 +210,6 @@ public class SkillServiceImpl extends BaseService<SkillQuery, SkillResult> imple
      * @return 详情
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.SKILL_DETAIL)
     public ResultData<SkillResult> querySkillDetail(SkillQuery query) {
         ResultData<SkillResult> result = new ResultData<>();
         if (query == null || query.getId() == null) {

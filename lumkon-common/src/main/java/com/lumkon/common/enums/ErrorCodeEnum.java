@@ -169,11 +169,6 @@ public enum ErrorCodeEnum {
     MODEL_VISION_UNSUPPORTED(2703, "当前模型不支持图片输入"),
     // 审计中心相关状态码
     AUDIT_EVENT_NOT_EXIST(2801, "审计事件不存在"),
-    AUDIT_EXPORT_NOT_EXIST(2803, "审计导出任务不存在"),
-    AUDIT_EXPORT_LIMIT_EXCEED(2804, "审计导出超过一万条，请缩小查询范围"),
-    AUDIT_EXPORT_NOT_READY(2805, "审计导出文件尚未生成"),
-    AUDIT_EXPORT_EXPIRED(2806, "审计导出文件已过期"),
-
     ;
 
     private Integer value;

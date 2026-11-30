@@ -10,13 +10,13 @@ import com.lumkon.common.bean.llm.result.ProviderResult;
 import com.lumkon.common.bean.llm.result.ModelResult;
 import com.lumkon.common.bean.llm.vo.ModelVO;
 import com.lumkon.config.aspectj.annotation.DataScope;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.dao.llm.ModelDao;
 import com.lumkon.dao.llm.ProviderDao;
 import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ModelHealthStatusEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.ModelTypeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
 import com.lumkon.common.enums.StatusEnum;
@@ -70,7 +70,7 @@ public class ModelServiceImpl extends BaseService<ModelQuery, ModelResult> imple
      * @return 创建结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.MODEL_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.MODEL_INSERT)
     public ResultData<Void> createModel(ModelVO modelVO) {
         ResultData<Void> result = new ResultData<>();
         if (modelVO == null) {
@@ -150,7 +150,7 @@ public class ModelServiceImpl extends BaseService<ModelQuery, ModelResult> imple
      * @return 修改结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.MODEL_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.MODEL_UPDATE)
     public ResultData<Void> updateModel(ModelVO modelVO) {
         ResultData<Void> result = new ResultData<>();
         if (modelVO == null || modelVO.getId() == null) {
@@ -236,7 +236,7 @@ public class ModelServiceImpl extends BaseService<ModelQuery, ModelResult> imple
      * @return  删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.MODEL_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.MODEL_DELETE)
     public ResultData<Void> deleteModel(ModelVO modelVO) {
         ResultData<Void> result = new ResultData<>();
         if (modelVO == null || modelVO.getId() == null) {
@@ -291,7 +291,6 @@ public class ModelServiceImpl extends BaseService<ModelQuery, ModelResult> imple
      * @return 详情
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.MODEL_DETAIL)
     public ResultData<ModelResult> queryModelDetail(ModelQuery query) {
         ResultData<ModelResult> result = new ResultData<>();
         if (query == null || query.getId() == null) {

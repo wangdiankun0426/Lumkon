@@ -12,9 +12,9 @@ import com.lumkon.common.bean.form.result.FormResult;
 import com.lumkon.common.bean.form.result.FormVersionResult;
 import com.lumkon.common.bean.form.vo.FormFieldVO;
 import com.lumkon.common.bean.form.vo.FormVO;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.config.aspectj.annotation.LogPrint;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.dao.form.FormDao;
 import com.lumkon.dao.form.FormFieldDao;
 import com.lumkon.dao.form.FormVersionDao;
@@ -68,7 +68,7 @@ public class FormServiceImpl extends BaseService<FormQuery, FormResult> implemen
      * @return 创建结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.FORM_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.FORM_INSERT)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Form> createForm(FormVO formVO) {
         ResultData<Form> result = new ResultData<>();
@@ -118,7 +118,7 @@ public class FormServiceImpl extends BaseService<FormQuery, FormResult> implemen
      * @return 修改结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.FORM_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.FORM_UPDATE)
     public ResultData<Void> updateForm(FormVO formVO) {
         ResultData<Void> result = new ResultData<>();
         if (formVO == null || formVO.getId() == null) {
@@ -151,7 +151,7 @@ public class FormServiceImpl extends BaseService<FormQuery, FormResult> implemen
      * @return  删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.FORM_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.FORM_DELETE)
     public ResultData<Void> deleteForm(FormVO formVO) {
         ResultData<Void> result = new ResultData<>();
         if (formVO == null || formVO.getId() == null) {
@@ -201,7 +201,6 @@ public class FormServiceImpl extends BaseService<FormQuery, FormResult> implemen
      * @return 表单详情
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.FORM_DETAIL)
     public ResultData<FormResult> queryFormDetail(FormQuery query) {
         ResultData<FormResult> result = new ResultData<>();
         if (query == null || query.getId() == null) {
@@ -265,7 +264,7 @@ public class FormServiceImpl extends BaseService<FormQuery, FormResult> implemen
      * @return 保存结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.FORM_SAVE)
+    @AuditEvent(eventType = AuditEventEnum.FORM_SAVE)
     public ResultData<Void> saveFormJson(FormVO formVO) {
         ResultData<Void> result = new ResultData<>();
         if (formVO == null || formVO.getId() == null) {

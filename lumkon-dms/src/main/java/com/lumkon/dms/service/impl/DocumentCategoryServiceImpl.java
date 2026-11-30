@@ -17,11 +17,11 @@ import com.lumkon.common.bean.kg.result.KgGraphResult;
 import com.lumkon.common.constant.ObjectCacheKey;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.common.utils.TreeUtil;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.config.aspectj.annotation.LogPrint;
 import com.lumkon.config.redis.RedisService;
 import com.lumkon.dao.dms.DocumentCategoryDao;
@@ -72,7 +72,7 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
      * @return 新增结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_CATEGORY_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.DOCUMENT_CATEGORY_INSERT)
     public ResultData<Void> createCategory(DocumentCategoryVO vo) {
         ResultData<Void> result = new ResultData<>();
         if (vo == null || vo.getOwnerId() == null || StringUtil.isBlank(vo.getName())) {
@@ -118,7 +118,7 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
      * @return 修改结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_CATEGORY_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.DOCUMENT_CATEGORY_UPDATE)
     public ResultData<Void> updateCategory(DocumentCategoryVO vo) {
         ResultData<Void> result = new ResultData<>();
         if (vo == null || vo.getId() == null) {
@@ -183,7 +183,7 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
      * @return 删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_CATEGORY_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.DOCUMENT_CATEGORY_DELETE)
     public ResultData<Void> deleteCategory(DocumentCategoryVO vo) {
         ResultData<Void> result = new ResultData<>();
         if (vo == null || vo.getId() == null) {

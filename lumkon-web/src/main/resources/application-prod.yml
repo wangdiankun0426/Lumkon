@@ -129,5 +129,3 @@ lumkon:
 onlyoffice:
   url: http://127.0.0.1:9000
   callback-host: http://172.10.0.7:8000
-audit:
-  export-path: /opt/lumkon/docs/audit/

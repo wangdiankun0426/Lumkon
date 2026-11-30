@@ -1,7 +1,7 @@
 package com.lumkon.manage.sys.impl;
 
 import com.lumkon.config.aspectj.annotation.LogPrint;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.common.bean.sys.query.RoleQuery;
 import com.lumkon.common.bean.sys.query.RoleUserQuery;
 import com.lumkon.common.bean.sys.query.UserQuery;
@@ -15,7 +15,7 @@ import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.dao.sys.RoleDao;
 import com.lumkon.dao.sys.RoleUserDao;
 import com.lumkon.dao.sys.UserDao;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.manage.sys.IRoleUserService;
@@ -53,7 +53,7 @@ public class RoleUserServiceImpl extends BaseService<RoleUserQuery, RoleUserResu
      * @return 结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.ROLE_ADD_USER)
+    @AuditEvent(eventType = AuditEventEnum.ROLE_ADD_USER)
     public ResultData<Void> addUser(RoleUserVO roleUserVO) {
         ResultData<Void> result = new ResultData<>();
         if (roleUserVO == null || roleUserVO.getRoleId() == null || CollectionUtil.isEmpty(roleUserVO.getUserIds())) {
@@ -97,7 +97,7 @@ public class RoleUserServiceImpl extends BaseService<RoleUserQuery, RoleUserResu
      * @return 结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.ROLE_DEL_USER)
+    @AuditEvent(eventType = AuditEventEnum.ROLE_DEL_USER)
     public ResultData<Void> removeUser(RoleUserVO roleUserVO) {
         ResultData<Void> result = new ResultData<>();
         if (roleUserVO == null || roleUserVO.getRoleId() == null || roleUserVO.getUserId() == null) {

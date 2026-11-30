@@ -2,20 +2,17 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.lumkon.dao.audit.AuditEventDao" >
     <sql id="listColumnList">
-        id, event_id, tenant_id, category, action, event_time, duration_ms, actor_id,
-        attempt_account, resource_type, resource_id, resource_name, result, fail_reason, source_ip, trace_id
+        id, event_id, tenant_id, action, event_time, duration_ms, actor_id,
+        resource_type, resource_id, result, fail_reason, source_ip, trace_id
     </sql>
 
     <sql id="allColumnList">
-        <include refid="listColumnList"/>, before_value, after_value
+        <include refid="listColumnList"/>
     </sql>
 
     <sql id="searchCondition">
         <if test="tenantId != null">
             and tenant_id = #{tenantId}
-        </if>
-        <if test="category != null and category != ''">
-            and category = #{category}
         </if>
         <if test="startTime != null">
             and event_time <![CDATA[>=]]> #{startTime}
@@ -32,11 +29,17 @@
         <if test="actorId != null">
             and actor_id = #{actorId}
         </if>
-        <if test="attemptAccount != null and attemptAccount != ''">
-            and attempt_account = #{attemptAccount}
+        <if test="actionIn != null and actionIn.size() > 0">
+            and action in
+            <foreach collection="actionIn" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
         </if>
-        <if test="resourceName != null and resourceName != ''">
-            and resource_name like concat(#{resourceName}, '%')
+        <if test="actionNotIn != null and actionNotIn.size() > 0">
+            and action not in
+            <foreach collection="actionNotIn" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
         </if>
         <if test="sourceIp != null and sourceIp != ''">
             and source_ip = #{sourceIp}
@@ -48,13 +51,13 @@
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         insert into audit_event (
-            event_id, tenant_id, category, action, event_time, duration_ms, actor_id,
-            attempt_account, resource_type, resource_id, resource_name, result, fail_reason,
-            before_value, after_value, source_ip, trace_id
+            event_id, tenant_id, action, event_time, duration_ms, actor_id,
+            resource_type, resource_id, result, fail_reason,
+            source_ip, trace_id
         ) values (
-            #{eventId}, #{tenantId}, #{category}, #{action}, #{eventTime}, #{durationMs}, #{actorId},
-            #{attemptAccount}, #{resourceType}, #{resourceId}, #{resourceName}, #{result}, #{failReason},
-            #{beforeValue}, #{afterValue}, #{sourceIp}, #{traceId}
+            #{eventId}, #{tenantId}, #{action}, #{eventTime}, #{durationMs}, #{actorId},
+            #{resourceType}, #{resourceId}, #{result}, #{failReason},
+            #{sourceIp}, #{traceId}
         )
     </insert>
 
@@ -83,16 +86,4 @@
         and tenant_id = #{tenantId}
         limit 1
     </select>
-
-    <delete id="deleteExpired">
-        delete from audit_event
-        where id in (
-            select id from (
-                select id from audit_event
-                where event_time <![CDATA[<]]> #{expireTime}
-                order by event_time, id
-                limit #{limit}
-            ) expired_event
-        )
-    </delete>
 </mapper>

@@ -1,7 +1,8 @@
 package com.lumkon.common.bean.audit.query;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.lumkon.common.bean.base.BaseQuery;
+
+import java.util.List;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -47,15 +48,7 @@ public class AuditEventQuery extends BaseQuery {
      */
     private Long actorId;
 
-    /**
-     * 登录尝试账号
-     */
-    private String attemptAccount;
 
-    /**
-     * 资源名称
-     */
-    private String resourceName;
 
     /**
      * 来源IP
@@ -67,9 +60,14 @@ public class AuditEventQuery extends BaseQuery {
      */
     private String traceId;
 
+
     /**
-     * 审计分类，服务端按入口设置不接收前端传值
+     * 命中动作集合，审计分类tab按操作类型枚举的审计分类派生
      */
-    @JsonIgnore
-    private String category;
+    private List<String> actionIn;
+
+    /**
+     * 排除动作集合，操作审计tab排除认证动作
+     */
+    private List<String> actionNotIn;
 }

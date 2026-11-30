@@ -159,9 +159,7 @@ VALUES
 ('菜单删除', 'menu.site.sys.menu', 'menu.site.sys.menu.f.menu.delete', 4, 'sys:menu:delete', NULL, NULL, NULL, 4, 1, 1, 1, 1, 101, now()),
 ('认证审计查询', 'menu.org.log.login', 'menu.org.log.login.f.login.query', 4, 'log:login:query', NULL, NULL, NULL, 1, 1, 1, 3, 1, 101, now()),
 ('强制退出', 'menu.org.log.login', 'menu.org.log.login.f.login.forceLogout', 4, 'log:login:forceLogout', NULL, NULL, NULL, 2, 1, 1, 3, 1, 101, now()),
-('认证审计导出', 'menu.org.log.login', 'menu.org.audit.auth.export', 4, 'audit:auth:export', NULL, NULL, NULL, 3, 1, 1, 3, 1, 101, now()),
 ('操作审计查询', 'menu.org.log.operate', 'menu.org.log.operate.f.operate.query', 4, 'log:operate:query', NULL, NULL, NULL, 1, 1, 1, 3, 1, 101, now()),
-('操作审计导出', 'menu.org.log.operate', 'menu.org.audit.operate.export', 4, 'audit:operate:export', NULL, NULL, NULL, 2, 1, 1, 3, 1, 101, now()),
 -- AI管理按钮
 ('智能体查询', 'menu.llm.agent', 'menu.llm.agent.f.agent.query', 4, 'llm:agent:query', NULL, NULL, NULL, 1, 1, 1, 0, 1, 101, now()),
 ('智能体详情', 'menu.llm.agent', 'menu.llm.agent.f.agent.detail', 4, 'llm:agent:detail', NULL, NULL, NULL, 2, 1, 1, 0, 1, 101, now()),

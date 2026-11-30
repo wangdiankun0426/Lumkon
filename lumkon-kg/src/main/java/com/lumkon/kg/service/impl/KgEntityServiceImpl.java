@@ -10,15 +10,15 @@ import com.lumkon.common.bean.kg.result.KgEntityResult;
 import com.lumkon.common.bean.kg.result.KgGraphResult;
 import com.lumkon.common.bean.kg.vo.KgEntityVO;
 import com.lumkon.config.aspectj.annotation.LogPrint;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.dao.kg.KgEntityDao;
 import com.lumkon.dao.kg.KgGraphDao;
 import com.lumkon.dao.kg.KgRelationDao;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ModelUsageSceneEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.StatusEnum;
-import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.holder.ModelUsageSceneHolder;
 import com.lumkon.kg.service.IKgEntityService;
 import com.lumkon.kg.store.KgVectorStore;
 import com.lumkon.kg.store.KgGraphStore;
@@ -87,7 +87,7 @@ public class KgEntityServiceImpl extends BaseService<KgEntityQuery, KgEntityResu
      * @return 新增结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KG_ENTITY_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.KG_ENTITY_INSERT)
     public ResultData<Void> createKgEntity(KgEntityVO kgEntityVO) {
         ResultData<Void> result = new ResultData<>();
         if (kgEntityVO == null || kgEntityVO.getGraphId() == null || StringUtil.isBlank(kgEntityVO.getName())) {
@@ -149,7 +149,7 @@ public class KgEntityServiceImpl extends BaseService<KgEntityQuery, KgEntityResu
      * @return 修改结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KG_ENTITY_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.KG_ENTITY_UPDATE)
     public ResultData<Void> updateKgEntity(KgEntityVO kgEntityVO) {
         ResultData<Void> result = new ResultData<>();
         if (kgEntityVO == null || kgEntityVO.getId() == null) {
@@ -212,7 +212,7 @@ public class KgEntityServiceImpl extends BaseService<KgEntityQuery, KgEntityResu
      * @return 删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KG_ENTITY_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.KG_ENTITY_DELETE)
     public ResultData<Void> deleteKgEntity(KgEntityVO kgEntityVO) {
         ResultData<Void> result = new ResultData<>();
         if (kgEntityVO == null || kgEntityVO.getId() == null) {
@@ -274,7 +274,6 @@ public class KgEntityServiceImpl extends BaseService<KgEntityQuery, KgEntityResu
      * @return 详情
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KG_ENTITY_DETAIL)
     public ResultData<KgEntityResult> queryKgEntityDetail(KgEntityQuery query) {
         ResultData<KgEntityResult> result = new ResultData<>();
         if (query == null || query.getId() == null) {
@@ -300,7 +299,7 @@ public class KgEntityServiceImpl extends BaseService<KgEntityQuery, KgEntityResu
      * @return 合并结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KG_ENTITY_MERGE)
+    @AuditEvent(eventType = AuditEventEnum.KG_ENTITY_MERGE)
     public ResultData<Void> mergeKgEntity(Long mainEntityId, List<Long> mergedEntityIds) {
         ResultData<Void> result = new ResultData<>();
         if (mainEntityId == null || CollectionUtil.isEmpty(mergedEntityIds)) {
@@ -369,7 +368,7 @@ public class KgEntityServiceImpl extends BaseService<KgEntityQuery, KgEntityResu
      * @return 消解报告
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KG_ENTITY_RESOLVE)
+    @AuditEvent(eventType = AuditEventEnum.KG_ENTITY_RESOLVE)
     public ResultData<Map<String, Object>> resolveKgEntity(Long graphId) {
         ResultData<Map<String, Object>> result = new ResultData<>();
         if (graphId == null) {

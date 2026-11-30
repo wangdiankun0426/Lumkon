@@ -18,7 +18,7 @@ import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.common.utils.JsonUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.config.aspectj.annotation.LogPrint;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.common.bean.base.PageResult;
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.base.SessionHolder;
@@ -26,7 +26,7 @@ import com.lumkon.common.bean.sys.query.TenantUserQuery;
 import com.lumkon.common.bean.sys.result.TenantUserResult;
 import com.lumkon.common.bean.sys.vo.TenantUserVO;
 import com.lumkon.common.enums.ErrorCodeEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.config.redis.RedisService;
 import com.lumkon.dao.sys.*;
@@ -78,7 +78,7 @@ public class TenantUserServiceImpl extends BaseService<TenantUserQuery, TenantUs
      * @return 添加结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.TENANT_ADD_USER)
+    @AuditEvent(eventType = AuditEventEnum.TENANT_ADD_USER)
     public ResultData<Long> addUser(TenantUserVO tenantUserVO) {
         ResultData<Long> result = new ResultData<>();
         if (tenantUserVO == null) {
@@ -146,7 +146,7 @@ public class TenantUserServiceImpl extends BaseService<TenantUserQuery, TenantUs
      * @return 移除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.TENANT_DEL_USER)
+    @AuditEvent(eventType = AuditEventEnum.TENANT_DEL_USER)
     public ResultData<Void> removeUser(TenantUserVO tenantUserVO) {
         ResultData<Void> result = new ResultData<>();
         if (tenantUserVO == null || tenantUserVO.getUserId() == null) {
@@ -182,7 +182,7 @@ public class TenantUserServiceImpl extends BaseService<TenantUserQuery, TenantUs
      * @return 修改结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.TENANT_USER_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.TENANT_USER_UPDATE)
     public ResultData<Void> updateTenantUser(TenantUserVO tenantUserVO) {
         ResultData<Void> result = new ResultData<>();
         if (tenantUserVO == null || tenantUserVO.getUserId() == null) {

@@ -1,8 +1,5 @@
 package com.lumkon.test.audit;
 
-import com.lumkon.config.audit.AuditDiffContext;
-import com.lumkon.manage.audit.AuditOperationRecorder;
-import com.lumkon.common.bean.audit.dto.AuditDiffSnapshot;
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.bean.sys.entity.Session;
@@ -10,7 +7,6 @@ import com.lumkon.common.bean.sys.result.RoleResult;
 import com.lumkon.common.bean.sys.vo.RoleVO;
 import com.lumkon.common.enums.AccountTypeEnum;
 import com.lumkon.common.enums.DataScopeEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
 import com.lumkon.common.enums.RoleTypeEnum;
 import com.lumkon.dao.sys.RoleDao;
 import com.lumkon.dao.sys.RoleDeptDao;
@@ -46,7 +42,6 @@ class RoleServiceImplTest {
     private RoleDao roleDao;
     private RoleMenuDao roleMenuDao;
     private RoleDeptDao roleDeptDao;
-    private AuditOperationRecorder operationRecorder;
     private RoleServiceImpl roleService;
 
     @BeforeEach
@@ -54,12 +49,10 @@ class RoleServiceImplTest {
         roleDao = mock(RoleDao.class);
         roleMenuDao = mock(RoleMenuDao.class);
         roleDeptDao = mock(RoleDeptDao.class);
-        operationRecorder = mock(AuditOperationRecorder.class);
         roleService = new RoleServiceImpl();
         ReflectionTestUtils.setField(roleService, "roleDao", roleDao);
         ReflectionTestUtils.setField(roleService, "roleMenuDao", roleMenuDao);
         ReflectionTestUtils.setField(roleService, "roleDeptDao", roleDeptDao);
-        ReflectionTestUtils.setField(roleService, "auditOperationRecorder", operationRecorder);
         Session session = new Session();
         session.setTenantId(103L);
         session.setUserId(201L);
@@ -71,38 +64,6 @@ class RoleServiceImplTest {
     @AfterEach
     void tearDown() {
         SessionHolder.clearLocalSession();
-        while (AuditDiffContext.snapshot() != null) {
-            AuditDiffContext.pop();
-        }
-    }
-
-    /**
-     * 验证角色名称和数据权限更新后形成前后快照且在业务事务内录制成功事件
-     */
-    @Test
-    void shouldCaptureRoleUpdateDiffAndRecordWithinTransaction() {
-        RoleResult validation = this.createRole("旧角色", 1);
-        RoleResult before = this.createRole("旧角色", 1);
-        RoleResult after = this.createRole("新角色", 4);
-        when(roleDao.queryRole(any())).thenReturn(validation, before, after);
-        when(roleDao.querySameNameRole(anyString(), anyLong())).thenReturn(null);
-        when(roleDao.updateDBById(any())).thenReturn(1);
-        when(roleMenuDao.queryMenuIdsByRoleId(99L)).thenReturn(List.of(2L, 1L));
-        when(roleDeptDao.queryDeptIdsByRoleId(99L)).thenReturn(List.of(4L, 3L));
-        when(operationRecorder.recordSuccess(OperateTypeEnum.ROLE_UPDATE, 99L)).thenReturn(true);
-        RoleVO roleVO = new RoleVO();
-        roleVO.setId(99L);
-        roleVO.setName("新角色");
-        roleVO.setDataScope(DataScopeEnum.ALL_ACCESS.getValue());
-        roleVO.setStatus(1);
-        AuditDiffContext.push();
-        ResultData<Void> result = roleService.updateRole(roleVO);
-        AuditDiffSnapshot snapshot = AuditDiffContext.pop();
-        assertEquals(ResultData.OK, result.getCode());
-        assertEquals("旧角色", snapshot.getBeforeValue().get("name"));
-        assertEquals("新角色", snapshot.getAfterValue().get("name"));
-        assertEquals(List.of(1L, 2L), snapshot.getAfterValue().get("menuIds"));
-        verify(operationRecorder).recordSuccess(OperateTypeEnum.ROLE_UPDATE, 99L);
     }
 
     /**

@@ -24,10 +24,6 @@ public class AuditEventResult extends BaseResult {
      */
     private String eventId;
 
-    /**
-     * 审计分类：AUTH认证，OPERATE操作
-     */
-    private String category;
 
     /**
      * 审计分类名称
@@ -64,10 +60,6 @@ public class AuditEventResult extends BaseResult {
      */
     private String actorName;
 
-    /**
-     * 登录尝试账号
-     */
-    private String attemptAccount;
 
     /**
      * 资源类型
@@ -79,10 +71,6 @@ public class AuditEventResult extends BaseResult {
      */
     private String resourceId;
 
-    /**
-     * 资源名称
-     */
-    private String resourceName;
 
     /**
      * 结果：SUCCESS成功，FAILURE失败，DENIED已拒绝
@@ -99,15 +87,7 @@ public class AuditEventResult extends BaseResult {
      */
     private String failReason;
 
-    /**
-     * 变更前值
-     */
-    private Map<String, Object> beforeValue;
 
-    /**
-     * 变更后值
-     */
-    private Map<String, Object> afterValue;
 
     /**
      * 来源IP

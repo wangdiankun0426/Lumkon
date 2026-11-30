@@ -51,10 +51,4 @@ public interface IAuditEventService {
      * @return 动作目录
      */
     ResultData<List<AuditActionResult>> queryActionList(AuditCategoryEnum category);
-
-    /**
-     * 清理到期审计事件
-     * @return 清理数量
-     */
-    ResultData<Integer> cleanExpiredEvents();
 }

@@ -11,12 +11,12 @@ import com.lumkon.common.bean.llm.vo.McpVO;
 import com.lumkon.config.aspectj.annotation.DataScope;
 import com.lumkon.config.aspectj.annotation.LogIgnore;
 import com.lumkon.config.aspectj.annotation.LogPrint;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.dao.llm.McpDao;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.McpTransportTypeEnum;
 import com.lumkon.common.enums.ModelHealthStatusEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.llm.agent.AgentFactory;
 import com.lumkon.llm.mcp.McpClientManager;
@@ -66,7 +66,7 @@ public class McpServiceImpl extends BaseService<McpQuery, McpResult> implements 
      */
     @Override
     @LogIgnore
-    @LogOperate(operateType = OperateTypeEnum.MCP_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.MCP_INSERT)
     public ResultData<Void> createMcp(McpVO mcpVO) {
         ResultData<Void> result = new ResultData<>();
         if (mcpVO == null || StringUtil.isBlank(mcpVO.getName()) || mcpVO.getTransport() == null) {
@@ -119,7 +119,7 @@ public class McpServiceImpl extends BaseService<McpQuery, McpResult> implements 
      */
     @Override
     @LogIgnore
-    @LogOperate(operateType = OperateTypeEnum.MCP_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.MCP_UPDATE)
     public ResultData<Void> updateMcp(McpVO mcpVO) {
         ResultData<Void> result = new ResultData<>();
         if (mcpVO == null || mcpVO.getId() == null) {
@@ -178,7 +178,7 @@ public class McpServiceImpl extends BaseService<McpQuery, McpResult> implements 
      * @return 删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.MCP_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.MCP_DELETE)
     public ResultData<Void> deleteMcp(McpVO mcpVO) {
         ResultData<Void> result = new ResultData<>();
         if (mcpVO == null || mcpVO.getId() == null) {
@@ -232,7 +232,6 @@ public class McpServiceImpl extends BaseService<McpQuery, McpResult> implements 
      * @return 详情
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.MCP_DETAIL)
     public ResultData<McpResult> queryMcpDetail(McpQuery query) {
         ResultData<McpResult> result = new ResultData<>();
         if (query == null || query.getId() == null) {
@@ -258,7 +257,7 @@ public class McpServiceImpl extends BaseService<McpQuery, McpResult> implements 
      * @return 测试结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.MCP_TEST)
+    @AuditEvent(eventType = AuditEventEnum.MCP_TEST)
     public ResultData<Void> test(McpVO mcpVO) {
         ResultData<Void> result = new ResultData<>();
         if (mcpVO == null || mcpVO.getId() == null) {

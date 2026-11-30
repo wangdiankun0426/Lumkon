@@ -100,7 +100,7 @@ public class KbRetrieveTest {
     void shouldCountQaErrorAndVectorError() throws Exception {
         KnowledgeResult knowledge = buildKnowledge();
         stubEmbedding();
-        when(client.search(any(SearchRequest.class), eq(Map.class))).thenThrow(new RuntimeException("es down"));
+        when(client.search(any(SearchRequest.class), eq(Map.class))).thenThrow(new RuntimeException("elasticsearch down"));
         RetrieveResult result = kbRetrieve.retrieve("问题", List.of(1L), knowledge);
         assertTrue(result.getContents().isEmpty());
         verify(degradeMetricsCollector).record(DegradePointEnum.KB_QA_ERROR, true);

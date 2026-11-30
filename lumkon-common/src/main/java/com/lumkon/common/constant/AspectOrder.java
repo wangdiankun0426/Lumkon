@@ -29,9 +29,9 @@ public class AspectOrder {
     public static final int DEBOUNCE = 2;
 
     /**
-     * 操作日志切面
+     * 审计事件切面
      */
-    public static final int OPERATE_LOG = 3;
+    public static final int AUDIT_EVENT_LOG = 3;
 
     /**
      * 数据权限切面

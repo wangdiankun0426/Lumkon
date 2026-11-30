@@ -16,10 +16,10 @@ import com.lumkon.common.bean.dms.vo.DocumentVersionVO;
 import com.lumkon.common.enums.DocumentEventStatusEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.dms.parse.FileUtil;
 import com.lumkon.common.utils.StringUtil;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.config.aspectj.annotation.LogPrint;
 import com.lumkon.dao.dms.DocumentDao;
 import com.lumkon.dao.dms.DocumentEventDao;
@@ -71,7 +71,7 @@ public class DocumentVersionServiceImpl extends BaseService<DocumentVersionQuery
      * @return 处理结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_VERSION_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.DOCUMENT_VERSION_INSERT)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> uploadVersion(Long docId, String name, String ext, Long size, String path) {
         ResultData<Void> result = new ResultData<>();
@@ -126,7 +126,7 @@ public class DocumentVersionServiceImpl extends BaseService<DocumentVersionQuery
      * @return 处理结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_VERSION_ROLLBACK)
+    @AuditEvent(eventType = AuditEventEnum.DOCUMENT_VERSION_ROLLBACK)
     public ResultData<Void> rollbackVersion(DocumentVersionVO documentVersionVO) {
         ResultData<Void> result = new ResultData<>();
         if (documentVersionVO == null || documentVersionVO.getId() == null) {
@@ -193,7 +193,7 @@ public class DocumentVersionServiceImpl extends BaseService<DocumentVersionQuery
      * @return 删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_VERSION_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.DOCUMENT_VERSION_DELETE)
     public ResultData<Void> deleteVersion(DocumentVersionVO documentVersionVO) {
         ResultData<Void> result = new ResultData<>();
         if (documentVersionVO == null || documentVersionVO.getId() == null) {

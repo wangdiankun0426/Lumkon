@@ -1,7 +1,7 @@
 package com.lumkon.manage.sys.impl;
 
 import com.lumkon.config.aspectj.annotation.LogPrint;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.common.bean.base.BaseAssert;
 import com.lumkon.common.bean.base.BaseException;
 import com.lumkon.common.bean.base.PageResult;
@@ -13,8 +13,7 @@ import com.lumkon.common.bean.sys.result.TenantResult;
 import com.lumkon.common.bean.sys.vo.TenantVO;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
-import com.lumkon.common.enums.RoleTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.StringUtil;
@@ -56,7 +55,7 @@ public class TenantServiceImpl extends BaseService<TenantQuery, TenantResult> im
      * @return 创建结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.TENANT_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.TENANT_INSERT)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> createTenant(TenantVO tenantVO) {
         ResultData<Void> result = new ResultData<>();
@@ -126,7 +125,7 @@ public class TenantServiceImpl extends BaseService<TenantQuery, TenantResult> im
      * @return 修改结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.TENANT_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.TENANT_UPDATE)
     public ResultData<Void> updateTenant(TenantVO tenantVO) {
         ResultData<Void> result = new ResultData<>();
         if (tenantVO == null || tenantVO.getId() == null) {
@@ -169,7 +168,7 @@ public class TenantServiceImpl extends BaseService<TenantQuery, TenantResult> im
      * @return 删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.TENANT_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.TENANT_DELETE)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> deleteTenant(TenantVO tenantVO) {
         ResultData<Void> result = new ResultData<>();

@@ -1,5 +1,5 @@
 /**
- * 审计中心接口，覆盖认证与操作审计分页、详情、动作目录、导出任务与文件下载
+ * 审计中心接口，覆盖认证与操作审计分页、详情、动作目录
  *
  * @author wangdiankun
  * @since 2026-11-28
@@ -41,17 +41,7 @@ export interface AuditEventQuery {
      */
     actorId?: number;
 
-    /**
-     * 登录尝试账号
-     */
-    attemptAccount?: string;
-
-    /**
-     * 资源名称
-     */
-    resourceName?: string;
-
-    /**
+            /**
      * 来源IP
      */
     sourceIp?: string;
@@ -77,71 +67,13 @@ export interface AuditEventQuery {
     pageSize?: number;
 }
 
-/**
- * 审计导出任务查询参数，对齐后端 AuditExportTaskQuery
- */
-export interface AuditExportTaskQuery {
-    /**
-     * 申请人id
-     */
-    applicantId?: number;
-
-    /**
-     * 状态，PENDING 待执行，RUNNING 执行中，SUCCESS 成功，FAILED 失败，EXPIRED 已过期
-     */
-    status?: string;
-
-    /**
-     * 是否分页，false 查全量
-     */
-    page?: boolean;
-
-    /**
-     * 页码
-     */
-    pageNo?: number;
-
-    /**
-     * 每页条数
-     */
-    pageSize?: number;
-}
-
-/**
- * 在线会话查询参数，对齐后端 BaseQuery
- */
-export interface OnlineSessionQuery {
-    /**
-     * 是否分页，false 查全量
-     */
-    page?: boolean;
-
-    /**
-     * 页码
-     */
-    pageNo?: number;
-
-    /**
-     * 每页条数
-     */
-    pageSize?: number;
-}
-
-/**
- * 审计事件数据行，对齐后端 AuditEventResult
- */
 export interface AuditEventRow {
     /**
      * 事件唯一id，详情查询依据
      */
     eventId: string;
 
-    /**
-     * 审计分类，AUTH 认证，OPERATE 操作
-     */
-    category?: string;
-
-    /**
+        /**
      * 审计分类名称
      */
     categoryName?: string;
@@ -176,12 +108,7 @@ export interface AuditEventRow {
      */
     actorName?: string;
 
-    /**
-     * 登录尝试账号
-     */
-    attemptAccount?: string;
-
-    /**
+        /**
      * 资源类型
      */
     resourceType?: string;
@@ -191,12 +118,7 @@ export interface AuditEventRow {
      */
     resourceId?: string;
 
-    /**
-     * 资源名称
-     */
-    resourceName?: string;
-
-    /**
+        /**
      * 结果，SUCCESS 成功，FAILURE 失败，DENIED 已拒绝
      */
     result?: string;
@@ -211,15 +133,7 @@ export interface AuditEventRow {
      */
     failReason?: string;
 
-    /**
-     * 变更前值
-     */
-    beforeValue?: Record<string, unknown>;
 
-    /**
-     * 变更后值
-     */
-    afterValue?: Record<string, unknown>;
 
     /**
      * 来源IP
@@ -245,96 +159,6 @@ export interface AuditActionRow {
      * 动作名称
      */
     actionName?: string;
-}
-
-/**
- * 审计导出任务数据行，对齐后端 AuditExportTaskResult
- */
-export interface AuditExportTaskRow {
-    /**
-     * 导出任务唯一id，下载依据
-     */
-    exportId: string;
-
-    /**
-     * 状态，PENDING 待执行，RUNNING 执行中，SUCCESS 成功，FAILED 失败，EXPIRED 已过期
-     */
-    status?: string;
-
-    /**
-     * 导出行数
-     */
-    rowCount?: number;
-
-    /**
-     * 导出文件名
-     */
-    fileName?: string;
-
-    /**
-     * 文件字节大小
-     */
-    fileSize?: number;
-
-    /**
-     * 失败原因
-     */
-    errorMessage?: string;
-
-    /**
-     * 完成时间
-     */
-    finishedDt?: string;
-
-    /**
-     * 文件过期时间
-     */
-    expireDt?: string;
-
-    /**
-     * 申请人名称
-     */
-    createdByName?: string;
-
-    /**
-     * 申请时间
-     */
-    createdDt?: string;
-}
-
-/**
- * 在线会话数据行，对齐后端 OnlineSessionResult
- */
-export interface OnlineSessionRow {
-    /**
-     * 会话id，强制退出依据
-     */
-    sessionId?: string;
-
-    /**
-     * 租户id
-     */
-    tenantId?: number;
-
-    /**
-     * 用户id
-     */
-    userId?: number;
-
-    /**
-     * 用户名称
-     */
-    userName?: string;
-
-    /**
-     * 登录平台
-     */
-    loginPlatform?: number;
-
-    /**
-     * 登录时间毫秒
-     */
-    loginTime?: number;
 }
 
 /**
@@ -387,6 +211,62 @@ export function queryAuditActionListAPI(scope: AuditScope): Promise<ApiResult<Au
 }
 
 /**
+ * 在线会话查询参数，对齐后端 BaseQuery
+ */
+export interface OnlineSessionQuery {
+    /**
+     * 是否分页，false 查全量
+     */
+    page?: boolean;
+
+    /**
+     * 页码
+     */
+    pageNo?: number;
+
+    /**
+     * 每页条数
+     */
+    pageSize?: number;
+}
+
+/**
+ * 在线会话数据行，对齐后端 OnlineSessionResult
+ */
+export interface OnlineSessionRow {
+    /**
+     * 会话id，强制退出依据
+     */
+    sessionId?: string;
+
+    /**
+     * 租户id
+     */
+    tenantId?: number;
+
+    /**
+     * 用户id
+     */
+    userId?: number;
+
+    /**
+     * 用户名称
+     */
+    userName?: string;
+
+    /**
+     * 登录平台
+     */
+    loginPlatform?: number;
+
+    /**
+     * 登录时间毫秒
+     */
+    loginTime?: number;
+}
+
+
+/**
  * 分页查询在线会话
  * @param query 查询参数
  * @returns 在线会话分页数据
@@ -396,47 +276,5 @@ export function pageOnlineSessionListAPI(query: OnlineSessionQuery): Promise<Api
         url: '/auth/session/pageList',
         method: 'get',
         params: query
-    });
-}
-
-/**
- * 创建审计导出任务
- * @param scope 视图范围
- * @param query 查询参数，按当前筛选条件导出
- * @returns 导出任务标识
- */
-export function createAuditExportAPI(scope: AuditScope, query: AuditEventQuery): Promise<ApiResult<string> | undefined> {
-    return request<string>({
-        url: `${getAuditPath(scope)}/export`,
-        method: 'post',
-        params: query
-    });
-}
-
-/**
- * 分页查询审计导出任务
- * @param scope 视图范围
- * @param query 查询参数
- * @returns 导出任务分页数据
- */
-export function pageAuditExportTaskListAPI(scope: AuditScope, query: AuditExportTaskQuery): Promise<ApiResult<PageData<AuditExportTaskRow>> | undefined> {
-    return request<PageData<AuditExportTaskRow>>({
-        url: `${getAuditPath(scope)}/export/pageList`,
-        method: 'get',
-        params: query
-    });
-}
-
-/**
- * 下载审计导出文件
- * @param scope 视图范围
- * @param exportId 导出任务标识
- * @returns CSV 文件 Blob
- */
-export function downloadAuditExportAPI(scope: AuditScope, exportId: string): Promise<Blob | undefined> {
-    return requestBlob({
-        url: `${getAuditPath(scope)}/export/download`,
-        method: 'get',
-        params: { exportId }
     });
 }

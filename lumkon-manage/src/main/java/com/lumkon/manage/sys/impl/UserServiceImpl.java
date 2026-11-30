@@ -1,6 +1,7 @@
 package com.lumkon.manage.sys.impl;
 
-import com.lumkon.config.audit.AuditDiffContext;
+import com.lumkon.common.enums.AuditEventEnum;
+
 import com.lumkon.common.bean.base.BaseAssert;
 import com.lumkon.common.bean.base.BaseException;
 import com.lumkon.common.bean.sys.query.DepartmentQuery;
@@ -23,7 +24,7 @@ import com.lumkon.common.utils.StringUtil;
 import com.lumkon.config.aspectj.annotation.DataScope;
 import com.lumkon.config.aspectj.annotation.LogIgnore;
 import com.lumkon.config.aspectj.annotation.LogPrint;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.common.bean.sys.entity.User;
 import com.lumkon.common.bean.sys.entity.UserProfile;
 import com.lumkon.common.bean.sys.vo.UserVO;
@@ -32,7 +33,6 @@ import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.dao.sys.*;
 import com.lumkon.manage.auth.IEncryptKeyService;
-import com.lumkon.manage.audit.AuditOperationRecorder;
 import com.lumkon.manage.sys.IDepartmentService;
 import com.lumkon.manage.sys.ITenantConfigService;
 import com.lumkon.manage.sys.ITenantUserService;
@@ -56,9 +56,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -85,8 +83,6 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
     @Autowired
     private RoleUserDao roleUserDao;
     @Autowired
-    private AuditOperationRecorder auditOperationRecorder;
-    @Autowired
     private IDepartmentService departmentService;
     @Autowired
     private ITenantUserService tenantUserService;
@@ -107,7 +103,7 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
      * @return 创建结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.USER_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.USER_INSERT)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Long> createUser(UserVO userVO) {
         ResultData<Long> result = this.validateCreateUserParam(userVO);
@@ -201,7 +197,7 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
      * @return 修改结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.USER_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.USER_UPDATE)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> updateUser(UserVO userVO) {
         ResultData<Void> result = this.validateUpdateUserParam(userVO);
@@ -211,11 +207,6 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
             result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
             return result;
         }
-        Map<String, Object> beforeSnapshot = this.buildUserSnapshot(userId);
-        AuditDiffContext.captureBefore(beforeSnapshot);
-        String beforeName = String.valueOf(beforeSnapshot.get("name"));
-        String resourceId = String.valueOf(userId);
-        AuditDiffContext.captureResource("USER", resourceId, beforeName);
         // 更新主表数据
         User user = new User();
         user.setId(userId);
@@ -247,12 +238,6 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
         // 添加角色
         result = this.addUserRole(userVO, SessionHolder.getCurrentTenantId());
         BaseAssert.assertTrue(result);
-        Map<String, Object> afterSnapshot = this.buildUserSnapshot(userId);
-        AuditDiffContext.captureAfter(afterSnapshot);
-        boolean auditSaved = auditOperationRecorder.recordSuccess(OperateTypeEnum.USER_UPDATE, userId);
-        if (!auditSaved) {
-            throw new BaseException(ErrorCodeEnum.UPDATE_DATA_FAIL);
-        }
         result.setObjId(userId);
         result.setCode(ResultData.OK);
         return result;
@@ -264,7 +249,7 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
      * @return 删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.USER_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.USER_DELETE)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> deleteUser(UserVO userVO) {
         ResultData<Void> result = new ResultData<>();
@@ -296,7 +281,6 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
      * @return 查询结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.USER_DETAIL)
     public ResultData<UserResult> queryUserDetail(UserQuery query) {
         ResultData<UserResult> result = new ResultData<>();
         if (query.getId() == null) {
@@ -331,7 +315,7 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
      * @return 修改结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.USER_UPDATE_PASSWORD)
+    @AuditEvent(eventType = AuditEventEnum.USER_UPDATE_PASSWORD)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> updatePassword(UserVO userVO) {
         ResultData<Void> result  = new ResultData<>();
@@ -382,11 +366,6 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
             return result;
         }
         String newMd5 = EncryptUtil.md5(newDes);
-        Map<String, Object> beforeSnapshot = Map.of("password", "受保护值");
-        AuditDiffContext.captureBefore(beforeSnapshot);
-        String resourceId = String.valueOf(userId);
-        String userName = userResult.getName();
-        AuditDiffContext.captureResource("USER", resourceId, userName);
         User user = new User();
         user.setId(userId);
         user.setPassword(newMd5);
@@ -394,12 +373,6 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
         if (count < 1) {
             result.setErrorCode(ErrorCodeEnum.UPDATE_DATA_FAIL);
             return result;
-        }
-        Map<String, Object> afterSnapshot = Map.of("password", "已变更");
-        AuditDiffContext.captureAfter(afterSnapshot);
-        boolean auditSaved = auditOperationRecorder.recordSuccess(OperateTypeEnum.USER_UPDATE_PASSWORD, userId);
-        if (!auditSaved) {
-            throw new BaseException(ErrorCodeEnum.UPDATE_DATA_FAIL);
         }
         result.setObjId(userId);
         result.setCode(ResultData.OK);
@@ -667,41 +640,7 @@ public class UserServiceImpl extends BaseService<UserQuery, UserResult> implemen
         super.supplyUpdatedByName(list);
     }
 
-    /**
-     * 构建用户审计差异快照，联系方式脱敏角色id排序
-     * @param userId 用户id
-     * @return 快照键值对，用户不存在返回空Map
-     */
-    private Map<String, Object> buildUserSnapshot(Long userId) {
-        UserQuery userQuery = new UserQuery();
-        userQuery.setId(userId);
-        userQuery.setTenantId(SessionHolder.getCurrentTenantId());
-        UserResult user = userDao.queryUser(userQuery);
-        Map<String, Object> snapshot = new LinkedHashMap<>();
-        if (user == null) {
-            return snapshot;
-        }
-        snapshot.put("name", user.getName());
-        snapshot.put("loginName", user.getLoginName());
-        snapshot.put("phone", this.maskContact(user.getPhone()));
-        snapshot.put("email", this.maskContact(user.getEmail()));
-        snapshot.put("sex", user.getSex());
-        snapshot.put("status", user.getStatus());
-        snapshot.put("deptId", user.getDeptId());
-        snapshot.put("wecomId", user.getWecomId());
-        RoleUserQuery roleUserQuery = new RoleUserQuery();
-        roleUserQuery.setTenantId(SessionHolder.getCurrentTenantId());
-        roleUserQuery.setUserId(userId);
-        roleUserQuery.setPage(false);
-        List<RoleUserResult> roleUsers = roleUserDao.queryRoleUserList(roleUserQuery);
-        if (roleUsers == null) {
-            roleUsers = List.of();
-        }
-        List<Long> roleIds = roleUsers.stream().map(RoleUserResult::getRoleId).sorted().toList();
-        snapshot.put("roleIds", roleIds);
-        return snapshot;
-    }
-
+    
     /**
      * 脱敏联系方式，保留首尾各两位
      * @param value 原联系方式

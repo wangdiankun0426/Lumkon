@@ -23,7 +23,7 @@ import com.lumkon.common.bean.llm.query.ModelQuery;
 import com.lumkon.common.bean.llm.result.ModelResult;
 import com.lumkon.config.aspectj.annotation.DataScope;
 import com.lumkon.config.aspectj.annotation.LogPrint;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.dao.dms.DocumentEventDao;
 import com.lumkon.dao.kg.KgCommunityDao;
 import com.lumkon.dao.kg.KgEntityDao;
@@ -35,7 +35,7 @@ import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.KgCommunityStatusEnum;
 import com.lumkon.common.enums.ModelUsageSceneEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.kg.community.CommunityReportRunner;
 import com.lumkon.kg.service.IKgGraphService;
@@ -50,7 +50,7 @@ import com.lumkon.common.utils.BeanUtil;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.JsonUtil;
 import com.lumkon.kg.schema.KgSchemaUtil;
-import com.lumkon.common.bean.llm.ModelUsageSceneHolder;
+import com.lumkon.common.bean.llm.holder.ModelUsageSceneHolder;
 import com.lumkon.common.utils.SessionContextUtil;
 import com.lumkon.common.utils.StringUtil;
 import dev.langchain4j.model.chat.ChatModel;
@@ -113,7 +113,7 @@ public class KgGraphServiceImpl extends BaseService<KgGraphQuery, KgGraphResult>
      * @return 创建结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KG_GRAPH_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.KG_GRAPH_INSERT)
     public ResultData<Void> createKgGraph(KgGraphVO kgGraphVO) {
         ResultData<Void> result = new ResultData<>();
         if (kgGraphVO == null || kgGraphVO.getName() == null) {
@@ -152,7 +152,7 @@ public class KgGraphServiceImpl extends BaseService<KgGraphQuery, KgGraphResult>
      * @return 修改结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KG_GRAPH_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.KG_GRAPH_UPDATE)
     public ResultData<Void> updateKgGraph(KgGraphVO kgGraphVO) {
         ResultData<Void> result = new ResultData<>();
         if (kgGraphVO == null || kgGraphVO.getId() == null) {
@@ -202,7 +202,7 @@ public class KgGraphServiceImpl extends BaseService<KgGraphQuery, KgGraphResult>
      * @return 重抽结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KG_GRAPH_REBUILD)
+    @AuditEvent(eventType = AuditEventEnum.KG_GRAPH_REBUILD)
     public ResultData<Void> rebuildKgGraph(KgGraphVO kgGraphVO) {
         ResultData<Void> result = new ResultData<>();
         if (kgGraphVO == null || kgGraphVO.getId() == null) {
@@ -282,7 +282,7 @@ public class KgGraphServiceImpl extends BaseService<KgGraphQuery, KgGraphResult>
      * @return 删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KG_GRAPH_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.KG_GRAPH_DELETE)
     public ResultData<Void> deleteKgGraph(KgGraphVO kgGraphVO) {
         ResultData<Void> result = new ResultData<>();
         if (kgGraphVO == null || kgGraphVO.getId() == null) {
@@ -358,7 +358,6 @@ public class KgGraphServiceImpl extends BaseService<KgGraphQuery, KgGraphResult>
      * @return 详情
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KG_GRAPH_DETAIL)
     public ResultData<KgGraphResult> queryKgGraphDetail(KgGraphQuery query) {
         ResultData<KgGraphResult> result = new ResultData<>();
         if (query == null || query.getId() == null) {
@@ -514,7 +513,7 @@ public class KgGraphServiceImpl extends BaseService<KgGraphQuery, KgGraphResult>
      * @return 触发结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KG_COMMUNITY_GENERATE)
+    @AuditEvent(eventType = AuditEventEnum.KG_COMMUNITY_GENERATE)
     public ResultData<Void> generateCommunityReport(KgGraphVO kgGraphVO) {
         ResultData<Void> result = new ResultData<>();
         if (kgGraphVO == null || kgGraphVO.getId() == null) {

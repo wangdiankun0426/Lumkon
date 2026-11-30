@@ -1,8 +1,7 @@
 package com.lumkon.manage.sys.impl;
 
-import com.lumkon.config.audit.AuditDiffContext;
 import com.lumkon.config.aspectj.annotation.LogPrint;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.common.bean.sys.result.UserResult;
 import com.lumkon.common.bean.sys.vo.DepartmentVO;
 import com.lumkon.common.constant.ObjectCacheKey;
@@ -18,12 +17,11 @@ import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.dao.sys.DepartmentDao;
 import com.lumkon.dao.sys.DepartmentProfileDao;
 import com.lumkon.dao.sys.UserDao;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.manage.BaseService;
-import com.lumkon.manage.audit.AuditOperationRecorder;
 import com.lumkon.manage.sys.IDepartmentService;
 import com.lumkon.config.redis.RedisService;
 import com.lumkon.common.utils.CollectionUtil;
@@ -38,7 +36,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -65,8 +62,6 @@ public class DepartmentServiceImpl extends BaseService<DepartmentQuery, Departme
     private RedisService redisService;
     @Autowired
     private UserDao userDao;
-    @Autowired
-    private AuditOperationRecorder auditOperationRecorder;
 
     /**
      * 创建部门
@@ -74,7 +69,7 @@ public class DepartmentServiceImpl extends BaseService<DepartmentQuery, Departme
      * @return 结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DEPT_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.DEPT_INSERT)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> createDepartment(DepartmentVO departmentVO) {
         ResultData<Void> result = this.validateCreateDepartmentParam(departmentVO);
@@ -148,7 +143,7 @@ public class DepartmentServiceImpl extends BaseService<DepartmentQuery, Departme
      * @return 结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DEPT_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.DEPT_UPDATE)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> updateDepartment(DepartmentVO departmentVO) {
         ResultData<Void> result = this.validateUpdateDepartmentParam(departmentVO);
@@ -160,11 +155,6 @@ public class DepartmentServiceImpl extends BaseService<DepartmentQuery, Departme
             result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
             return result;
         }
-        Map<String, Object> beforeSnapshot = this.buildDepartmentSnapshot(deptId);
-        AuditDiffContext.captureBefore(beforeSnapshot);
-        String beforeName = String.valueOf(beforeSnapshot.get("name"));
-        String resourceId = String.valueOf(deptId);
-        AuditDiffContext.captureResource("DEPARTMENT", resourceId, beforeName);
         Department department = new Department();
         department.setId(deptId);
         department.setName(departmentVO.getName());
@@ -187,12 +177,6 @@ public class DepartmentServiceImpl extends BaseService<DepartmentQuery, Departme
             throw new BaseException(ErrorCodeEnum.UPDATE_DATA_FAIL);
         }
         this.upsertDepartmentProfile(departmentVO.getId(), departmentVO.getWecomId());
-        Map<String, Object> afterSnapshot = this.buildDepartmentSnapshot(deptId);
-        AuditDiffContext.captureAfter(afterSnapshot);
-        boolean auditSaved = auditOperationRecorder.recordSuccess(OperateTypeEnum.DEPT_UPDATE, deptId);
-        if (!auditSaved) {
-            throw new BaseException(ErrorCodeEnum.UPDATE_DATA_FAIL);
-        }
         result.setObjId(departmentVO.getId());
         result.setCode(ResultData.OK);
         return result;
@@ -204,7 +188,7 @@ public class DepartmentServiceImpl extends BaseService<DepartmentQuery, Departme
      * @return 删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.DEPT_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.DEPT_DELETE)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> deleteDepartment(DepartmentVO departmentVO) {
         ResultData<Void> result = new ResultData<>();
@@ -428,31 +412,7 @@ public class DepartmentServiceImpl extends BaseService<DepartmentQuery, Departme
         return result;
     }
 
-    /**
-     * 构建部门审计差异快照
-     * @param deptId 部门id
-     * @return 快照键值对，部门不存在返回空Map
-     */
-    private Map<String, Object> buildDepartmentSnapshot(Long deptId) {
-        DepartmentQuery query = new DepartmentQuery();
-        query.setId(deptId);
-        query.setTenantId(SessionHolder.getCurrentTenantId());
-        DepartmentResult department = departmentDao.queryDepartment(query);
-        Map<String, Object> snapshot = new LinkedHashMap<>();
-        if (department == null) {
-            return snapshot;
-        }
-        snapshot.put("name", department.getName());
-        snapshot.put("prtId", department.getPrtId());
-        snapshot.put("headerId", department.getHeaderId());
-        snapshot.put("deptNum", department.getDeptNum());
-        snapshot.put("status", department.getStatus());
-        snapshot.put("orderNum", department.getOrderNum());
-        snapshot.put("code", department.getCode());
-        snapshot.put("wecomId", department.getWecomId());
-        return snapshot;
-    }
-
+    
     /**
      * 校验部门管理权限与部门归属，仅能操作本租户的部门
      * @param deptId 部门id

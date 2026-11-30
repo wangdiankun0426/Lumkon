@@ -13,13 +13,13 @@ import com.lumkon.common.bean.kg.result.KgGraphResult;
 import com.lumkon.common.bean.kg.result.KgRelationResult;
 import com.lumkon.common.bean.kg.vo.KgRelationVO;
 import com.lumkon.config.aspectj.annotation.LogPrint;
-import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.dao.kg.KgEntityDao;
 import com.lumkon.dao.kg.KgGraphDao;
 import com.lumkon.dao.kg.KgRelationDao;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.KgSourceTypeEnum;
-import com.lumkon.common.enums.OperateTypeEnum;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.kg.service.IKgRelationService;
 import com.lumkon.kg.store.KgGraphStore;
@@ -69,7 +69,7 @@ public class KgRelationServiceImpl extends BaseService<KgRelationQuery, KgRelati
      * @return 新增结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KG_RELATION_INSERT)
+    @AuditEvent(eventType = AuditEventEnum.KG_RELATION_INSERT)
     public ResultData<Void> createKgRelation(KgRelationVO kgRelationVO) {
         ResultData<Void> result = new ResultData<>();
         if (kgRelationVO == null || kgRelationVO.getGraphId() == null || kgRelationVO.getHeadEntityId() == null
@@ -149,7 +149,7 @@ public class KgRelationServiceImpl extends BaseService<KgRelationQuery, KgRelati
      * @return 修改结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KG_RELATION_UPDATE)
+    @AuditEvent(eventType = AuditEventEnum.KG_RELATION_UPDATE)
     public ResultData<Void> updateKgRelation(KgRelationVO kgRelationVO) {
         ResultData<Void> result = new ResultData<>();
         if (kgRelationVO == null || kgRelationVO.getId() == null) {
@@ -204,7 +204,7 @@ public class KgRelationServiceImpl extends BaseService<KgRelationQuery, KgRelati
      * @return 删除结果
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KG_RELATION_DELETE)
+    @AuditEvent(eventType = AuditEventEnum.KG_RELATION_DELETE)
     public ResultData<Void> deleteKgRelation(KgRelationVO kgRelationVO) {
         ResultData<Void> result = new ResultData<>();
         if (kgRelationVO == null || kgRelationVO.getId() == null) {
@@ -260,7 +260,6 @@ public class KgRelationServiceImpl extends BaseService<KgRelationQuery, KgRelati
      * @return 详情
      */
     @Override
-    @LogOperate(operateType = OperateTypeEnum.KG_RELATION_DETAIL)
     public ResultData<KgRelationResult> queryKgRelationDetail(KgRelationQuery query) {
         ResultData<KgRelationResult> result = new ResultData<>();
         if (query == null || query.getId() == null) {
