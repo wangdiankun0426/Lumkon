@@ -9,7 +9,10 @@
 if (typeof global === 'undefined') {
   (globalThis as Record<string, unknown>).global = {};
 }
-(globalThis as Record<string, unknown>).window = (globalThis as Record<string, unknown>).global;
+// 基础库 3.x 起 window 已是只读 getter，直接赋值抛 TypeError 导致 app.js 整体中断，仅在老环境缺 window 时补挂
+if (typeof (globalThis as Record<string, unknown>).window === 'undefined') {
+  (globalThis as Record<string, unknown>).window = (globalThis as Record<string, unknown>).global;
+}
 // #endif
 
 import { createSSRApp } from 'vue';
