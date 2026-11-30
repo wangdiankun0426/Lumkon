@@ -80,8 +80,7 @@ onUnmounted(() => {
 .auth-panel {
   position: relative;
   flex: none;
-  width: 36.5%;
-  min-width: 420px;
+  width: clamp(420px, 32vw, 840px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -144,7 +143,7 @@ onUnmounted(() => {
 .auth-main {
   position: relative;
   z-index: 1;
-  width: clamp(348px, 25.6vw, 380px);
+  width: clamp(360px, 23vw, 560px);
   max-width: 90%;
   display: flex;
   flex-direction: column;
@@ -153,34 +152,34 @@ onUnmounted(() => {
 // 表单通用样式，作用于插槽内容
 .auth-main :deep(.auth-title) {
   margin: 0;
-  font-size: 25px;
+  font-size: clamp(24px, 1.4vw, 32px);
   font-weight: 800;
   letter-spacing: 0.6px;
   color: $color-text-primary;
 }
 
 .auth-main :deep(.auth-subtitle) {
-  margin: 9px 0 0;
-  font-size: 12.5px;
+  margin: clamp(9px, 0.8vh, 12px) 0 0;
+  font-size: clamp(12.5px, 0.6vw, 15px);
   color: $app-text-secondary;
 }
 
 .auth-main :deep(.auth-form) {
-  margin-top: 24px;
+  margin-top: clamp(24px, 2.5vh, 30px);
 }
 
 // 填充式输入框，聚焦时卡片底色加品牌描边
 .auth-main :deep(.auth-fields) {
-  min-height: 186px;
+  min-height: clamp(170px, 15vh, 190px);
 }
 
 .auth-main :deep(.auth-fields .el-form-item) {
-  margin-bottom: 18px;
+  margin-bottom: clamp(14px, 1.4vh, 18px);
 }
 
 .auth-main :deep(.auth-fields .el-input__wrapper) {
-  height: 47px;
-  padding: 0 14px;
+  height: clamp(44px, 4.1vh, 52px);
+  padding: 0 clamp(12px, 0.8vw, 16px);
   background-color: $ds-surface-2;
   border-radius: $border-radius-md !important;
   box-shadow: 0 0 0 1px transparent inset !important;
@@ -198,17 +197,17 @@ onUnmounted(() => {
 }
 
 .auth-main :deep(.auth-fields .el-input__inner) {
-  font-size: 13.5px;
+  font-size: clamp(13.5px, 0.65vw, 15px);
 }
 
 .auth-main :deep(.auth-fields .el-input__prefix .el-icon) {
   color: $app-text-placeholder;
-  font-size: 17px;
+  font-size: clamp(17px, 0.75vw, 18px);
 }
 
 // 前置图标与输入文字之间留出呼吸感
 .auth-main :deep(.auth-fields .el-input__prefix) {
-  margin-right: 9px;
+  margin-right: clamp(9px, 0.5vw, 10px);
 }
 
 // 自动填充时 Chrome 会铺一层浅蓝底，用大范围 inset 阴影覆盖并保持文字主题色
@@ -230,16 +229,16 @@ onUnmounted(() => {
 
 .auth-main :deep(.auth-submit-item) {
   width: 100%;
-  margin: 22px 0 0;
+  margin: clamp(14px, 1.9vh, 24px) 0 0;
 }
 
 // 渐变底与光晕由皮肤层 --ds-grad / --ds-glow 提供，深浅主题自动切换
 .auth-main :deep(.auth-submit-btn) {
   width: 100%;
-  height: 47px;
+  height: clamp(44px, 4.1vh, 52px);
   border: none !important;
   border-radius: $border-radius-md !important;
-  font-size: 14.5px;
+  font-size: clamp(14.5px, 0.7vw, 16px);
   font-weight: 700;
   letter-spacing: 4px;
   text-indent: 4px;
@@ -256,7 +255,7 @@ onUnmounted(() => {
 .auth-main :deep(.auth-code) {
   margin-left: 6px;
   width: 32%;
-  height: 47px;
+  height: clamp(44px, 4.1vh, 52px);
 }
 
 .auth-main :deep(.auth-code-img) {
@@ -270,11 +269,11 @@ onUnmounted(() => {
 
 .auth-main :deep(.code-send-btn) {
   width: 100%;
-  height: 47px !important;
+  height: clamp(44px, 4.1vh, 52px) !important;
   margin: 0 !important;
   padding: 0;
   border-radius: $border-radius-md !important;
-  font-size: 12.5px;
+  font-size: clamp(12.5px, 0.6vw, 14px);
   letter-spacing: 0;
   color: $color-text-white;
 }
@@ -285,8 +284,8 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  margin: 18px 0 0;
-  font-size: 12px;
+  margin: clamp(14px, 1.5vh, 18px) 0 0;
+  font-size: clamp(12px, 0.55vw, 13px);
   color: $app-text-secondary;
 
   .el-checkbox {
@@ -295,7 +294,7 @@ onUnmounted(() => {
 
     .el-checkbox__label {
       padding-left: 6px;
-      font-size: 12px;
+      font-size: clamp(12px, 0.55vw, 13px);
       color: $app-text-secondary;
     }
 
@@ -307,7 +306,7 @@ onUnmounted(() => {
   .el-button {
     height: auto;
     padding: 0;
-    font-size: 12px;
+    font-size: clamp(12px, 0.55vw, 13px);
   }
 
   .agreement-and {
@@ -317,7 +316,7 @@ onUnmounted(() => {
 
 .auth-main :deep(.auth-agreement-error) {
   padding-top: 6px;
-  font-size: 12px;
+  font-size: clamp(12px, 0.55vw, 13px);
   line-height: 18px;
   text-align: center;
   color: $el-color-danger;
@@ -325,7 +324,7 @@ onUnmounted(() => {
 
 // 底部文字入口
 .auth-main :deep(.auth-entry) {
-  margin-top: 14px;
+  margin-top: clamp(12px, 1.25vh, 16px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -333,30 +332,30 @@ onUnmounted(() => {
 }
 
 .auth-main :deep(.auth-entry-tip) {
-  font-size: 12px;
+  font-size: clamp(12px, 0.55vw, 13px);
   color: $app-text-secondary;
 }
 
 .auth-main :deep(.auth-entry .el-button) {
   height: auto;
   padding: 0;
-  font-size: 12px;
+  font-size: clamp(12px, 0.55vw, 13px);
   font-weight: 650;
 }
 
 // 其他方式登录
 .auth-main :deep(.auth-divider) {
-  margin: 84px 0 0;
+  margin: clamp(24px, 2.5vh, 32px) 0 0;
 
   .el-divider__text {
     padding: 0 12px;
-    font-size: 11px;
+    font-size: clamp(11px, 0.5vw, 12px);
     background-color: $app-bg-card;
     color: $app-text-secondary;
   }
 
   .el-divider__text span {
-    font-size: 11px;
+    font-size: clamp(11px, 0.5vw, 12px);
   }
 }
 
@@ -364,13 +363,13 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: 20px;
+  margin-top: clamp(20px, 2vh, 24px);
 }
 
 .auth-main :deep(.auth-type-btn) {
-  width: 40px !important;
-  height: 40px !important;
-  margin: 0 10px !important;
+  width: clamp(40px, 2.9vh, 44px) !important;
+  height: clamp(40px, 2.9vh, 44px) !important;
+  margin: 0 clamp(10px, 0.7vw, 12px) !important;
   padding: 0 !important;
   border-radius: 50% !important;
   border: 1px solid $ds-line !important;
@@ -379,7 +378,7 @@ onUnmounted(() => {
   transition: color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 
   .el-icon {
-    font-size: 17px;
+    font-size: clamp(17px, 0.75vw, 18px);
   }
 
   &:hover,
@@ -393,11 +392,11 @@ onUnmounted(() => {
 // 版权
 .auth-copyright {
   position: absolute;
-  bottom: 20px;
+  bottom: clamp(20px, 2vh, 24px);
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
-  font-size: 11px;
+  font-size: clamp(11px, 0.5vw, 12px);
   color: $app-text-placeholder;
 }
 
@@ -436,7 +435,7 @@ html.dark {
   }
 
   .auth-main :deep(.auth-divider) {
-    margin-top: 52px;
+    margin-top: 24px;
   }
 
   .auth-main :deep(.auth-code) {
@@ -446,7 +445,7 @@ html.dark {
 
 @media (max-width: 1120px) {
   .auth-panel {
-    min-width: 380px;
+    width: 380px;
   }
 }
 </style>

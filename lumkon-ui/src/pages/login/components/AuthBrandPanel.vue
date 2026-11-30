@@ -200,10 +200,11 @@ function comingSoon(name: string): void {
 .brand-stage {
   position: relative;
   flex: 1 1 auto;
-  width: 63.5%;
-  padding: clamp(40px, 5.6vh, 58px) clamp(40px, 5vw, 72px) 0 clamp(44px, 6.1vw, 88px);
+  min-width: 0;
+  padding: clamp(32px, 4.6vh, 56px) clamp(40px, 5.5vw, 120px) clamp(64px, 7vh, 100px);
   display: flex;
   flex-direction: column;
+  justify-content: center;
   overflow: hidden;
   color: $color-text-primary;
   background: $auth-stage-bg;
@@ -218,16 +219,16 @@ function comingSoon(name: string): void {
 }
 
 .stage-glow-a {
-  width: 520px;
-  height: 520px;
+  width: clamp(520px, 30vw, 760px);
+  height: clamp(520px, 30vw, 760px);
   right: -140px;
   top: -60px;
   background: $auth-glow-a;
 }
 
 .stage-glow-b {
-  width: 460px;
-  height: 460px;
+  width: clamp(460px, 26vw, 680px);
+  height: clamp(460px, 26vw, 680px);
   left: -120px;
   bottom: -160px;
   background: $auth-glow-b;
@@ -236,6 +237,9 @@ function comingSoon(name: string): void {
 .stage-content {
   position: relative;
   z-index: 1;
+  width: 100%;
+  max-width: clamp(900px, 56vw, 1480px);
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -245,21 +249,21 @@ function comingSoon(name: string): void {
 .stage-brand {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: clamp(15px, 1vw, 22px);
   user-select: none;
 
   img {
-    width: clamp(44px, 3.9vw, 56px);
-    height: clamp(44px, 3.9vw, 56px);
-    border-radius: clamp(12px, 1.05vw, 15px);
+    width: clamp(44px, 3vw, 68px);
+    height: clamp(44px, 3vw, 68px);
+    border-radius: clamp(12px, 0.9vw, 18px);
     box-shadow: $auth-logo-shadow;
     -webkit-user-drag: none;
   }
 
   span {
-    font-size: clamp(19px, 1.6vw, 23px);
+    font-size: clamp(17px, 1.15vw, 24px);
     font-weight: 800;
-    letter-spacing: 0.8px;
+    letter-spacing: 0.6px;
     color: $color-text-primary;
 
     i {
@@ -275,11 +279,11 @@ function comingSoon(name: string): void {
 
 // 主标题与副文案
 .stage-title {
-  margin: clamp(38px, 7vh, 78px) 0 0;
-  max-width: 620px;
-  font-size: clamp(22px, 2.05vw, 29px);
+  margin: clamp(28px, 4.6vh, 60px) 0 0;
+  max-width: clamp(800px, 45vw, 1180px);
+  font-size: clamp(21px, 1.5vw, 36px);
   font-weight: 800;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.5px;
   line-height: 1.4;
   background: $auth-title-grad;
   -webkit-background-clip: text;
@@ -288,10 +292,10 @@ function comingSoon(name: string): void {
 }
 
 .stage-desc {
-  margin: clamp(12px, 1.8vh, 18px) 0 0;
-  max-width: 520px;
-  font-size: clamp(12.5px, 0.94vw, 13.5px);
-  line-height: 1.95;
+  margin: clamp(12px, 1.8vh, 20px) 0 0;
+  max-width: clamp(720px, 42vw, 1080px);
+  font-size: clamp(11.5px, 0.58vw, 14px);
+  line-height: 1.85;
   color: $app-text-secondary;
 
   b {
@@ -302,22 +306,22 @@ function comingSoon(name: string): void {
 
 // 能力分组双列布局，每组三张卡
 .cap-grid {
-  margin-top: clamp(26px, 4.6vh, 46px);
+  margin-top: clamp(24px, 4vh, 48px);
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0 24px;
+  gap: 0 clamp(24px, 3vw, 64px);
   width: 100%;
-  max-width: 596px;
+  max-width: clamp(820px, 48vw, 1240px);
 }
 
 .cap-hd {
   display: flex;
   align-items: center;
   gap: 9px;
-  margin-bottom: 12px;
-  font-size: 10px;
+  margin-bottom: clamp(8px, 1.2vh, 18px);
+  font-size: clamp(9.5px, 0.48vw, 12px);
   font-weight: 650;
-  letter-spacing: 2.4px;
+  letter-spacing: clamp(1.4px, 0.12vw, 2px);
   color: $auth-cap-hd-text;
 
   &::after {
@@ -331,17 +335,17 @@ function comingSoon(name: string): void {
 .cap-cards {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: clamp(10px, 1.4vh, 20px);
 }
 
 // 卡片无描边，白到淡蓝磨砂渐变加柔和投影
 .cap-card {
   display: flex;
   align-items: center;
-  gap: $spacing-md;
-  height: 96px;
-  padding: 0 $spacing-md;
-  border-radius: 12px;
+  gap: clamp(14px, 1.3vw, 28px);
+  height: clamp(84px, 9.8vh, 132px);
+  padding: 0 clamp(14px, 1.3vw, 28px);
+  border-radius: clamp(12px, 0.6vw, 16px);
   background: $auth-card-grad;
   box-shadow: $auth-card-shadow;
   backdrop-filter: blur(10px) saturate(1.06);
@@ -356,8 +360,8 @@ function comingSoon(name: string): void {
 // 图标槽位放大，但素材按 contain 等比放入不做尺寸归一，各图标自带留白不同，视觉上保留错落感
 .cap-icon {
   flex: none;
-  width: 68px;
-  height: 68px;
+  width: clamp(58px, 4.6vw, 96px);
+  height: clamp(58px, 4.6vw, 96px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -378,7 +382,7 @@ function comingSoon(name: string): void {
 }
 
 .cap-name {
-  font-size: 13px;
+  font-size: clamp(12px, 0.6vw, 15px);
   font-weight: 650;
   letter-spacing: 0.2px;
   color: $app-text-primary;
@@ -386,8 +390,8 @@ function comingSoon(name: string): void {
 }
 
 .cap-desc {
-  margin-top: 3px;
-  font-size: 11px;
+  margin-top: clamp(4px, 0.4vh, 7px);
+  font-size: clamp(10.5px, 0.52vw, 12.5px);
   line-height: 1.5;
   color: $app-text-secondary;
   white-space: nowrap;
@@ -395,14 +399,14 @@ function comingSoon(name: string): void {
 
 // 数据指标
 .stage-metrics {
-  margin-top: clamp(24px, 4.4vh, 40px);
+  margin-top: clamp(24px, 4vh, 52px);
   display: flex;
   align-items: stretch;
-  max-width: 700px;
+  max-width: clamp(920px, 48vw, 1240px);
 
   > div {
-    padding-right: clamp(14px, 1.4vw, 20px);
-    margin-right: clamp(14px, 1.4vw, 20px);
+    padding-right: clamp(16px, 1.8vw, 36px);
+    margin-right: clamp(16px, 1.8vw, 36px);
     border-right: 1px solid $auth-divider;
 
     &:last-child {
@@ -414,7 +418,7 @@ function comingSoon(name: string): void {
 
   b {
     display: block;
-    font-size: clamp(17px, 1.32vw, 19px);
+    font-size: clamp(15px, 1vw, 21px);
     font-weight: 700;
     letter-spacing: 0.3px;
     color: $app-text-primary;
@@ -423,33 +427,37 @@ function comingSoon(name: string): void {
   span {
     display: block;
     margin-top: 4px;
-    font-size: 10.5px;
+    font-size: clamp(10px, 0.52vw, 12px);
     color: $app-text-placeholder;
     white-space: nowrap;
   }
 }
 
-// 底部客户端下载轻文字入口
+// 底部客户端下载轻文字入口，与上方内容共用同一条居中基准线
 .stage-downloads {
   position: absolute;
-  left: clamp(44px, 6.1vw, 88px);
+  left: 0;
+  right: 0;
   bottom: clamp(24px, 3.4vh, 44px);
   z-index: 1;
+  width: calc(100% - 2 * clamp(40px, 5.5vw, 120px));
+  max-width: clamp(900px, 56vw, 1480px);
+  margin: 0 auto;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: clamp(18px, 1.6vw, 28px);
 }
 
 .download-label {
-  font-size: 10.5px;
-  letter-spacing: 1.5px;
+  font-size: clamp(10px, 0.5vw, 12px);
+  letter-spacing: 1.2px;
   color: $app-text-placeholder;
 }
 
 .download-items {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: clamp(18px, 1.6vw, 28px);
 }
 
 .download-item {
@@ -457,14 +465,14 @@ function comingSoon(name: string): void {
   align-items: center;
   gap: 6px;
   padding: 3px 0;
-  font-size: 11.5px;
+  font-size: clamp(10.5px, 0.52vw, 12.5px);
   color: $app-text-secondary;
   cursor: pointer;
   border-bottom: 1px dashed transparent;
   transition: color 0.18s ease, border-color 0.18s ease;
 
   .el-icon {
-    font-size: 14px;
+    font-size: 12px;
     color: $app-text-placeholder;
     transition: color 0.18s ease;
   }
@@ -500,7 +508,7 @@ function comingSoon(name: string): void {
 
   &__tip {
     margin-top: 6px;
-    font-size: 12px;
+    font-size: 11px;
     color: $app-text-placeholder;
   }
 }
@@ -509,11 +517,11 @@ function comingSoon(name: string): void {
 // 矮屏压缩标题与卡片间距，保证 768/800 高度下不溢出
 @media (max-height: 860px) {
   .stage-title {
-    margin-top: 34px;
+    margin-top: 26px;
   }
 
   .cap-grid {
-    margin-top: 24px;
+    margin-top: 20px;
   }
 
   .cap-card {
@@ -528,7 +536,7 @@ function comingSoon(name: string): void {
   }
 
   .stage-metrics {
-    margin-top: 22px;
+    margin-top: 18px;
   }
 }
 

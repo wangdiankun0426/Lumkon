@@ -18,6 +18,7 @@ import com.lumkon.common.sys.IMessageService;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.config.aspectj.annotation.LogOperate;
+import com.lumkon.config.aspectj.annotation.LogPrint;
 import com.lumkon.dao.sys.MessageDao;
 import com.lumkon.dao.sys.MessageUserDao;
 import com.lumkon.manage.BaseService;
@@ -43,6 +44,7 @@ import java.util.stream.Collectors;
  * @author wangdiankun
  * @since 2024-06-18 16:08:03
  */
+@LogPrint
 @Service
 public class MessageServiceImpl extends BaseService<MessageQuery, MessageResult> implements IMessageService {
     private final static Logger logger = LoggerFactory.getLogger(MessageServiceImpl.class);
