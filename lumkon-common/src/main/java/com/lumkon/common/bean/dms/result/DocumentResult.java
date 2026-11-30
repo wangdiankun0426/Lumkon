@@ -70,6 +70,21 @@ public class DocumentResult extends BaseResult {
      **/
     private String prtName;
 
+    /**
+     * 文档分类id
+     **/
+    private Long categoryId;
+
+    /**
+     * 文档分类码
+     **/
+    private String categoryCode;
+
+    /**
+     * 文档分类名称
+     **/
+    private String categoryName;
+
     public String getSizeStr() {
         if (size == null) {
             return "0MB";

@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.lumkon.dao.dms.DocumentDao" >
     <sql id="allColumnList" >
-        id , tenant_id, prt_id , document_type , name , size , path , ext , version_no , owner_id, dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt
+        id , tenant_id, prt_id , document_type , name , size , path , ext , version_no , owner_id, category_id, category_code, dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt
     </sql>
 
     <sql id="searchCondition">
@@ -37,6 +37,15 @@
         <if test="ownerId != null">
             and owner_id = #{ownerId}
         </if>
+        <if test="categoryId != null">
+            and category_id = #{categoryId}
+        </if>
+        <if test="categoryCode != null and categoryCode != ''">
+            and category_code like concat(#{categoryCode}, '%')
+        </if>
+        <if test="onlyUncategorized != null and onlyUncategorized == true">
+            and category_code is null
+        </if>
     </sql>
 
     <sql id="sortCondition">
@@ -53,8 +62,8 @@
     </sql>
 
     <insert id="insert">
-        insert into dms_document ( id, tenant_id, prt_id, document_type , name , size , path , ext , version_no , owner_id, dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt)
-        values ( #{id}, #{tenantId}, #{prtId}, #{documentType}, #{name} , #{size} , #{path} , #{ext} , 1 , #{ownerId}, #{deptId} , 1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
+        insert into dms_document ( id, tenant_id, prt_id, document_type , name , size , path , ext , version_no , owner_id, category_id, category_code, dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt)
+        values ( #{id}, #{tenantId}, #{prtId}, #{documentType}, #{name} , #{size} , #{path} , #{ext} , 1 , #{ownerId}, #{categoryId}, #{categoryCode}, #{deptId} , 1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
     </insert>
 
     <update id="deleteById">
@@ -80,6 +89,20 @@
             , version_no = #{versionNo}
         </if>
         where id = #{id}
+    </update>
+
+    <update id="updateCategoryIdByIds">
+        update dms_document set category_id = #{categoryId} , category_code = #{categoryCode} , updated_by = #{updatedBy} , updated_dt = now()
+        where id in (
+        <foreach collection="ids" item="id" separator=",">
+            #{id}
+        </foreach>
+        )
+    </update>
+
+    <update id="replaceCategoryCodePrefix">
+        update dms_document set category_code = concat(#{newCode}, substring(category_code, char_length(#{oldCode}) + 1)) , updated_dt = now()
+        where prt_id = #{ownerId} and category_code like concat(#{oldCode}, '%')
     </update>
 
     <select id="queryDocumentCount" resultType="java.lang.Integer">
@@ -121,5 +144,13 @@
         </foreach>
         )
         group by prt_id
+    </select>
+
+    <select id="queryDocumentCountGroupByCategory" resultType="com.lumkon.common.bean.dms.result.DocumentCountResult">
+        select category_id, count(1) as document_count
+        from dms_document
+        where delete_flag = 1
+        and prt_id = #{prtId}
+        group by category_id
     </select>
 </mapper>

@@ -42,7 +42,7 @@
         </div>
       </el-form-item>
     </el-form>
-    <form-tip :tips="[tips]"/>
+    <form-tip :tips="tipList"/>
     <template #footer>
       <div class="dialog-footer">
         <el-button v-if="canResume" type="warning" @click="handleResume" :disabled="uploading">
@@ -109,6 +109,10 @@ const props = withDefaults(defineProps<{
   prtId?: string | number | null;
   /** 运行契约允许 null，等价未传 */
   docId?: string | number | null;
+  /** 运行契约允许 null，等价未传，归档为文档时挂到该分类 */
+  categoryId?: string | number | null;
+  /** 当前目标分类名称，仅用于解释文案展示 */
+  categoryName?: string | null;
   /** 新版本文件须一致的扩展名，上传新版本时校验 */
   ext?: string | null;
   /** 抽屉内展示的上传说明文案 */
@@ -117,6 +121,8 @@ const props = withDefaults(defineProps<{
   modelValue: false,
   prtId: undefined,
   docId: undefined,
+  categoryId: undefined,
+  categoryName: undefined,
   ext: undefined,
   tips: '超过 1MB 自动分片上传；上传成功后将自动触发预览、内容提取、索引、向量化等后续事件，可在"事件"中查看处理进度。'
 })
@@ -143,6 +149,15 @@ const lastFile = ref<File | undefined>(undefined)
 // 是否可续传：有保存的 uploadId 且上传失败
 const canResume = computed(() => {
   return lastUploadId.value && lastFile.value && uploadProgress.value.status === 'exception'
+})
+
+// 解释面板文案，携带目标分类时追加归档去向说明
+const tipList = computed<string[]>(() => {
+  const tips: string[] = [props.tips]
+  if (props.categoryName) {
+    tips.push(`本次上传的文档将归档到分类「${props.categoryName}」。`)
+  }
+  return tips
 })
 
 watch(() => props.modelValue, (val: boolean) => {
@@ -211,6 +226,7 @@ async function doUpload(file: File, uploadId?: string): Promise<void> {
       uploadId,
       prtId: props.prtId ?? undefined,
       docId: props.docId ?? undefined,
+      categoryId: props.categoryId ?? undefined,
       onUploadId: (id: string) => {
         lastUploadId.value = id
       },

@@ -1,15 +1,19 @@
 package com.lumkon.kb.store;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch._types.Conflicts;
+import co.elastic.clients.elasticsearch._types.FieldValue;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.elasticsearch.core.SearchRequest;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
+import co.elastic.clients.json.JsonData;
 import com.lumkon.common.bean.dms.result.DocumentResult;
 import com.lumkon.common.bean.kb.query.KnowledgeQuery;
 import com.lumkon.common.bean.kb.result.KnowledgeResult;
 import com.lumkon.common.bean.kg.query.KgGraphQuery;
 import com.lumkon.common.bean.kg.result.KgGraphResult;
 import com.lumkon.common.constant.ESIndexName;
+import com.lumkon.common.kb.IDocumentEsSync;
 import com.lumkon.dao.kb.KnowledgeDao;
 import com.lumkon.dao.kg.KgGraphDao;
 import com.lumkon.common.enums.ModelUsageSceneEnum;
@@ -52,10 +56,10 @@ import java.util.stream.Collectors;
  *
  * @author wangdiankun
  * @since 2026-07-17 10:00:00
- * 知识库向量存储
+ * 知识库向量存储，实现文档索引元数据同步接口供文档分类移动后轻量刷ES
  */
 @Component
-public class KbVectorStore {
+public class KbVectorStore implements IDocumentEsSync {
     private final static Logger logger = LoggerFactory.getLogger(KbVectorStore.class);
     @Autowired
     private ElasticsearchOperations elasticsearchOperations;
@@ -160,6 +164,8 @@ public class KbVectorStore {
     private void saveChunksToES(List<String> parentChunks, DocumentResult document) {
         // 把历史的分片删掉
         this.deleteChunkByDocId(document.getId());
+        Long categoryId = document.getCategoryId() == null ? 0L : document.getCategoryId();
+        String categoryCode = document.getCategoryCode() == null ? "" : document.getCategoryCode();
         for (int parentIndex = 0; parentIndex < parentChunks.size(); parentIndex++) {
             String parentContent = parentChunks.get(parentIndex);
             Long chunkId = System.currentTimeMillis();
@@ -168,6 +174,8 @@ public class KbVectorStore {
             chunkData.put("prtId", document.getPrtId());
             chunkData.put("documentType", document.getDocumentType());
             chunkData.put("docId", document.getId());
+            chunkData.put("categoryId", categoryId);
+            chunkData.put("categoryCode", categoryCode);
             chunkData.put("chunkIndex", parentIndex + 1);
             chunkData.put("content", parentContent);
             chunkData.put("tenantId", document.getTenantId());
@@ -212,6 +220,7 @@ public class KbVectorStore {
                 return;
             }
             EmbeddingModel embeddingModel = getEmbeddingModel(knowledgeResult.getVectorModelId());
+            Long categoryId = document.getCategoryId() == null ? 0L : document.getCategoryId();
             // 把历史的向量、QA删掉
             this.deleteVectorByDocId(docId);
             for (Map<String, Object> parentChunk : parentChunks) {
@@ -234,6 +243,8 @@ public class KbVectorStore {
                     childData.put("prtId", prtId);
                     childData.put("documentType", documentType);
                     childData.put("docId", docId);
+                    childData.put("categoryId", categoryId);
+                    childData.put("categoryCode", document.getCategoryCode() == null ? "" : document.getCategoryCode());
                     childData.put("chunkIndex", childIndex + 1);
                     childData.put("content", childContent);
                     childData.put("embedding", embedResp.content().vectorAsList());
@@ -299,6 +310,94 @@ public class KbVectorStore {
     }
 
     /**
+     * 按文档id批量同步各索引categoryId与categoryCode元数据，painless局部更新避免整链重向量化
+     * @param docIds 文档id列表
+     * @param categoryId 分类id，未分类传0
+     * @param categoryCode 分类码，未分类传空串
+     */
+    @Override
+    public void updateCategoryByDocIds(List<Long> docIds, Long categoryId, String categoryCode) {
+        if (CollectionUtil.isEmpty(docIds) || categoryId == null) {
+            return;
+        }
+        List<FieldValue> values = docIds.stream()
+                .map(id -> FieldValue.of(id.longValue()))
+                .collect(Collectors.toList());
+        Query docIdQuery = Query.of(q -> q.terms(t -> t.field("docId").terms(tv -> tv.value(values))));
+        Query documentIdQuery = Query.of(q -> q.terms(t -> t.field("id").terms(tv -> tv.value(values))));
+        String code = categoryCode == null ? "" : categoryCode;
+        this.updateCategoryIndex(ESIndexName.DOCUMENT_CHUNK_INDEX_NAME, docIdQuery, categoryId, code);
+        this.updateCategoryIndex(ESIndexName.DOCUMENT_VECTOR_INDEX_NAME, docIdQuery, categoryId, code);
+        this.updateCategoryIndex(ESIndexName.DOCUMENT_QA_VECTOR_INDEX_NAME, docIdQuery, categoryId, code);
+        this.updateCategoryIndex(ESIndexName.DOCUMENT_INDEX_NAME, documentIdQuery, categoryId, code);
+    }
+
+    /**
+     * 按分类码前缀重编四个文档索引的categoryCode，分类换父级后穿透口径保持
+     * @param oldCode 原节点码
+     * @param newCode 新节点码
+     */
+    @Override
+    public void updateCategoryCodeByPrefix(String oldCode, String newCode) {
+        if (StringUtil.isBlank(oldCode) || StringUtil.isBlank(newCode) || oldCode.equals(newCode)) {
+            return;
+        }
+        Query prefixQuery = Query.of(q -> q.prefix(p -> p.field("categoryCode").value(oldCode)));
+        Map<String, JsonData> params = new HashMap<>();
+        params.put("newCode", JsonData.of(newCode));
+        params.put("oldLen", JsonData.of((long) oldCode.length()));
+        List<String> indexes = new ArrayList<>();
+        indexes.add(ESIndexName.DOCUMENT_CHUNK_INDEX_NAME);
+        indexes.add(ESIndexName.DOCUMENT_VECTOR_INDEX_NAME);
+        indexes.add(ESIndexName.DOCUMENT_QA_VECTOR_INDEX_NAME);
+        indexes.add(ESIndexName.DOCUMENT_INDEX_NAME);
+        try {
+            client.updateByQuery(u -> u
+                    .index(indexes)
+                    .conflicts(Conflicts.Proceed)
+                    .refresh(true)
+                    .ignoreUnavailable(true)
+                    .query(prefixQuery)
+                    .script(s -> s
+                            .lang("painless")
+                            .source("ctx._source.categoryCode = params.newCode + ctx._source.categoryCode.substring(params.oldLen)")
+                            .params(params)));
+            logger.info("updateCategoryCodeByPrefix success, oldCode={}, newCode={}", oldCode, newCode);
+        } catch (Exception e) {
+            // ES码重编失败不阻断数据库改名，数据库为准，重新索引后自愈
+            logger.error("updateCategoryCodeByPrefix error, oldCode={}, newCode={}", oldCode, newCode, e);
+        }
+    }
+
+    /**
+     * 单索引分类字段局部更新
+     * @param indexName 索引名
+     * @param filterQuery 文档命中条件
+     * @param categoryId 分类id
+     * @param categoryCode 分类码
+     */
+    private void updateCategoryIndex(String indexName, Query filterQuery, Long categoryId, String categoryCode) {
+        try {
+            Map<String, JsonData> params = new HashMap<>();
+            params.put("categoryId", JsonData.of(categoryId.longValue()));
+            params.put("categoryCode", JsonData.of(categoryCode));
+            client.updateByQuery(u -> u
+                    .index(indexName)
+                    .conflicts(Conflicts.Proceed)
+                    .refresh(true)
+                    .query(filterQuery)
+                    .script(s -> s
+                            .lang("painless")
+                            .source("ctx._source.categoryId = params.categoryId; ctx._source.categoryCode = params.categoryCode")
+                            .params(params)));
+            logger.info("updateCategoryIndex success, index={}, categoryId={}", indexName, categoryId);
+        } catch (Exception e) {
+            // 单索引失败不阻断其余索引，数据库为准，重新索引后自愈
+            logger.error("updateCategoryIndex error, index={}, categoryId={}", indexName, categoryId, e);
+        }
+    }
+
+    /**
      * 入库QA
      * @param document 文档
      * @param chunkId 文档分块ID
@@ -331,6 +430,8 @@ public class KbVectorStore {
                 qaData.put("prtId", document.getPrtId());
                 qaData.put("documentType", document.getDocumentType());
                 qaData.put("docId", document.getId());
+                qaData.put("categoryId", document.getCategoryId() == null ? 0L : document.getCategoryId());
+                qaData.put("categoryCode", document.getCategoryCode() == null ? "" : document.getCategoryCode());
                 qaData.put("question", question);
                 qaData.put("answer", answer);
                 qaData.put("questionEmbedding", qaResp.content().vectorAsList());

@@ -50,6 +50,15 @@ curl -u elastic -X PUT "http://localhost:9203/lumkon-document-qa-vector" -H "Con
            "index": true,
            "doc_values": true
          },
+        "categoryId": {
+           "type": "long",
+           "index": true,
+           "doc_values": true
+         },
+        "categoryCode": {
+           "type": "keyword",
+           "index": true
+         },
         "chunkId": {
            "type": "long",
            "index": true,

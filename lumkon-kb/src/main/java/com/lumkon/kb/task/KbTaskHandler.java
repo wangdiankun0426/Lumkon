@@ -73,10 +73,12 @@ public class KbTaskHandler implements ITaskTypeHandler {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
+        String categoryIdStr = MapUtil.getStringVal(params, TaskParamCode.DOC_CATEGORY_ID);
+        Long categoryId = StringUtil.isNotBlank(categoryIdStr) && StringUtil.isNumeric(categoryIdStr) ? Long.parseLong(categoryIdStr) : null;
         Map<String, String> outputMap = new HashMap<>();
         for (Long kbId : kbIds) {
             for (Long attId : attIds) {
-                ResultData<Long> fileResult = documentService.fileDocument(attId, kbId);
+                ResultData<Long> fileResult = documentService.fileDocument(attId, kbId, categoryId);
                 if (fileResult.getCode() != ResultData.OK) {
                     logger.error("file document fail, attId={}, kbId={}, taskId={}", attId, kbId, taskInstance.getId());
                     return result;

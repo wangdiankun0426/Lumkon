@@ -25,7 +25,18 @@ public interface IDocumentService {
      * @param prtId 父ID
      * @return 归档结果
      */
-    ResultData<Long> fileDocument(Long attId, Long prtId);
+    default ResultData<Long> fileDocument(Long attId, Long prtId) {
+        return this.fileDocument(attId, prtId, null);
+    }
+
+    /**
+     * 根据系统附件归档文档并挂到分类
+     * @param attId 附件id
+     * @param prtId 父ID
+     * @param categoryId 文档分类id，null或0表示未分类
+     * @return 归档结果
+     */
+    ResultData<Long> fileDocument(Long attId, Long prtId, Long categoryId);
 
     /**
      * 直接创建文档
@@ -36,7 +47,21 @@ public interface IDocumentService {
      * @param prtId 父ID
      * @return 创建结果
      */
-    ResultData<Long> createDocument(String name, String ext, Long size, String path, Long prtId);
+    default ResultData<Long> createDocument(String name, String ext, Long size, String path, Long prtId) {
+        return this.createDocument(name, ext, size, path, prtId, null);
+    }
+
+    /**
+     * 直接创建文档并挂到分类
+     * @param name 名称
+     * @param ext 拓展名
+     * @param size 大小
+     * @param path 存储路径
+     * @param prtId 父ID
+     * @param categoryId 文档分类id，null或0表示未分类
+     * @return 创建结果
+     */
+    ResultData<Long> createDocument(String name, String ext, Long size, String path, Long prtId, Long categoryId);
 
     /**
      * 修改文档
@@ -86,4 +111,12 @@ public interface IDocumentService {
      * @return 处理结果
      */
     ResultData<Void> batchResetEvent(List<Long> ids);
+
+    /**
+     * 批量移动文档到分类
+     * @param ids 文档ID列表
+     * @param categoryId 目标分类id，null或0表示移回未分类
+     * @return 移动结果
+     */
+    ResultData<Void> batchMoveCategory(List<Long> ids, Long categoryId);
 }

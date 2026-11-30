@@ -56,6 +56,11 @@ export interface ChunkUploadOptions {
     docId?: number | string;
 
     /**
+     * 文档分类id，归档为文档时挂到该分类
+     */
+    categoryId?: number | string;
+
+    /**
      * 状态文案回调，如"开始分片：共 N 片"
      */
     onStatus?: (text: string) => void;
@@ -140,7 +145,7 @@ async function directUpload(file: File, options: ChunkUploadOptions): Promise<un
     const onStatus = options.onStatus || (() => {});
     const onProgress = options.onProgress || (() => {});
     onStatus('文件未超过 1MB，直接上传中');
-    const res = await uploadFileAPI(file, { prtId: options.prtId, docId: options.docId });
+    const res = await uploadFileAPI(file, { prtId: options.prtId, docId: options.docId, categoryId: options.categoryId });
     if (!isOk(res) || !res.data) {
         throw new Error(res?.message || '文件上传失败');
     }
@@ -183,7 +188,7 @@ async function chunkUpload(file: File, options: ChunkUploadOptions): Promise<unk
         }
     }
     if (!uploadId) {
-        const initRes = await initUploadAPI({ fileName: file.name, fileSize: file.size, totalChunks, prtId: options.prtId, docId: options.docId });
+        const initRes = await initUploadAPI({ fileName: file.name, fileSize: file.size, totalChunks, prtId: options.prtId, docId: options.docId, categoryId: options.categoryId });
         if (!isOk(initRes) || !initRes.data) {
             throw new Error(initRes?.message || '初始化分片上传失败');
         }

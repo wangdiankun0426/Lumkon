@@ -1217,6 +1217,28 @@ CREATE TABLE `task_template_param` (
    PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='任务模板参数表';
 
+DROP TABLE IF EXISTS `dms_document_category`;
+CREATE TABLE `dms_document_category` (
+    `id` bigint(12) NOT NULL COMMENT '主键,后两位固定19',
+    `tenant_id` bigint(12) NOT NULL COMMENT '租户id',
+    `owner_id` bigint(12) NOT NULL COMMENT '归属对象id',
+    `owner_type` tinyint(3) NOT NULL COMMENT '归属对象类型',
+    `name` varchar(64) NOT NULL COMMENT '分类名称',
+    `code` varchar(64) NOT NULL COMMENT '层级节点码,每层3位',
+    `prt_id` bigint(12) NOT NULL DEFAULT 0 COMMENT '父分类id',
+    `order_num` int(5) NOT NULL DEFAULT 99 COMMENT '排序',
+
+    `dept_id` bigint(12) NOT NULL COMMENT '所属部门',
+    `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识：1:有效，-1：无效',
+    `created_by` bigint(12) NOT NULL COMMENT '创建人id',
+    `created_dt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_by` bigint(12) DEFAULT NULL COMMENT '修改人id',
+    `updated_dt` timestamp NULL DEFAULT CURRENT_TIMESTAMP COMMENT '修改时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_owner_prt` (`owner_id`, `prt_id`),
+    KEY `idx_category_code` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文档分类表';
+
 DROP TABLE IF EXISTS `dms_document`;
 CREATE TABLE `dms_document` (
     `id` bigint(12) NOT NULL COMMENT '主键,后两位固定09',
@@ -1229,6 +1251,8 @@ CREATE TABLE `dms_document` (
     `ext` varchar(64) NOT NULL COMMENT '拓展名',
     `version_no` int(5) NOT NULL DEFAULT 1 COMMENT '当前版本号',
     `owner_id` bigint(12) NOT NULL COMMENT '所有者id',
+    `category_id` bigint(12) NULL COMMENT '文档分类id',
+    `category_code` varchar(64) NULL COMMENT '文档分类码',
 
     `dept_id` bigint(12) NOT NULL COMMENT '所属部门',
     `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识：1:有效，-1：无效',
@@ -1236,7 +1260,9 @@ CREATE TABLE `dms_document` (
     `created_dt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `updated_by` bigint(12) DEFAULT NULL COMMENT '修改人id',
     `updated_dt` timestamp NULL DEFAULT CURRENT_TIMESTAMP COMMENT '修改时间',
-    PRIMARY KEY (`id`)
+    PRIMARY KEY (`id`),
+    KEY `idx_document_category_id` (`category_id`),
+    KEY `idx_document_category_code` (`category_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='知识库文档表';
 
 DROP TABLE IF EXISTS `dms_document_version`;

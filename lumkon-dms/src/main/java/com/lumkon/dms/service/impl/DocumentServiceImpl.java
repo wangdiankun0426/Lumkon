@@ -9,6 +9,7 @@ import com.lumkon.common.bean.dms.entity.DocumentEvent;
 import com.lumkon.common.bean.dms.entity.DocumentVersion;
 import com.lumkon.common.bean.dms.query.DocumentEventQuery;
 import com.lumkon.common.bean.dms.query.DocumentQuery;
+import com.lumkon.common.bean.dms.result.DocumentCategoryResult;
 import com.lumkon.common.bean.kb.query.KnowledgeQuery;
 import com.lumkon.common.bean.dms.result.DocumentEventResult;
 import com.lumkon.common.bean.dms.result.DocumentResult;
@@ -28,6 +29,8 @@ import com.lumkon.dao.dms.DocumentVersionDao;
 import com.lumkon.dao.kb.KnowledgeDao;
 import com.lumkon.dao.kg.KgGraphDao;
 import com.lumkon.dao.dms.AttachmentDao;
+import com.lumkon.common.kb.IDocumentEsSync;
+import com.lumkon.dms.service.IDocumentCategoryService;
 import com.lumkon.dms.service.IDocumentService;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.FileUtil;
@@ -74,17 +77,22 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
     private String docsPath;
     @Autowired
     private FileUtil fileUtil;
+    @Autowired
+    private IDocumentCategoryService documentCategoryService;
+    @Autowired
+    private IDocumentEsSync documentEsSync;
 
     /**
-     * 根据系统附件归档文档
+     * 根据系统附件归档文档并挂到分类
      * @param attId 附件id
      * @param prtId 父ID
+     * @param categoryId 文档分类id，null或0表示未分类
      * @return 归档结果
      */
     @Override
     @LogOperate(operateType = OperateTypeEnum.DOCUMENT_INSERT)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
-    public ResultData<Long> fileDocument(Long attId, Long prtId) {
+    public ResultData<Long> fileDocument(Long attId, Long prtId, Long categoryId) {
         ResultData<Long> result = new ResultData<>();
         if (attId == null) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
@@ -126,22 +134,28 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
         document.setOwnerId(attachment.getOwnerId());
         document.setDeptId(attachment.getDeptId());
         document.setTenantId(attachment.getTenantId());
+        boolean categoryInvalid = this.applyCategory(document, prtId, categoryId);
+        if (categoryInvalid) {
+            result.setErrorCode(ErrorCodeEnum.DOCUMENT_CATEGORY_NOT_EXIST);
+            return result;
+        }
         return this.doCreateDocument(document);
     }
 
     /**
-     * 直接创建文档
+     * 直接创建文档并挂到分类
      * @param name 名称
      * @param ext 拓展名
      * @param size 大小
      * @param path 存储路径
      * @param prtId 父ID
+     * @param categoryId 文档分类id，null或0表示未分类
      * @return 创建结果
      */
     @Override
     @LogOperate(operateType = OperateTypeEnum.DOCUMENT_INSERT)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
-    public ResultData<Long> createDocument(String name, String ext, Long size, String path, Long prtId) {
+    public ResultData<Long> createDocument(String name, String ext, Long size, String path, Long prtId, Long categoryId) {
         ResultData<Long> result = new ResultData<>();
         if (StringUtil.isBlank(name) || StringUtil.isBlank(ext) || size == null || StringUtil.isBlank(path) || prtId == null) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
@@ -156,6 +170,11 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
         document.setSize(size);
         document.setPath(path);
         document.setOwnerId(SessionHolder.getCurrentUserId());
+        boolean categoryInvalid = this.applyCategory(document, prtId, categoryId);
+        if (categoryInvalid) {
+            result.setErrorCode(ErrorCodeEnum.DOCUMENT_CATEGORY_NOT_EXIST);
+            return result;
+        }
         return this.doCreateDocument(document);
     }
 
@@ -333,6 +352,12 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
         Integer documentType = documentResult.getDocumentType();
         String prtName = this.queryPrtName(documentType, prtId);
         documentResult.setPrtName(prtName);
+        if (documentResult.getCategoryId() != null) {
+            DocumentCategoryResult category = documentCategoryService.queryCategoryById(documentResult.getCategoryId());
+            if (category != null) {
+                documentResult.setCategoryName(category.getName());
+            }
+        }
         result.setData(documentResult);
         result.setObjId(documentResult.getId());
         result.setCode(ResultData.OK);
@@ -447,6 +472,68 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
     }
 
     /**
+     * 批量移动文档到分类，categoryId 为空或0时移回未分类，成功后同步ES元数据
+     * @param ids 文档ID列表
+     * @param categoryId 目标分类id
+     * @return 移动结果
+     */
+    @Override
+    @LogOperate(operateType = OperateTypeEnum.DOCUMENT_UPDATE)
+    public ResultData<Void> batchMoveCategory(List<Long> ids, Long categoryId) {
+        ResultData<Void> result = new ResultData<>();
+        if (CollectionUtil.isEmpty(ids)) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        Long targetId = categoryId == null || categoryId <= 0 ? null : categoryId;
+        DocumentCategoryResult category = null;
+        if (targetId != null) {
+            category = documentCategoryService.queryCategoryById(targetId);
+            if (category == null) {
+                result.setErrorCode(ErrorCodeEnum.DOCUMENT_CATEGORY_NOT_EXIST);
+                return result;
+            }
+        }
+        List<Long> validIds = new ArrayList<>();
+        for (Long id : ids) {
+            DocumentQuery documentQuery = new DocumentQuery();
+            documentQuery.setId(id);
+            super.scopeTenant(documentQuery);
+            DocumentResult documentResult = documentDao.queryDocument(documentQuery);
+            if (documentResult == null) {
+                continue;
+            }
+            boolean ownerMismatch = category != null && !category.getOwnerId().equals(documentResult.getPrtId());
+            if (ownerMismatch) {
+                result.setErrorCode(ErrorCodeEnum.DOCUMENT_CATEGORY_NOT_EXIST);
+                return result;
+            }
+            validIds.add(id);
+        }
+        if (validIds.isEmpty()) {
+            result.setCode(ResultData.OK);
+            return result;
+        }
+        Long userId = SessionHolder.getCurrentUserId();
+        String categoryCode = category == null ? null : category.getCode();
+        int count = documentDao.updateCategoryIdByIds(validIds, targetId, categoryCode, userId);
+        if (count < 1) {
+            result.setErrorCode(ErrorCodeEnum.UPDATE_DATA_FAIL);
+            return result;
+        }
+        try {
+            Long esCategoryId = targetId == null ? 0L : targetId;
+            String esCategoryCode = categoryCode == null ? "" : categoryCode;
+            documentEsSync.updateCategoryByDocIds(validIds, esCategoryId, esCategoryCode);
+        } catch (Exception e) {
+            // ES元数据同步失败不阻断移动结果，数据库为准，重新索引后自愈
+            logger.error("sync es category fail, docIds={}, categoryId={}", validIds, targetId, e);
+        }
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
      * 补充列表数据
      * @param list 列表数据
      */
@@ -487,10 +574,18 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
                 prtNameMap.put(gr.getId(), gr.getName());
             }
         }
+        Set<Long> categoryIds = new HashSet<>();
+        for (DocumentResult documentResult : list) {
+            if (documentResult.getCategoryId() != null) {
+                categoryIds.add(documentResult.getCategoryId());
+            }
+        }
+        Map<Long, String> categoryNameMap = documentCategoryService.getCategoryNameMap(new ArrayList<>(categoryIds));
         for (DocumentResult documentResult : list) {
             documentResult.setPath(null);
             documentResult.setOwnerName(super.getObjName(documentResult.getOwnerId()));
             documentResult.setPrtName(prtNameMap.get(documentResult.getPrtId()));
+            documentResult.setCategoryName(categoryNameMap.get(documentResult.getCategoryId()));
         }
     }
 
@@ -514,6 +609,26 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
         knowledgeQuery.setId(prtId);
         KnowledgeResult knowledgeResult = knowledgeDao.queryKnowledge(knowledgeQuery);
         return knowledgeResult == null ? null : knowledgeResult.getName();
+    }
+
+    /**
+     * 给文档挂接分类id与分类码，分类不存在或不属于该归属对象时返回true
+     * @param document 文档实体
+     * @param prtId 归属对象id
+     * @param categoryId 分类id
+     * @return 校验是否不通过
+     */
+    private boolean applyCategory(Document document, Long prtId, Long categoryId) {
+        if (categoryId == null || categoryId <= 0) {
+            return false;
+        }
+        DocumentCategoryResult category = documentCategoryService.queryCategoryById(categoryId);
+        if (category == null || !category.getOwnerId().equals(prtId)) {
+            return true;
+        }
+        document.setCategoryId(category.getId());
+        document.setCategoryCode(category.getCode());
+        return false;
     }
 
     /**

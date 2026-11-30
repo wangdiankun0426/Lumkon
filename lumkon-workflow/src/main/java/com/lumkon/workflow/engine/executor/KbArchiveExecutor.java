@@ -54,6 +54,10 @@ public class KbArchiveExecutor extends BaseService implements IWfNodeExecutor {
         if (knowledgeId == null) {
             throw new IllegalArgumentException("知识库归档节点知识库ID参数解析失败");
         }
+        Long categoryId = MapUtil.getLongVal(config, "categoryId");
+        if (categoryId != null && categoryId <= 0) {
+            categoryId = null;
+        }
         String fileCode = MapUtil.getStringVal(config, "fileCode");
         String attIdStr = super.generateFlowValue(fileCode, null, valueMap, showValueMap, input);
         if (StringUtil.isBlank(attIdStr)) {
@@ -62,7 +66,7 @@ public class KbArchiveExecutor extends BaseService implements IWfNodeExecutor {
         List<Long> attIds = Arrays.stream(attIdStr.split(",")).filter(StringUtil::isNumeric).map(Long::parseLong).toList();
         List<Long> docIds = new ArrayList<>();
         for (Long attId : attIds) {
-            ResultData<Long> fileResult = documentService.fileDocument(attId, knowledgeId);
+            ResultData<Long> fileResult = documentService.fileDocument(attId, knowledgeId, categoryId);
             if (fileResult.getCode() != ResultData.OK) {
                 throw new IllegalArgumentException("文档归档失败: " + fileResult.getMessage());
             }

@@ -121,6 +121,11 @@ export interface UploadFileParams {
      * 文档id，携带时上传完成生成文档新版本
      */
     docId?: number | string;
+
+    /**
+     * 文档分类id，null或不传表示未分类
+     */
+    categoryId?: number | string;
 }
 
 /**
@@ -161,6 +166,11 @@ export interface InitUploadParams {
      * 文档id，携带时合并后生成文档新版本
      */
     docId?: number | string;
+
+    /**
+     * 文档分类id，合并后归档到该分类
+     */
+    categoryId?: number | string;
 }
 
 /**

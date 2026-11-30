@@ -1,6 +1,8 @@
 package com.lumkon.dms.service.impl;
 
+import com.lumkon.common.bean.base.BaseException;
 import com.lumkon.common.bean.base.ResultData;
+import com.lumkon.common.bean.dms.result.ZipImportResult;
 import com.lumkon.common.bean.sys.query.AttachmentQuery;
 import com.lumkon.common.bean.sys.result.AttachmentResult;
 import com.lumkon.common.constant.ObjectCacheKey;
@@ -13,6 +15,7 @@ import com.lumkon.config.aspectj.annotation.LogPrint;
 import com.lumkon.config.redis.RedisService;
 import com.lumkon.dms.service.IAttachmentService;
 import com.lumkon.dms.service.IDmsUploadService;
+import com.lumkon.dms.service.IDocumentCategoryService;
 import com.lumkon.dms.service.IDocumentService;
 import com.lumkon.dms.service.IDocumentVersionService;
 import com.lumkon.manage.BaseService;
@@ -31,12 +34,18 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
  * +++/\_/\
@@ -55,8 +64,15 @@ public class DmsUploadServiceImpl extends BaseService<AttachmentQuery, Attachmen
     private final static long MAX_CHUNK_SIZE = 1L * 1024 * 1024;
     // 元数据过期时间：24小时(秒)
     private final static long META_EXPIRE_SECONDS = 24 * 60 * 60;
+    // zip导入支持的文档后缀，与文档解析链路能力对齐
+    private final static Set<String> ZIP_SUPPORTED_EXTS = Set.of("pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "txt", "md", "jpg", "jpeg", "png", "yml", "sql");
+    private final static int ZIP_MAX_ENTRIES = 2000;
+    private final static long ZIP_MAX_ENTRY_BYTES = 500L * 1024 * 1024;
+    private final static int ZIP_MAX_DEPTH = 10;
     @Autowired
     private IAttachmentService attachmentService;
+    @Autowired
+    private IDocumentCategoryService documentCategoryService;
     @Autowired
     private IDocumentService documentService;
     @Autowired
@@ -74,10 +90,11 @@ public class DmsUploadServiceImpl extends BaseService<AttachmentQuery, Attachmen
      * @param file 文件
      * @param prtId 归档目标父id
      * @param docId 文档id
+     * @param categoryId 文档分类id，null或0表示未分类
      * @return 上传结果
      */
     @Override
-    public ResultData<AttachmentResult> uploadFile(MultipartFile file, Long prtId, Long docId) {
+    public ResultData<AttachmentResult> uploadFile(MultipartFile file, Long prtId, Long docId, Long categoryId) {
         ResultData<AttachmentResult> result = new ResultData<>();
         if (file == null) {
             result.setErrorCode(ErrorCodeEnum.UPLOAD_FILE_NOT_EXIST);
@@ -104,19 +121,21 @@ public class DmsUploadServiceImpl extends BaseService<AttachmentQuery, Attachmen
         if (docId != null) {
             return this.uploadVersionResult(docId, filename, fileExt, file.getSize(), filePath);
         }
-        return this.createDocumentResult(filename, fileExt, file.getSize(), filePath, prtId);
+        return this.createDocumentResult(filename, fileExt, file.getSize(), filePath, prtId, categoryId);
     }
 
     /**
-     * 初始化分片上传会话
+     * 初始化分片上传会话并记录目标分类
      * @param fileName 文件名称
      * @param fileSize 文件大小
      * @param totalChunks 分片总数
      * @param prtId 归档目标父id
+     * @param docId 文档id
+     * @param categoryId 文档分类id，null或0表示未分类
      * @return 上传会话id
      */
     @Override
-    public ResultData<String> initUpload(String fileName, Long fileSize, Integer totalChunks, Long prtId, Long docId) {
+    public ResultData<String> initUpload(String fileName, Long fileSize, Integer totalChunks, Long prtId, Long docId, Long categoryId) {
         ResultData<String> result = new ResultData<>();
         if (StringUtil.isBlank(fileName) || fileSize == null || fileSize < 1 || totalChunks == null || totalChunks < 1) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
@@ -139,6 +158,9 @@ public class DmsUploadServiceImpl extends BaseService<AttachmentQuery, Attachmen
         }
         if (docId != null) {
             meta.put("docId", docId);
+        }
+        if (categoryId != null && categoryId > 0) {
+            meta.put("categoryId", categoryId);
         }
         String metaJson = JsonUtil.toString(meta);
         redisService.setStr(ObjectCacheKey.UPLOAD_CHUNK_META + uploadId, metaJson, META_EXPIRE_SECONDS);
@@ -280,11 +302,50 @@ public class DmsUploadServiceImpl extends BaseService<AttachmentQuery, Attachmen
         }
         String prtIdText = meta.get("prtId");
         Long prtId = StringUtil.isBlank(prtIdText) ? null : Long.valueOf(prtIdText);
+        String categoryIdText = meta.get("categoryId");
+        Long categoryId = StringUtil.isBlank(categoryIdText) ? null : Long.valueOf(categoryIdText);
         // 文档归档目标，直接创建文档
         if (this.isDocumentTarget(prtId)) {
-            return this.createDocumentResult(fileName, fileExt, fileSize, filePath, prtId);
+            return this.createDocumentResult(fileName, fileExt, fileSize, filePath, prtId, categoryId);
         }
         return attachmentService.saveAttachment(fileName, fileExt, fileSize, filePath);
+    }
+
+    /**
+     * zip整包导入，按文件夹层级自动建分类并创建文档
+     * @param file zip压缩包
+     * @param prtId 归档目标父id
+     * @return 导入结果回报
+     */
+    @Override
+    public ResultData<ZipImportResult> importZip(MultipartFile file, Long prtId) {
+        ResultData<ZipImportResult> result = new ResultData<>();
+        if (file == null || file.isEmpty() || !this.isDocumentTarget(prtId)) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        String tmpPath = fileUtil.generateFilePath(docsPath, UUID.randomUUID() + ".zip");
+        if (tmpPath == null) {
+            result.setErrorCode(ErrorCodeEnum.FILE_CREATE_FAIL);
+            return result;
+        }
+        File tmpFile = new File(tmpPath);
+        try {
+            file.transferTo(tmpFile);
+            Charset charset = this.detectZipCharset(tmpFile);
+            ZipImportResult importResult = this.readZipAndImport(tmpFile, charset, prtId);
+            result.setData(importResult);
+            result.setCode(ResultData.OK);
+            return result;
+        } catch (IOException e) {
+            logger.error("importZip error, prtId={}, errMsg={}", prtId, e.getMessage(), e);
+            result.setErrorCode(ErrorCodeEnum.ZIP_FILE_INVALID);
+            return result;
+        } finally {
+            if (tmpFile.exists() && !tmpFile.delete()) {
+                logger.error("importZip error, delete tmp fail, tmpPath={}", tmpPath);
+            }
+        }
     }
 
     /**
@@ -307,11 +368,12 @@ public class DmsUploadServiceImpl extends BaseService<AttachmentQuery, Attachmen
      * @param fileSize 文件大小
      * @param filePath 存储路径
      * @param prtId 归档目标父id
+     * @param categoryId 文档分类id，null或0表示未分类
      * @return 上传结果
      */
-    private ResultData<AttachmentResult> createDocumentResult(String fileName, String fileExt, Long fileSize, String filePath, Long prtId) {
+    private ResultData<AttachmentResult> createDocumentResult(String fileName, String fileExt, Long fileSize, String filePath, Long prtId, Long categoryId) {
         ResultData<AttachmentResult> result = new ResultData<>();
-        ResultData<Long> docResult = documentService.createDocument(fileName, fileExt, fileSize, filePath, prtId);
+        ResultData<Long> docResult = documentService.createDocument(fileName, fileExt, fileSize, filePath, prtId, categoryId);
         if (docResult.getCode() != ResultData.OK) {
             result.setCode(docResult.getCode());
             result.setMessage(docResult.getMessage());
@@ -423,5 +485,227 @@ public class DmsUploadServiceImpl extends BaseService<AttachmentQuery, Attachmen
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    /**
+     * 探测zip文件名编码，JDK按UTF-8严格校验打开失败即判定为GBK压缩产物
+     * @param zipFile 临时zip文件
+     * @return 文件名解码字符集
+     */
+    private Charset detectZipCharset(File zipFile) {
+        try (ZipFile zip = new ZipFile(zipFile, StandardCharsets.UTF_8)) {
+            Enumeration<? extends ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                if (entry.getName().contains("\uFFFD")) {
+                    return Charset.forName("GBK");
+                }
+            }
+            return StandardCharsets.UTF_8;
+        } catch (IOException e) {
+            // JDK按UTF-8严格校验条目名，GBK压缩产物打不开即回落GBK
+            return Charset.forName("GBK");
+        }
+    }
+
+    /**
+     * 遍历zip条目，按文件夹层级建分类并逐文件创建文档，单文件失败不中断
+     * @param zipFile 临时zip文件
+     * @param charset 文件名解码字符集
+     * @param prtId 归档目标父id
+     * @return 导入结果回报
+     * @throws IOException 读取zip失败
+     */
+    private ZipImportResult readZipAndImport(File zipFile, Charset charset, Long prtId) throws IOException {
+        ZipImportResult importResult = new ZipImportResult();
+        Map<String, Long> pathCategoryMap = new HashMap<>();
+        try (ZipFile zip = new ZipFile(zipFile, charset)) {
+            Enumeration<? extends ZipEntry> entries = zip.entries();
+            int entryCount = 0;
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                entryCount++;
+                if (entryCount > ZIP_MAX_ENTRIES) {
+                    throw new BaseException(ErrorCodeEnum.ZIP_FILE_INVALID);
+                }
+                if (entry.isDirectory()) {
+                    continue;
+                }
+                String normalized = entry.getName().replace('\\', '/');
+                if (this.isIgnorableEntry(normalized)) {
+                    continue;
+                }
+                int slashIndex = normalized.lastIndexOf('/');
+                String folderPath = slashIndex <= 0 ? "" : normalized.substring(0, slashIndex);
+                String entryName = slashIndex < 0 ? normalized : normalized.substring(slashIndex + 1);
+                if (StringUtil.isBlank(entryName)) {
+                    continue;
+                }
+                String ext = fileUtil.getFileExt(entryName);
+                String extLower = ext == null ? "" : ext.toLowerCase();
+                if (!ZIP_SUPPORTED_EXTS.contains(extLower)) {
+                    importResult.getSkippedFiles().add(normalized);
+                    continue;
+                }
+                if (entry.getSize() > ZIP_MAX_ENTRY_BYTES || this.countDepth(folderPath) > ZIP_MAX_DEPTH) {
+                    importResult.getFailedFiles().add(normalized);
+                    continue;
+                }
+                try {
+                    this.importZipEntry(zip, entry, normalized, entryName, extLower, folderPath, prtId, pathCategoryMap, importResult);
+                } catch (RuntimeException e) {
+                    logger.error("importZip entry fail, entryName={}, errMsg={}", normalized, e.getMessage(), e);
+                    importResult.getFailedFiles().add(normalized);
+                }
+            }
+        }
+        return importResult;
+    }
+
+    /**
+     * 解压单个条目并创建文档，挂到路径解析出的分类
+     * @param zip zip文件句柄
+     * @param entry 条目
+     * @param normalized 归一化相对路径
+     * @param entryName 文件名
+     * @param extLower 小写后缀
+     * @param folderPath 文件夹路径
+     * @param prtId 归档目标父id
+     * @param pathCategoryMap 路径到分类id缓存
+     * @param importResult 导入结果
+     */
+    private void importZipEntry(ZipFile zip, ZipEntry entry, String normalized, String entryName, String extLower,
+                                String folderPath, Long prtId, Map<String, Long> pathCategoryMap, ZipImportResult importResult) throws IOException {
+        Long categoryId = this.resolveEntryCategoryId(prtId, folderPath, pathCategoryMap, importResult);
+        if (categoryId != null && categoryId < 0L) {
+            importResult.getFailedFiles().add(normalized);
+            return;
+        }
+        String filePath = fileUtil.generateFilePath(docsPath, UUID.randomUUID() + "." + extLower);
+        if (filePath == null) {
+            importResult.getFailedFiles().add(normalized);
+            return;
+        }
+        boolean extracted = this.extractEntry(zip, entry, filePath);
+        if (!extracted) {
+            importResult.getFailedFiles().add(normalized);
+            return;
+        }
+        long size = new File(filePath).length();
+        ResultData<Long> docResult = documentService.createDocument(entryName, extLower, size, filePath, prtId, categoryId);
+        if (docResult.getCode() == ResultData.OK) {
+            importResult.setCreatedCount(importResult.getCreatedCount() + 1);
+        } else {
+            importResult.getFailedFiles().add(normalized);
+        }
+    }
+
+    /**
+     * 逐级确保条目所在文件夹链的分类存在，未分类返回null，创建失败返回-1
+     * @param prtId 归档目标父id
+     * @param folderPath 文件夹路径
+     * @param pathCategoryMap 路径到分类id缓存
+     * @param importResult 导入结果
+     * @return 分类id，未分类null，失败-1
+     */
+    private Long resolveEntryCategoryId(Long prtId, String folderPath, Map<String, Long> pathCategoryMap, ZipImportResult importResult) {
+        if (folderPath.isEmpty()) {
+            return null;
+        }
+        Long cached = pathCategoryMap.get(folderPath);
+        if (cached != null) {
+            return cached;
+        }
+        Long parentId = 0L;
+        StringBuilder pathBuilder = new StringBuilder();
+        String[] segments = folderPath.split("/");
+        for (String segment : segments) {
+            String seg = segment.trim();
+            if (seg.isEmpty()) {
+                continue;
+            }
+            if (pathBuilder.length() > 0) {
+                pathBuilder.append('/');
+            }
+            pathBuilder.append(seg);
+            String currentPath = pathBuilder.toString();
+            Long mapped = pathCategoryMap.get(currentPath);
+            if (mapped != null) {
+                parentId = mapped;
+                continue;
+            }
+            boolean existed = documentCategoryService.queryCategoryByName(prtId, parentId, seg) != null;
+            Long created = documentCategoryService.ensureCategory(prtId, parentId, seg);
+            if (created == null) {
+                pathCategoryMap.put(currentPath, -1L);
+                return -1L;
+            }
+            if (!existed) {
+                importResult.setCreatedCategoryCount(importResult.getCreatedCategoryCount() + 1);
+            }
+            pathCategoryMap.put(currentPath, created);
+            parentId = created;
+        }
+        return parentId == 0L ? null : parentId;
+    }
+
+    /**
+     * 解压条目写入目标路径
+     * @param zip zip文件句柄
+     * @param entry 条目
+     * @param destPath 目标路径
+     * @return 是否成功
+     */
+    private boolean extractEntry(ZipFile zip, ZipEntry entry, String destPath) {
+        byte[] buffer = new byte[8192];
+        try (InputStream inputStream = new BufferedInputStream(zip.getInputStream(entry));
+             OutputStream outputStream = new BufferedOutputStream(new FileOutputStream(destPath))) {
+            int len = inputStream.read(buffer);
+            while (len != -1) {
+                outputStream.write(buffer, 0, len);
+                len = inputStream.read(buffer);
+            }
+            outputStream.flush();
+        } catch (IOException e) {
+            logger.error("extractEntry error, entryName={}, destPath={}", entry.getName(), destPath, e);
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * 判断条目是否为系统与压缩工具产物，静默跳过
+     * @param normalizedPath 归一化相对路径
+     * @return 是否忽略
+     */
+    private boolean isIgnorableEntry(String normalizedPath) {
+        String[] segments = normalizedPath.split("/");
+        for (String segment : segments) {
+            if ("__MACOSX".equals(segment) || ".DS_Store".equals(segment) || "Thumbs.db".equals(segment)) {
+                return true;
+            }
+            if (segment.startsWith(".") || segment.startsWith("~$")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 统计文件夹路径层级深度，空路径为0
+     * @param folderPath 文件夹路径
+     * @return 层级深度
+     */
+    private int countDepth(String folderPath) {
+        if (folderPath.isEmpty()) {
+            return 0;
+        }
+        int depth = 1;
+        for (int i = 0; i < folderPath.length(); i++) {
+            if (folderPath.charAt(i) == '/') {
+                depth++;
+            }
+        }
+        return depth;
     }
 }

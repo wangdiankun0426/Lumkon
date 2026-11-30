@@ -30,6 +30,12 @@
         <el-button v-hasPermi="['dms:upload:create']" type="primary" @click="handleUploadDocument">
           <el-icon style="margin-right: 4px"><DocumentAdd /></el-icon>上传文档
         </el-button>
+        <el-button v-hasPermi="['dms:upload:importZip']" type="primary" plain @click="handleOpenZipImport">
+          <el-icon style="margin-right: 4px"><FolderAdd /></el-icon>压缩包导入
+        </el-button>
+        <el-button v-hasPermi="['dms:document:move']" type="primary" plain @click="handleOpenMoveDialog" :disabled="selectedIds.length === 0">
+          <el-icon style="margin-right: 4px"><FolderOpened /></el-icon>移动到分类
+        </el-button>
         <el-button v-hasPermi="['dms:document:delete']" type="danger" @click="handleBatchDelete" :disabled="selectedIds.length === 0">
           <el-icon style="margin-right: 4px"><Delete /></el-icon>删除
           <span v-if="selectedIds.length > 0">({{ selectedIds.length }})</span>
@@ -40,17 +46,77 @@
         </el-button>
       </div>
     </div>
-    <!-- 文档列表 -->
-    <div style="width: 100%;">
+    <!-- 主体：左分类树 + 右文档列表 -->
+    <div class="kd-body">
+      <!-- 左侧文档分类树 -->
+      <div class="category-pane">
+        <div class="category-pane-title-row">
+          <div class="category-pane-title">文档分类</div>
+          <el-button v-hasPermi="['dms:category:create']" type="primary" size="small" @click="handleCreateRootCategory">
+            <el-icon><Plus /></el-icon>新增分类
+          </el-button>
+        </div>
+        <div class="category-tree-box">
+          <div
+              class="category-virtual-item"
+              :class="{ 'category-virtual-item-active': categoryMode === 'all' }"
+              @click="handleSelectAllDocuments"
+          >
+            <el-icon class="category-node-icon"><Grid /></el-icon>全部文档
+          </div>
+          <el-tree
+              ref="categoryTreeRef"
+              :data="categoryTree"
+              node-key="id"
+              highlight-current
+              :expand-on-click-node="false"
+              :props="{ children: 'children', label: 'name' }"
+              @node-click="handleCategoryNodeClick"
+          >
+            <template #default="{ data }">
+              <div class="category-node">
+                <el-icon class="category-node-icon"><Folder /></el-icon>
+                <span class="category-node-label">{{ data.name }}</span>
+                <span v-if="data.docCount" class="category-node-count">{{ data.docCount }}</span>
+                <el-dropdown
+                    v-if="hasCategoryOps"
+                    trigger="hover"
+                    @command="(command: string) => handleCategoryCommand(command, data)"
+                >
+                  <span class="category-node-more" @click.stop>
+                    <el-icon><MoreFilled /></el-icon>
+                  </span>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item v-if="checkPermi('dms:category:create')" command="child">
+                        <el-icon><FolderAdd /></el-icon>新建子分类
+                      </el-dropdown-item>
+                      <el-dropdown-item v-if="checkPermi('dms:category:update')" command="edit">
+                        <el-icon><Edit /></el-icon>改名/排序
+                      </el-dropdown-item>
+                      <el-dropdown-item v-if="checkPermi('dms:category:delete')" command="delete">
+                        <el-icon><Delete /></el-icon>删除
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+              </div>
+            </template>
+          </el-tree>
+        </div>
+      </div>
+
+      <!-- 右侧文档列表 -->
+      <div class="kd-main">
       <el-table
           ref="tableRef"
-          height="calc(100vh - 215px)"
+          height="calc(100vh - 220px)"
           :data="documentList"
           highlight-current-row
           @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center"/>
-        <el-table-column prop="id" label="编号" width="100" align="center"/>
+        <el-table-column prop="id" label="编号" width="60" align="center"/>
         <el-table-column prop="name" label="名称" min-width="300px" align="left">
           <template #default="scope">
             <DocumentIcon :ext="scope.row.ext" />
@@ -90,6 +156,11 @@
             </div>
           </template>
         </el-table-column>
+        <el-table-column prop="categoryName" label="所属分类" width="130" align="center">
+          <template #default="scope">
+            <span>{{ scope.row.categoryName || '未分类' }}</span>
+          </template>
+        </el-table-column>
         <el-table-column prop="sizeStr" label="大小" align="center"/>
         <el-table-column prop="ownerName" label="所有者" align="center" />
         <el-table-column prop="createdDt" label="创建时间" width="160" align="center"/>
@@ -114,19 +185,20 @@
           </template>
         </el-table-column>
       </el-table>
-    </div>
-    <!-- 分页 -->
-    <div>
-      <el-pagination
-          :current-page="documentQuery.pageNo"
-          :page-size="documentQuery.pageSize"
-          :page-sizes="pageSizes"
-          :background="true"
-          layout="total, sizes, prev, pager, next, jumper"
-          :total="total"
-          @size-change="handlePageChangeSize"
-          @current-change="handlePageChangeNo"
-      />
+        <!-- 分页 -->
+        <div>
+          <el-pagination
+              :current-page="documentQuery.pageNo"
+              :page-size="documentQuery.pageSize"
+              :page-sizes="pageSizes"
+              :background="true"
+              layout="total, sizes, prev, pager, next, jumper"
+              :total="total"
+              @size-change="handlePageChangeSize"
+              @current-change="handlePageChangeNo"
+          />
+        </div>
+      </div>
     </div>
 
     <!-- 文档修改表单 -->
@@ -178,7 +250,69 @@
     </el-drawer>
 
     <!-- 文件上传 -->
-    <document-upload v-model="uploadDocumentFormVisible" :prt-id="prtId" :doc-id="uploadDocId" :ext="uploadDocExt" @success="handleGetDocumentList" />
+    <document-upload
+        v-model="uploadDocumentFormVisible"
+        :prt-id="prtId"
+        :doc-id="uploadDocId"
+        :ext="uploadDocExt"
+        :category-id="uploadCategoryId"
+        :category-name="uploadCategoryName"
+        @success="handleCategoryChanged"
+    />
+
+    <!-- 移动到分类 -->
+    <el-drawer
+        v-model="moveVisible"
+        title="移动到分类"
+        direction="ltr"
+        size="26%"
+        :before-close="handleCloseMove"
+        :close-on-click-modal="false"
+    >
+      <el-form label-width="auto">
+        <el-form-item label="目标分类">
+          <el-tree-select
+              v-model="moveCategoryId"
+              :data="categoryTree"
+              :props="{ label: 'name', children: 'children' }"
+              node-key="id"
+              check-strictly
+              :render-after-expand="false"
+              placeholder="请选择目标分类"
+              style="width: 100%"
+          />
+        </el-form-item>
+      </el-form>
+      <form-tip
+          :tips="[
+            '已选 ' + selectedIds.length + ' 个文档，移动后立即生效并同步检索过滤；',
+            '移动到某分类后，该分类及其子分类的筛选与召回范围随之更新。'
+          ]"
+      />
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button type="primary" @click="handleSubmitMove">移动</el-button>
+          <el-button @click="handleCloseMove">取消</el-button>
+        </div>
+      </template>
+    </el-drawer>
+
+    <!-- 分类新增/修改 -->
+    <category-edit-drawer
+        v-model="categoryEditVisible"
+        :owner-id="numericPrtId ?? 0"
+        :tree="categoryTree"
+        :edit-node="categoryEditNode"
+        :default-prt-id="categoryDefaultPrtId"
+        @success="handleCategoryChanged"
+    />
+
+    <!-- 压缩包导入 -->
+    <zip-import-drawer
+        v-model="zipImportVisible"
+        :prt-id="numericPrtId ?? 0"
+        @success="handleCategoryChanged"
+    />
 
     <!-- 文件事件详情 -->
     <document-event v-model="documentEventVisible" :doc-id="documentEventDocId" />
@@ -250,9 +384,17 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import {
   pageDocumentListAPI, updateDocumentAPI, queryDocumentDetailAPI, deleteDocumentAPI,
-  batchDeleteDocumentAPI, batchResetDocumentEventAPI,
+  batchDeleteDocumentAPI, batchResetDocumentEventAPI, batchMoveDocumentAPI,
   type DocumentQuery, type DocumentResult, type DocumentSaveParams
 } from '@/api/dms/document'
+import {
+  queryDocumentCategoryTreeAPI, deleteDocumentCategoryAPI,
+  type DocumentCategoryTreeNode
+} from '@/api/dms/documentCategory'
+import { checkPermi } from '@/utils/permissionUtil'
+import CategoryEditDrawer from '@/views/dms/document/CategoryEditDrawer.vue'
+import ZipImportDrawer from '@/views/dms/document/ZipImportDrawer.vue'
+import type { TreeInstance } from 'element-plus'
 import { queryKnowledgeDetailAPI } from '@/api/kb/knowledge'
 import { queryGraphDetailAPI } from '@/api/kg/graph'
 import FormView from '@/components/FormView/index.vue'
@@ -268,7 +410,8 @@ import { isOk } from '@/types/api'
 import { parseAs } from '@/utils/json'
 import {
   ArrowLeft, Collection, Connection, Search, Refresh, DocumentAdd,
-  HelpFilled, Grid, Edit, Delete, Tickets, Files, Upload, EditPen
+  HelpFilled, Grid, Edit, Delete, Tickets, Files, Upload, EditPen,
+  Plus, Folder, FolderAdd, FolderOpened, MoreFilled
 } from '@element-plus/icons-vue'
 import { getDocumentCategory, DOCUMENT_CATEGORY } from '@/utils/documentUtil'
 
@@ -413,11 +556,40 @@ const formJson = ref<FormSchema | undefined>(undefined)
 
 // 批量操作相关
 const selectedIds = ref<number[]>([])
+const tableRef = ref<{ clearSelection: () => void } | null>(null)
+
+// 文档分类树
+const categoryTree = ref<DocumentCategoryTreeNode[]>([])
+const categoryTreeRef = ref<TreeInstance | null>(null)
+const categoryMode = ref<'all' | 'category'>('all')
+const currentCategoryId = ref<number | null>(null)
+const currentCategoryName = ref<string>('')
+const categoryEditVisible = ref<boolean>(false)
+const categoryEditNode = ref<DocumentCategoryTreeNode | null>(null)
+const categoryDefaultPrtId = ref<number>(0)
+const zipImportVisible = ref<boolean>(false)
+const moveVisible = ref<boolean>(false)
+const moveCategoryId = ref<number | undefined>(undefined)
+
+// 分类操作入口开关，无任何分类管理权限时隐藏更多气泡
+const hasCategoryOps = computed<boolean>(() => checkPermi('dms:category:create')
+    || checkPermi('dms:category:update')
+    || checkPermi('dms:category:delete'))
+
+// 上传默认归档分类：仅树选中具体分类时携带
+const uploadCategoryId = computed<number | undefined>(() => {
+  return categoryMode.value === 'category' ? currentCategoryId.value ?? undefined : undefined
+})
+const uploadCategoryName = computed<string | undefined>(() => {
+  return categoryMode.value === 'category' && currentCategoryName.value ? currentCategoryName.value : undefined
+})
 
 // 路由参数变化时重新加载
 watch(prtId, () => {
   documentQuery.value.prtId = numericPrtId.value ?? undefined
+  resetCategoryFilter()
   loadParentDetail()
+  loadCategoryTree()
   handleGetDocumentList()
 }, { immediate: true })
 
@@ -465,12 +637,14 @@ function handleGetDocumentList(): void {
 }
 
 /**
- * 重置查询条件
+ * 重置查询条件，同时清空分类过滤
  */
 function handleResetDocumentQuery(): void {
   documentQuery.value.pageNo = 1
   documentQuery.value.pageSize = 30
   documentQuery.value.name = undefined
+  resetCategoryFilter()
+  categoryTreeRef.value?.setCurrentKey(null)
   handleGetDocumentList()
 }
 
@@ -795,6 +969,152 @@ function handleSelectionChange(selection: DocumentResult[]): void {
 }
 
 /**
+ * 加载归属对象下的分类树
+ */
+function loadCategoryTree(): void {
+  const ownerId = numericPrtId.value
+  if (ownerId === null) {
+    categoryTree.value = []
+    return
+  }
+  queryDocumentCategoryTreeAPI(ownerId).then(res => {
+    if (!isOk(res)) return
+    categoryTree.value = res.data || []
+  })
+}
+
+/**
+ * 清空分类过滤，回到全部文档
+ */
+function resetCategoryFilter(): void {
+  categoryMode.value = 'all'
+  currentCategoryId.value = null
+  currentCategoryName.value = ''
+  documentQuery.value.categoryCode = undefined
+  documentQuery.value.onlyUncategorized = undefined
+}
+
+/**
+ * 选中全部文档，清除分类过滤
+ */
+function handleSelectAllDocuments(): void {
+  resetCategoryFilter()
+  categoryTreeRef.value?.setCurrentKey(null)
+  documentQuery.value.pageNo = 1
+  handleGetDocumentList()
+}
+
+/**
+ * 点击分类节点，按分类码前缀穿透查询子树文档
+ * @param data 分类节点
+ */
+function handleCategoryNodeClick(data: DocumentCategoryTreeNode): void {
+  categoryMode.value = 'category'
+  currentCategoryId.value = data.id
+  currentCategoryName.value = data.name ?? ''
+  documentQuery.value.onlyUncategorized = undefined
+  documentQuery.value.categoryCode = data.code
+  documentQuery.value.pageNo = 1
+  handleGetDocumentList()
+}
+
+/**
+ * 打开根分类新增抽屉
+ */
+function handleCreateRootCategory(): void {
+  categoryEditNode.value = null
+  categoryDefaultPrtId.value = 0
+  categoryEditVisible.value = true
+}
+
+/**
+ * 分类节点操作命令
+ * @param command 命令标识
+ * @param data 分类节点
+ */
+function handleCategoryCommand(command: string, data: DocumentCategoryTreeNode): void {
+  if (command === 'child') {
+    categoryEditNode.value = null
+    categoryDefaultPrtId.value = data.id
+    categoryEditVisible.value = true
+    return
+  }
+  if (command === 'edit') {
+    categoryEditNode.value = data
+    categoryEditVisible.value = true
+    return
+  }
+  if (command === 'delete') {
+    ElMessageBox.confirm(`是否确定删除分类「${data.name ?? ''}」？存在子分类或文档时不允许删除`, '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    }).then(() => {
+      deleteDocumentCategoryAPI({ id: data.id }).then(res => {
+        if (!isOk(res)) return
+        ElMessage.success('分类删除成功')
+        // 删除的分类正被选中时回到全部
+        if (currentCategoryId.value === data.id) {
+          resetCategoryFilter()
+        }
+        handleCategoryChanged()
+      })
+    }).catch(() => {})
+  }
+}
+
+/**
+ * 分类树或列表变动后统一刷新，文档上传/移动/导入成功回调
+ */
+function handleCategoryChanged(): void {
+  loadCategoryTree()
+  handleGetDocumentList()
+}
+
+/**
+ * 打开压缩包导入抽屉
+ */
+function handleOpenZipImport(): void {
+  zipImportVisible.value = true
+}
+
+/**
+ * 打开移动到分类抽屉
+ */
+function handleOpenMoveDialog(): void {
+  if (selectedIds.value.length === 0) return
+  moveCategoryId.value = undefined
+  moveVisible.value = true
+}
+
+/**
+ * 关闭移动抽屉并复位选择
+ */
+function handleCloseMove(): void {
+  moveCategoryId.value = undefined
+  moveVisible.value = false
+}
+
+/**
+ * 提交批量移动分类
+ */
+function handleSubmitMove(): void {
+  if (!moveCategoryId.value || moveCategoryId.value <= 0) {
+    ElMessage.warning('请选择目标分类')
+    return
+  }
+  const targetId = moveCategoryId.value
+  batchMoveDocumentAPI(selectedIds.value, targetId).then(res => {
+    if (!isOk(res)) return
+    ElMessage.success('移动成功')
+    selectedIds.value = []
+    tableRef.value?.clearSelection()
+    handleCloseMove()
+    handleCategoryChanged()
+  })
+}
+
+/**
  * 批量删除
  */
 function handleBatchDelete(): void {
@@ -883,6 +1203,127 @@ function handleBatchEvent(): void {
   &:hover {
     color: $color-primary;
   }
+}
+
+.kd-body {
+  display: flex;
+  gap: $spacing-lg;
+  align-items: flex-start;
+}
+
+.category-pane {
+  width: 240px;
+  flex-shrink: 0;
+  background-color: $bg-card;
+  border: 1px solid $border-color-light;
+  border-radius: $border-radius-lg;
+  box-shadow: $shadow-card;
+  padding: $spacing-md;
+}
+
+.category-pane-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-sm;
+  padding: $spacing-xs $spacing-sm $spacing-sm;
+}
+
+.category-pane-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: $color-text-secondary;
+}
+
+.category-tree-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: calc(100vh - 260px);
+  overflow-y: auto;
+}
+
+.category-virtual-item {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-sm;
+  border-radius: $border-radius-md;
+  cursor: pointer;
+  font-size: 13px;
+  color: $color-text-primary;
+  transition: $transition-fast;
+  border: 1px solid transparent;
+
+  &:hover {
+    background-color: $color-primary-soft;
+  }
+
+  &.category-virtual-item-active {
+    background-color: $color-primary-light;
+    border-color: $color-primary;
+    color: $color-primary;
+  }
+}
+
+.category-node {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding-right: 4px;
+  font-size: 13px;
+}
+
+.category-node-icon {
+  flex-shrink: 0;
+  color: $color-primary;
+}
+
+.category-node-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.category-node-count {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: $color-text-placeholder;
+}
+
+.category-node-more {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: $border-radius-sm;
+  color: $color-text-secondary;
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:focus,
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+:deep(.el-tree-node__content:hover) .category-node-more {
+  display: flex;
+}
+
+.category-node-more:hover {
+  background-color: $color-primary-light;
+  color: $color-primary;
+}
+
+.kd-main {
+  flex: 1;
+  min-width: 0;
 }
 
 // 行内快捷操作：hover 该行时才显示

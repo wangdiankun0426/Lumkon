@@ -27,6 +27,7 @@ public enum ObjectTypeEnum {
     KG_GRAPH(16,"知识图谱"),
     WORKFLOW(17,"workFlow"),
     WORKFLOW_INSTANCE(18,"workFlow实例"),
+    DOCUMENT_CATEGORY(19,"文档分类"),
     ;
 
     private Integer value;

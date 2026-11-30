@@ -22,6 +22,11 @@ public class DocumentCountResult extends BaseResult {
     private Long prtId;
 
     /**
+     * 文档分类id
+     */
+    private Long categoryId;
+
+    /**
      * 文档数量
      */
     private Integer documentCount;

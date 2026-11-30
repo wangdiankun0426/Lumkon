@@ -1,6 +1,7 @@
 package com.lumkon.web.rest.controller.dms;
 
 import com.lumkon.common.bean.base.ResultData;
+import com.lumkon.common.bean.dms.result.ZipImportResult;
 import com.lumkon.common.bean.sys.result.AttachmentResult;
 import com.lumkon.dms.service.IDmsUploadService;
 import com.lumkon.config.aspectj.annotation.RequiresPermi;
@@ -35,12 +36,13 @@ public class DmsUploadController {
      * @param file 文件
      * @param prtId 归档目标父id
      * @param docId 文档id
+     * @param categoryId 文档分类id
      * @return 上传结果
      */
     @RequiresPermi("dms:upload:create")
     @PostMapping
-    public ResultData<AttachmentResult> uploadFile(@RequestParam("file") MultipartFile file, @RequestParam(value = "prtId", required = false) Long prtId, @RequestParam(value = "docId", required = false) Long docId) {
-        return dmsService.uploadFile(file, prtId, docId);
+    public ResultData<AttachmentResult> uploadFile(@RequestParam("file") MultipartFile file, @RequestParam(value = "prtId", required = false) Long prtId, @RequestParam(value = "docId", required = false) Long docId, @RequestParam(value = "categoryId", required = false) Long categoryId) {
+        return dmsService.uploadFile(file, prtId, docId, categoryId);
     }
 
     /**
@@ -50,12 +52,13 @@ public class DmsUploadController {
      * @param totalChunks 分片总数
      * @param prtId 归档目标父id
      * @param docId 文档id
+     * @param categoryId 文档分类id
      * @return 上传会话id
      */
     @RequiresPermi("dms:upload:create")
     @PostMapping("init")
-    public ResultData<String> initUpload(@RequestParam("fileName") String fileName, @RequestParam("fileSize") Long fileSize, @RequestParam("totalChunks") Integer totalChunks, @RequestParam(value = "prtId", required = false) Long prtId, @RequestParam(value = "docId", required = false) Long docId) {
-        return dmsService.initUpload(fileName, fileSize, totalChunks, prtId, docId);
+    public ResultData<String> initUpload(@RequestParam("fileName") String fileName, @RequestParam("fileSize") Long fileSize, @RequestParam("totalChunks") Integer totalChunks, @RequestParam(value = "prtId", required = false) Long prtId, @RequestParam(value = "docId", required = false) Long docId, @RequestParam(value = "categoryId", required = false) Long categoryId) {
+        return dmsService.initUpload(fileName, fileSize, totalChunks, prtId, docId, categoryId);
     }
 
     /**
@@ -91,5 +94,17 @@ public class DmsUploadController {
     @PostMapping("merge")
     public ResultData<AttachmentResult> mergeUpload(@RequestParam("uploadId") String uploadId) {
         return dmsService.mergeUpload(uploadId);
+    }
+
+    /**
+     * zip整包导入，按文件夹层级自动建分类并创建文档
+     * @param file zip压缩包
+     * @param prtId 归档目标父id
+     * @return 导入结果回报
+     */
+    @RequiresPermi("dms:upload:importZip")
+    @PostMapping("importZip")
+    public ResultData<ZipImportResult> importZip(@RequestParam("file") MultipartFile file, @RequestParam("prtId") Long prtId) {
+        return dmsService.importZip(file, prtId);
     }
 }

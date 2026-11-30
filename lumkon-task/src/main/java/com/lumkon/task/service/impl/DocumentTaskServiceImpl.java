@@ -235,6 +235,8 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
                     document.put("id", documentResult.getId());
                     document.put("prtId", documentResult.getPrtId());
                     document.put("documentType", documentResult.getDocumentType());
+                    document.put("categoryId", documentResult.getCategoryId() == null ? 0L : documentResult.getCategoryId());
+                    document.put("categoryCode", documentResult.getCategoryCode() == null ? "" : documentResult.getCategoryCode());
                     document.put("name", documentResult.getName());
                     document.put("ext", documentResult.getExt());
                     document.put("ownerId", documentResult.getOwnerId());

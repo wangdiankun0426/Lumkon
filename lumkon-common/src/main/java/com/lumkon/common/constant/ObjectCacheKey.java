@@ -21,6 +21,11 @@ public class ObjectCacheKey {
     public final static String DEPT_CODE = "d_c_";
 
     /**
+     * 文档分类code码前缀
+     */
+    public final static String DOCUMENT_CATEGORY_CODE = "d_cat_c_";
+
+    /**
      * 登录后用户sessionId前缀
      */
     public final static String LOGIN_SESSION = "l_s_";

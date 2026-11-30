@@ -1,6 +1,7 @@
 package com.lumkon.dms.service;
 
 import com.lumkon.common.bean.base.ResultData;
+import com.lumkon.common.bean.dms.result.ZipImportResult;
 import com.lumkon.common.bean.sys.result.AttachmentResult;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -25,7 +26,19 @@ public interface IDmsUploadService {
      * @param docId 文档id
      * @return 上传结果
      */
-    ResultData<AttachmentResult> uploadFile(MultipartFile file, Long prtId, Long docId);
+    default ResultData<AttachmentResult> uploadFile(MultipartFile file, Long prtId, Long docId) {
+        return this.uploadFile(file, prtId, docId, null);
+    }
+
+    /**
+     * 通用上传文件并挂到分类
+     * @param file 文件
+     * @param prtId 归档目标父id
+     * @param docId 文档id
+     * @param categoryId 文档分类id，null或0表示未分类
+     * @return 上传结果
+     */
+    ResultData<AttachmentResult> uploadFile(MultipartFile file, Long prtId, Long docId, Long categoryId);
 
     /**
      * 初始化分片上传会话
@@ -36,7 +49,21 @@ public interface IDmsUploadService {
      * @param docId 文档id
      * @return 上传会话id
      */
-    ResultData<String> initUpload(String fileName, Long fileSize, Integer totalChunks, Long prtId, Long docId);
+    default ResultData<String> initUpload(String fileName, Long fileSize, Integer totalChunks, Long prtId, Long docId) {
+        return this.initUpload(fileName, fileSize, totalChunks, prtId, docId, null);
+    }
+
+    /**
+     * 初始化分片上传会话并记录目标分类
+     * @param fileName 文件名称
+     * @param fileSize 文件大小
+     * @param totalChunks 分片总数
+     * @param prtId 归档目标父id
+     * @param docId 文档id
+     * @param categoryId 文档分类id，null或0表示未分类
+     * @return 上传会话id
+     */
+    ResultData<String> initUpload(String fileName, Long fileSize, Integer totalChunks, Long prtId, Long docId, Long categoryId);
 
     /**
      * 上传单个分片
@@ -60,4 +87,12 @@ public interface IDmsUploadService {
      * @return 上传结果
      */
     ResultData<AttachmentResult> mergeUpload(String uploadId);
+
+    /**
+     * zip整包导入，按文件夹层级自动建分类并创建文档
+     * @param file zip压缩包
+     * @param prtId 归档目标父id
+     * @return 导入结果回报
+     */
+    ResultData<ZipImportResult> importZip(MultipartFile file, Long prtId);
 }

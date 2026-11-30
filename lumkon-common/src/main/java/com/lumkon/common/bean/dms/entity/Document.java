@@ -54,4 +54,14 @@ public class Document extends BaseEntity {
      * 所有者ID
      **/
     private Long ownerId;
+
+    /**
+     * 文档分类id
+     **/
+    private Long categoryId;
+
+    /**
+     * 文档分类码
+     **/
+    private String categoryCode;
 }

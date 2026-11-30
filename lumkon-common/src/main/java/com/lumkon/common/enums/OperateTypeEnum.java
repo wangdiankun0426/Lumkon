@@ -127,7 +127,11 @@ public enum OperateTypeEnum {
     DOCUMENT_VERSION_ROLLBACK(191, "回滚文档版本"),
     DOCUMENT_VERSION_DELETE(192, "删除文档历史版本"),
     // 图谱社区相关的操作记录
-    KG_COMMUNITY_GENERATE(194, "生成社区报告")
+    KG_COMMUNITY_GENERATE(194, "生成社区报告"),
+    // 文档分类相关的操作记录
+    DOCUMENT_CATEGORY_INSERT(200, "新增文档分类"),
+    DOCUMENT_CATEGORY_UPDATE(201, "修改文档分类"),
+    DOCUMENT_CATEGORY_DELETE(202, "删除文档分类")
 
     ;
 
