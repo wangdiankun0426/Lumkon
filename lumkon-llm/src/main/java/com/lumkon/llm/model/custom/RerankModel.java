@@ -33,11 +33,11 @@ import java.util.Map;
  *
  * @author wangdiankun
  * @since 2026-07-22 10:00:00
- * 排序模型（Cohere/Jina/SiliconFlow 兼容协议，POST /v1/rerank），实现 langchain4j ScoringModel
+ * 排序模型（Cohere/Jina/SiliconFlow 兼容协议），厂商地址以 rerank/reranks 结尾时直连否则追加 /rerank，实现 langchain4j ScoringModel
  */
 public class RerankModel implements ScoringModel {
     private final static Logger logger = LoggerFactory.getLogger(RerankModel.class);
-    private final String apiUrl;
+    private final String rerankUrl;
     private final String secretKey;
     private final ModelInfo modelInfo;
     private final HttpClient httpClient;
@@ -47,7 +47,7 @@ public class RerankModel implements ScoringModel {
         if (timeout == null || timeout.isZero() || timeout.isNegative()) {
             throw new IllegalArgumentException("timeout must be positive");
         }
-        this.apiUrl = apiUrl;
+        this.rerankUrl = this.buildRerankUrl(apiUrl);
         this.secretKey = secretKey;
         this.modelInfo = modelInfo;
         this.timeout = timeout;
@@ -76,7 +76,7 @@ public class RerankModel implements ScoringModel {
             body.put("documents", documents);
             body.put("top_n", documents.size());
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(apiUrl + "/rerank"))
+                    .uri(URI.create(rerankUrl))
                     .header("Content-Type", "application/json")
                     .header("Authorization", "Bearer " + secretKey)
                     .POST(HttpRequest.BodyPublishers.ofString(JsonUtil.toString(body), StandardCharsets.UTF_8))
@@ -139,6 +139,18 @@ public class RerankModel implements ScoringModel {
             return null;
         }
         return new TokenUsage(inputTokens);
+    }
+
+    /**
+     * 解析排序接口完整地址，厂商已给出完整重排路径时不再追加后缀
+     * @param apiUrl 厂商接口地址
+     * @return 排序接口完整地址
+     */
+    private String buildRerankUrl(String apiUrl) {
+        if (apiUrl.endsWith("/rerank") || apiUrl.endsWith("/reranks")) {
+            return apiUrl;
+        }
+        return apiUrl + "/rerank";
     }
 
     /**
