@@ -69,6 +69,10 @@ fn show_main_window(app: &tauri::AppHandle) {
 
 fn main() {
     tauri::Builder::default()
+        // 单实例必须最先注册：重复启动的进程在此拦截并退出，只唤起已运行实例的主窗口
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            show_main_window(app);
+        }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
