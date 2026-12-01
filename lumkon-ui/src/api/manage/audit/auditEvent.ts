@@ -41,6 +41,16 @@ export interface AuditEventQuery {
      */
     actorId?: number;
 
+    /**
+     * 使用平台编码
+     */
+    loginPlatform?: number;
+
+    /**
+     * 来源地区
+     */
+    ipRegion?: string;
+
             /**
      * 来源IP
      */
@@ -108,6 +118,16 @@ export interface AuditEventRow {
      */
     actorName?: string;
 
+    /**
+     * 使用平台编码
+     */
+    loginPlatform?: number;
+
+    /**
+     * 使用平台名称
+     */
+    loginPlatformName?: string;
+
         /**
      * 资源类型
      */
@@ -139,6 +159,11 @@ export interface AuditEventRow {
      * 来源IP
      */
     sourceIp?: string;
+
+    /**
+     * 来源地区
+     */
+    ipRegion?: string;
 
     /**
      * 链路追踪id

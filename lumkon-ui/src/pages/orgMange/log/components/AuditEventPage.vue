@@ -36,8 +36,20 @@
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="4">
+            <el-form-item label="使用平台">
+              <el-select v-model="filters.loginPlatform" clearable placeholder="全部平台">
+                <el-option v-for="item in platformOptions" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="4">
             <el-form-item label="来源IP">
               <el-input v-model="filters.sourceIp" clearable placeholder="输入来源IP" />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="4">
+            <el-form-item label="来源地区">
+              <el-input v-model="filters.ipRegion" clearable placeholder="输入地区关键词" />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="4">
@@ -63,6 +75,9 @@
       <el-table-column label="操作者" min-width="150" align="center">
         <template #default="scope">{{ scope.row.actorName || '系统' }}</template>
       </el-table-column>
+      <el-table-column label="使用平台" width="130" align="center">
+        <template #default="scope">{{ scope.row.loginPlatformName || '未记录' }}</template>
+      </el-table-column>
       <el-table-column prop="actionName" label="事件" min-width="180" align="center" />
       <el-table-column v-if="!isAuth" label="资源" min-width="150" align="center">
         <template #default="scope">{{ scope.row.resourceId || '无' }}</template>
@@ -74,6 +89,9 @@
         </template>
       </el-table-column>
       <el-table-column prop="sourceIp" label="来源IP" width="140" align="center" />
+      <el-table-column label="来源地区" min-width="160" align="center" show-overflow-tooltip>
+        <template #default="scope">{{ scope.row.ipRegion || '未记录' }}</template>
+      </el-table-column>
       <el-table-column label="链路标识" min-width="180" align="center" show-overflow-tooltip>
         <template #default="scope">{{ scope.row.traceId || '无' }}</template>
       </el-table-column>
@@ -137,6 +155,16 @@ interface AuditFilters {
   actorId?: number;
 
   /**
+   * 使用平台编码
+   */
+  loginPlatform?: number;
+
+  /**
+   * 来源地区
+   */
+  ipRegion?: string;
+
+  /**
    * 来源IP
    */
   sourceIp?: string;
@@ -150,6 +178,18 @@ interface AuditFilters {
 const props = defineProps<{
   scope: AuditScope;
 }>()
+/**
+ * 使用平台筛选项，与后端 LoginPlatformEnum 编码一致
+ */
+const platformOptions: { value: number; label: string }[] = [
+  {value: 0, label: '未知终端'},
+  {value: 1, label: 'PC浏览器端'},
+  {value: 2, label: 'H5移动端'},
+  {value: 3, label: 'PC客户端'},
+  {value: 4, label: '企微PC端'},
+  {value: 5, label: '企微移动端'},
+  {value: 6, label: '微信小程序端'}
+]
 const isAuth = computed<boolean>(() => props.scope === 'AUTH')
 const loading = ref<boolean>(false)
 const records = ref<AuditEventRow[]>([])
@@ -173,7 +213,7 @@ onMounted(() => {
  * @returns 筛选项
  */
 function createEmptyFilters(): AuditFilters {
-  return {action: undefined, result: undefined, actorId: undefined, sourceIp: undefined, traceId: undefined}
+  return {action: undefined, result: undefined, actorId: undefined, loginPlatform: undefined, ipRegion: undefined, sourceIp: undefined, traceId: undefined}
 }
 
 /**
@@ -223,6 +263,8 @@ function buildEventQuery(): AuditEventQuery {
     endTime: timeRange.value[1].toISOString(),
     action: filters.action,
     result: filters.result,
+    loginPlatform: filters.loginPlatform,
+    ipRegion: filters.ipRegion,
     sourceIp: filters.sourceIp,
     traceId: filters.traceId
   }

@@ -10,10 +10,12 @@
               <el-tag :type="resultTagType">{{ eventData.resultName }}</el-tag>
             </el-descriptions-item>
             <el-descriptions-item label="操作者">{{ actorText }}</el-descriptions-item>
+            <el-descriptions-item label="使用平台">{{ eventData.loginPlatformName || '未记录' }}</el-descriptions-item>
             <el-descriptions-item label="发生时间">{{ formatDate(eventData.eventTime) }}</el-descriptions-item>
             <el-descriptions-item label="资源">{{ resourceText }}</el-descriptions-item>
             <el-descriptions-item label="耗时">{{ eventData.durationMs == null ? '未记录' : `${eventData.durationMs}毫秒` }}</el-descriptions-item>
             <el-descriptions-item label="来源IP">{{ eventData.sourceIp || '未记录' }}</el-descriptions-item>
+            <el-descriptions-item label="来源地区">{{ eventData.ipRegion || '未记录' }}</el-descriptions-item>
             <el-descriptions-item label="链路标识">{{ eventData.traceId || '未记录' }}</el-descriptions-item>
             <el-descriptions-item label="失败原因" :span="2">{{ eventData.failReason || '无' }}</el-descriptions-item>
             <el-descriptions-item label="事件标识" :span="2">{{ eventData.eventId }}</el-descriptions-item>
