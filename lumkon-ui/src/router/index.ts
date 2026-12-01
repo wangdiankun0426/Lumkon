@@ -6,6 +6,7 @@
  */
 import { createRouter, createWebHistory, createWebHashHistory } from 'vue-router';
 import type { RouteRecordRaw } from 'vue-router';
+import { ElMessage } from 'element-plus';
 import { isDesktop } from '@desktop/env';
 import store from '@/store';
 import { getTyped } from '@/store/typed';
@@ -51,6 +52,13 @@ router.beforeEach(async (to, from) => {
             const res = await getSessionAPI();
             if (!res || res.code !== 200) {
                 store.dispatch('user/logout');
+                return '/login';
+            }
+            // 客户端仅面向普通用户，站点管理员已登录态同样拦截
+            if (isDesktop && res.data?.accountType === 2) {
+                store.dispatch('user/logout');
+                store.dispatch('permission/reset');
+                ElMessage.warning('站点管理员请使用 Web 端登录，客户端仅支持普通用户使用');
                 return '/login';
             }
             store.dispatch('user/setUserInfo', { userInfo: res.data });

@@ -12,6 +12,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { isDesktop } from '@desktop/env'
 import { getSessionAPI, type LoginForm } from "@/api/manage/auth/login";
 import { useTypedStore } from '@/store/typed';
 import { type ApiResult } from '@/types/api';
@@ -79,6 +80,17 @@ function handleOAuthLogin(): void {
     if (res && res.code === 200) {
       const sessionRes = await getSessionAPI()
       if (sessionRes && sessionRes.code === 200 && sessionRes.data) {
+        // 客户端仅面向普通用户，站点管理员登录后立即拦截并清除凭证
+        if (isDesktop && sessionRes.data.accountType === 2) {
+          store.dispatch('user/logout')
+          store.dispatch('permission/reset')
+          statusText.value = '登录失败：站点管理员请使用 Web 端登录'
+          ElMessage.warning('站点管理员请使用 Web 端登录，客户端仅支持普通用户使用')
+          setTimeout(() => {
+            router.push('/login')
+          }, 2000)
+          return
+        }
         store.dispatch('user/setUserInfo', { userInfo: sessionRes.data })
         statusText.value = '登录成功，正在跳转...'
         ElMessage.success('登录成功')

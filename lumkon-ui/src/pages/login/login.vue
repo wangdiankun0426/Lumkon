@@ -179,6 +179,7 @@ import { getAgreement, readStoredAgreementAck, writeAgreementAck, clearAgreement
 import Validate from '@/assets/icons/validate.vue';
 import { ref, onMounted } from "vue";
 import { useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
 import { useTypedStore } from '@/store/typed';
 import { isOk, type ApiResult } from '@/types/api';
@@ -426,6 +427,14 @@ async function submitLoginForm(): Promise<void> {
   if (res && res.code === 200) {
     const sessionRes = await getSessionAPI();
     if (isOk(sessionRes) && sessionRes.data) {
+      // 客户端仅面向普通用户，站点管理员登录后立即拦截并清除凭证
+      if (isDesktop && sessionRes.data.accountType === 2) {
+        store.dispatch('user/logout');
+        store.dispatch('permission/reset');
+        ElMessage.warning('站点管理员请使用 Web 端登录，客户端仅支持普通用户使用');
+        loading.value = false;
+        return;
+      }
       store.dispatch('user/setUserInfo', { userInfo: sessionRes.data });
       router.push({ path: '/' });
     }
