@@ -1,7 +1,6 @@
 package com.lumkon.config.aspectj.aspect;
 
 import com.lumkon.config.rabbitmq.MqProducer;
-import com.lumkon.common.bean.base.BaseException;
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.constant.AspectOrder;
@@ -59,30 +58,34 @@ public class AuditEventAspect {
     }
 
     /**
-     * 环绕通知，方法结束后采集审计事件投递，投递异常不阻断业务
+     * 环绕通知，方法结束后采集审计事件投递，投递异常不阻断业务，采集后恢复线程会话为进入时状态
      * @param joinPoint 连接点
      * @return 业务结果
      * @throws Throwable 业务异常
      */
     @Around(value = "pointcut()")
     public Object doAround(ProceedingJoinPoint joinPoint) throws Throwable {
-        Long userId = SessionHolder.getCurrentUserId();
-        if (userId == null) {
-            throw new BaseException(ErrorCodeEnum.NOT_LOGIN);
-        }
         AuditEvent annotation = this.getAnnotation(joinPoint);
         if (annotation == null) {
             return joinPoint.proceed();
         }
         AuditEventEnum eventType = annotation.eventType();
         boolean onlySuccess = annotation.onlySuccess();
+        boolean hadSession = SessionHolder.getCurrentUserId() != null;
         long start = System.nanoTime();
         Object obj = null;
         try {
             obj = joinPoint.proceed();
             return obj;
         } finally {
-            this.collect(obj, eventType, onlySuccess, start);
+            try {
+                this.collect(obj, eventType, onlySuccess, start);
+            } finally {
+                // 清理方法执行中新建的会话，防线程复用残留身份
+                if (!hadSession && SessionHolder.getCurrentUserId() != null) {
+                    SessionHolder.clearLocalSession();
+                }
+            }
         }
     }
 
@@ -98,6 +101,11 @@ public class AuditEventAspect {
             return;
         }
         if (onlySuccess && result.getCode() != ResultData.OK) {
+            return;
+        }
+        // 无登录上下文时无法确定操作人，跳过投递
+        if (SessionHolder.getCurrentUserId() == null) {
+            logger.warn("audit event skipped without login context, action={}", eventType.name());
             return;
         }
         com.lumkon.common.bean.audit.entity.AuditEvent event = this.newEvent(eventType);

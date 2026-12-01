@@ -154,4 +154,58 @@ class AuditEventAspectTest {
         verifyNoInteractions(mqProducer);
     }
 
+    /**
+     * 验证登录时无会话不拦截，方法中建立会话后事件补全操作人与租户，投递后线程会话清空
+     */
+    @Test
+    void shouldFillActorFromSessionEstablishedByBusinessAndRestoreThread() throws Throwable {
+        SessionHolder.clearLocalSession();
+        MethodSignature loginSignature = mock(MethodSignature.class);
+        Method loginMethod = AuditEventAspectFixture.class.getMethod("loginOnlySuccess");
+        when(loginSignature.getMethod()).thenReturn(loginMethod);
+        ProceedingJoinPoint loginJoinPoint = mock(ProceedingJoinPoint.class);
+        when(loginJoinPoint.getSignature()).thenReturn(loginSignature);
+        Session newSession = new Session();
+        newSession.setSessionId("login-session-303");
+        newSession.setUserId(303L);
+        newSession.setTenantId(109L);
+        newSession.setAccountType(AccountTypeEnum.COMMON.getValue());
+        ResultData<Session> loginResult = new ResultData<>();
+        loginResult.setCode(ResultData.OK);
+        loginResult.setData(newSession);
+        when(loginJoinPoint.proceed()).thenAnswer(invocation -> {
+            SessionHolder.initLocalSession(newSession);
+            return loginResult;
+        });
+        Object returned = aspect.doAround(loginJoinPoint);
+        ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
+        verify(mqProducer).sendAuditEventMq(captor.capture(), anyString());
+        AuditEvent event = JsonUtil.toObject(captor.getValue(), AuditEvent.class);
+        assertEquals("LOGIN_SUCCESS", event.getAction());
+        assertEquals("SUCCESS", event.getResult());
+        assertEquals(303L, event.getActorId());
+        assertEquals(109L, event.getTenantId());
+        assertEquals(loginResult, returned);
+        assertNull(SessionHolder.getCurrentUserId());
+    }
+
+    /**
+     * 验证方法结束后仍无登录上下文时不抛不投，仅透传业务结果
+     */
+    @Test
+    void shouldSkipWithoutThrowingWhenNoSessionAfterBusiness() throws Throwable {
+        SessionHolder.clearLocalSession();
+        MethodSignature loginSignature = mock(MethodSignature.class);
+        Method loginMethod = AuditEventAspectFixture.class.getMethod("loginOnlySuccess");
+        when(loginSignature.getMethod()).thenReturn(loginMethod);
+        ProceedingJoinPoint loginJoinPoint = mock(ProceedingJoinPoint.class);
+        when(loginJoinPoint.getSignature()).thenReturn(loginSignature);
+        ResultData<Session> loginResult = new ResultData<>();
+        loginResult.setCode(ResultData.OK);
+        when(loginJoinPoint.proceed()).thenReturn(loginResult);
+        Object returned = aspect.doAround(loginJoinPoint);
+        assertEquals(loginResult, returned);
+        verifyNoInteractions(mqProducer);
+    }
+
 }

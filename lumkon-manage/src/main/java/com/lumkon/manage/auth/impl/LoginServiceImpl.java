@@ -300,6 +300,8 @@ public class LoginServiceImpl implements ILoginService {
         }
         String sessionId = session.getSessionId();
         loginVO.setSessionId(sessionId);
+        // 建立登录上下文供审计切面补全操作人，由切面采集后清理
+        SessionHolder.initLocalSession(session);
         try {
             TraceLogUtil.cacheTrackUserId(userId);
             TraceLogUtil.cacheTenantId(currentTenantId);
