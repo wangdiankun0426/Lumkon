@@ -7,10 +7,12 @@ import com.lumkon.common.constant.AspectOrder;
 import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.AuditResultEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
+import com.lumkon.common.enums.LoginPlatformEnum;
 import com.lumkon.common.utils.JsonUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.common.utils.TraceLogUtil;
 import com.lumkon.config.aspectj.annotation.AuditEvent;
+import com.lumkon.config.util.IpRegionUtil;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.Signature;
@@ -135,10 +137,15 @@ public class AuditEventAspect {
         event.setTenantId(tenantId);
         Long actorId = SessionHolder.getCurrentUserId();
         event.setActorId(actorId);
+        Integer loginPlatform = SessionHolder.getCurrentLoginPlatform();
+        LoginPlatformEnum platformEnum = LoginPlatformEnum.indexOf(loginPlatform);
+        event.setLoginPlatform(platformEnum.getValue());
         String traceId = TraceLogUtil.getTrackId();
         event.setTraceId(traceId);
         String sourceIp = TraceLogUtil.getSourceIp();
         event.setSourceIp(sourceIp);
+        String ipRegion = IpRegionUtil.getRegion(sourceIp);
+        event.setIpRegion(ipRegion);
         return event;
     }
 

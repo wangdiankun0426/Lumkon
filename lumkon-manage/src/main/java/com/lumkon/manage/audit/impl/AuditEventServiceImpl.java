@@ -13,6 +13,7 @@ import com.lumkon.common.bean.sys.result.UserResult;
 import com.lumkon.common.enums.AuditCategoryEnum;
 import com.lumkon.common.enums.AuditResultEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
+import com.lumkon.common.enums.LoginPlatformEnum;
 import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.utils.BeanUtil;
 import com.lumkon.common.utils.CollectionUtil;
@@ -240,6 +241,9 @@ public class AuditEventServiceImpl extends BaseService<AuditEventQuery, AuditEve
             String eventResultValue = eventResult.getResult();
             String resultName = this.getResultName(eventResultValue);
             eventResult.setResultName(resultName);
+            Integer loginPlatform = eventResult.getLoginPlatform();
+            String loginPlatformName = this.getLoginPlatformName(loginPlatform);
+            eventResult.setLoginPlatformName(loginPlatformName);
         }
         this.supplyActorNames(list);
     }
@@ -291,6 +295,9 @@ public class AuditEventServiceImpl extends BaseService<AuditEventQuery, AuditEve
         String eventResult = event.getResult();
         String resultName = this.getResultName(eventResult);
         result.setResultName(resultName);
+        Integer loginPlatform = event.getLoginPlatform();
+        String loginPlatformName = this.getLoginPlatformName(loginPlatform);
+        result.setLoginPlatformName(loginPlatformName);
         this.supplyActorName(result);
         return result;
     }
@@ -338,6 +345,19 @@ public class AuditEventServiceImpl extends BaseService<AuditEventQuery, AuditEve
             }
         }
         return eventResult;
+    }
+
+    /**
+     * 查询使用平台名称，空值返回空，未知编码按未知终端展示
+     * @param loginPlatform 平台编码
+     * @return 平台名称
+     */
+    private String getLoginPlatformName(Integer loginPlatform) {
+        if (loginPlatform == null) {
+            return null;
+        }
+        LoginPlatformEnum platformEnum = LoginPlatformEnum.indexOf(loginPlatform);
+        return platformEnum.getDesc();
     }
 
 

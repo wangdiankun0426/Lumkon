@@ -60,6 +60,16 @@ public class AuditEventResult extends BaseResult {
      */
     private String actorName;
 
+    /**
+     * 使用平台
+     */
+    private Integer loginPlatform;
+
+    /**
+     * 使用平台名称
+     */
+    private String loginPlatformName;
+
 
     /**
      * 资源类型
@@ -93,6 +103,11 @@ public class AuditEventResult extends BaseResult {
      * 来源IP
      */
     private String sourceIp;
+
+    /**
+     * 来源地区
+     */
+    private String ipRegion;
 
     /**
      * 链路追踪id

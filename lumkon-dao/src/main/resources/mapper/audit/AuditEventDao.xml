@@ -2,8 +2,8 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.lumkon.dao.audit.AuditEventDao" >
     <sql id="listColumnList">
-        id, event_id, tenant_id, action, event_time, duration_ms, actor_id,
-        resource_type, resource_id, result, fail_reason, source_ip, trace_id
+        id, event_id, tenant_id, action, event_time, duration_ms, actor_id, login_platform,
+        resource_type, resource_id, result, fail_reason, source_ip, ip_region, trace_id
     </sql>
 
     <sql id="allColumnList">
@@ -41,6 +41,12 @@
                 #{item}
             </foreach>
         </if>
+        <if test="ipRegion != null and ipRegion != ''">
+            and ip_region like concat('%', #{ipRegion}, '%')
+        </if>
+        <if test="loginPlatform != null">
+            and login_platform = #{loginPlatform}
+        </if>
         <if test="sourceIp != null and sourceIp != ''">
             and source_ip = #{sourceIp}
         </if>
@@ -51,13 +57,13 @@
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         insert into audit_event (
-            event_id, tenant_id, action, event_time, duration_ms, actor_id,
+            event_id, tenant_id, action, event_time, duration_ms, actor_id, login_platform,
             resource_type, resource_id, result, fail_reason,
-            source_ip, trace_id
+            source_ip, ip_region, trace_id
         ) values (
-            #{eventId}, #{tenantId}, #{action}, #{eventTime}, #{durationMs}, #{actorId},
+            #{eventId}, #{tenantId}, #{action}, #{eventTime}, #{durationMs}, #{actorId}, #{loginPlatform},
             #{resourceType}, #{resourceId}, #{result}, #{failReason},
-            #{sourceIp}, #{traceId}
+            #{sourceIp}, #{ipRegion}, #{traceId}
         )
     </insert>
 

@@ -48,7 +48,15 @@ public class AuditEventQuery extends BaseQuery {
      */
     private Long actorId;
 
+    /**
+     * 使用平台
+     */
+    private Integer loginPlatform;
 
+    /**
+     * 来源地区
+     */
+    private String ipRegion;
 
     /**
      * 来源IP

@@ -6,8 +6,10 @@ import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.bean.sys.entity.Session;
 import com.lumkon.common.enums.AccountTypeEnum;
 import com.lumkon.common.enums.AuditResultEnum;
+import com.lumkon.common.enums.LoginPlatformEnum;
 import com.lumkon.common.enums.RoleTypeEnum;
 import com.lumkon.common.utils.JsonUtil;
+import com.lumkon.common.utils.TraceLogUtil;
 import com.lumkon.config.aspectj.aspect.AuditEventAspect;
 import com.lumkon.config.rabbitmq.MqProducer;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -61,16 +63,19 @@ class AuditEventAspectTest {
         session.setUserId(201L);
         session.setAccountType(AccountTypeEnum.COMMON.getValue());
         session.setRoleType(RoleTypeEnum.ORG_ADMIN.getValue());
+        session.setLoginPlatform(LoginPlatformEnum.PC.getValue());
         SessionHolder.initLocalSession(session);
+        TraceLogUtil.cacheSourceIp("114.114.114.114");
     }
 
     @AfterEach
     void tearDown() {
         SessionHolder.clearLocalSession();
+        TraceLogUtil.clear();
     }
 
     /**
-     * 验证无挂载事件时切片按注解操作类型构造事件，成功码补全SUCCESS并回填资源id后直发MQ
+     * 验证无挂载事件时切片按注解操作类型构造事件，成功码补全SUCCESS并回填资源id，补全来源IP地区与使用平台后直发MQ
      */
     @Test
     void shouldConstructFromAnnotationWhenNoAttachedEvent() throws Throwable {
@@ -87,6 +92,9 @@ class AuditEventAspectTest {
         assertEquals("SUCCESS", event.getResult());
         assertEquals("99", event.getResourceId());
         assertEquals(103L, event.getTenantId());
+        assertEquals("114.114.114.114", event.getSourceIp());
+        assertNotNull(event.getIpRegion());
+        assertEquals(1, event.getLoginPlatform());
         assertNotNull(event.getEventId());
         assertNotNull(event.getEventTime());
         assertNotNull(event.getDurationMs());

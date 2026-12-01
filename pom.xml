@@ -54,6 +54,7 @@
         <neo4j-java-driver.version>5.27.0</neo4j-java-driver.version>
         <dysmsapi20170525.version>3.1.0</dysmsapi20170525.version>
         <tea-openapi.version>0.3.6</tea-openapi.version>
+        <ip2region.version>2.7.0</ip2region.version>
     </properties>
 
     <!--依赖管理（用于继承）-->
@@ -221,6 +222,12 @@
                 <groupId>org.jeewx</groupId>
                 <artifactId>jeewx-api</artifactId>
                 <version>1.2.2</version>
+            </dependency>
+            <!-- ip2region 离线IP归属地库 -->
+            <dependency>
+                <groupId>org.lionsoul</groupId>
+                <artifactId>ip2region</artifactId>
+                <version>${ip2region.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

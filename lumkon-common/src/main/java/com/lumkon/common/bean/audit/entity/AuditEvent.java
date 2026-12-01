@@ -44,6 +44,11 @@ public class AuditEvent extends BaseEntity {
      */
     private Long actorId;
 
+    /**
+     * 使用平台
+     */
+    private Integer loginPlatform;
+
 
     /**
      * 资源类型
@@ -72,6 +77,11 @@ public class AuditEvent extends BaseEntity {
      * 来源IP
      */
     private String sourceIp;
+
+    /**
+     * 来源地区
+     */
+    private String ipRegion;
 
     /**
      * 链路追踪id

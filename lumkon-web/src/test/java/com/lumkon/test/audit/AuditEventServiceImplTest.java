@@ -20,6 +20,7 @@ import com.lumkon.manage.audit.impl.AuditEventServiceImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -33,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -74,7 +76,7 @@ class AuditEventServiceImplTest {
     }
 
     /**
-     * 验证分页查询按当前租户收口且认证视图派生命中动作集合过滤
+     * 验证分页查询按当前租户收口且认证视图派生命中动作集合过滤，列表补全动作、结果与使用平台名称
      */
     @Test
     void shouldPageEventsWithTenantAndCategory() {
@@ -83,6 +85,7 @@ class AuditEventServiceImplTest {
         row.setEventId("event-1");
         row.setAction("LOGIN_SUCCESS");
         row.setResult("SUCCESS");
+        row.setLoginPlatform(1);
         when(auditEventDao.queryEventCount(any(AuditEventQuery.class))).thenReturn(1);
         when(auditEventDao.queryEventList(any(AuditEventQuery.class))).thenReturn(List.of(row));
         ResultData<PageResult<AuditEventResult>> result = auditEventService.pageEventList(AuditCategoryEnum.AUTH, query);
@@ -97,6 +100,7 @@ class AuditEventServiceImplTest {
         assertEquals("认证审计", first.getCategoryName());
         assertEquals("登录成功", first.getActionName());
         assertEquals("成功", first.getResultName());
+        assertEquals("PC浏览器端", first.getLoginPlatformName());
     }
 
     /**
@@ -225,13 +229,14 @@ class AuditEventServiceImplTest {
     }
 
     /**
-     * 验证详情返回动作名称与实时补齐的操作人名称
+     * 验证详情返回动作名称、使用平台名称与实时补齐的操作人名称
      */
     @Test
     void shouldReturnDetailWithActionName() {
         AuditEvent event = this.createEvent(1L, NOW);
         event.setAction("ROLE_UPDATE");
         event.setActorId(201L);
+        event.setLoginPlatform(1);
         when(auditEventDao.queryByEventId("event-1", 103L)).thenReturn(event);
         UserResult user = new UserResult();
         user.setId(201L);
@@ -241,6 +246,7 @@ class AuditEventServiceImplTest {
         AuditEventResult detail = result.getData();
         assertEquals(ResultData.OK, result.getCode());
         assertEquals("修改角色", detail.getActionName());
+        assertEquals("PC浏览器端", detail.getLoginPlatformName());
         assertEquals("张三", detail.getActorName());
     }
 
@@ -270,6 +276,24 @@ class AuditEventServiceImplTest {
         doThrow(new DuplicateKeyException("duplicate")).when(auditEventDao).insertDB(event);
         ResultData<Void> result = auditEventService.createEvent(event);
         assertEquals(ResultData.OK, result.getCode());
+    }
+
+    /**
+     * 验证分页查询将来源地区关键词与使用平台编码原样传给DAO
+     */
+    @Test
+    void shouldKeepRegionAndPlatformFilters() {
+        AuditEventQuery query = this.createQuery();
+        query.setIpRegion("江苏");
+        query.setLoginPlatform(1);
+        when(auditEventDao.queryEventCount(any(AuditEventQuery.class))).thenReturn(0);
+        when(auditEventDao.queryEventList(any(AuditEventQuery.class))).thenReturn(List.of());
+        auditEventService.pageEventList(AuditCategoryEnum.OPERATE, query);
+        ArgumentCaptor<AuditEventQuery> captor = ArgumentCaptor.forClass(AuditEventQuery.class);
+        verify(auditEventDao).queryEventCount(captor.capture());
+        AuditEventQuery daoQuery = captor.getValue();
+        assertEquals("江苏", daoQuery.getIpRegion());
+        assertEquals(1, daoQuery.getLoginPlatform());
     }
 
     /**
