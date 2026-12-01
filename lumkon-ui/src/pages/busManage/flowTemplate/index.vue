@@ -289,10 +289,10 @@ function handleCurrentChange(pageNo: number): void {
  */
 function cardActions(item: FlowTemplateResult): { key: string; label: string; icon: string; perms?: string[]; onClick: () => void }[] {
   return [
-    { key: 'instance', label: '流程实例', icon: 'Files', onClick: () => handleOpenInstance(item) },
-    { key: 'designer', label: '设计流程', icon: 'SetUp',onClick: () => handleOpenDesigner(item) },
     { key: 'edit', label: '修改', icon: 'Edit',perms: ['flow:template:update'],onClick: () => handleOpenUpdateForm(item) },
-    { key: 'delete', label: '删除', icon: 'Delete',perms: ['flow:template:delete'],onClick: () => handleDelete(item) }
+    { key: 'delete', label: '删除', icon: 'Delete',perms: ['flow:template:delete'],onClick: () => handleDelete(item) },
+    { key: 'instance', label: '实例', icon: 'Files', onClick: () => handleOpenInstance(item) },
+    { key: 'designer', label: '设计', icon: 'SetUp',onClick: () => handleOpenDesigner(item) },
   ];
 }
 

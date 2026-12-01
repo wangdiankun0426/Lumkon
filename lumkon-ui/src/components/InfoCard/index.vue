@@ -20,17 +20,19 @@
         :title="description"
     >{{ description }}</div>
     <div
+        ref="barRef"
         class="info-card-bar"
+        :style="{ gridTemplateColumns: `repeat(${barCellCount}, minmax(0, 1fr))` }"
         v-if="permittedActions.length"
     >
       <template
           v-for="(act, i) in visibleActions"
           :key="act.key || i"
       >
-        <span v-if="i > 0" class="info-card-bar-split">|</span>
         <span
             class="info-card-bar-btn"
             :class="{ 'is-disabled': act.disabled || act.loading }"
+            :title="act.label"
             @click="handleAction(act)"
         >
           <el-icon
@@ -47,7 +49,6 @@
 
       <!-- 超出一行的按钮折叠进气泡 -->
       <template v-if="hiddenActions.length">
-        <span class="info-card-bar-split">|</span>
         <el-popover
             placement="top"
             trigger="hover"
@@ -76,17 +77,28 @@
           </div>
         </el-popover>
       </template>
+
+      <!-- 空栅栏占位，让均分网格与分隔竖杠保持完整 -->
+      <span
+          v-for="i in blankCellCount"
+          :key="`blank-${i}`"
+          class="info-card-bar-blank"
+      />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Component } from 'vue'
 import { Loading } from '@element-plus/icons-vue'
 import { checkPermi } from '@/utils/permissionUtil'
 
-const MAX_BAR_ACTIONS = 3
+// 底栏内容宽度达到 400px 时用 7 个栅栏，否则 5 个，按底栏实际宽度判断不受窗口缩放比影响
+const BAR_WIDE_THRESHOLD = 400
+const isWideBar = ref(false)
+const barRef = ref<HTMLElement | null>(null)
+let barObserver: ResizeObserver | null = null
 
 /**
  * 状态标签配置
@@ -198,11 +210,43 @@ const emit = defineEmits<{
 // 当前用户可见的动作，未配置权限串的默认放行
 const permittedActions = computed<InfoCardAction[]>(() => props.actions.filter(act => !act.perms || !act.perms.length || act.perms.some(perm => checkPermi(perm))))
 
-// 工具栏直接展示的按钮
-const visibleActions = computed<InfoCardAction[]>(() => permittedActions.value.slice(0, MAX_BAR_ACTIONS))
+// 宽底栏 7 个栅栏、窄底栏 5 个栅栏，最后一个栅栏留给「···」
+const visibleActions = computed<InfoCardAction[]>(() => permittedActions.value.slice(0, isWideBar.value ? 6 : 4))
 
 // 收进「···」气泡的按钮
-const hiddenActions = computed<InfoCardAction[]>(() => permittedActions.value.slice(MAX_BAR_ACTIONS))
+const hiddenActions = computed<InfoCardAction[]>(() => permittedActions.value.slice(isWideBar.value ? 6 : 4))
+
+// 栅栏数量固定，按钮从左往右排，不满的栅栏留空占位
+const barCellCount = computed<number>(() => isWideBar.value ? 7 : 5)
+
+const blankCellCount = computed<number>(() => {
+  const filled = visibleActions.value.length + (hiddenActions.value.length ? 1 : 0)
+  return Math.max(barCellCount.value - filled, 0)
+})
+
+// 卡片列表异步渲染，底栏挂载时机不定，监听 ref 变化挂载观察
+onMounted(() => {
+  barObserver = new ResizeObserver(entries => {
+    const entry = entries[0]
+    if (entry) {
+      isWideBar.value = entry.contentRect.width >= BAR_WIDE_THRESHOLD
+    }
+  })
+  if (barRef.value) {
+    barObserver.observe(barRef.value)
+  }
+})
+
+watch(barRef, el => {
+  if (barObserver && el) {
+    barObserver.observe(el)
+  }
+})
+
+onBeforeUnmount(() => {
+  barObserver?.disconnect()
+  barObserver = null
+})
 
 /**
  * 触发工具栏按钮
@@ -292,22 +336,15 @@ function handleAction(act: InfoCardAction): void {
   overflow: hidden;
 }
 
+// 左右内边距压到 8px，给七栅栏下的四五个字按钮留足宽度
 .info-card-bar {
-  display: flex;
+  display: grid;
   align-items: center;
   margin-top: $spacing-md;
-  padding: $spacing-md $spacing-md;
+  padding: $spacing-md $spacing-sm;
   background-color: $app-bg-sub;
   overflow: hidden;
   flex-shrink: 0;
-}
-
-.info-card-bar-split {
-  flex-shrink: 0;
-  margin: 0 $spacing-sm;
-  font-size: 12px;
-  line-height: 1;
-  color: $border-color;
 }
 
 .info-card-bar-btn {
@@ -319,8 +356,8 @@ function handleAction(act: InfoCardAction): void {
   transition: $transition-fast;
   display: inline-flex;
   align-items: center;
-  gap: $spacing-xs;
-
+  justify-content: center;
+  gap: calc(#{$spacing-xs} / 2);
   &:hover {
     color: $color-primary;
   }
@@ -335,15 +372,37 @@ function handleAction(act: InfoCardAction): void {
   }
 }
 
+// 栅栏内最多展示五个字，超出省略
 .info-card-bar-label {
+  max-width: 5em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .info-card-bar-more {
-  flex-shrink: 0;
+  grid-column-start: -2;
   font-weight: 600;
+}
+
+// 每个栅栏右缘展示分隔竖杠，空占位栅栏与最右侧「···」不加
+.info-card-bar > * {
+  position: relative;
+}
+
+.info-card-bar > *:not(.info-card-bar-blank):not(.info-card-bar-more)::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 12px;
+  background-color: $el-border-color-darker;
+}
+
+.info-card-bar-blank {
+  min-height: 12px;
 }
 
 .info-card-bar-loading {
@@ -371,6 +430,7 @@ function handleAction(act: InfoCardAction): void {
 }
 
 .info-card-bar-pop-list .info-card-bar-btn {
+  flex: none;
   padding: 6px $spacing-sm;
   justify-content: flex-start;
   white-space: nowrap;
@@ -380,6 +440,11 @@ function handleAction(act: InfoCardAction): void {
     background-color: $color-primary-light;
     color: $color-primary;
   }
+}
+
+// 气泡内展示完整文案，不受栅栏五字限制
+.info-card-bar-pop-list .info-card-bar-label {
+  max-width: none;
 }
 
 :global(.info-card-bar-pop.el-popover) {

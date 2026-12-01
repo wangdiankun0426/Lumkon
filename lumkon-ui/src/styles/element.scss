@@ -172,9 +172,11 @@ html.theme-light {
     border-bottom: none;
   }
 
+  // 栅格负边距会误触发卡片内容区横向滚动条
   .el-card__body {
     padding: 0;
     margin: 10px 10px 0 10px;
+    overflow-x: hidden;
   }
 
   .el-card__body > .el-form {

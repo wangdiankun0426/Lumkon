@@ -27,9 +27,9 @@ EXPOSE 8000
 ENV JAVA_OPTS="\
     -server \
     -Duser.timezone=GMT+08 \
-    -Xms1024m \
-    -Xmx1024m \
-    -XX:MaxMetaspaceSize=128m \
+    -Xms2048m \
+    -Xmx2048m \
+    -XX:MaxMetaspaceSize=512m \
     -XX:+UseZGC \
     -Djava.awt.headless=true \
     -Dsun.net.client.defaultConnectTimeout=60000 \
@@ -37,7 +37,9 @@ ENV JAVA_OPTS="\
     -Djmagick.systemclassloader=no \
     -Dnetworkaddress.cache.ttl=300 \
     -Dsun.net.inetaddr.ttl=300 \
-    -XX:+HeapDumpOnOutOfMemoryError"
+    -XX:+HeapDumpOnOutOfMemoryError \
+    -XX:HeapDumpPath=/opt/lumkon/logs \
+    -XX:ErrorFile=/opt/lumkon/logs/hs_err_pid%p.log"
 
 # 启动服务
 ENTRYPOINT java ${JAVA_OPTS} \

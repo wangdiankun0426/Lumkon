@@ -288,11 +288,11 @@ function handleCurrentChange(pageNo: number): void {
  */
 function cardActions(item: WfTemplateResult): CardAction[] {
   return [
-    { key: 'record', label: '运行记录', icon: 'Files', onClick: () => handleOpenRecord(item) },
-    { key: 'designer', label: '设计流程', icon: 'SetUp',onClick: () => handleOpenDesigner(item) },
     { key: 'edit', label: '修改', icon: 'Edit',perms: ['workflow:def:update'],onClick: () => handleOpenUpdateForm(item) },
+    { key: 'delete', label: '删除', icon: 'Delete',perms: ['workflow:def:delete'],onClick: () => handleDelete(item) },
+    { key: 'record', label: '记录', icon: 'Files', onClick: () => handleOpenRecord(item) },
+    { key: 'designer', label: '设计', icon: 'SetUp',onClick: () => handleOpenDesigner(item) },
     { key: 'export', label: '导出', icon: 'Download',perms: ['workflow:def:query'],onClick: () => handleExport(item) },
-    { key: 'delete', label: '删除', icon: 'Delete',perms: ['workflow:def:delete'],onClick: () => handleDelete(item) }
   ];
 }
 

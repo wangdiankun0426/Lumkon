@@ -450,24 +450,10 @@ function handleCurrentChange(pageNo: number): void {
  */
 function cardActions(item: McpRow): CardAction[] {
   return [
-    {
-      key: 'tools',
-      label: '工具',
-      icon: 'Menu',
-      loading: item.id ? !!toolsLoadingMap[item.id] : false,
-      perms: ['llm:mcp:listTools'],
-      onClick: () => handleViewTools(item)
-    },
-    {
-      key: 'test',
-      label: '测试',
-      icon: 'Tools',
-      loading: item.id ? !!testingMap[item.id] : false,
-      perms: ['llm:mcp:test'],
-      onClick: () => handleTest(item)
-    },
     { key: 'edit', label: '修改', icon: 'Edit', perms: ['llm:mcp:update'], onClick: () => handleOpenUpdate(item) },
-    { key: 'delete', label: '删除', icon: 'Delete', perms: ['llm:mcp:delete'], onClick: () => handleDelete(item) }
+    { key: 'delete', label: '删除', icon: 'Delete', perms: ['llm:mcp:delete'], onClick: () => handleDelete(item) },
+    { key: 'tools', label: '工具', icon: 'Menu', loading: item.id ? !!toolsLoadingMap[item.id] : false, perms: ['llm:mcp:listTools'], onClick: () => handleViewTools(item)},
+    { key: 'test', label: '测试', icon: 'Tools', loading: item.id ? !!testingMap[item.id] : false, perms: ['llm:mcp:test'], onClick: () => handleTest(item)},
   ]
 }
 

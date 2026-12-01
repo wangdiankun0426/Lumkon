@@ -51,27 +51,32 @@
     <!--操作按钮-->
     <div class="audit-actions">
       <el-button v-if="isAuth" @click="onlineVisible = true"><el-icon><User /></el-icon>在线会话</el-button>
-      <el-button type="warning" class="audit-actions-right" @click="resetFilters"><el-icon><Refresh /></el-icon>重置</el-button>
-      <el-button type="info" class="audit-actions-right" @click="search"><el-icon><Search /></el-icon>查询</el-button>
+      <div class="audit-actions-right">
+        <el-button type="warning" @click="resetFilters"><el-icon><Refresh /></el-icon>重置</el-button>
+        <el-button type="info" @click="search"><el-icon><Search /></el-icon>查询</el-button>
+      </div>
     </div>
     <el-table v-loading="loading" :data="records" row-key="eventId" highlight-current-row height="calc(100vh - 294px)">
-      <el-table-column label="发生时间" width="180" fixed="left">
+      <el-table-column label="发生时间" width="180" align="center" fixed="left">
         <template #default="scope">{{ formatDate(scope.row.eventTime) }}</template>
       </el-table-column>
-      <el-table-column label="操作者" min-width="150">
+      <el-table-column label="操作者" min-width="150" align="center">
         <template #default="scope">{{ scope.row.actorName || '系统' }}</template>
       </el-table-column>
-      <el-table-column prop="actionName" label="事件" min-width="180" />
-      <el-table-column v-if="!isAuth" label="资源" min-width="150">
+      <el-table-column prop="actionName" label="事件" min-width="180" align="center" />
+      <el-table-column v-if="!isAuth" label="资源" min-width="150" align="center">
         <template #default="scope">{{ scope.row.resourceId || '无' }}</template>
       </el-table-column>
-      <el-table-column v-if="!isAuth" prop="durationMs" label="耗时毫秒" width="110" align="right" />
+      <el-table-column v-if="!isAuth" prop="durationMs" label="耗时毫秒" width="110" align="center" />
       <el-table-column label="结果" width="100" align="center">
         <template #default="scope">
           <el-tag :type="resultTagType(scope.row.result)">{{ scope.row.resultName }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="sourceIp" label="来源IP" width="140" />
+      <el-table-column prop="sourceIp" label="来源IP" width="140" align="center" />
+      <el-table-column label="链路标识" min-width="180" align="center" show-overflow-tooltip>
+        <template #default="scope">{{ scope.row.traceId || '无' }}</template>
+      </el-table-column>
       <el-table-column fixed="right" label="操作" width="90" align="center">
         <template #default="scope"><el-button text type="primary" @click="openDetail(scope.row)">详情</el-button></template>
       </el-table-column>
@@ -292,11 +297,13 @@ function resultTagType(result?: string): 'success' | 'warning' | 'danger' {
 }
 
 .audit-actions {
+  display: flex;
+  align-items: center;
   margin-bottom: $spacing-sm;
 }
 
 .audit-actions-right {
-  float: right;
+  margin-left: auto;
 }
 
 :deep(.el-date-editor.el-input__wrapper) {

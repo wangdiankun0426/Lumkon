@@ -344,11 +344,11 @@ function cardTag(item: KbEvalSetRow): CardTag {
  */
 function cardActions(item: KbEvalSetRow): CardAction[] {
   return [
+    { key: 'edit', label: '修改', icon: 'Edit', perms: ['kb:eval:update'], onClick: () => handleOpenUpdateForm(item) },
+    { key: 'delete', label: '删除', icon: 'Delete', perms: ['kb:eval:delete'], onClick: () => handleDelete(item) },
     { key: 'items', label: '题目', icon: 'Document', perms: ['kb:eval:update'], onClick: () => handleOpenItems(item) },
     { key: 'run', label: '运行', icon: 'VideoPlay', perms: ['kb:eval:run'], onClick: () => handleRun(item) },
-    { key: 'runs', label: '运行记录', icon: 'Tickets', perms: ['kb:eval:query'], onClick: () => handleOpenRuns(item) },
-    { key: 'edit', label: '修改', icon: 'Edit', perms: ['kb:eval:update'], onClick: () => handleOpenUpdateForm(item) },
-    { key: 'delete', label: '删除', icon: 'Delete', perms: ['kb:eval:delete'], onClick: () => handleDelete(item) }
+    { key: 'runs', label: '记录', icon: 'Tickets', perms: ['kb:eval:query'], onClick: () => handleOpenRuns(item) },
   ]
 }
 

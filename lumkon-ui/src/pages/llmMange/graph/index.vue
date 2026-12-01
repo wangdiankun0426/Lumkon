@@ -626,14 +626,14 @@ function handleCurrentChange(pageNo: number): void {
  */
 function cardActions(item: GraphCardRow): CardAction[] {
   return [
+    { key: 'edit', label: '修改', icon: 'Edit',perms: ['kg:graph:update'],onClick: () => handleOpenUpdateForm(item) },
+    { key: 'delete', label: '删除', icon: 'Delete',perms: ['kg:graph:delete'],onClick: () => handleDelete(item) },
     { key: 'document', label: '文档',icon: 'Document', onClick: () => handleOpenDocument(item) },
     { key: 'entity', label: '实体', icon: 'Ticket',onClick: () => handleOpenEntity(item) },
     { key: 'relation', label: '关系', icon: 'List',onClick: () => handleOpenRelation(item) },
     { key: 'graph', label: '图谱', icon: 'Discount',onClick: () => handleOpenGraphDetail(item) },
-    { key: 'edit', label: '修改', icon: 'Edit',perms: ['kg:graph:update'],onClick: () => handleOpenUpdateForm(item) },
     { key: 'rebuild', label: '重新抽取', icon: 'Refresh',perms: ['kg:graph:rebuild'],loading: item.id ? !!rebuildingMap.value[item.id] : false,onClick: () => handleRebuild(item) },
     { key: 'resolve', label: '实体消解', icon: 'MagicStick',perms: ['kg:entity:resolve'],loading: item.id ? !!resolvingMap.value[item.id] : false,onClick: () => handleResolve(item) },
-    { key: 'delete', label: '删除', icon: 'Delete',perms: ['kg:graph:delete'],onClick: () => handleDelete(item) }
   ]
 }
 

@@ -471,9 +471,9 @@ function handleCurrentChange(pageNo: number): void {
  */
 function cardActions(item: KnowledgeRow): CardAction[] {
   return [
-    { key: 'document', label: '文档', icon: 'Document', onClick: () => handleOpenDocument(item) },
     { key: 'edit', label: '修改', icon: 'Edit', perms: ['kb:knowledge:update'], onClick: () => handleOpenUpdateForm(item) },
-    { key: 'delete', label: '删除', icon: 'Delete', perms: ['kb:knowledge:delete'], onClick: () => handleDelete(item) }
+    { key: 'delete', label: '删除', icon: 'Delete', perms: ['kb:knowledge:delete'], onClick: () => handleDelete(item) },
+    { key: 'document', label: '文档', icon: 'Document', onClick: () => handleOpenDocument(item) },
   ]
 }
 
