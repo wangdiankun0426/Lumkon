@@ -15,40 +15,76 @@
           <el-button v-hasPermi="['task:template:create']" type="primary" @click="handleOpenCreateTemplate">
             <el-icon><Plus /></el-icon>新建任务模板
           </el-button>
-          <el-input
-              v-model="templateQuery.name"
-              placeholder="请输入任务名称"
-              clearable
-              class="search-input"
-              @keyup.enter="handleGetTemplateList"
-          />
-          <el-select
-              v-model="templateQuery.taskType"
-              placeholder="任务类型"
-              clearable
-              class="search-select"
-              @change="handleGetTemplateList"
-          >
-            <el-option
-                v-for="item in taskTypeOptions"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-            />
-          </el-select>
-          <el-button type="info" :icon="Search" @click="handleGetTemplateList">查询</el-button>
-          <el-button type="warning" :icon="Refresh" @click="handleResetTemplateQuery">重置</el-button>
         </div>
         <el-table
             ref="templateTableRef"
-            height="calc(100vh - 190px)"
+            height="calc(100vh - 170px)"
             :data="templateList"
             highlight-current-row
             @current-change="handleSelectTemplate"
         >
           <el-table-column prop="id" label="编号" width="80" align="center" />
-          <el-table-column prop="name" label="任务名称" align="center" />
-          <el-table-column prop="taskTypeName" label="任务类型" width="150" align="center" />
+          <el-table-column prop="name" label="任务名称" align="center">
+            <template #header>
+              任务名称
+              <el-popover
+                  :visible="templateSearchFlag.name"
+                  placement="bottom"
+                  :width="200"
+                  trigger="click">
+                <template #reference>
+                  <el-button
+                      :type="templateSearchFlag.name ? 'primary':'info'"
+                      link
+                      :icon="Search"
+                      @click.stop="templateSearchFlag.name = !templateSearchFlag.name"
+                  />
+                </template>
+                <div>
+                  <el-input
+                      v-model="templateQuery.name"
+                      placeholder="请输入任务名称"
+                      clearable
+                      @input="handleGetTemplateList"
+                  />
+                </div>
+              </el-popover>
+            </template>
+          </el-table-column>
+          <el-table-column prop="taskTypeName" label="任务类型" width="150" align="center">
+            <template #header>
+              任务类型
+              <el-popover
+                  :visible="templateSearchFlag.taskType"
+                  placement="bottom"
+                  :width="200"
+                  trigger="click">
+                <template #reference>
+                  <el-button
+                      :type="templateSearchFlag.taskType ? 'primary':'info'"
+                      link
+                      :icon="Search"
+                      @click.stop="templateSearchFlag.taskType = !templateSearchFlag.taskType"
+                  />
+                </template>
+                <div>
+                  <el-select
+                      v-model="templateQuery.taskType"
+                      placeholder="请选择任务类型"
+                      clearable
+                      @change="handleGetTemplateList"
+                  >
+                    <el-option
+                        v-for="item in taskTypeOptions"
+                        :key="item.value"
+                        :label="item.label"
+                        :value="item.value"
+                    />
+                  </el-select>
+                </div>
+              </el-popover>
+            </template>
+          </el-table-column>
           <el-table-column fixed="right" label="操作" width="150" align="center">
             <template #default="scope">
               <el-button
@@ -97,7 +133,7 @@
           </el-button>
         </div>
         <el-table
-            height="calc(100vh - 190px)"
+            height="calc(100vh - 170px)"
             :data="paramList"
             v-loading="paramLoading"
         >
@@ -198,7 +234,7 @@
 import { nextTick, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import type { FormInstance, FormRules, TableInstance } from 'element-plus';
-import { Search, Refresh, Plus, EditPen, Delete } from '@element-plus/icons-vue';
+import { Search, Plus, EditPen, Delete } from '@element-plus/icons-vue';
 import {
   pageTaskTemplateListAPI,
   createTaskTemplateAPI,
@@ -241,6 +277,7 @@ const templateTableRef = ref<TableInstance | null>(null);
 const templateFormRef = ref<FormInstance | null>(null);
 const paramFormRef = ref<FormInstance | null>(null);
 const templateQuery = ref<TaskTemplateQuery>({ pageNo: 1, pageSize: 30, name: undefined, taskType: undefined });
+const templateSearchFlag = ref({ name: false, taskType: false });
 const templateTotal = ref<number>(0);
 const pageSizes = [30, 50, 100];
 const templateList = ref<TaskTemplateResult[]>([]);
@@ -299,19 +336,6 @@ function handleGetTemplateList(): void {
       }
     });
   });
-}
-
-/**
- * 重置查询条件
- */
-function handleResetTemplateQuery(): void {
-  templateQuery.value = {
-    pageNo: 1,
-    pageSize: 30,
-    name: undefined,
-    taskType: undefined
-  };
-  handleGetTemplateList();
 }
 
 /**
@@ -546,13 +570,5 @@ function handleDeleteParam(id?: number): void {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.search-input {
-  width: 200px;
-}
-
-.search-select {
-  width: 200px;
 }
 </style>

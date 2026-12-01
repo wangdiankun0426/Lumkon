@@ -12,15 +12,38 @@
           {{ graphName || '知识图谱关系' }}
         </div>
       </div>
-      <div class="kd-header-right">
+    </div>
+    <!--查询条件-->
+    <el-card class="query-filter">
+      <el-form :model="query" label-width="auto">
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8">
+            <el-form-item label="关系类型">
+              <el-input v-model="query.relationType" clearable placeholder="请输入关系类型" />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="6">
+            <el-form-item label="状态">
+              <el-select v-model="query.status" clearable placeholder="全部状态">
+                <el-option label="已启用" :value="1"/>
+                <el-option label="已停用" :value="0"/>
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    </el-card>
+    <!--操作按钮-->
+    <div class="query-actions">
+      <el-button v-hasPermi="['kg:relation:create']" type="primary" @click="handleOpenCreateForm">
+        <el-icon><Plus /></el-icon>新建关系
+      </el-button>
+      <div class="query-actions-right">
         <el-button type="warning" @click="handleResetQuery">
           <el-icon><Refresh /></el-icon>重置
         </el-button>
         <el-button type="info" @click="handleGetRelationList">
           <el-icon><Search /></el-icon>查询
-        </el-button>
-        <el-button v-hasPermi="['kg:relation:create']" type="primary" @click="handleOpenCreateForm">
-          <el-icon><Plus /></el-icon>新建关系
         </el-button>
       </div>
     </div>
@@ -28,7 +51,7 @@
     <div>
       <el-table
           ref="tableRef"
-          height="calc(100vh - 215px)"
+          height="calc(100vh - 315px)"
           :data="relationList"
           highlight-current-row
           @sort-change="handleSortChange"
@@ -39,64 +62,9 @@
         <el-table-column prop="graphName" label="所属图谱" min-width="150" align="center" show-overflow-tooltip/>
         <el-table-column prop="headEntityName" label="头实体" min-width="150" align="center" show-overflow-tooltip/>
         <el-table-column prop="tailEntityName" label="尾实体" min-width="150" align="center" show-overflow-tooltip/>
-        <el-table-column prop="relationType" label="关系类型" min-width="140" align="center">
-          <template #header>
-            关系类型
-            <el-popover
-                :visible="searchFlag.relationType"
-                placement="bottom"
-                :width="200"
-                trigger="click">
-              <template #reference>
-                <el-button
-                    :type="searchFlag.relationType ? 'primary':'info'"
-                    link
-                    :icon="Search"
-                    @click.stop="searchFlag.relationType = !searchFlag.relationType"
-                />
-              </template>
-              <div>
-                <el-input
-                    v-model="query.relationType"
-                    placeholder="请输入关系类型"
-                    clearable
-                    @input="handleGetRelationList"
-                />
-              </div>
-            </el-popover>
-          </template>
-        </el-table-column>
+        <el-table-column prop="relationType" label="关系类型" min-width="140" align="center"/>
         <el-table-column prop="weight" label="关系权重" width="110" align="center"/>
-        <el-table-column prop="statusName" label="状态" width="100" align="center">
-          <template #header>
-            状态
-            <el-popover
-                :visible="searchFlag.status"
-                placement="bottom"
-                :width="200"
-                trigger="click">
-              <template #reference>
-                <el-button
-                    :type="searchFlag.status ? 'primary':'info'"
-                    link
-                    :icon="Search"
-                    @click.stop="searchFlag.status = !searchFlag.status"
-                />
-              </template>
-              <div>
-                <el-select
-                    v-model="query.status"
-                    placeholder="请选择状态"
-                    clearable
-                    @change="handleGetRelationList"
-                >
-                  <el-option label="已启用" :value="1"/>
-                  <el-option label="已停用" :value="0"/>
-                </el-select>
-              </div>
-            </el-popover>
-          </template>
-        </el-table-column>
+        <el-table-column prop="statusName" label="状态" width="100" align="center"/>
         <el-table-column prop="createdByName" label="创建人" width="110" align="center"/>
         <el-table-column prop="createdDt" label="创建时间" width="160" align="center"/>
         <el-table-column fixed="right" label="操作" width="150" align="center">
@@ -314,10 +282,6 @@ const query = ref<RelationQuery>({
   status: undefined,
   sorts: {},
 });
-const searchFlag = ref({
-  relationType: false,
-  status: false,
-});
 const total = ref<number>(0);
 const pageSizes = [30, 50, 100];
 const relationList = ref<KgRelationRow[]>([]);
@@ -450,8 +414,6 @@ function handleResetQuery(): void {
   query.value.pageSize = 30;
   query.value.relationType = undefined;
   query.value.status = undefined;
-  searchFlag.value.relationType = false;
-  searchFlag.value.status = false;
   // 清除排序状态
   tableRef.value?.store.states.columns.value.forEach((column) => {
     column.order = null;
@@ -633,9 +595,17 @@ function handleDelete(id: number): void {
   color: $color-primary;
 }
 
-.kd-header-right {
+.query-filter {
+  margin-bottom: $spacing-sm;
+}
+
+.query-actions {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
+  margin-bottom: $spacing-sm;
+}
+
+.query-actions-right {
+  margin-left: auto;
 }
 </style>

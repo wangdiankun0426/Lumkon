@@ -1,26 +1,37 @@
 <template>
   <div class="app-container wfi-container">
-    <!-- 顶部：返回 + 状态筛选 -->
+    <!-- 顶部：返回 -->
     <div class="wfi-header">
       <el-button class="wfi-back-btn" @click="handleBack">
         <el-icon><ArrowLeft /></el-icon>返回
       </el-button>
-      <div class="wfi-header-right">
-        <el-select
-            v-model="query.status"
-            class="wfi-filter"
-            placeholder="状态筛选"
-            clearable
-            @change="handleSearch"
-        >
-          <el-option label="运行中" :value="1" />
-          <el-option label="成功" :value="2" />
-          <el-option label="失败" :value="3" />
-          <el-option label="超时" :value="4" />
-          <el-option label="已取消" :value="5" />
-          <el-option label="已暂停" :value="6" />
-          <el-option label="已驳回" :value="7" />
-        </el-select>
+    </div>
+    <!--查询条件-->
+    <el-card class="query-filter">
+      <el-form :model="query" label-width="auto">
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8">
+            <el-form-item label="状态">
+              <el-select v-model="query.status" clearable placeholder="全部状态">
+                <el-option label="运行中" :value="1" />
+                <el-option label="成功" :value="2" />
+                <el-option label="失败" :value="3" />
+                <el-option label="超时" :value="4" />
+                <el-option label="已取消" :value="5" />
+                <el-option label="已暂停" :value="6" />
+                <el-option label="已驳回" :value="7" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    </el-card>
+    <!--操作按钮-->
+    <div class="query-actions">
+      <div class="query-actions-right">
+        <el-button type="warning" @click="handleReset">
+          <el-icon><Refresh /></el-icon>重置
+        </el-button>
         <el-button type="info" @click="handleSearch">
           <el-icon><Search /></el-icon>查询
         </el-button>
@@ -76,7 +87,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, Search } from '@element-plus/icons-vue'
+import { ArrowLeft, Refresh, Search } from '@element-plus/icons-vue'
 import { pageInstanceHistoryAPI, type WfInstanceResult } from '@/api/workflow/instance'
 import { isOk } from '@/types/api'
 import WfInstanceDetailDialog from '@/components/WfInstanceDetailDialog/index.vue'
@@ -156,6 +167,15 @@ function handleSearch(): void {
   loadList()
 }
 
+/**
+ * 重置查询条件
+ */
+function handleReset(): void {
+  query.value.pageNo = 1
+  query.value.status = undefined
+  loadList()
+}
+
 function handleSizeChange(size: number): void {
   query.value.pageSize = size
   query.value.pageNo = 1
@@ -210,15 +230,18 @@ function handleBack(): void {
   flex-shrink: 0;
 }
 
-.wfi-header-right {
+.query-filter {
+  flex-shrink: 0;
+}
+
+.query-actions {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
 }
 
-.wfi-filter {
-  width: 140px;
+.query-actions-right {
+  margin-left: auto;
 }
 
 .wfi-body {

@@ -1,47 +1,15 @@
 <template>
   <div class="app-container">
-    <!--操作按钮-->
-    <div>
-      <el-button
-          type="primary"
-          v-hasPermi="['sys:message:send']"
-          @click="handleOpenSendMessageForm"
-      >
-        <el-icon><Promotion /></el-icon>发送消息
-      </el-button>
-      <el-button
-          type="warning"
-          @click="handleResetMessageQuery"
-      >
-        <el-icon><Refresh /></el-icon>重置
-      </el-button>
-      <el-button
-          type="info"
-          @click="handleGetMessageList"
-      >
-        <el-icon><Search /></el-icon>查询
-      </el-button>
-    </div>
-    <!--消息列表-->
-    <el-table
-        :data="messageList"
-        highlight-current-row
-        height="calc(100vh - 165px)">
-      <el-table-column prop="id" label="编号" width="100" align="center"/>
-      <el-table-column prop="typeName" label="消息类型" width="140" align="center">
-        <template #header>
-          消息类型
-          <el-popover :visible="searchFlag.type" placement="bottom" :width="200" trigger="click">
-            <template #reference>
-              <el-button :type="searchFlag.type ? 'primary':'info'" link :icon="Search"
-                  @click.stop="searchFlag.type = !searchFlag.type" />
-            </template>
-            <div>
+    <!--查询条件-->
+    <el-card class="query-filter">
+      <el-form :model="messageQuery" label-width="auto">
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="6">
+            <el-form-item label="消息类型">
               <el-select
-                  clearable
                   v-model="messageQuery.type"
-                  @change="handleGetMessageList"
-                  placeholder="请选择消息类型"
+                  clearable
+                  placeholder="全部消息类型"
               >
                 <el-option
                     v-for="item in messageTypeOption"
@@ -50,28 +18,48 @@
                     :value="item.value"
                 />
               </el-select>
-            </div>
-          </el-popover>
-        </template>
-      </el-table-column>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8">
+            <el-form-item label="消息标题">
+              <el-input v-model="messageQuery.title" clearable placeholder="请输入消息标题" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    </el-card>
+    <!--操作按钮-->
+    <div class="query-actions">
+      <el-button
+          type="primary"
+          v-hasPermi="['sys:message:send']"
+          @click="handleOpenSendMessageForm"
+      >
+        <el-icon><Promotion /></el-icon>发送消息
+      </el-button>
+      <div class="query-actions-right">
+        <el-button
+            type="warning"
+            @click="handleResetMessageQuery"
+        >
+          <el-icon><Refresh /></el-icon>重置
+        </el-button>
+        <el-button
+            type="info"
+            @click="handleGetMessageList"
+        >
+          <el-icon><Search /></el-icon>查询
+        </el-button>
+      </div>
+    </div>
+    <!--消息列表-->
+    <el-table
+        :data="messageList"
+        highlight-current-row
+        height="calc(100vh - 240px)">
+      <el-table-column prop="id" label="编号" width="100" align="center"/>
+      <el-table-column prop="typeName" label="消息类型" width="140" align="center"/>
       <el-table-column prop="title" label="消息标题" align="center">
-        <template #header>
-          消息标题
-          <el-popover
-              :visible="searchFlag.title"
-              placement="bottom"
-              :width="200"
-              trigger="click"
-          >
-            <template #reference>
-              <el-button :type="searchFlag.title ? 'primary':'info'" link :icon="Search"
-                  @click.stop="searchFlag.title = !searchFlag.title" />
-            </template>
-            <div>
-              <el-input v-model="messageQuery.title" placeholder="请输入消息标题" clearable @input="handleGetMessageList" />
-            </div>
-          </el-popover>
-        </template>
         <template #default="scope">
           <el-tooltip :content="scope.row.title" placement="bottom" effect="dark">
             <span>{{ scope.row.title }}</span>
@@ -213,7 +201,6 @@ import {pageMessageListAPI, sendMessageAPI, deleteMessageAPI, type MessageQuery,
 import SelectUser from '@/components/SelectUser/index.vue';
 import {ElMessage, ElMessageBox} from "element-plus";
 import type { FormInstance, FormRules } from 'element-plus';
-import {Search} from '@element-plus/icons-vue';
 import { isOk } from '@/types/api';
 import FormTip from '@/components/FormTip/index.vue';
 
@@ -244,7 +231,6 @@ const messageQuery = ref<MessageQuery>({
   type: undefined,
   title: undefined
 });
-const searchFlag = ref<{ type: boolean; title: boolean }>({ type: false, title: false });
 const total = ref<number>(0);
 const pageSizes = [30,50,100];
 const messageList = ref<MessageRow[]>([]);
@@ -348,8 +334,6 @@ function handleResetMessageQuery(): void {
   messageQuery.value.pageSize = 30;
   messageQuery.value.type = undefined;
   messageQuery.value.title = undefined;
-  searchFlag.value.type = false;
-  searchFlag.value.title = false;
   handleGetMessageList();
 }
 
@@ -418,3 +402,19 @@ function handlePageChangeNo(pageNo: number): void {
 }
 
 </script>
+
+<style scoped lang="scss">
+.query-filter {
+  margin-bottom: $spacing-sm;
+}
+
+.query-actions {
+  display: flex;
+  align-items: center;
+  margin-bottom: $spacing-sm;
+}
+
+.query-actions-right {
+  margin-left: auto;
+}
+</style>

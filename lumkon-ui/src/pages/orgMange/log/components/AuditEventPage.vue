@@ -1,6 +1,6 @@
 <template>
   <div class="app-container">
-    <el-card class="audit-filter">
+    <el-card class="query-filter">
       <el-form :model="filters" label-width="auto">
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12" :md="8">
@@ -61,9 +61,9 @@
       </el-form>
     </el-card>
     <!--操作按钮-->
-    <div class="audit-actions">
+    <div class="query-actions">
       <el-button v-if="isAuth" @click="onlineVisible = true"><el-icon><User /></el-icon>在线会话</el-button>
-      <div class="audit-actions-right">
+      <div class="query-actions-right">
         <el-button type="warning" @click="resetFilters"><el-icon><Refresh /></el-icon>重置</el-button>
         <el-button type="info" @click="search"><el-icon><Search /></el-icon>查询</el-button>
       </div>
@@ -334,17 +334,17 @@ function resultTagType(result?: string): 'success' | 'warning' | 'danger' {
 </script>
 
 <style scoped lang="scss">
-.audit-filter {
+.query-filter {
   margin-bottom: $spacing-sm;
 }
 
-.audit-actions {
+.query-actions {
   display: flex;
   align-items: center;
   margin-bottom: $spacing-sm;
 }
 
-.audit-actions-right {
+.query-actions-right {
   margin-left: auto;
 }
 

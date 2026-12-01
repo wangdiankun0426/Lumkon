@@ -29,31 +29,31 @@
 
     <!--右侧用户列表-->
     <div class="user-list-box">
-      <el-card>
+      <el-card class="query-filter">
         <!--查询条件-->
         <el-form :model="userQuery" label-width="auto">
-          <el-row :gutter="24">
-            <el-col :span="6">
+          <el-row :gutter="16">
+            <el-col :xs="24" :sm="12" :md="8">
               <el-form-item label="用户名">
                 <el-input v-model="userQuery.name" clearable placeholder="选择输入用户名"/>
               </el-form-item>
             </el-col>
-            <el-col :span="6">
+            <el-col :xs="24" :sm="12" :md="8">
               <el-form-item label="登录名">
                 <el-input v-model="userQuery.loginName" clearable placeholder="选择输入登录名"/>
               </el-form-item>
             </el-col>
-            <el-col :span="6">
+            <el-col :xs="24" :sm="12" :md="8">
               <el-form-item label="手机号">
                 <el-input v-model="userQuery.phone" clearable placeholder="选择输入手机号"/>
               </el-form-item>
             </el-col>
-            <el-col :span="6">
+            <el-col :xs="24" :sm="12" :md="8">
               <el-form-item label="邮箱">
                 <el-input v-model="userQuery.email" clearable placeholder="选择输入邮箱"/>
               </el-form-item>
             </el-col>
-            <el-col :span="6">
+            <el-col :xs="24" :sm="12" :md="8">
               <el-form-item label="性别">
                 <el-select v-model="userQuery.sex" clearable placeholder="选择性别">
                   <el-option
@@ -66,7 +66,7 @@
                 </el-select>
               </el-form-item>
             </el-col>
-            <el-col :span="6">
+            <el-col :xs="24" :sm="12" :md="8">
               <el-form-item label="状态">
                 <el-select v-model="userQuery.status" clearable placeholder="选择状态">
                   <el-option
@@ -82,7 +82,7 @@
         </el-form>
       </el-card>
       <!--操作按钮-->
-      <div style="margin-top: 10px">
+      <div class="query-actions">
         <el-button
             type="primary"
             v-hasPermi="['sys:user:create']"
@@ -97,19 +97,20 @@
         >
           <el-icon><Refresh /></el-icon>同步企微架构
         </el-button>
-        <el-button
-            type="warning"
-            @click="resetUserQuery" style="float: right"
-        >
-          <el-icon><Refresh /></el-icon>重置
-        </el-button>
-        <el-button
-            type="info"
-            @click="getUserList"
-            style="float: right"
-        >
-          <el-icon><Search /></el-icon>查询
-        </el-button>
+        <div class="query-actions-right">
+          <el-button
+              type="warning"
+              @click="resetUserQuery"
+          >
+            <el-icon><Refresh /></el-icon>重置
+          </el-button>
+          <el-button
+              type="info"
+              @click="getUserList"
+          >
+            <el-icon><Search /></el-icon>查询
+          </el-button>
+        </div>
       </div>
       <!--用户列表-->
       <el-table
@@ -647,6 +648,20 @@ function pageChangeNo(pageNo: number): void {
   border: 0;
   float: right;
   width: 80%;
+}
+
+.query-filter {
+  margin-bottom: $spacing-sm;
+}
+
+.query-actions {
+  display: flex;
+  align-items: center;
+  margin-bottom: $spacing-sm;
+}
+
+.query-actions-right {
+  margin-left: auto;
 }
 
 .dept-tree-box :deep(.el-tree-node__content:hover) {

@@ -7,7 +7,29 @@
           <el-icon><ArrowLeft /></el-icon>返回
         </el-button>
       </div>
-      <div class="kd-header-right">
+    </div>
+    <!--查询条件-->
+    <el-card class="query-filter">
+      <el-form :model="query" label-width="auto">
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8">
+            <el-form-item label="流程标题">
+              <el-input v-model="query.name" clearable placeholder="请输入流程标题" />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="6">
+            <el-form-item label="状态">
+              <el-select v-model="query.status" clearable placeholder="全部状态">
+                <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    </el-card>
+    <!--操作按钮-->
+    <div class="query-actions">
+      <div class="query-actions-right">
         <el-button type="warning" @click="handleResetQuery">
           <el-icon><Refresh /></el-icon>重置
         </el-button>
@@ -19,42 +41,16 @@
     <!--流程实例列表-->
     <el-table
         ref="tableRef"
-        height="calc(100vh - 200px)"
+        height="calc(100vh - 300px)"
         :data="tableList"
         highlight-current-row
         @sort-change="handleSortChange"
         :header-cell-style="handleHeaderCellClass"
     >
-      <el-table-column prop="name" label="流程标题" min-width="160" align="center">
-        <template #header>
-          流程标题
-          <el-popover :visible="searchFlag.name" placement="bottom" :width="200" trigger="click">
-            <template #reference>
-              <el-button :type="searchFlag.name ? 'primary':'info'" link :icon="Search" @click.stop="searchFlag.name = !searchFlag.name" />
-            </template>
-            <div>
-              <el-input v-model="query.name" placeholder="请输入流程标题" clearable @input="handleGetList" />
-            </div>
-          </el-popover>
-        </template>
-      </el-table-column>
+      <el-table-column prop="name" label="流程标题" min-width="160" align="center"/>
       <el-table-column prop="levelName" label="紧急程度" width="120" align="center" />
       <el-table-column prop="revNum" label="版本" width="110" align="center" />
-      <el-table-column prop="statusName" label="状态" width="120" align="center">
-        <template #header>
-          状态
-          <el-popover :visible="searchFlag.status" placement="bottom" :width="200" trigger="click">
-            <template #reference>
-              <el-button :type="searchFlag.status ? 'primary':'info'" link :icon="Search" @click.stop="searchFlag.status = !searchFlag.status" />
-            </template>
-            <div>
-              <el-select clearable v-model="query.status" @change="handleGetList" placeholder="请选择状态">
-                <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
-              </el-select>
-            </div>
-          </el-popover>
-        </template>
-      </el-table-column>
+      <el-table-column prop="statusName" label="状态" width="120" align="center"/>
       <el-table-column prop="createdByName" label="申请人" width="100" align="center" />
       <el-table-column prop="deptName" label="申请部门" width="120" align="center" />
       <el-table-column prop="createdDt" label="申请时间" width="160" align="center" />
@@ -324,7 +320,6 @@ const query = ref<FlowInstancePageQuery>({
   templateId: route.query.templateId ? Number(route.query.templateId) || undefined : undefined,
   sorts: {}
 });
-const searchFlag = ref<{ name: boolean; status: boolean }>({ name: false, status: false });
 const total = ref<number>(0);
 const pageSizes = [30, 50, 100];
 const tableList = ref<FlowInstanceResult[]>([]);
@@ -350,8 +345,6 @@ function handleResetQuery(): void {
     templateId: route.query.templateId ? Number(route.query.templateId) || undefined : undefined,
     sorts: {}
   };
-  searchFlag.value.name = false;
-  searchFlag.value.status = false;
   // 通过组件内部 store 清空列排序标记，避免触发 sort-change 重复查询
   const storeLike = tableRef.value as unknown as TableStoreLike | null;
   const columns = storeLike?.store?.states?.columns?.value || [];
@@ -660,10 +653,18 @@ function handleBack(): void {
   gap: $spacing-sm;
 }
 
-.kd-header-right {
+.query-filter {
+  margin-bottom: $spacing-sm;
+}
+
+.query-actions {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
+  margin-bottom: $spacing-sm;
+}
+
+.query-actions-right {
+  margin-left: auto;
 }
 
 </style>

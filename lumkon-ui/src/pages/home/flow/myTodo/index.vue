@@ -1,34 +1,79 @@
 <template>
   <div class="app-container">
     <!--操作按钮-->
-    <div class="action-bar">
-      <el-button
-          type="warning"
-          @click="handleResetInstanceQuery"
-      >
-        <el-icon><Refresh /></el-icon>重置
-      </el-button>
-      <el-button
-          type="info"
-          @click="handleGetInstanceList"
-      >
-        <el-icon><Search /></el-icon>查询
-      </el-button>
+    <div class="query-actions">
+      <div class="query-actions-right">
+        <el-button
+            type="warning"
+            @click="handleResetInstanceQuery"
+        >
+          <el-icon><Refresh /></el-icon>重置
+        </el-button>
+        <el-button
+            type="info"
+            @click="handleGetInstanceList"
+        >
+          <el-icon><Search /></el-icon>查询
+        </el-button>
+      </div>
     </div>
     <!--流程实例列表-->
     <div>
       <el-table
           ref="tableRef"
-          height="calc(100vh - 160px)"
+          height="calc(100vh - 168px)"
           :data="instanceList"
           highlight-current-row
           @row-click="handleRowClick"
       >
-        <el-table-column prop="name" label="流程标题"  align="center"/>
+        <el-table-column prop="name" label="流程标题"  align="center">
+          <template #header>
+            流程标题
+            <el-popover :visible="searchFlag.name" placement="bottom" :width="200" trigger="click">
+              <template #reference>
+                <el-button :type="searchFlag.name ? 'primary':'info'" link :icon="Search"
+                    @click.stop="searchFlag.name = !searchFlag.name" />
+              </template>
+              <div>
+                <el-input v-model="instanceQuery.name" placeholder="请输入流程标题" clearable @input="handleGetInstanceList" />
+              </div>
+            </el-popover>
+          </template>
+        </el-table-column>
         <el-table-column prop="typeName" label="流程类型" align="center" width="180px"/>
         <el-table-column prop="revNum" label="版本" align="center" width="120px"/>
-        <el-table-column prop="levelName" label="紧急程度" align="center" width="180px"/>
-        <el-table-column prop="statusName" label="状态"  align="center" width="180px"/>
+        <el-table-column prop="levelName" label="紧急程度" align="center" width="180px">
+          <template #header>
+            紧急程度
+            <el-popover :visible="searchFlag.level" placement="bottom" :width="200" trigger="click">
+              <template #reference>
+                <el-button :type="searchFlag.level ? 'primary':'info'" link :icon="Search"
+                    @click.stop="searchFlag.level = !searchFlag.level" />
+              </template>
+              <div>
+                <el-select clearable v-model="instanceQuery.level" @change="handleGetInstanceList" placeholder="请选择紧急程度">
+                  <el-option v-for="item in levelOptions" :key="item.value" :label="item.label" :value="item.value" />
+                </el-select>
+              </div>
+            </el-popover>
+          </template>
+        </el-table-column>
+        <el-table-column prop="statusName" label="状态"  align="center" width="180px">
+          <template #header>
+            状态
+            <el-popover :visible="searchFlag.status" placement="bottom" :width="200" trigger="click">
+              <template #reference>
+                <el-button :type="searchFlag.status ? 'primary':'info'" link :icon="Search"
+                    @click.stop="searchFlag.status = !searchFlag.status" />
+              </template>
+              <div>
+                <el-select clearable v-model="instanceQuery.status" @change="handleGetInstanceList" placeholder="请选择状态">
+                  <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+                </el-select>
+              </div>
+            </el-popover>
+          </template>
+        </el-table-column>
         <el-table-column prop="createdByName" label="申请人" align="center" width="180px"/>
         <el-table-column prop="deptName" label="申请部门" align="center" width="180px"/>
         <el-table-column prop="createdDt" label="申请时间" align="center" width="220px"/>
@@ -138,7 +183,8 @@ import {
   transferFlowInstanceAPI, addSignFlowInstanceAPI,
   copyFlowInstanceAPI,
   type FlowInstanceResult,
-  type FlowInstanceNodeResult
+  type FlowInstanceNodeResult,
+  type FlowInstanceQuery
 } from '@/api/flow/instance';
 import { Search } from '@element-plus/icons-vue';
 import { isOk } from '@/types/api';
@@ -153,10 +199,32 @@ import { parseAs } from '@/utils/json';
 const EMPTY_FORM_SCHEMA: FormSchema = { formConfig: {}, widgetList: [] };
 
 const route = useRoute();
-const instanceQuery = ref({
+const instanceQuery = ref<FlowInstanceQuery>({
   pageNo: 1,
   pageSize: 30,
+  name: undefined,
+  status: undefined,
+  level: undefined,
 });
+const searchFlag = ref({ name: false, status: false, level: false });
+// 状态选项与后端 FlowInstanceStatusEnum 编码一致
+const statusOptions = [
+  { label: '待处理', value: 1 },
+  { label: '审批中', value: 2 },
+  { label: '审批通过', value: 3 },
+  { label: '审批驳回', value: 4 },
+  { label: '自动通过', value: 5 },
+  { label: '等待审批', value: 6 },
+  { label: '已转办', value: 7 },
+  { label: '已加签', value: 8 },
+  { label: '已撤回', value: 9 },
+  { label: '已替换', value: 10 },
+];
+const levelOptions = [
+  { label: '一般', value: 1 },
+  { label: '重要', value: 2 },
+  { label: '紧急', value: 3 },
+];
 const total = ref<number>(0);
 const pageSizes = [30,50,100];
 const instanceList = ref<FlowInstanceResult[]>([]);
@@ -176,7 +244,13 @@ onMounted(() => {
  * */
 function handleResetInstanceQuery(): void {
   instanceQuery.value.pageNo = 1;
-  instanceQuery.value.pageSize = 15;
+  instanceQuery.value.pageSize = 30;
+  instanceQuery.value.name = undefined;
+  instanceQuery.value.status = undefined;
+  instanceQuery.value.level = undefined;
+  searchFlag.value.name = false;
+  searchFlag.value.status = false;
+  searchFlag.value.level = false;
   handleGetInstanceList();
 }
 
@@ -407,9 +481,14 @@ function handleOpenInstance(id?: number): void {
   cursor: pointer;
 }
 
-.action-bar {
+.query-actions {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: $spacing-sm;
+}
+
+.query-actions-right {
+  margin-left: auto;
 }
 </style>
 

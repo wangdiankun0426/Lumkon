@@ -8,22 +8,12 @@
       :close-on-click-modal="false"
       @update:model-value="onUpdate"
   >
-    <!--查询/操作区-->
-    <el-form :model="formQuery" label-width="auto">
-      <el-row :gutter="24">
-        <el-col :span="6">
-          <el-button v-hasPermi="['form:form:create']" type="primary" @click="handleOpenCreateFormForm">
-            <el-icon><Plus /></el-icon>新建表单模板
-          </el-button>
-          <el-button type="warning" @click="handleResetFormQuery">
-            <el-icon><Refresh /></el-icon>重置
-          </el-button>
-          <el-button type="info" @click="handleGetFormList">
-            <el-icon><Search /></el-icon>查询
-          </el-button>
-        </el-col>
-      </el-row>
-    </el-form>
+    <!--操作按钮-->
+    <div class="query-actions">
+      <el-button v-hasPermi="['form:form:create']" type="primary" @click="handleOpenCreateFormForm">
+        <el-icon><Plus /></el-icon>新建表单模板
+      </el-button>
+    </div>
     <!--表单列表-->
     <el-table
         height="calc(100vh - 180px)"
@@ -500,21 +490,6 @@ function handleOpenCreateFormForm(): void {
 }
 
 /**
- * 重置查询条件
- */
-function handleResetFormQuery(): void {
-  formQuery.value.pageNo = 1;
-  formQuery.value.pageSize = 15;
-  formQuery.value.name = undefined;
-  formQuery.value.type = props.type;
-  formSearchFlag.value.name = false;
-  // 清除表头排序状态
-  tableRef.value?.clearSort();
-  formQuery.value.sorts = {};
-  handleGetFormList();
-}
-
-/**
  * 提交表单
  */
 function handleSubmitFormForm(): void {
@@ -650,3 +625,11 @@ function handleSortChange({ prop, order }: TableSortChange): void {
   handleGetFormList();
 }
 </script>
+
+<style scoped lang="scss">
+.query-actions {
+  display: flex;
+  align-items: center;
+  margin-bottom: $spacing-sm;
+}
+</style>

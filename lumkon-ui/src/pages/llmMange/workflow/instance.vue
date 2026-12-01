@@ -6,22 +6,33 @@
           <el-icon><ArrowLeft /></el-icon>返回
         </el-button>
       </div>
-      <div class="instance-header-right">
-        <el-select
-            v-model="query.status"
-            placeholder="状态筛选"
-            clearable
-            style="width: 200px"
-            @change="loadList"
-        >
-          <el-option label="运行中" :value="1" />
-          <el-option label="成功" :value="2" />
-          <el-option label="失败" :value="3" />
-          <el-option label="超时" :value="4" />
-          <el-option label="已取消" :value="5" />
-          <el-option label="已暂停" :value="6" />
-          <el-option label="已驳回" :value="7" />
-        </el-select>
+    </div>
+    <!--查询条件-->
+    <el-card class="query-filter">
+      <el-form :model="query" label-width="auto">
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8">
+            <el-form-item label="状态">
+              <el-select v-model="query.status" clearable placeholder="全部状态">
+                <el-option label="运行中" :value="1" />
+                <el-option label="成功" :value="2" />
+                <el-option label="失败" :value="3" />
+                <el-option label="超时" :value="4" />
+                <el-option label="已取消" :value="5" />
+                <el-option label="已暂停" :value="6" />
+                <el-option label="已驳回" :value="7" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    </el-card>
+    <!--操作按钮-->
+    <div class="query-actions">
+      <div class="query-actions-right">
+        <el-button type="warning" @click="handleReset">
+          <el-icon><Refresh /></el-icon>重置
+        </el-button>
         <el-button type="info" @click="loadList">
           <el-icon><Search /></el-icon>查询
         </el-button>
@@ -32,7 +43,7 @@
         :data="list"
         border
         highlight-current-row
-        height="calc(100vh - 207px)"
+        height="calc(100vh - 315px)"
         @row-click="handleOpenDetail"
     >
       <el-table-column prop="templateName" label="工作流" min-width="160" align="center" show-overflow-tooltip />
@@ -68,7 +79,7 @@
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import type { LocationQueryValue } from 'vue-router';
-import { Search } from '@element-plus/icons-vue';
+import { Refresh, Search } from '@element-plus/icons-vue';
 import { pageInstanceHistoryAPI, type WfInstanceQuery, type WfInstanceResult } from '@/api/workflow/instance';
 import { isOk } from '@/types/api';
 import InstanceDetailDialog from '@/components/WfInstanceDetailDialog/index.vue';
@@ -114,6 +125,15 @@ async function loadList(): Promise<void> {
 }
 
 /**
+ * 重置查询条件
+ */
+function handleReset(): void {
+  query.value.pageNo = 1;
+  query.value.status = undefined;
+  loadList();
+}
+
+/**
  * 打开实例详情弹窗
  * @param row 实例行
  */
@@ -146,10 +166,18 @@ function handleOpenDetail(row: WfInstanceResult): void {
   gap: $spacing-sm;
 }
 
-.instance-header-right {
+.query-filter {
+  margin-bottom: $spacing-sm;
+}
+
+.query-actions {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
+  margin-bottom: $spacing-sm;
+}
+
+.query-actions-right {
+  margin-left: auto;
 }
 
 </style>

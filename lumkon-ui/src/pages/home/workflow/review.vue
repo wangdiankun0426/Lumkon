@@ -1,19 +1,21 @@
 <template>
   <div class="app-container">
     <!--操作按钮-->
-    <div class="action-bar">
-      <el-button
-          type="warning"
-          @click="handleResetQuery"
-      >
-        <el-icon><Refresh /></el-icon>重置
-      </el-button>
-      <el-button
-          type="info"
-          @click="handleRefresh"
-      >
-        <el-icon><Search /></el-icon>刷新
-      </el-button>
+    <div class="query-actions">
+      <div class="query-actions-right">
+        <el-button
+            type="warning"
+            @click="handleResetQuery"
+        >
+          <el-icon><Refresh /></el-icon>重置
+        </el-button>
+        <el-button
+            type="info"
+            @click="handleRefresh"
+        >
+          <el-icon><Search /></el-icon>刷新
+        </el-button>
+      </div>
     </div>
     <!--待审核实例列表-->
     <div>
@@ -21,7 +23,7 @@
           v-loading="loading"
           :data="list"
           highlight-current-row
-          height="calc(100vh - 160px)"
+          height="calc(100vh - 168px)"
           empty-text="暂无待审核实例"
           @row-click="handleRowOpen"
       >
@@ -137,8 +139,13 @@ function handleRowOpen(row: WfInstanceReviewResult): void {
   cursor: pointer;
 }
 
-.action-bar {
+.query-actions {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: $spacing-sm;
+}
+
+.query-actions-right {
+  margin-left: auto;
 }
 </style>
