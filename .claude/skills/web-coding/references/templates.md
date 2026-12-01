@@ -163,6 +163,194 @@ function deleteRow(id: number): void {
 - 设计器浮层属性面板同样适用：解释面板放内容区底部，文案按节点类型用 computed 聚合成字符串数组传 `:tips`（先例 `views/workflowDesigner/PropertyDrawer.vue` 与 `views/flowDesigner/PropertyDrawer.vue` 的 `configTips`，末条标点归一在 computed 里做）
 - 动态状态反馈（如条件表达式解析失败警告、校验问题清单）不属于字段解释，保留原有警示样式
 
+### 1.2 管理端列表页检索模板（顶部查询卡片）
+
+适用于后台管理 CRUD 列表页：有完整查询条件区、增删改操作。参考 `pages/orgMange/sys/user.vue`、`pages/orgMange/sys/message.vue`、`pages/busManage/flowTemplate/instance.vue`、`pages/llmMange/graph/entity/index.vue`。
+
+```vue
+<template>
+  <div class="app-container">
+    <!--查询条件-->
+    <el-card class="query-filter">
+      <el-form :model="query" label-width="auto">
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8">
+            <el-form-item label="名称">
+              <el-input v-model="query.name" clearable placeholder="请输入名称" />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8">
+            <el-form-item label="状态">
+              <el-select v-model="query.status" clearable placeholder="全部状态">
+                <el-option
+                    v-for="item in statusOptions"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    </el-card>
+    <!--操作按钮-->
+    <div class="query-actions">
+      <el-button v-hasPermi="['xxx:create']" type="primary" @click="openCreateForm">
+        <el-icon><Plus /></el-icon>新建
+      </el-button>
+      <div class="query-actions-right">
+        <el-button type="warning" @click="handleResetQuery">
+          <el-icon><Refresh /></el-icon>重置
+        </el-button>
+        <el-button type="info" @click="handleGetList">
+          <el-icon><Search /></el-icon>查询
+        </el-button>
+      </div>
+    </div>
+    <!--数据列表-->
+    <el-table :data="list" height="calc(100vh - 315px)">
+      <!-- 省略列定义 -->
+    </el-table>
+  </div>
+</template>
+```
+
+```scss
+.query-filter {
+  margin-bottom: $spacing-sm;
+}
+
+.query-actions {
+  display: flex;
+  align-items: center;
+  margin-bottom: $spacing-sm;
+}
+
+.query-actions-right {
+  margin-left: auto;
+}
+```
+
+**关键规则**：
+- 查询条件一律放顶部 `el-card.query-filter`，禁止塞进标题栏 `*-header-right` 或工具栏
+- 栅格固定 `:gutter="16"` + `:xs="24" :sm="12" :md="8"`（字段数可整行分配，如 6 列用 `:md="4"`）
+- 主操作（新建/批量操作）放 `query-actions` 左侧，重置/查询包在 `query-actions-right`
+- 条件控件统一 `clearable` + 中文占位（输入框「请输入…」、下拉「全部…」）
+- 新增查询卡片与操作行后，表格 `calc(100vh - Npx)` 需同步扣减（经验增量约 100~125px，以页面实际布局为准）
+
+### 1.3 用户端列表页检索模板（表头弹窗检索）
+
+适用于个人工作台列表、抽屉/面板内的局部列表等空间受限场景。参考 `pages/home/flow/{myTodo,myDone,myApplication,copyMe}/index.vue`、`components/TaskTemplateDrawer/index.vue`、`components/FormTemplateDrawer/index.vue`。
+
+```vue
+<template>
+  <div class="app-container">
+    <!--操作按钮-->
+    <div class="query-actions">
+      <div class="query-actions-right">
+        <el-button type="warning" @click="handleResetQuery">
+          <el-icon><Refresh /></el-icon>重置
+        </el-button>
+        <el-button type="info" @click="handleGetList">
+          <el-icon><Search /></el-icon>查询
+        </el-button>
+      </div>
+    </div>
+    <!--数据列表-->
+    <el-table :data="list" height="calc(100vh - 168px)">
+      <el-table-column prop="name" label="流程标题" align="center">
+        <template #header>
+          流程标题
+          <el-popover :visible="searchFlag.name" placement="bottom" :width="200" trigger="click">
+            <template #reference>
+              <el-button
+                  :type="searchFlag.name ? 'primary':'info'"
+                  link
+                  :icon="Search"
+                  @click.stop="searchFlag.name = !searchFlag.name"
+              />
+            </template>
+            <div>
+              <el-input
+                  v-model="query.name"
+                  placeholder="请输入流程标题"
+                  clearable
+                  @input="handleGetList"
+              />
+            </div>
+          </el-popover>
+        </template>
+      </el-table-column>
+      <el-table-column prop="statusName" label="状态" align="center">
+        <template #header>
+          状态
+          <el-popover :visible="searchFlag.status" placement="bottom" :width="200" trigger="click">
+            <template #reference>
+              <el-button
+                  :type="searchFlag.status ? 'primary':'info'"
+                  link
+                  :icon="Search"
+                  @click.stop="searchFlag.status = !searchFlag.status"
+              />
+            </template>
+            <div>
+              <el-select
+                  v-model="query.statusList"
+                  clearable
+                  multiple
+                  placeholder="请选择状态"
+                  @change="handleGetList"
+              >
+                <el-option
+                    v-for="item in statusOptions"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                />
+              </el-select>
+            </div>
+          </el-popover>
+        </template>
+      </el-table-column>
+    </el-table>
+  </div>
+</template>
+```
+
+```ts
+const query = ref<XxxQuery>({
+  pageNo: 1,
+  pageSize: 30,
+  name: undefined,
+  statusList: undefined
+});
+const searchFlag = ref({ name: false, status: false });
+
+/**
+ * 重置查询条件
+ */
+function handleResetQuery(): void {
+  query.value.pageNo = 1;
+  query.value.pageSize = 30;
+  query.value.name = undefined;
+  query.value.statusList = undefined;
+  searchFlag.value.name = false;
+  searchFlag.value.status = false;
+  handleGetList();
+}
+```
+
+**关键规则**：
+- 检索入口收进表头，一个可检索列对应一个 `searchFlag` 字段；顶部不再放常驻输入框/下拉
+- 弹层固定 `placement="bottom" :width="200" trigger="click"`，按钮 `link` + `:type="flag ? 'primary':'info'"` + `@click.stop`
+- 输入框用 `@input`、下拉用 `@change` 触发查询，弹层内不再放查询按钮
+- 重置时同步把所有 `searchFlag` 置 `false`，关闭全部弹层
+- 抽屉/面板变体：顶部只保留主操作按钮，检索全部走表头（参考两个 Drawer 组件），不保留常驻搜索框与查询/重置按钮
+- 表格高度按顶部操作行高度同步调整（仅一行按钮时用户端模板为 `calc(100vh - 168px)`）
+
+**选型**：后台管理、带新增/批量操作与多条件查询 → 1.2 管理端模板；个人工作台、抽屉内局部列表 → 1.3 用户端模板。同一列表不得混用两套。
+
 ## 2. API 模板（参考 `api/manage/sys/user.ts`）
 
 ```ts
