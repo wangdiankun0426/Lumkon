@@ -388,6 +388,11 @@ export interface FlowInstanceCopyResult extends BaseResultFields {
     instanceNo?: string;
 
     /**
+     * 流程版本号
+     */
+    revNum?: string;
+
+    /**
      * 流程实例状态，当前列表不填充
      */
     status?: number;

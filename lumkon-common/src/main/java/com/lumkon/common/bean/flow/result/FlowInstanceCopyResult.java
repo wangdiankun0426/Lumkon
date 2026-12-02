@@ -41,6 +41,11 @@ public class FlowInstanceCopyResult extends BaseResult {
     private String instanceNo;
 
     /**
+     * 流程版本号
+     **/
+    private String revNum;
+
+    /**
      * 流程实例状态
      **/
     private Integer status;

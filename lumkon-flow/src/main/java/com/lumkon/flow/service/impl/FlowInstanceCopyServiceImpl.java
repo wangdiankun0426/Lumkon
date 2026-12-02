@@ -21,8 +21,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -49,6 +51,8 @@ public class FlowInstanceCopyServiceImpl extends BaseService<FlowInstanceCopyQue
     private FlowInstanceDiscussDao instanceDiscussDao;
     @Autowired
     private FlowTemplateDao templateDao;
+    @Autowired
+    private FlowTemplateVersionDao templateVersionDao;
 
     /**
      * 抄送流程实例
@@ -179,6 +183,15 @@ public class FlowInstanceCopyServiceImpl extends BaseService<FlowInstanceCopyQue
         templateQuery.setPage(false);
         List<FlowTemplateResult> templateList = templateDao.queryTemplateList(templateQuery);
         Map<Long, String> flowTypeMap = templateList.stream().collect(Collectors.toMap(FlowTemplateResult::getId, v -> FlowTypeEnum.indexOf(v.getType()).getDesc()));
+        List<Long> revIds = instanceList.stream().map(FlowInstanceResult::getTemplateRevId).filter(Objects::nonNull).distinct().toList();
+        Map<Long, String> revNumMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(revIds)) {
+            FlowTemplateVersionQuery versionQuery = new FlowTemplateVersionQuery();
+            versionQuery.setIds(revIds);
+            versionQuery.setPage(false);
+            List<FlowTemplateVersionResult> versionList = templateVersionDao.queryTemplateVersionList(versionQuery);
+            versionList.forEach(v -> revNumMap.put(v.getId(), v.getRevNum()));
+        }
         if (CollectionUtil.isNotEmpty(list)) {
             list.forEach(item -> {
                 FlowInstanceResult instanceResult = instanceMap.get(item.getInstanceId());
@@ -187,6 +200,7 @@ public class FlowInstanceCopyServiceImpl extends BaseService<FlowInstanceCopyQue
                 }
                 item.setName(instanceResult.getName());
                 item.setInstanceNo(instanceResult.getInstanceNo());
+                item.setRevNum(revNumMap.get(instanceResult.getTemplateRevId()));
                 item.setStatusName(FlowInstanceStatusEnum.indexOf(instanceResult.getStatus()).getDesc());
                 item.setLevelName(FlowInstanceLevelEnum.indexOf(instanceResult.getLevel()).getDesc());
                 item.setDeptName(this.getObjName(instanceResult.getDeptId()));
