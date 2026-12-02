@@ -11,17 +11,20 @@ package com.lumkon.common.enums;
  * 流程类型枚举
  */
 public enum FlowTypeEnum {
-    NORMAL(1, "普通流程"),
-    KB_ARCHIVE(2, "知识库归档流程"),
+    NORMAL(1, "普通流程", "NL"),
+    KB_ARCHIVE(2, "知识库归档流程", "KA"),
     ;
 
     private Integer value;
 
     private String desc;
 
-    FlowTypeEnum(Integer value, String desc) {
+    private String prefix;
+
+    FlowTypeEnum(Integer value, String desc, String prefix) {
         this.value = value;
         this.desc = desc;
+        this.prefix = prefix;
     }
 
     public static FlowTypeEnum indexOf(Integer type) {
@@ -39,6 +42,10 @@ public enum FlowTypeEnum {
 
     public String getDesc() {
         return desc;
+    }
+
+    public String getPrefix() {
+        return prefix;
     }
 
 }

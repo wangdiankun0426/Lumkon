@@ -170,7 +170,8 @@ public class InstanceServiceImpl extends BaseService<FlowInstanceQuery, FlowInst
         instance.setStatus(FlowInstanceStatusEnum.PENDING.getValue());
         Long instanceId = super.genObjectId(ObjectTypeEnum.FLOW_INSTANCE);
         instance.setId(instanceId);
-        String instanceNo = instanceNoGenerator.generate(tenantId);
+        Integer flowType = templateResult.getType();
+        String instanceNo = instanceNoGenerator.generate(tenantId, flowType);
         instance.setInstanceNo(instanceNo);
         instance.setTenantId(tenantId);
         BaseContext baseContext = new BaseContext();
