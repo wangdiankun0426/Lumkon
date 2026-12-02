@@ -22,11 +22,6 @@
         <el-button v-hasPermi="['workflow:def:create']" @click="handleTriggerImport">
           <el-icon><Upload /></el-icon>导入工作流
         </el-button>
-        <el-button
-            @click="formTemplateVisible = true"
-        >
-          <el-icon><Document /></el-icon>表单模板
-        </el-button>
         <input
             ref="importInputRef"
             type="file"
@@ -118,12 +113,7 @@
       </template>
     </el-drawer>
 
-    <!-- 表单模板抽屉 -->
-    <form-template-drawer
-        v-model="formTemplateVisible"
-        :type="4"
-    />
-  </div>
+    </div>
 </template>
 
 <script setup lang="ts">
@@ -145,7 +135,6 @@ import {
 } from '@/api/workflow/template';
 import { queryFormListAPI, type FormResult } from '@/api/form/form';
 import { isOk } from '@/types/api';
-import FormTemplateDrawer from '@/components/FormTemplateDrawer/index.vue';
 import InfoCard from '@/components/InfoCard/index.vue';
 import FormTip from '@/components/FormTip/index.vue';
 import { Search, Plus } from '@element-plus/icons-vue';
@@ -201,8 +190,6 @@ const formRules: FormRules<WfTemplateSaveParams> = {
 // 选项行 id 由后端列表接口必返，收窄为必填以对齐 el-option value 约束
 type WithId<T> = T & { id: number };
 const formOptions = ref<WithId<FormResult>[]>([]);
-// 表单模板抽屉显隐
-const formTemplateVisible = ref<boolean>(false);
 const importInputRef = ref<HTMLInputElement | null>(null);
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null;

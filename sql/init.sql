@@ -42,7 +42,7 @@ INSERT INTO `task_template_param` (`id`,`template_id`, `name`, `code`, `type`, `
 INSERT INTO `task_template_param` (`id`,`template_id`, `name`, `code`, `type`, `delete_flag`, `created_by`, `created_dt`, `updated_by`, `updated_dt`) VALUES (2,1, '所属知识库ID', 'kbId', 2, 1, 101, now(), 101, now());
 
 -- 菜单全量种子
--- 5 模块 + 13 分组 + 44 菜单 + 209 按钮
+-- 5 模块 + 14 分组 + 47 菜单 + 214 按钮
 
 INSERT INTO `sys_menu` (`name`, `parent_code`, `code`, `type`, `perms`, `path`, `component`, `icon`, `order_num`, `visible`, `status`, `platform`, `delete_flag`, `created_by`, `created_dt`)
 VALUES
@@ -62,7 +62,8 @@ VALUES
 ('增强', 'module.llm', 'group.llm.enhance', 2, NULL, NULL, NULL, NULL, 3, 1, 1, 0, 1, 101, now()),
 ('监控', 'module.llm', 'group.llm.monitor', 2, NULL, NULL, NULL, NULL, 4, 1, 1, 0, 1, 101, now()),
 -- 业务管理分组目录
-('流程', 'module.bus', 'group.bus.flow', 2, NULL, NULL, NULL, NULL, 1, 1, 1, 0, 1, 101, now()),
+('基础', 'module.bus', 'group.bus.basic', 2, NULL, NULL, NULL, NULL, 1, 1, 1, 0, 1, 101, now()),
+('应用', 'module.bus', 'group.bus.flow', 2, NULL, NULL, NULL, NULL, 2, 1, 1, 0, 1, 101, now()),
 -- 组织管理分组目录
 ('数据', 'module.org', 'group.org.data', 2, NULL, NULL, NULL, NULL, 1, 1, 1, 3, 1, 101, now()),
 ('安全与审计', 'module.org', 'group.org.monitor', 2, NULL, NULL, NULL, NULL, 2, 1, 1, 3, 1, 101, now()),
@@ -74,6 +75,7 @@ VALUES
 ('模型市场', 'group.llm.basic', 'menu.llm.modelMarket', 3, NULL, '/llm/modelMarket', 'pages/llmMange/modelMarket/index', 'modelMarket', 1, 1, 1, 0, 1, 101, now()),
 ('技能库', 'group.llm.basic', 'menu.llm.skill', 3, NULL, '/llm/skill', 'pages/llmMange/skill/index', 'skill', 2, 1, 1, 0, 1, 101, now()),
 ('MCP服务', 'group.llm.basic', 'menu.llm.mcp', 3, NULL, '/llm/mcp', 'pages/llmMange/mcp/index', 'mcp', 3, 1, 1, 0, 1, 101, now()),
+('表单模板', 'group.llm.basic', 'menu.llm.formTemplate', 3, NULL, '/llm/formTemplate', 'pages/llmMange/formTemplate/index', 'formTemplate', 4, 1, 1, 0, 1, 101, now()),
 ('智能体', 'group.llm.app', 'menu.llm.agent', 3, NULL, '/llm/agent', 'pages/llmMange/agent/index', 'agent', 1, 1, 1, 0, 1, 101, now()),
 ('工作流', 'group.llm.app', 'menu.llm.workflow', 3, NULL, '/llm/workflow', 'pages/llmMange/workflow/index', 'workflow', 2, 1, 1, 0, 1, 101, now()),
 ('知识库', 'group.llm.enhance', 'menu.llm.knowledge', 3, NULL, '/llm/knowledge', 'pages/llmMange/knowledge/index', 'knowledge', 1, 1, 1, 0, 1, 101, now()),
@@ -91,6 +93,8 @@ VALUES
 -- 业务管理菜单
 ('流程模板', 'group.bus.flow', 'menu.bus.flow', 3, NULL, '/bus/flowTemplate', 'pages/busManage/flowTemplate/index', 'flowApplication', 1, 1, 1, 0, 1, 101, now()),
 ('流程实例', 'menu.bus.flow', 'menu.bus.flow.instance', 3, NULL, '/bus/flowInstance', 'pages/busManage/flowTemplate/instance', NULL, 2, 0, 1, 0, 1, 101, now()),
+('表单模板', 'group.bus.basic', 'menu.bus.formTemplate', 3, NULL, '/bus/formTemplate', 'pages/busManage/formTemplate/index', 'formTemplate', 1, 1, 1, 0, 1, 101, now()),
+('任务模板', 'group.bus.basic', 'menu.bus.taskTemplate', 3, NULL, '/bus/taskTemplate', 'pages/busManage/taskTemplate/index', 'taskTemplate', 2, 1, 1, 0, 1, 101, now()),
 -- 组织管理菜单
 ('用户管理', 'group.org.data', 'menu.org.sys.user', 3, NULL, '/org/sys/user', 'pages/orgMange/sys/user', 'User', 1, 1, 1, 3, 1, 101, now()),
 ('部门管理', 'group.org.data', 'menu.org.sys.dept', 3, NULL, '/org/sys/dept', 'pages/orgMange/sys/dept', 'OfficeBuilding', 2, 1, 1, 3, 1, 101, now()),
@@ -321,12 +325,18 @@ VALUES
 ('工作流运行', 'menu.home.workflow', 'menu.home.workflow.f.instance.run', 4, 'workflow:instance:run', NULL, NULL, NULL, 4, 1, 1, 2, 1, 101, now()),
 ('工作流实例查询', 'menu.llm.workflow.instance', 'menu.llm.workflow.instance.f.instance.query', 4, 'workflow:instance:query', NULL, NULL, NULL, 1, 1, 1, 0, 1, 101, now()),
 ('工作流审核', 'menu.home.workflow.review', 'menu.home.workflow.review.f.instance.review', 4, 'workflow:instance:review', NULL, NULL, NULL, 1, 1, 1, 2, 1, 101, now()),
--- 表单按钮，管理挂业务流程模板、渲染与数据挂全员流程申请
-('表单新增', 'menu.bus.flow', 'menu.bus.flow.f.form.create', 4, 'form:form:create', NULL, NULL, NULL, 6, 1, 1, 0, 1, 101, now()),
-('表单修改', 'menu.bus.flow', 'menu.bus.flow.f.form.update', 4, 'form:form:update', NULL, NULL, NULL, 7, 1, 1, 0, 1, 101, now()),
-('表单删除', 'menu.bus.flow', 'menu.bus.flow.f.form.delete', 4, 'form:form:delete', NULL, NULL, NULL, 8, 1, 1, 0, 1, 101, now()),
-('表单设计保存', 'menu.bus.flow', 'menu.bus.flow.f.form.saveJson', 4, 'form:form:saveJson', NULL, NULL, NULL, 9, 1, 1, 0, 1, 101, now()),
-('表单版本查询', 'menu.bus.flow', 'menu.bus.flow.f.version.query', 4, 'form:version:query', NULL, NULL, NULL, 10, 1, 1, 0, 1, 101, now()),
+-- 表单模板按钮，挂AI管理基础菜单
+('表单新增', 'menu.llm.formTemplate', 'menu.llm.formTemplate.f.form.create', 4, 'form:form:create', NULL, NULL, NULL, 1, 1, 1, 0, 1, 101, now()),
+('表单修改', 'menu.llm.formTemplate', 'menu.llm.formTemplate.f.form.update', 4, 'form:form:update', NULL, NULL, NULL, 2, 1, 1, 0, 1, 101, now()),
+('表单删除', 'menu.llm.formTemplate', 'menu.llm.formTemplate.f.form.delete', 4, 'form:form:delete', NULL, NULL, NULL, 3, 1, 1, 0, 1, 101, now()),
+('表单设计保存', 'menu.llm.formTemplate', 'menu.llm.formTemplate.f.form.saveJson', 4, 'form:form:saveJson', NULL, NULL, NULL, 4, 1, 1, 0, 1, 101, now()),
+('表单版本查询', 'menu.llm.formTemplate', 'menu.llm.formTemplate.f.version.query', 4, 'form:version:query', NULL, NULL, NULL, 5, 1, 1, 0, 1, 101, now()),
+-- 表单按钮，管理挂表单模板、渲染与数据挂全员流程申请
+('表单新增', 'menu.bus.formTemplate', 'menu.bus.flow.f.form.create', 4, 'form:form:create', NULL, NULL, NULL, 6, 1, 1, 0, 1, 101, now()),
+('表单修改', 'menu.bus.formTemplate', 'menu.bus.flow.f.form.update', 4, 'form:form:update', NULL, NULL, NULL, 7, 1, 1, 0, 1, 101, now()),
+('表单删除', 'menu.bus.formTemplate', 'menu.bus.flow.f.form.delete', 4, 'form:form:delete', NULL, NULL, NULL, 8, 1, 1, 0, 1, 101, now()),
+('表单设计保存', 'menu.bus.formTemplate', 'menu.bus.flow.f.form.saveJson', 4, 'form:form:saveJson', NULL, NULL, NULL, 9, 1, 1, 0, 1, 101, now()),
+('表单版本查询', 'menu.bus.formTemplate', 'menu.bus.flow.f.version.query', 4, 'form:version:query', NULL, NULL, NULL, 10, 1, 1, 0, 1, 101, now()),
 ('表单查询', 'menu.home.flow.application', 'menu.home.flow.application.f.form.query', 4, 'form:form:query', NULL, NULL, NULL, 5, 1, 1, 2, 1, 101, now()),
 ('表单字段查询', 'menu.home.flow.application', 'menu.home.flow.application.f.field.query', 4, 'form:field:query', NULL, NULL, NULL, 6, 1, 1, 2, 1, 101, now()),
 ('表单数据保存', 'menu.home.flow.application', 'menu.home.flow.application.f.value.save', 4, 'form:value:save', NULL, NULL, NULL, 7, 1, 1, 2, 1, 101, now()),
@@ -348,15 +358,15 @@ VALUES
 -- 定时任务按钮，归租户业务菜单按角色授权
 ('任务实例查询', 'menu.bus.flow.instance', 'menu.bus.flow.instance.f.taskInstance.query', 4, 'task:instance:query', NULL, NULL, NULL, 4, 1, 1, 0, 1, 101, now()),
 ('任务实例详情', 'menu.bus.flow.instance', 'menu.bus.flow.instance.f.taskInstance.detail', 4, 'task:instance:detail', NULL, NULL, NULL, 5, 1, 1, 0, 1, 101, now()),
-('任务模板查询', 'menu.bus.flow', 'menu.bus.flow.f.taskTemplate.query', 4, 'task:template:query', NULL, NULL, NULL, 11, 1, 1, 0, 1, 101, now()),
-('任务模板详情', 'menu.bus.flow', 'menu.bus.flow.f.taskTemplate.detail', 4, 'task:template:detail', NULL, NULL, NULL, 12, 1, 1, 0, 1, 101, now()),
-('任务模板新增', 'menu.bus.flow', 'menu.bus.flow.f.taskTemplate.create', 4, 'task:template:create', NULL, NULL, NULL, 13, 1, 1, 0, 1, 101, now()),
-('任务模板修改', 'menu.bus.flow', 'menu.bus.flow.f.taskTemplate.update', 4, 'task:template:update', NULL, NULL, NULL, 14, 1, 1, 0, 1, 101, now()),
-('任务模板删除', 'menu.bus.flow', 'menu.bus.flow.f.taskTemplate.delete', 4, 'task:template:delete', NULL, NULL, NULL, 15, 1, 1, 0, 1, 101, now()),
-('任务参数查询', 'menu.bus.flow', 'menu.bus.flow.f.taskTemplateParam.query', 4, 'task:templateParam:query', NULL, NULL, NULL, 16, 1, 1, 0, 1, 101, now()),
-('任务参数新增', 'menu.bus.flow', 'menu.bus.flow.f.taskTemplateParam.create', 4, 'task:templateParam:create', NULL, NULL, NULL, 17, 1, 1, 0, 1, 101, now()),
-('任务参数修改', 'menu.bus.flow', 'menu.bus.flow.f.taskTemplateParam.update', 4, 'task:templateParam:update', NULL, NULL, NULL, 18, 1, 1, 0, 1, 101, now()),
-('任务参数删除', 'menu.bus.flow', 'menu.bus.flow.f.taskTemplateParam.delete', 4, 'task:templateParam:delete', NULL, NULL, NULL, 19, 1, 1, 0, 1, 101, now()),
+('任务模板查询', 'menu.bus.taskTemplate', 'menu.bus.flow.f.taskTemplate.query', 4, 'task:template:query', NULL, NULL, NULL, 11, 1, 1, 0, 1, 101, now()),
+('任务模板详情', 'menu.bus.taskTemplate', 'menu.bus.flow.f.taskTemplate.detail', 4, 'task:template:detail', NULL, NULL, NULL, 12, 1, 1, 0, 1, 101, now()),
+('任务模板新增', 'menu.bus.taskTemplate', 'menu.bus.flow.f.taskTemplate.create', 4, 'task:template:create', NULL, NULL, NULL, 13, 1, 1, 0, 1, 101, now()),
+('任务模板修改', 'menu.bus.taskTemplate', 'menu.bus.flow.f.taskTemplate.update', 4, 'task:template:update', NULL, NULL, NULL, 14, 1, 1, 0, 1, 101, now()),
+('任务模板删除', 'menu.bus.taskTemplate', 'menu.bus.flow.f.taskTemplate.delete', 4, 'task:template:delete', NULL, NULL, NULL, 15, 1, 1, 0, 1, 101, now()),
+('任务参数查询', 'menu.bus.taskTemplate', 'menu.bus.flow.f.taskTemplateParam.query', 4, 'task:templateParam:query', NULL, NULL, NULL, 16, 1, 1, 0, 1, 101, now()),
+('任务参数新增', 'menu.bus.taskTemplate', 'menu.bus.flow.f.taskTemplateParam.create', 4, 'task:templateParam:create', NULL, NULL, NULL, 17, 1, 1, 0, 1, 101, now()),
+('任务参数修改', 'menu.bus.taskTemplate', 'menu.bus.flow.f.taskTemplateParam.update', 4, 'task:templateParam:update', NULL, NULL, NULL, 18, 1, 1, 0, 1, 101, now()),
+('任务参数删除', 'menu.bus.taskTemplate', 'menu.bus.flow.f.taskTemplateParam.delete', 4, 'task:templateParam:delete', NULL, NULL, NULL, 19, 1, 1, 0, 1, 101, now()),
 -- 站点监控按钮，仅站点管理员
 ('接口监控查询', 'menu.site.monitor.api', 'menu.site.monitor.api.f.api.query', 4, 'monitor:api:query', NULL, NULL, NULL, 12, 1, 1, 1, 1, 101, now()),
 ('消息队列监控查询', 'menu.site.monitor.mq', 'menu.site.monitor.mq.f.mq.query', 4, 'monitor:mq:query', NULL, NULL, NULL, 1, 1, 1, 1, 1, 101, now()),

@@ -1,114 +1,51 @@
 <template>
-  <el-drawer
-      :model-value="modelValue"
-      :title="title"
-      direction="ltr"
-      size="80%"
-      destroy-on-close
-      :close-on-click-modal="false"
-      @update:model-value="onUpdate"
-  >
+  <div class="app-container">
     <div class="template-container">
       <!--左侧任务模板列表-->
       <div class="template-left">
-        <div class="panel-header">
-          <el-button v-hasPermi="['task:template:create']" type="primary" @click="handleOpenCreateTemplate">
-            <el-icon><Plus /></el-icon>新建任务模板
-          </el-button>
+        <div class="template-header">
+          <div class="template-header-left">
+            <div class="template-header-title">任务模板</div>
+            <div class="template-header-subtitle">管理流程与知识库归档任务模板及参数</div>
+          </div>
+          <div class="template-header-right">
+            <el-input
+                v-model="templateQuery.name"
+                placeholder="搜索任务名称"
+                clearable
+                :prefix-icon="Search"
+                style="width: 220px"
+                @input="handleGetTemplateList"
+            />
+            <el-button v-hasPermi="['task:template:create']" type="primary" @click="handleOpenCreateTemplate">
+              <el-icon><Plus /></el-icon>新建任务模板
+            </el-button>
+          </div>
         </div>
-        <el-table
-            ref="templateTableRef"
-            height="calc(100vh - 170px)"
-            :data="templateList"
-            highlight-current-row
-            @current-change="handleSelectTemplate"
+        <div
+            class="template-grid"
+            v-if="templateList.length"
         >
-          <el-table-column prop="id" label="编号" width="80" align="center" />
-          <el-table-column prop="name" label="任务名称" align="center">
-            <template #header>
-              任务名称
-              <el-popover
-                  :visible="templateSearchFlag.name"
-                  placement="bottom"
-                  :width="200"
-                  trigger="click">
-                <template #reference>
-                  <el-button
-                      :type="templateSearchFlag.name ? 'primary':'info'"
-                      link
-                      :icon="Search"
-                      @click.stop="templateSearchFlag.name = !templateSearchFlag.name"
-                  />
-                </template>
-                <div>
-                  <el-input
-                      v-model="templateQuery.name"
-                      placeholder="请输入任务名称"
-                      clearable
-                      @input="handleGetTemplateList"
-                  />
-                </div>
-              </el-popover>
-            </template>
-          </el-table-column>
-          <el-table-column prop="taskTypeName" label="任务类型" width="150" align="center">
-            <template #header>
-              任务类型
-              <el-popover
-                  :visible="templateSearchFlag.taskType"
-                  placement="bottom"
-                  :width="200"
-                  trigger="click">
-                <template #reference>
-                  <el-button
-                      :type="templateSearchFlag.taskType ? 'primary':'info'"
-                      link
-                      :icon="Search"
-                      @click.stop="templateSearchFlag.taskType = !templateSearchFlag.taskType"
-                  />
-                </template>
-                <div>
-                  <el-select
-                      v-model="templateQuery.taskType"
-                      placeholder="请选择任务类型"
-                      clearable
-                      @change="handleGetTemplateList"
-                  >
-                    <el-option
-                        v-for="item in taskTypeOptions"
-                        :key="item.value"
-                        :label="item.label"
-                        :value="item.value"
-                    />
-                  </el-select>
-                </div>
-              </el-popover>
-            </template>
-          </el-table-column>
-          <el-table-column fixed="right" label="操作" width="150" align="center">
-            <template #default="scope">
-              <el-button
-                  v-hasPermi="['task:template:update']"
-                  type="success"
-                  text
-                  @click.stop="handleOpenUpdateTemplate(scope.row)"
-              >
-                <el-icon><EditPen /></el-icon>
-                <span style="font-size: 12px; font-weight: 500">修改</span>
-              </el-button>
-              <el-button
-                  v-hasPermi="['task:template:delete']"
-                  type="danger"
-                  text
-                  @click.stop="handleDeleteTemplate(scope.row.id)"
-              >
-                <el-icon><Delete /></el-icon>
-                <span style="font-size: 12px; font-weight: 500">删除</span>
-              </el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-        <div>
+          <div
+              v-for="item in templateList"
+              :key="item.id"
+              class="template-card"
+          >
+            <info-card
+                :icon="TaskTemplateIcon"
+                :title="item.name"
+                :description="cardDescription(item)"
+                :actions="cardActions(item)"
+            />
+          </div>
+        </div>
+        <el-empty
+            v-else
+            class="template-empty"
+            :description="templateQuery.name ? '未找到匹配的任务模板' : '暂无任务模板'"
+            :image-size="100"
+        />
+        <div class="template-pagination">
           <el-pagination
               :current-page="templateQuery.pageNo"
               :page-size="templateQuery.pageSize"
@@ -121,50 +58,58 @@
           />
         </div>
       </div>
-      <!--右侧任务模板参数列表-->
-      <div class="template-right">
-        <div class="panel-header">
-          <el-button
-              v-hasPermi="['task:templateParam:create']"
-              type="primary"
-              :disabled="!selectedTemplate"
-              @click="handleOpenCreateParam">
-            <el-icon><Plus /></el-icon>新建参数
-          </el-button>
-        </div>
-        <el-table
-            height="calc(100vh - 170px)"
-            :data="paramList"
-            v-loading="paramLoading"
-        >
-          <el-table-column prop="name" label="参数名称" align="center" />
-          <el-table-column prop="code" label="参数编码" align="center" />
-          <el-table-column prop="typeName" label="参数类型" align="center" />
-          <el-table-column fixed="right" label="操作" width="150" align="center">
-            <template #default="scope">
-              <el-button
-                  v-hasPermi="['task:templateParam:update']"
-                  type="success"
-                  text
-                  @click="handleOpenUpdateParam(scope.row)"
-              >
-                <el-icon><EditPen /></el-icon>
-                <span style="font-size: 12px; font-weight: 500">修改</span>
-              </el-button>
-              <el-button
-                  v-hasPermi="['task:templateParam:delete']"
-                  type="danger"
-                  text
-                  @click="handleDeleteParam(scope.row.id)"
-              >
-                <el-icon><Delete /></el-icon>
-                <span style="font-size: 12px; font-weight: 500">删除</span>
-              </el-button>
-            </template>
-          </el-table-column>
-        </el-table>
       </div>
-    </div>
+
+    <!--任务模板参数抽屉-->
+    <el-drawer
+        v-model="paramDrawerVisible"
+        :title="paramDrawerTitle"
+        direction="ltr"
+        size="60%"
+        :close-on-click-modal="false"
+        @closed="handleCloseParamDrawer"
+    >
+      <div class="panel-header">
+        <el-button
+            v-hasPermi="['task:templateParam:create']"
+            type="primary"
+            :disabled="!selectedTemplate"
+            @click="handleOpenCreateParam">
+          <el-icon><Plus /></el-icon>新建参数
+        </el-button>
+      </div>
+      <el-table
+          height="calc(100vh - 160px)"
+          :data="paramList"
+          v-loading="paramLoading"
+      >
+        <el-table-column prop="name" label="参数名称" align="center" />
+        <el-table-column prop="code" label="参数编码" align="center" />
+        <el-table-column prop="typeName" label="参数类型" align="center" />
+        <el-table-column fixed="right" label="操作" width="150" align="center">
+          <template #default="scope">
+            <el-button
+                v-hasPermi="['task:templateParam:update']"
+                type="success"
+                text
+                @click="handleOpenUpdateParam(scope.row)"
+            >
+              <el-icon><EditPen /></el-icon>
+              <span style="font-size: 12px; font-weight: 500">修改</span>
+            </el-button>
+            <el-button
+                v-hasPermi="['task:templateParam:delete']"
+                type="danger"
+                text
+                @click="handleDeleteParam(scope.row.id)"
+            >
+              <el-icon><Delete /></el-icon>
+              <span style="font-size: 12px; font-weight: 500">删除</span>
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-drawer>
 
     <!--任务模板表单-->
     <el-dialog
@@ -227,14 +172,15 @@
         <el-button @click="handleCloseParamForm">取消</el-button>
       </template>
     </el-dialog>
-  </el-drawer>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import type { FormInstance, FormRules, TableInstance } from 'element-plus';
+import type { FormInstance, FormRules } from 'element-plus';
 import { Search, Plus, EditPen, Delete } from '@element-plus/icons-vue';
+import TaskTemplateIcon from '@/assets/icons/taskTemplate.vue';
 import {
   pageTaskTemplateListAPI,
   createTaskTemplateAPI,
@@ -251,39 +197,52 @@ import {
   type TaskTemplateParamSaveParams,
 } from '@/api/task/template';
 import { isOk } from '@/types/api';
-
-withDefaults(defineProps<{
-  /** 任务模板抽屉是否可见 */
-  modelValue?: boolean;
-  /** 抽屉标题 */
-  title?: string;
-}>(), {
-  modelValue: false,
-  title: '任务模板',
-})
-const emit = defineEmits<{
-  'update:modelValue': [value: boolean];
-}>()
+import InfoCard from '@/components/InfoCard/index.vue';
 
 /**
- * 外部 v-model 显隐控制
- * @param visible 显隐值
+ * 卡片工具栏动作
  */
-function onUpdate(visible: boolean): void {
-  emit('update:modelValue', visible)
+interface CardAction {
+  /**
+   * 动作键
+   */
+  key: string;
+
+  /**
+   * 动作名称
+   */
+  label: string;
+
+  /**
+   * 图标名
+   */
+  icon: string;
+
+  /**
+   * 所需权限串
+   */
+  perms?: string[];
+
+  /**
+   * 点击回调
+   */
+  onClick?: () => void;
 }
 
-const templateTableRef = ref<TableInstance | null>(null);
 const templateFormRef = ref<FormInstance | null>(null);
 const paramFormRef = ref<FormInstance | null>(null);
 const templateQuery = ref<TaskTemplateQuery>({ pageNo: 1, pageSize: 30, name: undefined, taskType: undefined });
-const templateSearchFlag = ref({ name: false, taskType: false });
 const templateTotal = ref<number>(0);
 const pageSizes = [30, 50, 100];
 const templateList = ref<TaskTemplateResult[]>([]);
 const selectedTemplate = ref<TaskTemplateResult | null>(null);
 const paramList = ref<TaskTemplateParamResult[]>([]);
 const paramLoading = ref<boolean>(false);
+const paramDrawerVisible = ref<boolean>(false);
+const paramDrawerTitle = computed<string>(() => {
+  const name = selectedTemplate.value?.name
+  return name ? `参数 - ${name}` : '任务参数'
+})
 
 const taskTypeOptions = [
   { label: '流程催办任务', value: 1 },
@@ -324,17 +283,17 @@ function handleGetTemplateList(): void {
     templateList.value = res.data.rows || [];
     templateTotal.value = res.data.total;
     // 重新选中之前选中的模板，保持右侧参数面板联动
-    nextTick(() => {
-      const current = selectedTemplate.value;
-      if (current && current.id) {
-        const match = templateList.value.find(item => item.id === current.id);
-        templateTableRef.value?.setCurrentRow(match ?? undefined);
-        if (!match) {
-          selectedTemplate.value = null;
-          paramList.value = [];
-        }
-      }
-    });
+    const current = selectedTemplate.value;
+    if (!current || !current.id) {
+      return;
+    }
+    const match = templateList.value.find(item => item.id === current.id);
+    if (match) {
+      handleSelectTemplate(match);
+    } else {
+      selectedTemplate.value = null;
+      paramList.value = [];
+    }
   });
 }
 
@@ -442,6 +401,7 @@ function handleDeleteTemplate(id?: number): void {
       }
       ElMessage.success("删除任务模板成功");
       if (selectedTemplate.value && selectedTemplate.value.id === id) {
+        paramDrawerVisible.value = false;
         selectedTemplate.value = null;
         paramList.value = [];
       }
@@ -544,6 +504,48 @@ function handleDeleteParam(id?: number): void {
     });
   }).catch(() => {});
 }
+
+/**
+ * 任务模板卡片描述
+ * @param item 任务模板
+ * @returns 描述文案
+ */
+function cardDescription(item: TaskTemplateResult): string {
+  const parts = [item.taskTypeName, item.remark || '']
+  const text = parts.filter(Boolean).join(' · ')
+  return text || '暂无描述'
+}
+
+/**
+ * 任务模板卡片操作
+ * @param item 任务模板
+ * @returns 操作集合
+ */
+function cardActions(item: TaskTemplateResult): CardAction[] {
+  return [
+    { key: 'edit', label: '修改', icon: 'EditPen', perms: ['task:template:update'], onClick: () => handleOpenUpdateTemplate(item) },
+    { key: 'delete', label: '删除', icon: 'Delete', perms: ['task:template:delete'], onClick: () => handleDeleteTemplate(item.id) },
+    { key: 'param', label: '参数', icon: 'Operation', perms: ['task:templateParam:query'], onClick: () => handleOpenParamDrawer(item) }
+  ]
+}
+
+/**
+ * 打开任务模板参数抽屉
+ * @param item 任务模板
+ */
+function handleOpenParamDrawer(item: TaskTemplateResult): void {
+  selectedTemplate.value = item
+  paramDrawerVisible.value = true
+  handleGetParamList(item.id)
+}
+
+/**
+ * 关闭任务模板参数抽屉
+ */
+function handleCloseParamDrawer(): void {
+  selectedTemplate.value = null
+  paramList.value = []
+}
 </script>
 
 <style scoped lang="scss">
@@ -554,13 +556,8 @@ function handleDeleteParam(id?: number): void {
 }
 
 .template-left {
-  width: 60%;
-  display: flex;
-  flex-direction: column;
-}
-
-.template-right {
-  flex: 1;
+  width: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
@@ -570,5 +567,66 @@ function handleDeleteParam(id?: number): void {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.template-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: $spacing-md;
+  margin-bottom: $spacing-md;
+  padding: $spacing-md $spacing-xl;
+  background-color: $bg-card;
+  border: 1px solid $border-color-light;
+  border-radius: $border-radius-md;
+  box-shadow: $shadow-card;
+}
+
+.template-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  min-width: 0;
+}
+
+.template-header-title {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  font-size: 20px;
+  font-weight: 700;
+  color: $color-text-primary;
+}
+
+.template-header-subtitle {
+  font-size: 13px;
+  color: $color-text-secondary;
+}
+
+.template-header-right {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.template-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: $spacing-lg;
+  align-content: start;
+}
+
+.template-empty {
+  flex: 1;
+}
+
+.template-pagination {
+  flex-shrink: 0;
+  align-self: flex-end;
+  margin-top: $spacing-md;
 }
 </style>

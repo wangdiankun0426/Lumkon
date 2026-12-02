@@ -19,18 +19,6 @@
         <el-button v-hasPermi="['flow:template:create']" type="primary" @click="handleOpenCreateForm">
           <el-icon><Plus /></el-icon>新增流程模板
         </el-button>
-        <el-button
-            v-hasPermi="['form:form:create', 'form:form:update', 'form:form:delete']"
-            @click="formTemplateVisible = true"
-        >
-          <el-icon><Document /></el-icon>表单模板
-        </el-button>
-        <el-button
-            v-hasPermi="['task:template:create', 'task:template:update', 'task:template:delete', 'task:templateParam:create', 'task:templateParam:update', 'task:templateParam:delete']"
-            @click="taskTemplateVisible = true"
-        >
-          <el-icon><List /></el-icon>任务模板
-        </el-button>
       </div>
     </div>
 
@@ -141,11 +129,7 @@
       </template>
     </el-drawer>
 
-    <!-- 表单模板抽屉 -->
-    <form-template-drawer v-model="formTemplateVisible" :type="2" />
-    <!-- 任务模板抽屉 -->
-    <task-template-drawer v-model="taskTemplateVisible" />
-  </div>
+    </div>
 </template>
 
 <script setup lang="ts">
@@ -165,8 +149,6 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
 import { Search, Plus } from '@element-plus/icons-vue';
 import { isOk } from '@/types/api';
-import FormTemplateDrawer from '@/components/FormTemplateDrawer/index.vue';
-import TaskTemplateDrawer from '@/components/TaskTemplateDrawer/index.vue';
 import InfoCard from '@/components/InfoCard/index.vue';
 import FormTip from '@/components/FormTip/index.vue';
 import { useRouter } from 'vue-router';
@@ -186,9 +168,6 @@ const query = ref({
 
 // 新增/修改模板表单
 const templateFormVisible = ref<boolean>(false);
-// 表单模板 / 任务模板 抽屉显隐
-const formTemplateVisible = ref<boolean>(false);
-const taskTemplateVisible = ref<boolean>(false);
 const templateFormTitle = ref<string>('');
 const templateFormRef = ref<FormInstance | null>(null);
 const templateForm = ref(createEmptyTemplateForm());
