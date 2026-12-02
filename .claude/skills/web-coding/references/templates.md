@@ -351,6 +351,20 @@ function handleResetQuery(): void {
 
 **选型**：后台管理、带新增/批量操作与多条件查询 → 1.2 管理端模板；个人工作台、抽屉内局部列表 → 1.3 用户端模板。同一列表不得混用两套。
 
+### 1.4 卡片列表页模板（InfoCard）
+
+适用于 AI 管理、业务管理下的卡片网格页，参考 `pages/llmMange/agent/index.vue`、`components/FormTemplatePanel/index.vue`、`pages/busManage/taskTemplate/index.vue`。
+
+- 顶部为白底大卡片 header：标题 + 副标题 + 搜索框 + 新建按钮，样式复用现有 `xxx-header` 配方（`$bg-card` + `$border-color-light` + `$shadow-card`）
+- 列表用 `InfoCard` 组件 + `grid-template-columns: repeat(5, minmax(0, 1fr))`，空态用 `el-empty`，分页保留
+- **卡片操作按钮顺序统一：`修改`、`删除` 固定在最前，其余操作按业务顺序依次排列**，例如：
+  - 表单模板：`修改 → 删除 → 设计 → 版本`
+  - 任务模板：`修改 → 删除 → 参数`
+  - 流程模板：`修改 → 删除 → 实例 → 设计`
+  - 知识图谱：`修改 → 删除 → 文档 → 实体 → 关系 → 图谱 → ...`
+- 没有修改/删除权限的卡片页（如用户端发起页）按原业务顺序排列，不强行补位
+- 页面改为 flex 列布局时，分页容器用 `align-self: flex-end` 右对齐（全局 `.el-pagination` 的 `float: right` 对 flex 子项无效）
+
 ## 2. API 模板（参考 `api/manage/sys/user.ts`）
 
 ```ts
