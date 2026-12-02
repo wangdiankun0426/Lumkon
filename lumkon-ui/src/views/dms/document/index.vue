@@ -7,9 +7,11 @@
           <el-icon><ArrowLeft /></el-icon>返回
         </el-button>
         <el-divider v-if="!isUserLibrary" direction="vertical" />
-        <div class="kd-header-title">
-          <el-icon class="kd-header-icon"><component :is="headerIcon" /></el-icon>
-          {{ headerTitle }}
+        <div class="kd-header-title-wrap">
+          <div class="kd-header-title">
+            {{ headerTitle }}
+          </div>
+          <div class="kd-header-subtitle">{{ headerSubtitle }}</div>
         </div>
       </div>
       <div class="kd-header-right">
@@ -19,27 +21,13 @@
             clearable
             :prefix-icon="Search"
             style="width: 220px"
-            @input="handleGetDocumentList"
+            @input="handleSearchDocument"
         />
-        <el-button type="warning" @click="handleResetDocumentQuery">
-          <el-icon><Refresh /></el-icon>重置
-        </el-button>
-        <el-button type="info" @click="handleGetDocumentList">
-          <el-icon><Search /></el-icon>查询
-        </el-button>
         <el-button v-if="hasDmsPermi('dms:upload:create')" type="primary" @click="handleUploadDocument">
           <el-icon style="margin-right: 4px"><DocumentAdd /></el-icon>上传文档
         </el-button>
         <el-button v-if="hasDmsPermi('dms:upload:importZip')" type="primary" plain @click="handleOpenZipImport">
           <el-icon style="margin-right: 4px"><FolderAdd /></el-icon>压缩包导入
-        </el-button>
-        <el-button v-if="hasDmsPermi('dms:document:delete')" type="danger" @click="handleBatchDelete" :disabled="selectedIds.length === 0">
-          <el-icon style="margin-right: 4px"><Delete /></el-icon>删除
-          <span v-if="selectedIds.length > 0">({{ selectedIds.length }})</span>
-        </el-button>
-        <el-button v-if="hasDmsPermi('dms:document:resetEvent')" type="warning" @click="handleBatchEvent" :disabled="selectedIds.length === 0">
-          <el-icon style="margin-right: 4px"><Refresh /></el-icon>重置事件
-          <span v-if="selectedIds.length > 0">({{ selectedIds.length }})</span>
         </el-button>
       </div>
     </div>
@@ -106,13 +94,10 @@
       <!-- 右侧文档列表 -->
       <div class="kd-main">
       <el-table
-          ref="tableRef"
-          height="calc(100vh - 220px)"
+          height="calc(100vh - 240px)"
           :data="documentList"
           highlight-current-row
-          @selection-change="handleSelectionChange"
       >
-        <el-table-column type="selection" width="55" align="center"/>
         <el-table-column prop="id" label="编号" width="60" align="center"/>
         <el-table-column prop="name" label="名称" min-width="300px" align="left">
           <template #default="scope">
@@ -134,19 +119,19 @@
                 <el-icon><Connection /></el-icon>
                 <span style="font-size: 12px; font-weight: 400">图谱</span>
               </el-button>
-              <el-button type="success" text @click="handleDocumentEvent(scope.row.id)">
+              <el-button v-if="hasDmsPermi('dms:event:detail')" type="success" text @click="handleDocumentEvent(scope.row.id)">
                 <el-icon><HelpFilled /></el-icon>
                 <span style="font-size: 12px; font-weight: 400">事件</span>
               </el-button>
-              <el-button type="warning" text @click="handleDocumentVersion(scope.row.id)">
+              <el-button v-if="hasDmsPermi('dms:version:query')" type="warning" text @click="handleDocumentVersion(scope.row.id)">
                 <el-icon><Files /></el-icon>
                 <span style="font-size: 12px; font-weight: 400">版本</span>
               </el-button>
-              <el-button type="primary" text @click="handleOpenChunkPage(scope.row.id)">
+              <el-button v-if="hasDmsPermi('dms:chunk:query')" type="primary" text @click="handleOpenChunkPage(scope.row.id)">
                 <el-icon><Grid /></el-icon>
                 <span style="font-size: 12px; font-weight: 400">分块</span>
               </el-button>
-              <el-button type="info" text @click="handleDocumentMetadata(scope.row.id)">
+              <el-button v-if="checkPermi('form:form:query')" type="info" text @click="handleDocumentMetadata(scope.row.id)">
                 <el-icon><Tickets /></el-icon>
                 <span style="font-size: 12px; font-weight: 400">元数据</span>
               </el-button>
@@ -167,7 +152,7 @@
               <el-icon><Upload /></el-icon>
               <span style="font-size: 12px; font-weight: 400">上传</span>
             </el-button>
-            <el-button v-if="isEditableDocument(scope.row)" type="warning" text @click="handleEditDocument(scope.row)">
+            <el-button v-if="isEditableDocument(scope.row) && hasDmsPermi('dms:document:update')" type="warning" text @click="handleEditDocument(scope.row)">
               <el-icon><EditPen /></el-icon>
               <span style="font-size: 12px; font-weight: 400">编辑</span>
             </el-button>
@@ -344,7 +329,6 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import {
   pageDocumentListAPI, updateDocumentAPI, queryDocumentDetailAPI, deleteDocumentAPI,
-  batchDeleteDocumentAPI, batchResetDocumentEventAPI,
   type DocumentQuery, type DocumentResult, type DocumentSaveParams
 } from '@/api/dms/document'
 import {
@@ -352,7 +336,6 @@ import {
   type DocumentCategoryTreeNode
 } from '@/api/dms/documentCategory'
 import { checkPermi } from '@/utils/permissionUtil'
-import { useGetter } from '@/store/typed'
 import CategoryEditDrawer from './CategoryEditDrawer.vue'
 import ZipImportDrawer from './ZipImportDrawer.vue'
 import type { TreeInstance } from 'element-plus'
@@ -370,7 +353,7 @@ import { detailFormValueAPI, saveFormValueAPI, type FormObjResult } from '@/api/
 import { isOk } from '@/types/api'
 import { parseAs } from '@/utils/json'
 import {
-  ArrowLeft, Collection, Connection, Search, Refresh, DocumentAdd,
+  ArrowLeft, Collection, Connection, Search, DocumentAdd,
   HelpFilled, Grid, Edit, Delete, Tickets, Files, Upload, EditPen,
   Plus, Folder, FolderAdd, MoreFilled
 } from '@element-plus/icons-vue'
@@ -439,17 +422,35 @@ function parseRouteId(raw: string | number | null | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
+/**
+ * 组件入参，个人资料库场景由调用方传入
+ */
+interface Props {
+  /**
+   * 是否个人资料库场景
+   */
+  personal?: boolean;
+
+  /**
+   * 个人资料库归属用户id
+   */
+  ownerId?: number | string | null;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  personal: false,
+  ownerId: null,
+})
+
 const route = useRoute()
 const router = useRouter()
-const userInfoGetter = useGetter('user/getUserInfo')
 
-// 资料库菜单进入个人场景，其余入口按 prtId 末两位判断知识库(14)/知识图谱(16)
-const isUserLibrary = computed<boolean>(() => route.meta.code === 'menu.home.dms')
-// 路由原始文本，上传组件透传展示用；资料库忽略 URL 参数，强制取当前用户防止伪造
+// 个人资料库由调用方标记，其余入口按 prtId 末两位判断知识库(14)/知识图谱(16)
+const isUserLibrary = computed<boolean>(() => props.personal)
+// 上传组件透传展示用；个人资料库取调用方传入的归属用户，其余入口取路由参数
 const prtId = computed<string | undefined>(() => {
   if (isUserLibrary.value) {
-    const userInfo = userInfoGetter.value
-    return userInfo && userInfo.id ? String(userInfo.id) : undefined
+    return props.ownerId != null ? String(props.ownerId) : undefined
   }
   const raw = route.query.prtId
   const text = Array.isArray(raw) ? raw[0] : raw
@@ -461,12 +462,17 @@ const isGraph = computed<boolean>(() => !isUserLibrary.value && String(prtId.val
 
 // 头部标题图标与文本
 const parentName = ref<string>('')
-const headerIcon = computed(() => isGraph.value ? Connection : Collection)
 const headerTitle = computed<string>(() => {
   if (isUserLibrary.value) {
     return '资料库'
   }
   return parentName.value || (isGraph.value ? '知识图谱文档' : '知识库文档')
+})
+const headerSubtitle = computed<string>(() => {
+  if (isUserLibrary.value) {
+    return '管理我的个人文档'
+  }
+  return isGraph.value ? '浏览与管理知识图谱文档' : '浏览与管理知识库文档'
 })
 
 // 文档列表查询
@@ -527,8 +533,6 @@ const currentFormRevId = ref<number | undefined>(undefined)
 const formJson = ref<FormSchema | undefined>(undefined)
 
 // 批量操作相关
-const selectedIds = ref<number[]>([])
-const tableRef = ref<{ clearSelection: () => void } | null>(null)
 
 // 文档分类树
 const categoryTree = ref<DocumentCategoryTreeNode[]>([])
@@ -634,14 +638,10 @@ function handleGetDocumentList(): void {
 }
 
 /**
- * 重置查询条件，同时清空分类过滤
+ * 名称检索变化，回到第一页查询
  */
-function handleResetDocumentQuery(): void {
+function handleSearchDocument(): void {
   documentQuery.value.pageNo = 1
-  documentQuery.value.pageSize = 30
-  documentQuery.value.name = undefined
-  resetCategoryFilter()
-  categoryTreeRef.value?.setCurrentKey(null)
   handleGetDocumentList()
 }
 
@@ -958,14 +958,6 @@ function handleOpenGraphDetail(docId: number | undefined): void {
 }
 
 /**
- * 表格选择变化
- * @param selection 已勾选行
- */
-function handleSelectionChange(selection: DocumentResult[]): void {
-  selectedIds.value = selection.map(item => item.id).filter((id): id is number => id != null)
-}
-
-/**
  * 加载归属对象下的分类树
  */
 function loadCategoryTree(): void {
@@ -1075,48 +1067,6 @@ function handleOpenZipImport(): void {
   zipImportVisible.value = true
 }
 
-/**
- * 批量删除
- */
-function handleBatchDelete(): void {
-  ElMessageBox.confirm(`确定要删除选中的 ${selectedIds.value.length} 个文档吗？`, '确认删除', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    batchDeleteDocumentAPI(selectedIds.value).then(res => {
-      // 失败分支需读取 message，保留内联判断不用 isOk
-      if (res && res.code === 200) {
-        ElMessage.success('删除成功')
-        selectedIds.value = []
-        handleGetDocumentList()
-      } else {
-        ElMessage.error((res && res.message) || '删除失败')
-      }
-    })
-  }).catch(() => {})
-}
-
-/**
- * 批量重置事件
- */
-function handleBatchEvent(): void {
-  ElMessageBox.confirm(`确定要重置选中的 ${selectedIds.value.length} 个文档的事件吗？`, '确认重置事件', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    batchResetDocumentEventAPI(selectedIds.value).then(res => {
-      // 失败分支需读取 message，保留内联判断不用 isOk
-      if (res && res.code === 200) {
-        ElMessage.success('重置事件成功')
-        selectedIds.value = []
-      } else {
-        ElMessage.error((res && res.message) || '重置事件失败')
-      }
-    })
-  }).catch(() => {})
-}
 </script>
 
 <style scoped lang="scss">
@@ -1125,26 +1075,37 @@ function handleBatchEvent(): void {
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-lg;
+  padding: $spacing-md $spacing-xl;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
-  border-radius: $border-radius-lg;
+  border-radius: $border-radius-md;
   box-shadow: $shadow-card;
 }
 
 .kd-header-left {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
+  gap: $spacing-md;
+}
+
+.kd-header-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
 }
 
 .kd-header-title {
   display: flex;
   align-items: center;
   gap: $spacing-sm;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   color: $color-text-primary;
+}
+
+.kd-header-subtitle {
+  font-size: 13px;
+  color: $color-text-secondary;
 }
 
 .kd-header-icon {

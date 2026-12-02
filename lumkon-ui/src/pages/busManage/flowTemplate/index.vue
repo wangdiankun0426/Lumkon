@@ -32,7 +32,8 @@
           :key="item.id"
           :icon="FlowApplication"
           :title="item.name"
-          :description="item.remark || '暂无备注'"
+          :description="item.remark"
+          :tag="cardTag(item)"
           :disabled="item.status !== 1"
           :actions="cardActions(item)"
       />
@@ -129,6 +130,47 @@
       </template>
     </el-drawer>
 
+    <!--流程模板版本列表-->
+    <el-drawer
+        v-model="versionVisible"
+        title="流程版本"
+        direction="ltr"
+        size="30%"
+        :close-on-click-modal="false"
+    >
+      <el-table
+          :data="versionList"
+          height="calc(100vh - 130px)"
+      >
+        <el-table-column prop="id" label="编号" align="center"/>
+        <el-table-column prop="revNum" label="版本号" align="center"/>
+        <el-table-column prop="createdByName" label="创建人" align="center"/>
+        <el-table-column prop="createdDt" label="创建时间" align="center" width="160"/>
+        <el-table-column fixed="right" label="操作" width="100" align="center">
+          <template #default="scope">
+            <el-button
+                v-hasPermi="['flow:templateVersion:create']"
+                type="primary"
+                link
+                @click="handleDesignerVersion(scope.row)"
+            >
+              <el-icon><EditPen /></el-icon>设计
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-pagination
+          :current-page="versionQuery.pageNo"
+          :page-size="versionQuery.pageSize"
+          :page-sizes="versionPageSizes"
+          :background="true"
+          layout="total, sizes, prev, next"
+          :total="versionTotal"
+          @size-change="handleVersionPageSize"
+          @current-change="handleVersionPageNo"
+      />
+    </el-drawer>
+
     </div>
 </template>
 
@@ -145,6 +187,11 @@ import {
   type FlowTemplateSaveParams
 } from '@/api/flow/template';
 import { queryFormListAPI } from '@/api/form/form';
+import {
+  pageTemplateVersionListAPI,
+  type FlowTemplateVersionResult,
+  type FlowTemplateVersionPageQuery
+} from '@/api/flow/templateVersion';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
 import { Search, Plus } from '@element-plus/icons-vue';
@@ -170,6 +217,17 @@ const query = ref({
 const templateFormVisible = ref<boolean>(false);
 const templateFormTitle = ref<string>('');
 const templateFormRef = ref<FormInstance | null>(null);
+
+// 流程模板版本列表
+const versionVisible = ref<boolean>(false);
+const versionList = ref<FlowTemplateVersionResult[]>([]);
+const versionTotal = ref<number>(0);
+const versionPageSizes = [10, 30, 50];
+const versionQuery = ref<FlowTemplateVersionPageQuery>({
+  templateId: 0,
+  pageNo: 1,
+  pageSize: 10,
+});
 const templateForm = ref(createEmptyTemplateForm());
 const templateFormRules: FormRules = {
   name: [{ required: true, trigger: 'blur', message: '请输入名称' }],
@@ -263,15 +321,32 @@ function handleCurrentChange(pageNo: number): void {
 }
 
 /**
- * 卡片底部工具栏按钮
- * @param item
+ * 流程模板卡片右上角版本标签
+ * @param item 流程模板
+ * @returns 标签配置，无版本返回 null
+ */
+function cardTag(item: FlowTemplateResult): { type: 'info'; text: string; title: string } | null {
+  if (!item.revNum) {
+    return null;
+  }
+  return {
+    type: 'info',
+    text: 'v' + item.revNum,
+    title: '版本 ' + item.revNum
+  };
+}
+
+/**
+ * 流程模板卡片操作
+ * @param item 流程模板
  */
 function cardActions(item: FlowTemplateResult): { key: string; label: string; icon: string; perms?: string[]; onClick: () => void }[] {
   return [
     { key: 'edit', label: '修改', icon: 'Edit',perms: ['flow:template:update'],onClick: () => handleOpenUpdateForm(item) },
     { key: 'delete', label: '删除', icon: 'Delete',perms: ['flow:template:delete'],onClick: () => handleDelete(item) },
-    { key: 'instance', label: '实例', icon: 'Files', onClick: () => handleOpenInstance(item) },
-    { key: 'designer', label: '设计', icon: 'SetUp',onClick: () => handleOpenDesigner(item) },
+    { key: 'designer', label: '设计', icon: 'SetUp', perms: ['flow:templateVersion:create'], onClick: () => handleOpenDesigner(item) },
+    { key: 'version', label: '版本', icon: 'Tickets', perms: ['flow:templateVersion:query'], onClick: () => handleOpenVersionList(item) },
+    { key: 'instance', label: '实例', icon: 'Files', perms: ['flow:instance:query'], onClick: () => handleOpenInstance(item) },
   ];
 }
 
@@ -376,6 +451,60 @@ async function handleSubmitTemplateDrawer(): Promise<void> {
  */
 function handleOpenInstance(item: FlowTemplateResult): void {
   router.push({ path: '/bus/flowInstance', query: { templateId: item.id } });
+}
+
+/**
+ * 打开流程模板版本列表
+ * @param item 流程模板
+ */
+function handleOpenVersionList(item: FlowTemplateResult): void {
+  if (item.id === undefined) {
+    return;
+  }
+  versionQuery.value = { templateId: item.id, pageNo: 1, pageSize: 10 };
+  loadVersionList();
+}
+
+/**
+ * 查询流程模板版本列表
+ */
+function loadVersionList(): void {
+  pageTemplateVersionListAPI(versionQuery.value).then(res => {
+    if (!isOk(res) || !res.data) return;
+    versionList.value = res.data.rows || [];
+    versionTotal.value = res.data.total;
+    versionVisible.value = true;
+  });
+}
+
+/**
+ * 版本列表每页数量变化
+ * @param pageSize 每页数量
+ */
+function handleVersionPageSize(pageSize: number): void {
+  versionQuery.value.pageSize = pageSize;
+  versionQuery.value.pageNo = 1;
+  loadVersionList();
+}
+
+/**
+ * 版本列表页码变化
+ * @param pageNo 页码
+ */
+function handleVersionPageNo(pageNo: number): void {
+  versionQuery.value.pageNo = pageNo;
+  loadVersionList();
+}
+
+/**
+ * 打开指定版本的设计器
+ * @param row 版本行
+ */
+function handleDesignerVersion(row: FlowTemplateVersionResult): void {
+  if (row.id === undefined) {
+    return;
+  }
+  window.open('/flow/designer/' + versionQuery.value.templateId + '/' + row.id);
 }
 
 /**

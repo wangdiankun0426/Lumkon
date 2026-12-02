@@ -32,7 +32,7 @@
           :key="item.id"
           :icon="Mcp"
           :title="item.name"
-          :description="item.description || '暂无描述'"
+          :description="item.description"
           :tag="healthTag(item)"
           :disabled="item.status !== 1"
           :actions="cardActions(item)"

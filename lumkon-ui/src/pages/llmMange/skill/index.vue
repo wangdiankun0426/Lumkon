@@ -35,7 +35,7 @@
           :key="skill.id"
           :icon="Skill"
           :title="skill.name"
-          :description="skill.description || '暂无描述'"
+          :description="skill.description"
           :disabled="skill.status !== 1"
           :actions="cardActions(skill)"
       />

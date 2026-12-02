@@ -1,47 +1,31 @@
 <template>
   <div class="app-container">
     <!-- 顶部头部 -->
-    <div class="kd-header">
-      <div class="kd-header-left">
+    <div class="page-header">
+      <div class="page-header-left">
         <el-button text @click="handleBack">
           <el-icon><ArrowLeft /></el-icon>返回
         </el-button>
+        <el-divider direction="vertical" />
+        <div class="page-header-title-wrap">
+          <div class="page-header-title">{{ templateName || '运行实例' }}</div>
+          <div class="page-header-subtitle">查看当前流程模板的运行实例与审批进度</div>
+        </div>
       </div>
-    </div>
-    <!--查询条件-->
-    <el-card class="query-filter">
-      <el-form :model="query" label-width="auto">
-        <el-row :gutter="16">
-          <el-col :xs="24" :sm="12" :md="8">
-            <el-form-item label="流程标题">
-              <el-input v-model="query.name" clearable placeholder="请输入流程标题" />
-            </el-form-item>
-          </el-col>
-          <el-col :xs="24" :sm="12" :md="6">
-            <el-form-item label="状态">
-              <el-select v-model="query.status" clearable placeholder="全部状态">
-                <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-    </el-card>
-    <!--操作按钮-->
-    <div class="query-actions">
-      <div class="query-actions-right">
-        <el-button type="warning" @click="handleResetQuery">
-          <el-icon><Refresh /></el-icon>重置
-        </el-button>
-        <el-button type="info" @click="handleGetList">
-          <el-icon><Search /></el-icon>查询
-        </el-button>
+      <div class="page-header-right">
+        <el-input
+            v-model="query.name"
+            placeholder="搜索流程标题"
+            clearable
+            :prefix-icon="Search"
+            style="width: 220px"
+            @input="handleNameInput"
+        />
       </div>
     </div>
     <!--流程实例列表-->
     <el-table
-        ref="tableRef"
-        height="calc(100vh - 300px)"
+        height="calc(100vh - 235px)"
         :data="tableList"
         highlight-current-row
         @sort-change="handleSortChange"
@@ -51,13 +35,29 @@
       <el-table-column prop="instanceNo" label="流程编号" width="160" align="center" />
       <el-table-column prop="levelName" label="紧急程度" width="120" align="center" />
       <el-table-column prop="revNum" label="版本" width="110" align="center" />
-      <el-table-column prop="statusName" label="状态" width="120" align="center"/>
+      <el-table-column prop="statusName" label="状态" width="120" align="center">
+        <template #header>
+          状态
+          <el-popover :visible="searchFlag.status" placement="bottom" :width="200" trigger="click">
+            <template #reference>
+              <el-button :type="searchFlag.status ? 'primary' : 'info'" link :icon="Search"
+                  @click.stop="searchFlag.status = !searchFlag.status" />
+            </template>
+            <div>
+              <el-select v-model="query.status" clearable placeholder="全部状态" @change="handleFilterChange">
+                <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </div>
+          </el-popover>
+        </template>
+      </el-table-column>
       <el-table-column prop="createdByName" label="申请人" width="100" align="center" />
       <el-table-column prop="deptName" label="申请部门" width="120" align="center" />
       <el-table-column prop="createdDt" label="申请时间" width="160" align="center" />
       <el-table-column label="操作" width="340" align="center" fixed="right">
         <template #default="{ row }">
           <el-button
+              v-hasPermi="['flow:instance:detail']"
               text
               @click="handleOpenDetail(row)"
           >
@@ -67,6 +67,7 @@
             </span>
           </el-button>
           <el-button
+              v-hasPermi="['task:instance:query']"
               type="warning"
               text
               @click="handleOpenTaskList(row)"
@@ -210,7 +211,6 @@
         <el-table
             v-if="replaceMode === 'oneToOne'"
             :data="replaceList"
-            border
             max-height="320"
         >
           <el-table-column prop="assigneeName" label="原审批人" width="110" align="center" />
@@ -236,10 +236,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch, onBeforeUnmount } from 'vue';
 import {useRoute, useRouter} from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import type { TableInstance, CellStyle } from 'element-plus';
+import type { CellStyle } from 'element-plus';
 import {
   pageInstanceListAPI, showInstanceDetailAPI, adminApprovalFlowInstanceAPI, queryInstanceAssigneeListAPI, replaceFlowInstanceAssigneeAPI,
   type FlowInstanceResult,
@@ -249,8 +249,9 @@ import {
   type FlowReplaceAssigneeParams
 } from '@/api/flow/instance';
 import { pageTaskInstanceListAPI, type TaskInstanceResult } from '@/api/task/instance';
+import { queryTemplateDetailAPI } from '@/api/flow/template';
 import TaskInstanceDetail from '@/components/TaskInstanceDetail/index.vue';
-import {ArrowLeft, CircleClose, Refresh, Search, Select, Switch} from '@element-plus/icons-vue';
+import {ArrowLeft, CircleClose, Search, Select, Switch} from '@element-plus/icons-vue';
 import { isOk } from '@/types/api';
 import FlowDetailDrawer from '@/components/FlowDetailDrawer/index.vue';
 import SelectUser from '@/components/SelectUser/index.vue';
@@ -304,15 +305,11 @@ interface ReplaceAssigneeItem extends FlowInstanceAssigneeResult {
   targetUserId?: number;
 }
 
-// el-table 内部 store 结构的最小形态，用于还原列排序标记
-type TableStoreLike = { store?: { states?: { columns?: { value?: { order: string | null }[] } } } };
-
 // 空表单Schema占位，与关闭态一致
 const EMPTY_FORM_SCHEMA: FormSchema = { formConfig: {}, widgetList: [] };
 
 const route = useRoute();
 const isAdmin = isSysAdmin() || isOrgAdmin();
-const tableRef = ref<TableInstance | null>(null);
 const query = ref<FlowInstancePageQuery>({
   pageNo: 1,
   pageSize: 30,
@@ -325,6 +322,12 @@ const query = ref<FlowInstancePageQuery>({
 const total = ref<number>(0);
 const pageSizes = [30, 50, 100];
 const tableList = ref<FlowInstanceResult[]>([]);
+// 当前流程模板名称，头部标题展示
+const templateName = ref<string>('');
+// 表头检索气泡开关
+const searchFlag = ref({ status: false });
+// 流程标题检索防抖
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
 const statusOptions = [
   { label: '待处理', value: 1 },
   { label: '审批中', value: 2 },
@@ -333,26 +336,57 @@ const statusOptions = [
   { label: '自动通过', value: 5 },
 ];
 
+loadTemplateName();
 handleGetList();
 
+// 路由模板变化时同步刷新标题与列表
+watch(() => route.query.templateId, () => {
+  loadTemplateName();
+  query.value.pageNo = 1;
+  handleGetList();
+});
+
 /**
- * 重置查询条件
+ * 按路由模板 id 加载流程模板名称
  */
-function handleResetQuery(): void {
-  query.value = {
-    pageNo: 1,
-    pageSize: 30,
-    name: undefined,
-    status: undefined,
-    templateId: route.query.templateId ? Number(route.query.templateId) || undefined : undefined,
-    sorts: {}
-  };
-  // 通过组件内部 store 清空列排序标记，避免触发 sort-change 重复查询
-  const storeLike = tableRef.value as unknown as TableStoreLike | null;
-  const columns = storeLike?.store?.states?.columns?.value || [];
-  columns.forEach(col => { col.order = null; });
+function loadTemplateName(): void {
+  const templateId = route.query.templateId ? Number(route.query.templateId) || undefined : undefined;
+  if (!templateId) {
+    templateName.value = '';
+    return;
+  }
+  queryTemplateDetailAPI({ id: templateId }).then(res => {
+    if (!isOk(res) || !res.data) return;
+    templateName.value = res.data.name || '';
+  });
+}
+
+/**
+ * 表头检索条件变化，回到第一页重新查询
+ */
+function handleFilterChange(): void {
+  query.value.pageNo = 1;
   handleGetList();
 }
+
+/**
+ * 流程标题检索防抖，300ms 后回到第一页查询
+ */
+function handleNameInput(): void {
+  if (searchTimer) {
+    clearTimeout(searchTimer);
+  }
+  searchTimer = setTimeout(() => {
+    query.value.pageNo = 1;
+    handleGetList();
+  }, 300);
+}
+
+onBeforeUnmount(() => {
+  if (searchTimer) {
+    clearTimeout(searchTimer);
+  }
+});
 
 /**
  * 查询流程实例列表
@@ -639,36 +673,46 @@ function handleBack(): void {
 </script>
 
 <style scoped lang="scss">
-.kd-header {
+.page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-lg;
+  padding: $spacing-md $spacing-xl;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;
   box-shadow: $shadow-card;
 }
 
-.kd-header-left {
+.page-header-left {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
+  gap: $spacing-md;
 }
 
-.query-filter {
-  margin-bottom: $spacing-sm;
+.page-header-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
 }
 
-.query-actions {
+.page-header-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: $color-text-primary;
+}
+
+.page-header-subtitle {
+  font-size: 13px;
+  color: $color-text-secondary;
+}
+
+.page-header-right {
   display: flex;
   align-items: center;
-  margin-bottom: $spacing-sm;
+  gap: $spacing-md;
 }
 
-.query-actions-right {
-  margin-left: auto;
-}
 
 </style>

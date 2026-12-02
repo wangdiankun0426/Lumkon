@@ -25,6 +25,11 @@ public class FormVO extends BaseVO {
     private String name;
 
     /**
+     * 备注
+     **/
+    private String remark;
+
+    /**
      * 表单json
      **/
     private String formJson;

@@ -166,7 +166,7 @@
               :key="model.id"
               :icon="getIcon(model)"
               :title="model.name"
-              :description="model.description || '暂无描述'"
+              :description="model.description"
               :tag="modelHealthTag(model)"
               :actions="cardActions(model)"
           />

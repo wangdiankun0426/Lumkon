@@ -1,5 +1,6 @@
 package com.lumkon.flow.service.impl;
 
+import com.lumkon.common.bean.base.PageResult;
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.flow.entity.FlowTemplate;
 import com.lumkon.common.bean.flow.entity.FlowTemplateMsg;
@@ -248,6 +249,34 @@ public class TemplateVersionServiceImpl extends BaseService<FlowTemplateVersionQ
             templateNodeTask.setParams(taskParams);
             templateNodeTasks.add(templateNodeTask);
         }
+    }
+
+    /**
+     * 分页查询流程模板版本
+     * @param query 查询参数
+     * @return 版本分页结果
+     */
+    @Override
+    public ResultData<PageResult<FlowTemplateVersionResult>> pageTemplateVersionList(FlowTemplateVersionQuery query) {
+        ResultData<PageResult<FlowTemplateVersionResult>> result = new ResultData<>();
+        if (query == null || query.getTemplateId() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        // 版本表无租户列，通过模板归属校验租户后再查询版本
+        FlowTemplateQuery templateQuery = new FlowTemplateQuery();
+        templateQuery.setId(query.getTemplateId());
+        super.scopeTenant(templateQuery);
+        FlowTemplateResult templateResult = templateDao.queryTemplate(templateQuery);
+        if (templateResult == null) {
+            result.setErrorCode(ErrorCodeEnum.FLOW_TEMPLATE_NOT_EXIST);
+            return result;
+        }
+        query.setDeleteFlag(1);
+        PageResult<FlowTemplateVersionResult> list = super.pageList(query);
+        result.setData(list);
+        result.setCode(ResultData.OK);
+        return result;
     }
 
     /**

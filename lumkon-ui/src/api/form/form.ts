@@ -83,6 +83,11 @@ export interface FormInfo extends BaseEntityFields {
     name?: string;
 
     /**
+     * 备注
+     */
+    remark?: string;
+
+    /**
      * 当前版本id
      */
     revId?: number;
@@ -106,6 +111,11 @@ export interface FormResult extends BaseResultFields {
      * 名称
      */
     name?: string;
+
+    /**
+     * 备注
+     */
+    remark?: string;
 
     /**
      * 当前版本id
@@ -241,6 +251,11 @@ export interface FormSaveParams {
      * 名称
      */
     name?: string;
+
+    /**
+     * 备注
+     */
+    remark?: string;
 
     /**
      * 表单json

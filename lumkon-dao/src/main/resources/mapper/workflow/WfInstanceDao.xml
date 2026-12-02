@@ -20,6 +20,11 @@
         <if test="templateId != null">
             and ri.template_id = #{templateId}
         </if>
+        <if test="name != null and name != ''">
+            and ri.template_id in (
+                select id from wf_template where name like concat('%', #{name}, '%')
+            )
+        </if>
         <if test="status != null">
             and ri.status = #{status}
         </if>

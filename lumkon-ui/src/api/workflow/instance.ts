@@ -353,6 +353,11 @@ export interface WfInstanceQuery {
     templateId?: number;
 
     /**
+     * 工作流名称，模糊匹配模板名称
+     */
+    name?: string;
+
+    /**
      * 运行状态
      */
     status?: number;

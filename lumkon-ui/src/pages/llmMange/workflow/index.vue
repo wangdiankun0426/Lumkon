@@ -42,7 +42,7 @@
           :key="item.id"
           :icon="Workflow"
           :title="item.name"
-          :description="item.description || '暂无描述'"
+          :description="item.description"
           :disabled="item.status !== 1"
           :actions="cardActions(item)"
       />
@@ -277,8 +277,8 @@ function cardActions(item: WfTemplateResult): CardAction[] {
   return [
     { key: 'edit', label: '修改', icon: 'Edit',perms: ['workflow:def:update'],onClick: () => handleOpenUpdateForm(item) },
     { key: 'delete', label: '删除', icon: 'Delete',perms: ['workflow:def:delete'],onClick: () => handleDelete(item) },
-    { key: 'record', label: '记录', icon: 'Files', onClick: () => handleOpenRecord(item) },
-    { key: 'designer', label: '设计', icon: 'SetUp',onClick: () => handleOpenDesigner(item) },
+    { key: 'record', label: '实例', icon: 'Files', perms: ['workflow:instance:query'], onClick: () => handleOpenRecord(item) },
+    { key: 'designer', label: '设计', icon: 'SetUp', perms: ['workflow:version:save'], onClick: () => handleOpenDesigner(item) },
     { key: 'export', label: '导出', icon: 'Download',perms: ['workflow:def:query'],onClick: () => handleExport(item) },
   ];
 }

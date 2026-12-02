@@ -25,6 +25,11 @@ public class Form extends BaseEntity {
     private String name;
 
     /**
+     * 备注
+     **/
+    private String remark;
+
+    /**
      * 当前版本id
      */
     private Long revId;

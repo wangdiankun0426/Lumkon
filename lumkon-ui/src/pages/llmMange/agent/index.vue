@@ -35,7 +35,7 @@
           :key="agent.id"
           :icon="Agent"
           :title="agent.name"
-          :description="agent.description || '暂无描述'"
+          :description="agent.description"
           :disabled="agent.status !== 1"
           :actions="cardActions(agent)"
       />

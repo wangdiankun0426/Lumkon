@@ -97,7 +97,7 @@ const emit = defineEmits<{
 }>()
 
 const formRef = ref<FormInstance | null>(null)
-const form = ref<CategoryForm>({ name: undefined, prtId: 0, orderNum: 99 })
+const form = ref<CategoryForm>({ name: undefined, prtId: 0, orderNum: 1 })
 const formRules: FormRules<CategoryForm> = {
   name: [{ required: true, trigger: 'blur', message: '请输入分类名称' }],
   prtId: [{ required: true, message: '请选择上级分类' }]
@@ -121,10 +121,10 @@ watch(() => props.modelValue, (val: boolean) => {
       form.value = {
         name: props.editNode.name,
         prtId: props.editNode.prtId ?? 0,
-        orderNum: props.editNode.orderNum ?? 99
+        orderNum: props.editNode.orderNum ?? 1
       }
     } else {
-      form.value = { name: undefined, prtId: props.defaultPrtId ?? 0, orderNum: 99 }
+      form.value = { name: undefined, prtId: props.defaultPrtId ?? 0, orderNum: 1 }
     }
     formRef.value?.clearValidate()
   }
@@ -183,7 +183,7 @@ function handleSubmit(): void {
  * 关闭抽屉
  */
 function handleClose(): void {
-  form.value = { name: undefined, prtId: 0, orderNum: 99 }
+  form.value = { name: undefined, prtId: 0, orderNum: 1 }
   drawerVisible.value = false
 }
 </script>

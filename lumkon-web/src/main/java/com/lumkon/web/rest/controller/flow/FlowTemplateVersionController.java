@@ -3,6 +3,7 @@ package com.lumkon.web.rest.controller.flow;
 import com.lumkon.common.bean.flow.query.FlowTemplateVersionQuery;
 import com.lumkon.common.bean.flow.result.FlowTemplateVersionResult;
 import com.lumkon.common.bean.flow.vo.FlowTemplateVersionVO;
+import com.lumkon.common.bean.base.PageResult;
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.flow.service.IFlowTemplateVersionService;
 import com.lumkon.config.aspectj.annotation.RequiresPermi;
@@ -34,6 +35,17 @@ public class FlowTemplateVersionController {
     @PostMapping("create")
     public ResultData<Void> createTemplateVersion(@RequestBody FlowTemplateVersionVO templateVersionVO) {
         return templateVersionService.createTemplateVersion(templateVersionVO);
+    }
+
+    /**
+     * 分页查询流程模板版本
+     * @param query 查询参数
+     * @return 版本分页结果
+     */
+    @RequiresPermi("flow:templateVersion:query")
+    @GetMapping("pageList")
+    public ResultData<PageResult<FlowTemplateVersionResult>> pageTemplateVersionList(FlowTemplateVersionQuery query) {
+        return templateVersionService.pageTemplateVersionList(query);
     }
 
     /**

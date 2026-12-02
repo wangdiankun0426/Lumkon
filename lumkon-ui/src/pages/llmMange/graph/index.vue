@@ -31,7 +31,7 @@
           :key="item.id"
           :icon="Graph"
           :title="item.name"
-          :description="item.description || '暂无描述'"
+          :description="item.description"
           :disabled="item.status === 0"
           :actions="cardActions(item)"
       />
@@ -628,10 +628,10 @@ function cardActions(item: GraphCardRow): CardAction[] {
   return [
     { key: 'edit', label: '修改', icon: 'Edit',perms: ['kg:graph:update'],onClick: () => handleOpenUpdateForm(item) },
     { key: 'delete', label: '删除', icon: 'Delete',perms: ['kg:graph:delete'],onClick: () => handleDelete(item) },
-    { key: 'document', label: '文档',icon: 'Document', onClick: () => handleOpenDocument(item) },
-    { key: 'entity', label: '实体', icon: 'Ticket',onClick: () => handleOpenEntity(item) },
-    { key: 'relation', label: '关系', icon: 'List',onClick: () => handleOpenRelation(item) },
-    { key: 'graph', label: '图谱', icon: 'Discount',onClick: () => handleOpenGraphDetail(item) },
+    { key: 'document', label: '文档',icon: 'Document', perms: ['dms:document:query'], onClick: () => handleOpenDocument(item) },
+    { key: 'entity', label: '实体', icon: 'Ticket', perms: ['kg:entity:query'], onClick: () => handleOpenEntity(item) },
+    { key: 'relation', label: '关系', icon: 'List', perms: ['kg:relation:query'], onClick: () => handleOpenRelation(item) },
+    { key: 'graph', label: '图谱', icon: 'Discount', perms: ['kg:graph:detail'], onClick: () => handleOpenGraphDetail(item) },
     { key: 'rebuild', label: '重新抽取', icon: 'Refresh',perms: ['kg:graph:rebuild'],loading: item.id ? !!rebuildingMap.value[item.id] : false,onClick: () => handleRebuild(item) },
     { key: 'resolve', label: '实体消解', icon: 'MagicStick',perms: ['kg:entity:resolve'],loading: item.id ? !!resolvingMap.value[item.id] : false,onClick: () => handleResolve(item) },
   ]

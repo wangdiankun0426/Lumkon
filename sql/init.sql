@@ -42,7 +42,7 @@ INSERT INTO `task_template_param` (`id`,`template_id`, `name`, `code`, `type`, `
 INSERT INTO `task_template_param` (`id`,`template_id`, `name`, `code`, `type`, `delete_flag`, `created_by`, `created_dt`, `updated_by`, `updated_dt`) VALUES (2,1, '所属知识库ID', 'kbId', 2, 1, 101, now(), 101, now());
 
 -- 菜单全量种子
--- 5 模块 + 14 分组 + 48 菜单 + 237 按钮
+-- 5 模块 + 14 分组 + 48 菜单 + 238 按钮
 
 INSERT INTO `sys_menu` (`name`, `parent_code`, `code`, `type`, `perms`, `path`, `component`, `icon`, `order_num`, `visible`, `status`, `platform`, `delete_flag`, `created_by`, `created_dt`)
 VALUES
@@ -115,7 +115,7 @@ VALUES
 -- 首页菜单，全员公共
 ('工作台', 'group.home.common', 'menu.home.dashboard', 3, NULL, '/home/dashboard', 'pages/home/dashboard/index', 'dashboard', 1, 1, 1, 2, 1, 101, now()),
 ('通讯录', 'group.home.common', 'menu.home.contact', 3, NULL, '/home/contact', 'pages/home/contact/index', 'chat', 2, 1, 1, 2, 1, 101, now()),
-('资料库', 'group.home.common', 'menu.home.dms', 3, NULL, '/home/dms', 'views/dms/document/index', 'knowledge', 3, 1, 1, 2, 1, 101, now()),
+('资料库', 'group.home.common', 'menu.home.dms', 3, NULL, '/home/dms', 'pages/home/dms/index', 'knowledge', 3, 1, 1, 2, 1, 101, now()),
 ('AI对话', 'group.home.ai', 'menu.home.aichat', 3, NULL, '/home/aichat', 'pages/home/aichat/index', 'aichat', 1, 1, 1, 2, 1, 101, now()),
 ('智能体', 'group.home.ai', 'menu.home.agent', 3, NULL, '/home/agent', 'pages/home/agent/index', 'agent', 2, 1, 1, 2, 1, 101, now()),
 ('工作流', 'group.home.ai', 'menu.home.workflow', 3, NULL, '/home/workflow', 'pages/home/workflow/index', 'workflow', 3, 1, 1, 2, 1, 101, now()),
@@ -300,6 +300,7 @@ VALUES
 ('流程模板删除', 'menu.bus.flow', 'menu.bus.flow.f.template.delete', 4, 'flow:template:delete', NULL, NULL, NULL, 3, 1, 1, 0, 1, 101, now()),
 ('模板版本新增', 'menu.bus.flow', 'menu.bus.flow.f.templateVersion.create', 4, 'flow:templateVersion:create', NULL, NULL, NULL, 4, 1, 1, 0, 1, 101, now()),
 ('模板版本详情', 'menu.bus.flow', 'menu.bus.flow.f.templateVersion.detail', 4, 'flow:templateVersion:detail', NULL, NULL, NULL, 5, 1, 1, 0, 1, 101, now()),
+('模板版本查询', 'menu.bus.flow', 'menu.bus.flow.f.templateVersion.query', 4, 'flow:templateVersion:query', NULL, NULL, NULL, 6, 1, 1, 0, 1, 101, now()),
 ('流程模板查询', 'menu.home.flow.application', 'menu.home.flow.application.f.template.query', 4, 'flow:template:query', NULL, NULL, NULL, 1, 1, 1, 2, 1, 101, now()),
 ('流程模板详情', 'menu.home.flow.application', 'menu.home.flow.application.f.template.detail', 4, 'flow:template:detail', NULL, NULL, NULL, 2, 1, 1, 2, 1, 101, now()),
 -- 流程实例按钮，管理挂业务隐藏页、个人操作挂全员首页流程菜单

@@ -909,6 +909,7 @@ CREATE TABLE `form` (
     `tenant_id` bigint(12) NOT NULL COMMENT '租户id',
     `type` int(1) NOT NULL COMMENT '表单类型',
     `name`varchar(64) NOT NULL COMMENT '名称',
+    `remark` varchar(512) NULL COMMENT '备注',
     `rev_id` bigint(12) NOT NULL COMMENT '当前版本id',
     `rev_num` varchar(12) NOT NULL COMMENT '当前版本号',
     `order_num` int(5) NOT NULL COMMENT '排序号',

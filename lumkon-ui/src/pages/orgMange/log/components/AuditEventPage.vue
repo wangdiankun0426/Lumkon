@@ -62,10 +62,24 @@
     </el-card>
     <!--操作按钮-->
     <div class="query-actions">
-      <el-button v-if="isAuth" @click="onlineVisible = true"><el-icon><User /></el-icon>在线会话</el-button>
+      <el-button
+          v-if="isAuth"
+          @click="onlineVisible = true">
+        <el-icon><User /></el-icon>在线会话
+      </el-button>
       <div class="query-actions-right">
-        <el-button type="warning" @click="resetFilters"><el-icon><Refresh /></el-icon>重置</el-button>
-        <el-button type="info" @click="search"><el-icon><Search /></el-icon>查询</el-button>
+        <el-button
+            type="warning"
+            @click="resetFilters"
+        >
+          <el-icon><Refresh /></el-icon>重置
+        </el-button>
+        <el-button
+            type="info"
+            @click="search"
+        >
+          <el-icon><Search /></el-icon>查询
+        </el-button>
       </div>
     </div>
     <el-table v-loading="loading" :data="records" row-key="eventId" highlight-current-row height="calc(100vh - 294px)">

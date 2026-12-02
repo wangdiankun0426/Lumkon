@@ -167,6 +167,7 @@ export function validateFlowDag(
   while (queue.length) {
     const id = queue.shift()
     if (!id) continue
+    sorted++
     outMap.get(id)?.forEach(seq => {
       const next = seq[targetKey] as string
       const rest = (indegree.get(next) ?? 0) - 1

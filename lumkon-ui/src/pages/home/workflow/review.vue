@@ -1,20 +1,20 @@
 <template>
   <div class="app-container">
-    <!--操作按钮-->
-    <div class="query-actions">
-      <div class="query-actions-right">
-        <el-button
-            type="warning"
-            @click="handleResetQuery"
-        >
-          <el-icon><Refresh /></el-icon>重置
-        </el-button>
-        <el-button
-            type="info"
-            @click="handleRefresh"
-        >
-          <el-icon><Search /></el-icon>刷新
-        </el-button>
+    <!-- 顶部头部 -->
+    <div class="page-header">
+      <div class="page-header-left">
+        <div class="page-header-title">待审核</div>
+        <div class="page-header-subtitle">审核工作流中需要人工确认的运行实例</div>
+      </div>
+      <div class="page-header-right">
+        <el-input
+            v-model="query.name"
+            placeholder="搜索工作流名称"
+            clearable
+            :prefix-icon="Search"
+            style="width: 220px"
+            @input="handleNameInput"
+        />
       </div>
     </div>
     <!--待审核实例列表-->
@@ -23,7 +23,7 @@
           v-loading="loading"
           :data="list"
           highlight-current-row
-          height="calc(100vh - 168px)"
+          height="calc(100vh - 235px)"
           empty-text="暂无待审核实例"
           @row-click="handleRowOpen"
       >
@@ -57,8 +57,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
+import { Search } from '@element-plus/icons-vue'
 import { pageMyReviewListAPI, type WfInstanceReviewResult } from '@/api/workflow/instance'
 import { isOk } from '@/types/api'
 import WfInstanceDetailDialog from '@/components/WfInstanceDetailDialog/index.vue'
@@ -67,8 +68,11 @@ const route = useRoute()
 
 const query = ref({
   pageNo: 1,
-  pageSize: 30
+  pageSize: 30,
+  name: undefined as string | undefined
 })
+// 名称检索防抖
+let searchTimer: ReturnType<typeof setTimeout> | undefined
 const pageSizes = [30, 50, 100]
 const list = ref<WfInstanceReviewResult[]>([])
 const total = ref<number>(0)
@@ -94,7 +98,8 @@ async function loadList(): Promise<void> {
   try {
     const res = await pageMyReviewListAPI({
       pageNo: query.value.pageNo,
-      pageSize: query.value.pageSize
+      pageSize: query.value.pageSize,
+      name: query.value.name || undefined
     })
     if (isOk(res) && res.data) {
       list.value = res.data.rows || []
@@ -105,16 +110,24 @@ async function loadList(): Promise<void> {
   }
 }
 
-function handleResetQuery(): void {
-  query.value.pageNo = 1
-  query.value.pageSize = 30
-  loadList()
+/**
+ * 名称检索防抖，300ms 后回到第一页查询
+ */
+function handleNameInput(): void {
+  if (searchTimer) {
+    clearTimeout(searchTimer)
+  }
+  searchTimer = setTimeout(() => {
+    query.value.pageNo = 1
+    loadList()
+  }, 300)
 }
 
-// 保持当前页重新拉取
-function handleRefresh(): void {
-  loadList()
-}
+onBeforeUnmount(() => {
+  if (searchTimer) {
+    clearTimeout(searchTimer)
+  }
+})
 
 function handleSizeChange(size: number): void {
   query.value.pageSize = size
@@ -139,13 +152,38 @@ function handleRowOpen(row: WfInstanceReviewResult): void {
   cursor: pointer;
 }
 
-.query-actions {
+.page-header {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  margin-bottom: $spacing-sm;
+  margin-bottom: $spacing-md;
+  padding: $spacing-md $spacing-xl;
+  background-color: $bg-card;
+  border: 1px solid $border-color-light;
+  border-radius: $border-radius-md;
+  box-shadow: $shadow-card;
 }
 
-.query-actions-right {
-  margin-left: auto;
+.page-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.page-header-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: $color-text-primary;
+}
+
+.page-header-subtitle {
+  font-size: 13px;
+  color: $color-text-secondary;
+}
+
+.page-header-right {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
 }
 </style>

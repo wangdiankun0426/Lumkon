@@ -30,7 +30,8 @@
           :key="item.id"
           :icon="FormTemplateIcon"
           :title="item.name"
-          :description="cardDescription(item)"
+          :description="item.remark || ''"
+          :tag="cardTag(item)"
           :actions="cardActions(item)"
       />
     </div>
@@ -74,6 +75,16 @@
             <el-form-item label="名称" prop="name">
               <el-input v-model="formForm.name" placeholder="请输入名称" />
             </el-form-item>
+            <el-form-item label="备注" prop="remark">
+              <el-input
+                  v-model="formForm.remark"
+                  type="textarea"
+                  :rows="3"
+                  placeholder="请输入备注"
+                  maxlength="512"
+                  show-word-limit
+              />
+            </el-form-item>
             <el-form-item label="排序号" prop="orderNum">
               <el-input-number
                   v-model="formForm.orderNum"
@@ -113,7 +124,12 @@
           <el-table-column prop="createdDt" label="创建时间" align="center" width="160"/>
           <el-table-column fixed="right" label="操作" width="100" align="center">
             <template #default="scope">
-              <el-button type="primary" link @click="handleOpenFormDesignerV2(scope.row)">
+              <el-button
+                  v-hasPermi="['form:form:saveJson']"
+                  type="primary"
+                  link
+                  @click="handleOpenFormDesignerV2(scope.row)"
+              >
                 <el-icon><EditPen /></el-icon>设计
               </el-button>
             </template>
@@ -186,6 +202,26 @@ interface FormListQuery {
 }
 
 /**
+ * 卡片右上角标签配置，结构对齐 InfoCard 的 tag 入参
+ */
+interface FormCardTag {
+    /**
+     * 标签类型
+     */
+    type?: 'primary' | 'success' | 'info' | 'warning' | 'danger';
+
+    /**
+     * 标签文字
+     */
+    text?: string;
+
+    /**
+     * 悬浮提示
+     */
+    title?: string;
+}
+
+/**
  * 表单模板编辑模型
  */
 interface FormFormModel {
@@ -198,6 +234,11 @@ interface FormFormModel {
      * 名称
      */
     name?: string;
+
+    /**
+     * 备注
+     */
+    remark?: string;
 
     /**
      * 类型
@@ -288,6 +329,7 @@ const formFormTitle = ref<string>('')
 const formForm = ref<FormFormModel>({
   id: undefined,
   name: undefined,
+  remark: undefined,
   type: undefined,
   orderNum: undefined,
 })
@@ -363,6 +405,7 @@ function handleOpenUpdateFormForm(row: FormResult): void {
     if (!isOk(res)) return;
     formForm.value.id = res.data.id;
     formForm.value.name = res.data.name;
+    formForm.value.remark = res.data.remark;
     // 类型固定为入口类型，界面不展示
     formForm.value.type = props.type;
     formForm.value.orderNum = res.data.orderNum;
@@ -393,6 +436,7 @@ function handleOpenFormDesignerV2(row: FormVersionResult): void {
 function handleOpenCreateFormForm(): void {
   formForm.value.id = undefined;
   formForm.value.name = undefined;
+  formForm.value.remark = undefined;
   formForm.value.type = props.type;
   formForm.value.orderNum = 1;
   formFormTitle.value = "创建表单";
@@ -408,6 +452,7 @@ function handleSubmitFormForm(): void {
       if (!formForm.value.id) {
         const data: FormSaveParams = {
           name: formForm.value.name,
+          remark: formForm.value.remark,
           type: formForm.value.type,
           orderNum: formForm.value.orderNum,
         };
@@ -423,6 +468,7 @@ function handleSubmitFormForm(): void {
         const data: FormSaveParams = {
           id: formForm.value.id,
           name: formForm.value.name,
+          remark: formForm.value.remark,
           type: formForm.value.type,
           orderNum: formForm.value.orderNum,
         };
@@ -445,6 +491,7 @@ function handleSubmitFormForm(): void {
 function handleCloseFormForm(): void {
   formForm.value.id = undefined;
   formForm.value.name = undefined;
+  formForm.value.remark = undefined;
   formForm.value.type = undefined;
   formForm.value.orderNum = undefined;
   formFormTitle.value = "";
@@ -500,18 +547,19 @@ function handleVersionPageChangeNo(pageNo: number): void {
 }
 
 /**
- * 表单模板卡片描述
+ * 表单模板卡片右上角版本标签
  * @param item 表单模板
- * @returns 描述文案
+ * @returns 标签配置，无版本返回 null
  */
-function cardDescription(item: FormResult): string {
-  const parts = [
-    item.revNum ? `版本 ${item.revNum}` : '',
-    item.orderNum !== undefined ? `排序 ${item.orderNum}` : '',
-    item.createdByName ? `创建人 ${item.createdByName}` : ''
-  ]
-  const text = parts.filter(Boolean).join(' · ')
-  return text || '暂无描述'
+function cardTag(item: FormResult): FormCardTag | null {
+  if (!item.revNum) {
+    return null;
+  }
+  return {
+    type: 'info',
+    text: 'v' + item.revNum,
+    title: '版本 ' + item.revNum
+  };
 }
 
 /**
@@ -523,8 +571,8 @@ function cardActions(item: FormResult): CardAction[] {
   return [
     { key: 'edit', label: '修改', icon: 'Edit', perms: ['form:form:update'], onClick: () => handleOpenUpdateFormForm(item) },
     { key: 'delete', label: '删除', icon: 'Delete', perms: ['form:form:delete'], onClick: () => handleDeleteForm(item.id) },
-    { key: 'design', label: '设计', icon: 'EditPen', onClick: () => handleOpenFormDesigner(item) },
-    { key: 'version', label: '版本', icon: 'Tickets', onClick: () => handleGetFormVersionList(item.id) }
+    { key: 'design', label: '设计', icon: 'EditPen', perms: ['form:form:saveJson'], onClick: () => handleOpenFormDesigner(item) },
+    { key: 'version', label: '版本', icon: 'Tickets', perms: ['form:version:query'], onClick: () => handleGetFormVersionList(item.id) }
   ]
 }
 </script>

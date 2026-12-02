@@ -21,6 +21,11 @@ public class FormResult extends BaseResult {
     private String name;
 
     /**
+     * 备注
+     **/
+    private String remark;
+
+    /**
      * 当前版本id
      */
     private Long revId;

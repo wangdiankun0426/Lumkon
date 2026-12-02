@@ -41,6 +41,7 @@
             <div class="wf-pane-actions">
               <el-tooltip content="查看流程图" placement="top" :show-after="200">
                 <el-button
+                    v-hasPermi="['workflow:version:detail']"
                     class="wf-icon-btn"
                     text
                     :loading="previewLoading"
@@ -50,7 +51,7 @@
                 </el-button>
               </el-tooltip>
               <el-tooltip content="运行实例" placement="top" :show-after="200">
-                <el-button class="wf-icon-btn" text @click="handleOpenInstances">
+                <el-button v-hasPermi="['workflow:instance:query']" class="wf-icon-btn" text @click="handleOpenInstances">
                   <el-icon><List /></el-icon>
                 </el-button>
               </el-tooltip>
@@ -71,6 +72,7 @@
           </el-scrollbar>
           <div class="wf-footer">
             <el-button
+                v-hasPermi="['workflow:instance:run']"
                 type="primary"
                 :loading="running"
                 :disabled="!hasFormWidgets && !inputText.trim()"

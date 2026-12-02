@@ -29,7 +29,7 @@
           :key="item.id"
           :icon="FlowApplication"
           :title="item.name"
-          :description="item.remark || '暂无备注'"
+          :description="item.remark"
           :actions="cardActions(item)"
       />
     </div>
@@ -273,9 +273,9 @@ function handleCurrentChange(pageNo: number): void {
  * 卡片底部工具栏按钮
  * @param item
  */
-function cardActions(item: FlowTemplateResult): { key: string; label: string; icon: string; onClick: () => void }[] {
+function cardActions(item: FlowTemplateResult): { key: string; label: string; icon: string; perms?: string[]; onClick: () => void }[] {
   return [
-    { key: 'apply', label: '申请', icon: 'CirclePlus', onClick: () => handleOpenTemplate(item.id) }
+    { key: 'apply', label: '申请', icon: 'CirclePlus', perms: ['flow:instance:create'], onClick: () => handleOpenTemplate(item.id) }
   ];
 }
 

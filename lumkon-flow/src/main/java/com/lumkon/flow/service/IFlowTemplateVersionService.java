@@ -3,6 +3,7 @@ package com.lumkon.flow.service;
 import com.lumkon.common.bean.flow.query.FlowTemplateVersionQuery;
 import com.lumkon.common.bean.flow.result.FlowTemplateVersionResult;
 import com.lumkon.common.bean.flow.vo.FlowTemplateVersionVO;
+import com.lumkon.common.bean.base.PageResult;
 import com.lumkon.common.bean.base.ResultData;
 
 /**
@@ -28,5 +29,12 @@ public interface IFlowTemplateVersionService {
      * @return 查询结果
      */
     ResultData<FlowTemplateVersionResult> queryTemplateVersionDetail(FlowTemplateVersionQuery query);
+
+    /**
+     * 分页查询流程模板版本
+     * @param query 查询参数
+     * @return 版本分页结果
+     */
+    ResultData<PageResult<FlowTemplateVersionResult>> pageTemplateVersionList(FlowTemplateVersionQuery query);
 
 }

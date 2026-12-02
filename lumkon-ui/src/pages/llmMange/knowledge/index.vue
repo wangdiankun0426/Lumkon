@@ -35,7 +35,7 @@
           :key="item.id"
           :icon="Knowledge"
           :title="item.name"
-          :description="item.description || '暂无描述'"
+          :description="item.description"
           :disabled="item.status === 0"
           :actions="cardActions(item)"
       />
@@ -473,7 +473,7 @@ function cardActions(item: KnowledgeRow): CardAction[] {
   return [
     { key: 'edit', label: '修改', icon: 'Edit', perms: ['kb:knowledge:update'], onClick: () => handleOpenUpdateForm(item) },
     { key: 'delete', label: '删除', icon: 'Delete', perms: ['kb:knowledge:delete'], onClick: () => handleDelete(item) },
-    { key: 'document', label: '文档', icon: 'Document', onClick: () => handleOpenDocument(item) },
+    { key: 'document', label: '文档', icon: 'Document', perms: ['dms:document:query'], onClick: () => handleOpenDocument(item) },
   ]
 }
 

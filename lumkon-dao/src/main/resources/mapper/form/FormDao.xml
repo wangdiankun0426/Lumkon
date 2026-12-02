@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.lumkon.dao.form.FormDao" >
     <sql id="allColumnList" >
-     id , tenant_id, type, name , rev_id , rev_num, order_num , delete_flag , created_by , created_dt , updated_by , updated_dt
+     id , tenant_id, type, name , remark , rev_id , rev_num, order_num , delete_flag , created_by , created_dt , updated_by , updated_dt
     </sql>
 
     <sql id="searchCondition">
@@ -53,8 +53,8 @@
     </sql>
 
     <insert id="insert">
-        insert into form ( id, tenant_id, type, name , rev_id , rev_num , order_num , delete_flag , created_by , created_dt , updated_by , updated_dt)
-        values ( #{id}, #{tenantId}, #{type}, #{name} , #{revId} , #{revNum}  , #{orderNum} , 1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
+        insert into form ( id, tenant_id, type, name , remark , rev_id , rev_num , order_num , delete_flag , created_by , created_dt , updated_by , updated_dt)
+        values ( #{id}, #{tenantId}, #{type}, #{name} , #{remark} , #{revId} , #{revNum}  , #{orderNum} , 1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
     </insert>
 
     <update id="deleteById">
@@ -66,6 +66,9 @@
         update form  set updated_by = #{updatedBy} , updated_dt = #{updatedDt}
         <if test="name != null">
             , name = #{name}
+        </if>
+        <if test="remark != null">
+            , remark = #{remark}
         </if>
         <if test="revId != null">
             , rev_id = #{revId}

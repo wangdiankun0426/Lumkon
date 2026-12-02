@@ -11,7 +11,7 @@
     "dev:win": "tauri dev",
     "pack:win": "node src-tauri/scripts/sync-version.cjs && tauri build && node src-tauri/scripts/rename-installer.cjs",
     "pack:update": "node src-tauri/scripts/pack-hot-update.cjs",
-    "test": "node --test tests/formSchema.test.ts tests/formAction.test.ts tests/workflowVars.test.ts",
+    "test": "node --test tests/formSchema.test.ts tests/formAction.test.ts tests/workflowVars.test.ts tests/flowValidate.test.ts",
     "lint:style": "stylelint \"src/**/*.{vue,scss}\"",
     "type-check": "vue-tsc --noEmit"
   },

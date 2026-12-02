@@ -6,7 +6,7 @@
  * @since 2026-11-28
  */
 import { request } from '@/api/request';
-import type { ApiResult } from '@/types/api';
+import type { ApiResult, PageData } from '@/types/api';
 
 /**
  * 后端 BaseResult 公共审计字段，空值经 NON_NULL 序列化时省略
@@ -136,6 +136,39 @@ export interface FlowTemplateVersionQuery {
      * 每页数量
      */
     pageSize?: number;
+}
+
+/**
+ * 流程模板版本分页查询参数
+ */
+export interface FlowTemplateVersionPageQuery {
+    /**
+     * 模板id，必填
+     */
+    templateId: number;
+
+    /**
+     * 页码
+     */
+    pageNo?: number;
+
+    /**
+     * 每页数量
+     */
+    pageSize?: number;
+}
+
+/**
+ * 分页查询流程模板版本
+ * @param query 查询参数，templateId 必填
+ * @returns 版本分页信封
+ */
+export function pageTemplateVersionListAPI(query: FlowTemplateVersionPageQuery): Promise<ApiResult<PageData<FlowTemplateVersionResult>> | undefined> {
+    return request<PageData<FlowTemplateVersionResult>>({
+        url: '/flow/template/version/pageList',
+        method: 'get',
+        params: query
+    });
 }
 
 /**
