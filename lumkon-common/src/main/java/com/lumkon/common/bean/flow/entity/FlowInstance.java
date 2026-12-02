@@ -61,6 +61,11 @@ public class FlowInstance extends BaseEntity {
     private String name;
 
     /**
+     * 流程编号
+     **/
+    private String instanceNo;
+
+    /**
      * 流程实例描述
      **/
     private String description;

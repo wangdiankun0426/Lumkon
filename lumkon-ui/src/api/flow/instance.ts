@@ -253,6 +253,11 @@ export interface FlowInstanceResult extends BaseResultFields {
     name?: string;
 
     /**
+     * 流程编号
+     */
+    instanceNo?: string;
+
+    /**
      * 流程实例描述
      */
     description?: string;
@@ -376,6 +381,11 @@ export interface FlowInstanceCopyResult extends BaseResultFields {
      * 流程实例名称
      */
     name?: string;
+
+    /**
+     * 流程编号
+     */
+    instanceNo?: string;
 
     /**
      * 流程实例状态，当前列表不填充

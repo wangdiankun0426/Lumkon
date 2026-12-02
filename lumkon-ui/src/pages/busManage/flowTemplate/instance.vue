@@ -48,6 +48,7 @@
         :header-cell-style="handleHeaderCellClass"
     >
       <el-table-column prop="name" label="流程标题" min-width="160" align="center"/>
+      <el-table-column prop="instanceNo" label="流程编号" width="160" align="center" />
       <el-table-column prop="levelName" label="紧急程度" width="120" align="center" />
       <el-table-column prop="revNum" label="版本" width="110" align="center" />
       <el-table-column prop="statusName" label="状态" width="120" align="center"/>
@@ -134,6 +135,7 @@
         :dept-name="instanceDeptName"
         :level="instanceLevel"
         :rev-num="instanceRevNum"
+        :instance-no="instanceNo"
         :formJson="formJson"
         :bpmJson="bpmJson"
         :nodes="nodes"
@@ -407,6 +409,7 @@ const instanceApplicant = ref<string>('');
 const instanceDeptName = ref<string>('');
 const instanceLevel = ref<number>(1);
 const instanceRevNum = ref<string>('');
+const instanceNo = ref<string>('');
 
 /**
  * 打开流程实例详情
@@ -426,6 +429,7 @@ function handleOpenDetail(row: FlowInstanceResult): void {
     instanceDeptName.value = res.data.deptName || '';
     instanceLevel.value = res.data.level ?? 1;
     instanceRevNum.value = res.data.revNum || '';
+    instanceNo.value = res.data.instanceNo || '';
     const values = res.data.values || [];
     if (values.length === 0) {
       detailVisible.value = true;

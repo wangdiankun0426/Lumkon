@@ -186,6 +186,7 @@ public class FlowInstanceCopyServiceImpl extends BaseService<FlowInstanceCopyQue
                     return;
                 }
                 item.setName(instanceResult.getName());
+                item.setInstanceNo(instanceResult.getInstanceNo());
                 item.setStatusName(FlowInstanceStatusEnum.indexOf(instanceResult.getStatus()).getDesc());
                 item.setLevelName(FlowInstanceLevelEnum.indexOf(instanceResult.getLevel()).getDesc());
                 item.setDeptName(this.getObjName(instanceResult.getDeptId()));

@@ -40,6 +40,7 @@
             </el-popover>
           </template>
         </el-table-column>
+        <el-table-column prop="instanceNo" label="流程编号" align="center" width="160px"/>
         <el-table-column prop="typeName" label="流程类型" align="center" width="180px"/>
         <el-table-column prop="revNum" label="版本" align="center" width="120px"/>
         <el-table-column prop="levelName" label="紧急程度" align="center" width="180px">
@@ -102,6 +103,7 @@
         :dept-name="instanceDeptName"
         :level="instanceLevel"
         :rev-num="instanceRevNum"
+        :instance-no="instanceNo"
         :formJson="formJson"
         :bpmJson="bpmJson"
         :nodes="nodes"
@@ -242,6 +244,7 @@ function handleCloseFlowDetail(): void {
   instanceDeptName.value = '';
   instanceLevel.value = 1;
   instanceRevNum.value = '';
+  instanceNo.value = '';
   instanceTemplateId.value = undefined;
 }
 
@@ -354,6 +357,7 @@ const instanceApplicant = ref<string>('');
 const instanceDeptName = ref<string>('');
 const instanceLevel = ref<number>(1);
 const instanceRevNum = ref<string>('');
+const instanceNo = ref<string>('');
 const instanceTemplateId = ref<number | undefined>(undefined);
 
 /**
@@ -382,6 +386,7 @@ function handleOpenInstance(id?: number): void {
     instanceDeptName.value = res.data.deptName || '';
     instanceLevel.value = res.data.level ?? 1;
     instanceRevNum.value = res.data.revNum || '';
+    instanceNo.value = res.data.instanceNo || '';
     instanceTemplateId.value = res.data.templateId;
     const values = res.data.values || [];
     if (values.length === 0) {

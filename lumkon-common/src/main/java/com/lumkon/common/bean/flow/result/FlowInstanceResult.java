@@ -89,6 +89,11 @@ public class FlowInstanceResult extends BaseResult {
     private String name;
 
     /**
+     * 流程编号
+     **/
+    private String instanceNo;
+
+    /**
      * 流程实例描述
      **/
     private String description;

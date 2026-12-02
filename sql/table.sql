@@ -819,6 +819,7 @@ CREATE TABLE `flow_instance` (
      `flowable_instance_id` varchar(128) NOT NULL COMMENT 'flowable 流程实例id' unique ,
      `status` int(5) NOT NULL COMMENT '流程实例状态',
      `name` varchar(128) NOT NULL COMMENT '流程实例名称',
+     `instance_no` varchar(32) NULL COMMENT '流程编号',
      `description` varchar(256) NULL COMMENT '流程实例描述',
      `level` int(1) NOT NULL DEFAULT 1 COMMENT '紧急程度',
 

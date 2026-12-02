@@ -31,6 +31,10 @@
               <span class="fd-sep">·</span>
               <span>申请于 {{ applyTime }}</span>
             </template>
+            <template v-if="instanceNo">
+              <span class="fd-sep">·</span>
+              <span>编号 {{ instanceNo }}</span>
+            </template>
             <template v-if="revNum">
               <span class="fd-sep">·</span>
               <span>版本 v{{ revNum }}</span>
@@ -192,6 +196,8 @@ const props = withDefaults(defineProps<{
   level?: number;
   /** 流程模板版本号，发起场景无实例版本时为空不展示 */
   revNum?: string;
+  /** 流程编号，发起场景无实例编号时为空不展示 */
+  instanceNo?: string;
   /** 弹窗标题：发起场景可传「发起流程」 */
   title?: string;
   /** 1 流程申请 2 我的申请 3 我的待办 4 我的已办 */
@@ -206,6 +212,7 @@ const props = withDefaults(defineProps<{
   deptName: '',
   level: 1,
   revNum: '',
+  instanceNo: '',
   title: '流程详情',
   type: 0,
 })

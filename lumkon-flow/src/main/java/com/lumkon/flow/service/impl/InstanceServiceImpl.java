@@ -28,6 +28,7 @@ import com.lumkon.dao.form.FormVersionDao;
 import com.lumkon.flow.service.IFlowMessageService;
 import com.lumkon.flow.service.IFlowableService;
 import com.lumkon.flow.service.IFlowInstanceService;
+import com.lumkon.flow.util.FlowInstanceNoGenerator;
 import com.lumkon.form.service.IFormObjValueService;
 import com.lumkon.manage.BaseService;
 import com.lumkon.common.utils.CollectionUtil;
@@ -83,6 +84,8 @@ public class InstanceServiceImpl extends BaseService<FlowInstanceQuery, FlowInst
     private IFlowMessageService flowMessageService;
     @Autowired
     private FlowTemplateDao templateDao;
+    @Autowired
+    private FlowInstanceNoGenerator instanceNoGenerator;
 
     /**
      * 创建流程实例
@@ -94,6 +97,11 @@ public class InstanceServiceImpl extends BaseService<FlowInstanceQuery, FlowInst
         ResultData<Void> result = new ResultData<>();
         if (instanceVO == null || StringUtil.isBlank(instanceVO.getName()) || instanceVO.getTemplateId() == null || instanceVO.getTemplateRevId() == null
                 || instanceVO.getFormId() == null || instanceVO.getFormRevId() == null || StringUtil.isBlank(instanceVO.getProcessId())) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        Long tenantId = SessionHolder.getCurrentTenantId();
+        if (tenantId == null) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
@@ -162,7 +170,9 @@ public class InstanceServiceImpl extends BaseService<FlowInstanceQuery, FlowInst
         instance.setStatus(FlowInstanceStatusEnum.PENDING.getValue());
         Long instanceId = super.genObjectId(ObjectTypeEnum.FLOW_INSTANCE);
         instance.setId(instanceId);
-        instance.setTenantId(SessionHolder.getCurrentTenantId());
+        String instanceNo = instanceNoGenerator.generate(tenantId);
+        instance.setInstanceNo(instanceNo);
+        instance.setTenantId(tenantId);
         BaseContext baseContext = new BaseContext();
         baseContext.putVal(FlowInstance.class, instance);
         SessionHolder.setContext(baseContext);

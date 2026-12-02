@@ -21,6 +21,11 @@ public class ObjectCacheKey {
     public final static String DEPT_CODE = "d_c_";
 
     /**
+     * 流程编号流水号前缀
+     */
+    public final static String FLOW_INSTANCE_NO = "f_i_n_";
+
+    /**
      * 文档分类code码前缀
      */
     public final static String DOCUMENT_CATEGORY_CODE = "d_cat_c_";

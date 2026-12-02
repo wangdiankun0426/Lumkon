@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.lumkon.dao.flow.FlowInstanceDao" >
     <sql id="allColumnList" >
-        id , tenant_id, template_id , template_rev_id , form_id , form_rev_id , process_id , flowable_instance_id , status, level , name , description , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt
+        id , tenant_id, template_id , template_rev_id , form_id , form_rev_id , process_id , flowable_instance_id , status, level , name , instance_no , description , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt
     </sql>
 
     <sql id="searchCondition">
@@ -106,8 +106,8 @@
     </sql>
 
     <insert id="insert">
-        insert into flow_instance ( id, tenant_id, template_id , template_rev_id , form_id , form_rev_id , process_id , flowable_instance_id , status , level , name , description , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt)
-        values (#{id}, #{tenantId},  #{templateId} , #{templateRevId} , #{formId} , #{formRevId} , #{processId} , #{flowableInstanceId} , #{status} , #{level} , #{name} , #{description} , #{deptId} , 1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
+        insert into flow_instance ( id, tenant_id, template_id , template_rev_id , form_id , form_rev_id , process_id , flowable_instance_id , status , level , name , instance_no , description , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt)
+        values (#{id}, #{tenantId},  #{templateId} , #{templateRevId} , #{formId} , #{formRevId} , #{processId} , #{flowableInstanceId} , #{status} , #{level} , #{name} , #{instanceNo} , #{description} , #{deptId} , 1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
     </insert>
 
     <update id="deleteById">
