@@ -71,4 +71,9 @@ public class FlowInstanceQuery extends BaseQuery {
      * 流程实例名称(模糊查询)
      */
     private String name;
+
+    /**
+     * 关键字，模糊匹配流程标题或流程编号
+     */
+    private String keyword;
 }

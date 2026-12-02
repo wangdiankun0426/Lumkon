@@ -42,4 +42,9 @@ public class FlowInstanceCopyQuery extends BaseQuery {
      */
     private Integer level;
 
+    /**
+     * 关键字，模糊匹配流程标题或流程编号
+     */
+    private String keyword;
+
 }

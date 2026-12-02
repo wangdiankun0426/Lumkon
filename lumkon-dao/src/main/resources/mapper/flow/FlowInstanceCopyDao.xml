@@ -21,11 +21,14 @@
         <if test="deleteFlag != null and id == null and ids == null">
             and delete_flag = #{deleteFlag}
         </if>
-        <if test="(name != null and name != '') or statusList != null or level != null">
+        <if test="(name != null and name != '') or (keyword != null and keyword != '') or statusList != null or level != null">
             and instance_id in (
             select id from flow_instance where 1 = 1
             <if test="name != null and name != ''">
                 and name like concat('%', #{name}, '%')
+            </if>
+            <if test="keyword != null and keyword != ''">
+                and (name like concat('%', #{keyword}, '%') or instance_no like concat('%', #{keyword}, '%'))
             </if>
             <if test="statusList != null and statusList.size() > 0">
                 and status in (
