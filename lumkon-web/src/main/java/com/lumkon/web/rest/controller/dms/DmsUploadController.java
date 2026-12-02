@@ -39,7 +39,7 @@ public class DmsUploadController {
      * @param categoryId 文档分类id
      * @return 上传结果
      */
-    @RequiresPermi("dms:upload:create")
+    @RequiresPermi({"dms:upload:create", "dms:myUpload:create"})
     @PostMapping
     public ResultData<AttachmentResult> uploadFile(@RequestParam("file") MultipartFile file, @RequestParam(value = "prtId", required = false) Long prtId, @RequestParam(value = "docId", required = false) Long docId, @RequestParam(value = "categoryId", required = false) Long categoryId) {
         return dmsService.uploadFile(file, prtId, docId, categoryId);
@@ -55,7 +55,7 @@ public class DmsUploadController {
      * @param categoryId 文档分类id
      * @return 上传会话id
      */
-    @RequiresPermi("dms:upload:create")
+    @RequiresPermi({"dms:upload:create", "dms:myUpload:create"})
     @PostMapping("init")
     public ResultData<String> initUpload(@RequestParam("fileName") String fileName, @RequestParam("fileSize") Long fileSize, @RequestParam("totalChunks") Integer totalChunks, @RequestParam(value = "prtId", required = false) Long prtId, @RequestParam(value = "docId", required = false) Long docId, @RequestParam(value = "categoryId", required = false) Long categoryId) {
         return dmsService.initUpload(fileName, fileSize, totalChunks, prtId, docId, categoryId);
@@ -68,7 +68,7 @@ public class DmsUploadController {
      * @param chunkIndex 分片序号
      * @return 上传结果
      */
-    @RequiresPermi("dms:upload:create")
+    @RequiresPermi({"dms:upload:create", "dms:myUpload:create"})
     @PostMapping("chunk")
     public ResultData<Void> uploadChunk(@RequestParam("file") MultipartFile file, @RequestParam("uploadId") String uploadId, @RequestParam("chunkIndex") Integer chunkIndex) {
         return dmsService.uploadChunk(uploadId, chunkIndex, file);
@@ -79,7 +79,7 @@ public class DmsUploadController {
      * @param uploadId 上传会话id
      * @return 分片序号列表
      */
-    @RequiresPermi("dms:upload:query")
+    @RequiresPermi({"dms:upload:query", "dms:myUpload:query"})
     @GetMapping("chunks")
     public ResultData<List<Integer>> queryUploadChunks(@RequestParam("uploadId") String uploadId) {
         return dmsService.queryUploadChunks(uploadId);
@@ -90,7 +90,7 @@ public class DmsUploadController {
      * @param uploadId 上传会话id
      * @return 上传结果
      */
-    @RequiresPermi("dms:upload:create")
+    @RequiresPermi({"dms:upload:create", "dms:myUpload:create"})
     @PostMapping("merge")
     public ResultData<AttachmentResult> mergeUpload(@RequestParam("uploadId") String uploadId) {
         return dmsService.mergeUpload(uploadId);
@@ -102,7 +102,7 @@ public class DmsUploadController {
      * @param prtId 归档目标父id
      * @return 导入结果回报
      */
-    @RequiresPermi("dms:upload:importZip")
+    @RequiresPermi({"dms:upload:importZip", "dms:myUpload:importZip"})
     @PostMapping("importZip")
     public ResultData<ZipImportResult> importZip(@RequestParam("file") MultipartFile file, @RequestParam("prtId") Long prtId) {
         return dmsService.importZip(file, prtId);

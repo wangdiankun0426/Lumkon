@@ -33,7 +33,7 @@ public class DocumentChunkController {
      * @param query 查询参数
      * @return 文档分片信息
      */
-    @RequiresPermi("dms:chunk:query")
+    @RequiresPermi({"dms:chunk:query", "dms:myChunk:query"})
     @GetMapping("pageList")
     public ResultData<PageResult<Map>> pageDocumentChunkList(DocumentQuery query) {
         return documentChunkService.pageDocumentChunkList(query);
@@ -44,7 +44,7 @@ public class DocumentChunkController {
      * @param query 查询参数
      * @return 文档分片qa
      */
-    @RequiresPermi("dms:chunk:query")
+    @RequiresPermi({"dms:chunk:query", "dms:myChunk:query"})
     @GetMapping("pageQAList")
     public ResultData<PageResult<Map>> pageDocumentChunksQAList(DocumentQuery query) {
         return documentChunkService.pageDocumentChunksQAList(query);
@@ -55,7 +55,7 @@ public class DocumentChunkController {
      * @param docId 文档ID
      * @return 统计信息
      */
-    @RequiresPermi("dms:chunk:stats")
+    @RequiresPermi({"dms:chunk:stats", "dms:myChunk:stats"})
     @GetMapping("stats")
     public ResultData<Map<String, Object>> getDocumentChunkStats(Long docId) {
         return documentChunkService.getDocumentChunkStats(docId);
@@ -66,7 +66,7 @@ public class DocumentChunkController {
      * @param docId 文档ID
      * @return 操作结果
      */
-    @RequiresPermi("dms:chunk:rechunk")
+    @RequiresPermi({"dms:chunk:rechunk", "dms:myChunk:rechunk"})
     @GetMapping("rechunk")
     public ResultData<Void> rechunkDocument(Long docId) {
         return documentChunkService.rechunkDocument(docId);
@@ -79,7 +79,7 @@ public class DocumentChunkController {
      * @param content 分块内容
      * @return 操作结果
      */
-    @RequiresPermi("dms:chunk:update")
+    @RequiresPermi({"dms:chunk:update", "dms:myChunk:update"})
     @PostMapping("update")
     public ResultData<Void> updateChunk(Long docId, Integer chunkIndex, String content) {
         return documentChunkService.updateChunk(docId, chunkIndex, content);

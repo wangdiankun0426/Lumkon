@@ -237,6 +237,29 @@ public class DocumentCategoryServiceImplTest {
     }
 
     /**
+     * 验证本人资料库可创建分类，归属类型为用户且租户取会话租户
+     */
+    @Test
+    void shouldCreatePersonalCategoryForCurrentUser() {
+        Long userId = 201L;
+        doReturn(210000000019L).when(categoryService).genObjectId(ObjectTypeEnum.DOCUMENT_CATEGORY);
+        when(documentCategoryDao.queryDocumentCategoryList(any(DocumentCategoryQuery.class))).thenReturn(new ArrayList<>());
+        when(documentCategoryDao.insertDB(any(DocumentCategory.class))).thenReturn(1);
+        when(redisService.incr(any(String.class), anyLong())).thenReturn(1L);
+        DocumentCategoryVO vo = new DocumentCategoryVO();
+        vo.setOwnerId(userId);
+        vo.setName("我的资料");
+        ResultData<Void> result = categoryService.createCategory(vo);
+        assertEquals(ResultData.OK, result.getCode());
+        ArgumentCaptor<DocumentCategory> captor = ArgumentCaptor.forClass(DocumentCategory.class);
+        verify(documentCategoryDao).insertDB(captor.capture());
+        DocumentCategory saved = captor.getValue();
+        assertEquals(userId, saved.getOwnerId());
+        assertEquals(ObjectTypeEnum.USER.getValue(), saved.getOwnerType());
+        assertEquals(TENANT_ID, saved.getTenantId());
+    }
+
+    /**
      * 构造分类查询结果行
      * @param id 分类id
      * @param prtId 父分类id

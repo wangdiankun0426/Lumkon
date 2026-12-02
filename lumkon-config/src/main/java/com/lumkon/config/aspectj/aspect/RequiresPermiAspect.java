@@ -19,6 +19,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.Set;
 
 /**
@@ -56,8 +57,8 @@ public class RequiresPermiAspect {
         if (annotation == null) {
             return;
         }
-        String perms = annotation.value();
-        if (StringUtil.isBlank(perms)) {
+        String[] permsList = annotation.value();
+        if (permsList.length == 0) {
             throw new BaseException(ErrorCodeEnum.NO_PERMISSION);
         }
         // 未登录快速失败
@@ -70,11 +71,12 @@ public class RequiresPermiAspect {
             return;
         }
         Set<String> permissions = SessionHolder.getCurrentPermissions();
-        boolean allowed = hasPermission(permissions, perms);
-        if (allowed) {
-            return;
+        for (String perms : permsList) {
+            if (StringUtil.isNotBlank(perms) && hasPermission(permissions, perms)) {
+                return;
+            }
         }
-        logger.warn("permission denied, userId={}, perms={}", userId, perms);
+        logger.warn("permission denied, userId={}, perms={}", userId, Arrays.toString(permsList));
         throw new BaseException(ErrorCodeEnum.NO_PERMISSION);
     }
 

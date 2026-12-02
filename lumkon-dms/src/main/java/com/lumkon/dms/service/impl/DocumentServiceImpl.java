@@ -457,8 +457,14 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
                     updateEvent.setContentStatus(DocumentEventStatusEnum.PENDING.getValue());
                     updateEvent.setIndexStatus(DocumentEventStatusEnum.PENDING.getValue());
                     updateEvent.setChunkStatus(DocumentEventStatusEnum.PENDING.getValue());
-                    updateEvent.setVectorStatus(DocumentEventStatusEnum.PENDING.getValue());
-                    updateEvent.setGraphStatus(DocumentEventStatusEnum.PENDING.getValue());
+                    // 个人资料库不做向量化与图谱抽取，重置时保持未执行
+                    if (ObjectTypeEnum.USER.getValue().equals(documentResult.getDocumentType())) {
+                        updateEvent.setVectorStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
+                        updateEvent.setGraphStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
+                    } else {
+                        updateEvent.setVectorStatus(DocumentEventStatusEnum.PENDING.getValue());
+                        updateEvent.setGraphStatus(DocumentEventStatusEnum.PENDING.getValue());
+                    }
                     documentEventDao.updateDBById(updateEvent);
                 }
             } catch (Exception e) {
@@ -489,7 +495,7 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
             Integer documentType = documentResult.getDocumentType();
             if (ObjectTypeEnum.KG_GRAPH.getValue().equals(documentType)) {
                 graphIds.add(prtId);
-            } else {
+            } else if (ObjectTypeEnum.KNOWLEDGE.getValue().equals(documentType)) {
                 knowledgeIds.add(prtId);
             }
         }
@@ -540,6 +546,9 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
             kgGraphQuery.setId(prtId);
             KgGraphResult kgGraphResult = kgGraphDao.queryKgGraph(kgGraphQuery);
             return kgGraphResult == null ? null : kgGraphResult.getName();
+        }
+        if (!ObjectTypeEnum.KNOWLEDGE.getValue().equals(documentType)) {
+            return null;
         }
         KnowledgeQuery knowledgeQuery = new KnowledgeQuery();
         knowledgeQuery.setId(prtId);

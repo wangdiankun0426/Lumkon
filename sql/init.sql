@@ -42,7 +42,7 @@ INSERT INTO `task_template_param` (`id`,`template_id`, `name`, `code`, `type`, `
 INSERT INTO `task_template_param` (`id`,`template_id`, `name`, `code`, `type`, `delete_flag`, `created_by`, `created_dt`, `updated_by`, `updated_dt`) VALUES (2,1, '所属知识库ID', 'kbId', 2, 1, 101, now(), 101, now());
 
 -- 菜单全量种子
--- 5 模块 + 14 分组 + 47 菜单 + 214 按钮
+-- 5 模块 + 14 分组 + 48 菜单 + 237 按钮
 
 INSERT INTO `sys_menu` (`name`, `parent_code`, `code`, `type`, `perms`, `path`, `component`, `icon`, `order_num`, `visible`, `status`, `platform`, `delete_flag`, `created_by`, `created_dt`)
 VALUES
@@ -115,6 +115,7 @@ VALUES
 -- 首页菜单，全员公共
 ('工作台', 'group.home.common', 'menu.home.dashboard', 3, NULL, '/home/dashboard', 'pages/home/dashboard/index', 'dashboard', 1, 1, 1, 2, 1, 101, now()),
 ('通讯录', 'group.home.common', 'menu.home.contact', 3, NULL, '/home/contact', 'pages/home/contact/index', 'chat', 2, 1, 1, 2, 1, 101, now()),
+('资料库', 'group.home.common', 'menu.home.dms', 3, NULL, '/home/dms', 'views/dms/document/index', 'knowledge', 3, 1, 1, 2, 1, 101, now()),
 ('AI对话', 'group.home.ai', 'menu.home.aichat', 3, NULL, '/home/aichat', 'pages/home/aichat/index', 'aichat', 1, 1, 1, 2, 1, 101, now()),
 ('智能体', 'group.home.ai', 'menu.home.agent', 3, NULL, '/home/agent', 'pages/home/agent/index', 'agent', 2, 1, 1, 2, 1, 101, now()),
 ('工作流', 'group.home.ai', 'menu.home.workflow', 3, NULL, '/home/workflow', 'pages/home/workflow/index', 'workflow', 3, 1, 1, 2, 1, 101, now()),
@@ -355,6 +356,30 @@ VALUES
 ('AI会话创建', 'menu.home.agent', 'menu.home.agent.f.space.aiCreate', 4, 'chat:space:aiCreate', NULL, NULL, NULL, 3, 1, 1, 2, 1, 101, now()),
 ('会话重命名', 'menu.home.agent', 'menu.home.agent.f.space.update', 4, 'chat:space:update', NULL, NULL, NULL, 4, 1, 1, 2, 1, 101, now()),
 ('会话删除', 'menu.home.agent', 'menu.home.agent.f.space.delete', 4, 'chat:space:delete', NULL, NULL, NULL, 5, 1, 1, 2, 1, 101, now()),
+-- 资料库按钮，全员公共
+('文档查询', 'menu.home.dms', 'menu.home.dms.f.document.query', 4, 'dms:myDocument:query', NULL, NULL, NULL, 1, 1, 1, 2, 1, 101, now()),
+('文档详情', 'menu.home.dms', 'menu.home.dms.f.document.detail', 4, 'dms:myDocument:detail', NULL, NULL, NULL, 2, 1, 1, 2, 1, 101, now()),
+('文档修改', 'menu.home.dms', 'menu.home.dms.f.document.update', 4, 'dms:myDocument:update', NULL, NULL, NULL, 3, 1, 1, 2, 1, 101, now()),
+('文档删除', 'menu.home.dms', 'menu.home.dms.f.document.delete', 4, 'dms:myDocument:delete', NULL, NULL, NULL, 4, 1, 1, 2, 1, 101, now()),
+('文档下载', 'menu.home.dms', 'menu.home.dms.f.document.download', 4, 'dms:myDocument:download', NULL, NULL, NULL, 5, 1, 1, 2, 1, 101, now()),
+('文档重置事件', 'menu.home.dms', 'menu.home.dms.f.document.resetEvent', 4, 'dms:myDocument:resetEvent', NULL, NULL, NULL, 6, 1, 1, 2, 1, 101, now()),
+('分片查询', 'menu.home.dms', 'menu.home.dms.f.chunk.query', 4, 'dms:myChunk:query', NULL, NULL, NULL, 7, 1, 1, 2, 1, 101, now()),
+('分片统计', 'menu.home.dms', 'menu.home.dms.f.chunk.stats', 4, 'dms:myChunk:stats', NULL, NULL, NULL, 8, 1, 1, 2, 1, 101, now()),
+('分片重切', 'menu.home.dms', 'menu.home.dms.f.chunk.rechunk', 4, 'dms:myChunk:rechunk', NULL, NULL, NULL, 9, 1, 1, 2, 1, 101, now()),
+('分片修改', 'menu.home.dms', 'menu.home.dms.f.chunk.update', 4, 'dms:myChunk:update', NULL, NULL, NULL, 10, 1, 1, 2, 1, 101, now()),
+('版本查询', 'menu.home.dms', 'menu.home.dms.f.version.query', 4, 'dms:myVersion:query', NULL, NULL, NULL, 11, 1, 1, 2, 1, 101, now()),
+('版本下载', 'menu.home.dms', 'menu.home.dms.f.version.download', 4, 'dms:myVersion:download', NULL, NULL, NULL, 12, 1, 1, 2, 1, 101, now()),
+('版本回滚', 'menu.home.dms', 'menu.home.dms.f.version.rollback', 4, 'dms:myVersion:rollback', NULL, NULL, NULL, 13, 1, 1, 2, 1, 101, now()),
+('版本删除', 'menu.home.dms', 'menu.home.dms.f.version.delete', 4, 'dms:myVersion:delete', NULL, NULL, NULL, 14, 1, 1, 2, 1, 101, now()),
+('文件上传', 'menu.home.dms', 'menu.home.dms.f.upload.create', 4, 'dms:myUpload:create', NULL, NULL, NULL, 15, 1, 1, 2, 1, 101, now()),
+('上传进度查询', 'menu.home.dms', 'menu.home.dms.f.upload.query', 4, 'dms:myUpload:query', NULL, NULL, NULL, 16, 1, 1, 2, 1, 101, now()),
+('压缩包导入', 'menu.home.dms', 'menu.home.dms.f.upload.importZip', 4, 'dms:myUpload:importZip', NULL, NULL, NULL, 17, 1, 1, 2, 1, 101, now()),
+('文档事件详情', 'menu.home.dms', 'menu.home.dms.f.event.detail', 4, 'dms:myEvent:detail', NULL, NULL, NULL, 18, 1, 1, 2, 1, 101, now()),
+('文档事件修改', 'menu.home.dms', 'menu.home.dms.f.event.update', 4, 'dms:myEvent:update', NULL, NULL, NULL, 19, 1, 1, 2, 1, 101, now()),
+('分类查询', 'menu.home.dms', 'menu.home.dms.f.category.query', 4, 'dms:myCategory:query', NULL, NULL, NULL, 20, 1, 1, 2, 1, 101, now()),
+('分类新增', 'menu.home.dms', 'menu.home.dms.f.category.create', 4, 'dms:myCategory:create', NULL, NULL, NULL, 21, 1, 1, 2, 1, 101, now()),
+('分类修改', 'menu.home.dms', 'menu.home.dms.f.category.update', 4, 'dms:myCategory:update', NULL, NULL, NULL, 22, 1, 1, 2, 1, 101, now()),
+('分类删除', 'menu.home.dms', 'menu.home.dms.f.category.delete', 4, 'dms:myCategory:delete', NULL, NULL, NULL, 23, 1, 1, 2, 1, 101, now()),
 -- 定时任务按钮，归租户业务菜单按角色授权
 ('任务实例查询', 'menu.bus.flow.instance', 'menu.bus.flow.instance.f.taskInstance.query', 4, 'task:instance:query', NULL, NULL, NULL, 4, 1, 1, 0, 1, 101, now()),
 ('任务实例详情', 'menu.bus.flow.instance', 'menu.bus.flow.instance.f.taskInstance.detail', 4, 'task:instance:detail', NULL, NULL, NULL, 5, 1, 1, 0, 1, 101, now()),

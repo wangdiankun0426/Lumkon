@@ -32,7 +32,7 @@ public class DocumentEventController {
      * @param query 查询参数
      * @return 文档事件详情
      */
-    @RequiresPermi("dms:event:detail")
+    @RequiresPermi({"dms:event:detail", "dms:myEvent:detail"})
     @GetMapping("detail")
     public ResultData<DocumentEventResult> queryDocumentEventDetail(DocumentEventQuery query) {
         return documentEventService.queryDocumentEventDetail(query);
@@ -43,7 +43,7 @@ public class DocumentEventController {
      * @param documentEventVO 文档事件参数
      * @return 修改结果
      */
-    @RequiresPermi("dms:event:update")
+    @RequiresPermi({"dms:event:update", "dms:myEvent:update"})
     @PostMapping("update")
     public ResultData<Void> updateDocumentEvent(DocumentEventVO documentEventVO) {
         return documentEventService.updateDocumentEvent(documentEventVO);

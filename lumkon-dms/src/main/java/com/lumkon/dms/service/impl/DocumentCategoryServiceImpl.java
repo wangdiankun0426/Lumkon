@@ -398,6 +398,13 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
      */
     private DocumentCategoryOwner queryOwner(Long ownerId) {
         ObjectTypeEnum objEnum = super.getObjEnum(ownerId);
+        if (objEnum == ObjectTypeEnum.USER) {
+            Long tenantId = SessionHolder.getCurrentTenantId();
+            if (tenantId == null) {
+                return null;
+            }
+            return this.buildOwner(ownerId, tenantId, objEnum);
+        }
         if (objEnum == ObjectTypeEnum.KNOWLEDGE) {
             KnowledgeQuery knowledgeQuery = new KnowledgeQuery();
             knowledgeQuery.setId(ownerId);

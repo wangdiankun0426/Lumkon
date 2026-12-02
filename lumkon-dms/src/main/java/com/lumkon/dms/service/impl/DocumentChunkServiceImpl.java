@@ -22,6 +22,7 @@ import com.lumkon.dao.dms.DocumentEventDao;
 import com.lumkon.dao.kb.KnowledgeDao;
 import com.lumkon.common.enums.DocumentEventStatusEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
+import com.lumkon.common.enums.ObjectTypeEnum;
 import com.lumkon.dms.service.IDocumentChunkService;
 import com.lumkon.manage.BaseService;
 import com.lumkon.common.utils.StringUtil;
@@ -240,7 +241,7 @@ public class DocumentChunkServiceImpl extends BaseService<DocumentQuery, Documen
             super.scopeTenant(documentQuery);
             DocumentResult document = documentDao.queryDocument(documentQuery);
             String chunkStrategy = "paragraph";
-            if (document != null && document.getPrtId() != null) {
+            if (document != null && ObjectTypeEnum.KNOWLEDGE.getValue().equals(document.getDocumentType()) && document.getPrtId() != null) {
                 KnowledgeQuery knowledgeQuery = new KnowledgeQuery();
                 knowledgeQuery.setId(document.getPrtId());
                 KnowledgeResult knowledge = knowledgeDao.queryKnowledge(knowledgeQuery);
@@ -297,10 +298,16 @@ public class DocumentChunkServiceImpl extends BaseService<DocumentQuery, Documen
             updateEvent.setId(eventResult.getId());
             updateEvent.setChunkStatus(DocumentEventStatusEnum.PENDING.getValue());
             updateEvent.setChunkRemark("手动触发重新分块");
-            updateEvent.setVectorStatus(DocumentEventStatusEnum.PENDING.getValue());
-            updateEvent.setVectorRemark("等待重新分块完成");
-            updateEvent.setGraphStatus(DocumentEventStatusEnum.PENDING.getValue());
-            updateEvent.setGraphRemark("等待重新分块完成");
+            // 个人资料库不做向量化与图谱抽取，保持未执行
+            if (ObjectTypeEnum.USER.getValue().equals(document.getDocumentType())) {
+                updateEvent.setVectorStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
+                updateEvent.setGraphStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
+            } else {
+                updateEvent.setVectorStatus(DocumentEventStatusEnum.PENDING.getValue());
+                updateEvent.setVectorRemark("等待重新分块完成");
+                updateEvent.setGraphStatus(DocumentEventStatusEnum.PENDING.getValue());
+                updateEvent.setGraphRemark("等待重新分块完成");
+            }
             int count = documentEventDao.updateDBById(updateEvent);
             if (count < 1) {
                 logger.error("rechunkDocument update event fail, docId={}", docId);
@@ -405,10 +412,16 @@ public class DocumentChunkServiceImpl extends BaseService<DocumentQuery, Documen
         }
         DocumentEvent updateEvent = new DocumentEvent();
         updateEvent.setId(eventResult.getId());
-        updateEvent.setVectorStatus(DocumentEventStatusEnum.PENDING.getValue());
-        updateEvent.setVectorRemark("分块内容已编辑，等待重新向量化");
-        updateEvent.setGraphStatus(DocumentEventStatusEnum.PENDING.getValue());
-        updateEvent.setGraphRemark("分块内容已编辑，等待重新处理");
+        // 个人资料库不做向量化与图谱抽取，保持未执行
+        if (ObjectTypeEnum.USER.getValue().equals(document.getDocumentType())) {
+            updateEvent.setVectorStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
+            updateEvent.setGraphStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
+        } else {
+            updateEvent.setVectorStatus(DocumentEventStatusEnum.PENDING.getValue());
+            updateEvent.setVectorRemark("分块内容已编辑，等待重新向量化");
+            updateEvent.setGraphStatus(DocumentEventStatusEnum.PENDING.getValue());
+            updateEvent.setGraphRemark("分块内容已编辑，等待重新处理");
+        }
         documentEventDao.updateDBById(updateEvent);
     }
 

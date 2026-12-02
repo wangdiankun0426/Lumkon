@@ -21,8 +21,8 @@ import java.lang.annotation.Target;
 @Documented
 public @interface RequiresPermi {
     /**
-     * 权限串 模块:实体:操作
-     * @return 权限串
+     * 权限串集合 模块:实体:操作，任一权限命中即放行
+     * @return 权限串集合
      */
-    String value();
+    String[] value();
 }

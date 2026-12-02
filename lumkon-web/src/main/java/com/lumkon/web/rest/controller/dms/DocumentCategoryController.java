@@ -35,7 +35,7 @@ public class DocumentCategoryController {
      * @param query 查询参数
      * @return 分类树列表
      */
-    @RequiresPermi("dms:category:query")
+    @RequiresPermi({"dms:category:query", "dms:myCategory:query"})
     @GetMapping("treeList")
     public ResultData<List<DocumentCategoryTree>> queryCategoryTreeList(DocumentCategoryQuery query) {
         return documentCategoryService.queryCategoryTreeList(query);
@@ -46,7 +46,7 @@ public class DocumentCategoryController {
      * @param vo 分类参数
      * @return 新增结果
      */
-    @RequiresPermi("dms:category:create")
+    @RequiresPermi({"dms:category:create", "dms:myCategory:create"})
     @PostMapping("create")
     public ResultData<Void> createCategory(DocumentCategoryVO vo) {
         return documentCategoryService.createCategory(vo);
@@ -57,7 +57,7 @@ public class DocumentCategoryController {
      * @param vo 分类参数
      * @return 修改结果
      */
-    @RequiresPermi("dms:category:update")
+    @RequiresPermi({"dms:category:update", "dms:myCategory:update"})
     @PostMapping("update")
     public ResultData<Void> updateCategory(DocumentCategoryVO vo) {
         return documentCategoryService.updateCategory(vo);
@@ -68,7 +68,7 @@ public class DocumentCategoryController {
      * @param vo 分类参数
      * @return 删除结果
      */
-    @RequiresPermi("dms:category:delete")
+    @RequiresPermi({"dms:category:delete", "dms:myCategory:delete"})
     @PostMapping("delete")
     public ResultData<Void> deleteCategory(DocumentCategoryVO vo) {
         return documentCategoryService.deleteCategory(vo);

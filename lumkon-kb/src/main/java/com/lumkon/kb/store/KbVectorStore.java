@@ -122,7 +122,10 @@ public class KbVectorStore {
                     ? kgGraphResult.getChunkSize() : DEFAULT_CHUNK_SIZE;
             overlap = kgGraphResult.getOverlap() != null && kgGraphResult.getOverlap() >= 0
                     ? kgGraphResult.getOverlap() : DEFAULT_CHUNK_OVERLAP;
-        } else {
+        } else if (ObjectTypeEnum.USER.getValue().equals(documentType)) {
+            chunkSize = DEFAULT_CHUNK_SIZE;
+            overlap = DEFAULT_CHUNK_OVERLAP;
+        } else if (ObjectTypeEnum.KNOWLEDGE.getValue().equals(documentType)) {
             KnowledgeQuery kbQuery = new KnowledgeQuery();
             kbQuery.setId(prtId);
             KnowledgeResult knowledgeResult = knowledgeDao.queryKnowledge(kbQuery);
@@ -141,6 +144,9 @@ public class KbVectorStore {
             }
             saveChunksToES(parentChunks, document);
             logger.info("addChunk success, prtId={}, docId={}, parentChunkSize={}, strategy={}", prtId, docId, parentChunks.size(), chunkStrategy);
+            return;
+        } else {
+            logger.info("addChunk skip, documentType={} not support", documentType);
             return;
         }
         List<String> parentChunks = TextChunkUtil.handleChunk(content, chunkSize, overlap);

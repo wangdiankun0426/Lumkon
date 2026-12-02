@@ -3,10 +3,10 @@
     <!-- 顶部头部 -->
     <div class="kd-header">
       <div class="kd-header-left">
-        <el-button text @click="handleBack">
+        <el-button v-if="!isUserLibrary" text @click="handleBack">
           <el-icon><ArrowLeft /></el-icon>返回
         </el-button>
-        <el-divider direction="vertical" />
+        <el-divider v-if="!isUserLibrary" direction="vertical" />
         <div class="kd-header-title">
           <el-icon class="kd-header-icon"><component :is="headerIcon" /></el-icon>
           {{ headerTitle }}
@@ -27,17 +27,17 @@
         <el-button type="info" @click="handleGetDocumentList">
           <el-icon><Search /></el-icon>查询
         </el-button>
-        <el-button v-hasPermi="['dms:upload:create']" type="primary" @click="handleUploadDocument">
+        <el-button v-if="hasDmsPermi('dms:upload:create')" type="primary" @click="handleUploadDocument">
           <el-icon style="margin-right: 4px"><DocumentAdd /></el-icon>上传文档
         </el-button>
-        <el-button v-hasPermi="['dms:upload:importZip']" type="primary" plain @click="handleOpenZipImport">
+        <el-button v-if="hasDmsPermi('dms:upload:importZip')" type="primary" plain @click="handleOpenZipImport">
           <el-icon style="margin-right: 4px"><FolderAdd /></el-icon>压缩包导入
         </el-button>
-        <el-button v-hasPermi="['dms:document:delete']" type="danger" @click="handleBatchDelete" :disabled="selectedIds.length === 0">
+        <el-button v-if="hasDmsPermi('dms:document:delete')" type="danger" @click="handleBatchDelete" :disabled="selectedIds.length === 0">
           <el-icon style="margin-right: 4px"><Delete /></el-icon>删除
           <span v-if="selectedIds.length > 0">({{ selectedIds.length }})</span>
         </el-button>
-        <el-button v-hasPermi="['dms:document:resetEvent']" type="warning" @click="handleBatchEvent" :disabled="selectedIds.length === 0">
+        <el-button v-if="hasDmsPermi('dms:document:resetEvent')" type="warning" @click="handleBatchEvent" :disabled="selectedIds.length === 0">
           <el-icon style="margin-right: 4px"><Refresh /></el-icon>重置事件
           <span v-if="selectedIds.length > 0">({{ selectedIds.length }})</span>
         </el-button>
@@ -49,7 +49,7 @@
       <div class="kd-category-pane">
         <div class="kd-category-pane-title-row">
           <div class="kd-category-pane-title">文档分类</div>
-          <el-button v-hasPermi="['dms:category:create']" type="primary" size="small" @click="handleCreateRootCategory">
+          <el-button v-if="hasDmsPermi('dms:category:create')" type="primary" size="small" @click="handleCreateRootCategory">
             <el-icon><Plus /></el-icon>新增分类
           </el-button>
         </div>
@@ -85,13 +85,13 @@
                   </span>
                   <template #dropdown>
                     <el-dropdown-menu>
-                      <el-dropdown-item v-if="checkPermi('dms:category:create')" command="child">
+                      <el-dropdown-item v-if="hasDmsPermi('dms:category:create')" command="child">
                         <el-icon><FolderAdd /></el-icon>新建子分类
                       </el-dropdown-item>
-                      <el-dropdown-item v-if="checkPermi('dms:category:update')" command="edit">
-                        <el-icon><Edit /></el-icon>改名/排序
+                      <el-dropdown-item v-if="hasDmsPermi('dms:category:update')" command="edit">
+                        <el-icon><Edit /></el-icon>修改
                       </el-dropdown-item>
-                      <el-dropdown-item v-if="checkPermi('dms:category:delete')" command="delete">
+                      <el-dropdown-item v-if="hasDmsPermi('dms:category:delete')" command="delete">
                         <el-icon><Delete /></el-icon>删除
                       </el-dropdown-item>
                     </el-dropdown-menu>
@@ -163,7 +163,7 @@
         <el-table-column prop="createdDt" label="创建时间" width="160" align="center"/>
         <el-table-column fixed="right" label="操作" width="300" align="center">
           <template #default="scope">
-            <el-button v-hasPermi="['dms:upload:create']" type="primary" text @click="handleUploadNewVersion(scope.row)">
+            <el-button v-if="hasDmsPermi('dms:upload:create')" type="primary" text @click="handleUploadNewVersion(scope.row)">
               <el-icon><Upload /></el-icon>
               <span style="font-size: 12px; font-weight: 400">上传</span>
             </el-button>
@@ -171,11 +171,11 @@
               <el-icon><EditPen /></el-icon>
               <span style="font-size: 12px; font-weight: 400">编辑</span>
             </el-button>
-            <el-button v-hasPermi="['dms:document:update']" type="success" text @click="handleOpenUpdateDocumentForm(scope.row)">
+            <el-button v-if="hasDmsPermi('dms:document:update')" type="success" text @click="handleOpenUpdateDocumentForm(scope.row)">
               <el-icon><Edit /></el-icon>
               <span style="font-size: 12px; font-weight: 400">修改</span>
             </el-button>
-            <el-button v-hasPermi="['dms:document:delete']" type="danger" text @click="handleDeleteDocument(scope.row.id)">
+            <el-button v-if="hasDmsPermi('dms:document:delete')" type="danger" text @click="handleDeleteDocument(scope.row.id)">
               <el-icon><Delete /></el-icon>
               <span style="font-size: 12px; font-weight: 400">删除</span>
             </el-button>
@@ -224,7 +224,7 @@
         <el-form-item label="所有者" prop="ownerName">
           <el-input v-model="documentForm.ownerName" placeholder="请输入所有者" readonly />
         </el-form-item>
-        <el-form-item :label="isGraph ? '所属知识图谱' : '所属知识库'" prop="kbName">
+        <el-form-item v-if="!isUserLibrary" :label="isGraph ? '所属知识图谱' : '所属知识库'" prop="kbName">
           <el-input v-model="documentForm.kbName" :placeholder="isGraph ? '所属知识图谱' : '所属知识库'" readonly />
         </el-form-item>
         <el-form-item label="创建时间" prop="createdDt">
@@ -352,6 +352,7 @@ import {
   type DocumentCategoryTreeNode
 } from '@/api/dms/documentCategory'
 import { checkPermi } from '@/utils/permissionUtil'
+import { useGetter } from '@/store/typed'
 import CategoryEditDrawer from './CategoryEditDrawer.vue'
 import ZipImportDrawer from './ZipImportDrawer.vue'
 import type { TreeInstance } from 'element-plus'
@@ -440,22 +441,33 @@ function parseRouteId(raw: string | number | null | undefined): number | null {
 
 const route = useRoute()
 const router = useRouter()
+const userInfoGetter = useGetter('user/getUserInfo')
 
-// 场景识别：文档列表统一传 prtId，按上级 id 末两位判断类型（14 知识库 / 16 知识图谱）
-// 路由原始文本，上传组件透传展示用
+// 资料库菜单进入个人场景，其余入口按 prtId 末两位判断知识库(14)/知识图谱(16)
+const isUserLibrary = computed<boolean>(() => route.meta.code === 'menu.home.dms')
+// 路由原始文本，上传组件透传展示用；资料库忽略 URL 参数，强制取当前用户防止伪造
 const prtId = computed<string | undefined>(() => {
+  if (isUserLibrary.value) {
+    const userInfo = userInfoGetter.value
+    return userInfo && userInfo.id ? String(userInfo.id) : undefined
+  }
   const raw = route.query.prtId
   const text = Array.isArray(raw) ? raw[0] : raw
   return text ?? undefined
 })
 // 接口消费用数值 prtId
 const numericPrtId = computed<number | null>(() => parseRouteId(prtId.value))
-const isGraph = computed<boolean>(() => String(prtId.value ?? '').endsWith('16'))
+const isGraph = computed<boolean>(() => !isUserLibrary.value && String(prtId.value ?? '').endsWith('16'))
 
 // 头部标题图标与文本
 const parentName = ref<string>('')
 const headerIcon = computed(() => isGraph.value ? Connection : Collection)
-const headerTitle = computed<string>(() => parentName.value || (isGraph.value ? '知识图谱文档' : '知识库文档'))
+const headerTitle = computed<string>(() => {
+  if (isUserLibrary.value) {
+    return '资料库'
+  }
+  return parentName.value || (isGraph.value ? '知识图谱文档' : '知识库文档')
+})
 
 // 文档列表查询
 const documentQuery = ref<DocumentQuery>({
@@ -530,9 +542,25 @@ const categoryDefaultPrtId = ref<number>(0)
 const zipImportVisible = ref<boolean>(false)
 
 // 分类操作入口开关，无任何分类管理权限时隐藏更多气泡
-const hasCategoryOps = computed<boolean>(() => checkPermi('dms:category:create')
-    || checkPermi('dms:category:update')
-    || checkPermi('dms:category:delete'))
+const hasCategoryOps = computed<boolean>(() => hasDmsPermi('dms:category:create')
+    || hasDmsPermi('dms:category:update')
+    || hasDmsPermi('dms:category:delete'))
+
+/**
+ * 场景感知的文档权限判断，资料库把管理权限映射为 my 权限
+ * @param perm 知识库/图谱管理权限串
+ * @returns 当前场景是否具备该操作权限
+ */
+function hasDmsPermi(perm: string): boolean {
+  if (!isUserLibrary.value) {
+    return checkPermi(perm)
+  }
+  const parts = perm.split(':')
+  const domain = parts[1] ?? ''
+  const action = parts[2] ?? ''
+  const personalDomain = 'my' + domain.charAt(0).toUpperCase() + domain.slice(1)
+  return checkPermi('dms:' + personalDomain + ':' + action)
+}
 
 // 上传默认归档分类：仅树选中具体分类时携带
 const uploadCategoryId = computed<number | undefined>(() => {
@@ -542,8 +570,14 @@ const uploadCategoryName = computed<string | undefined>(() => {
   return categoryMode.value === 'category' && currentCategoryName.value ? currentCategoryName.value : undefined
 })
 
-// 路由参数变化时重新加载
-watch(prtId, () => {
+// 场景或归属参数变化时重新加载，资料库等待用户信息就绪后再查询
+watch(() => [isUserLibrary.value, numericPrtId.value] as const, () => {
+  if (isUserLibrary.value && numericPrtId.value === null) {
+    documentList.value = []
+    total.value = 0
+    return
+  }
+  documentQuery.value.pageNo = 1
   documentQuery.value.prtId = numericPrtId.value ?? undefined
   resetCategoryFilter()
   loadParentDetail()
@@ -556,7 +590,7 @@ watch(prtId, () => {
  */
 function loadParentDetail(): void {
   const id = numericPrtId.value
-  if (id === null) {
+  if (isUserLibrary.value || id === null) {
     parentName.value = ''
     return
   }
@@ -586,6 +620,11 @@ function handleBack(): void {
  * 查询文档列表（按当前知识库 / 知识图谱过滤）
  */
 function handleGetDocumentList(): void {
+  if (isUserLibrary.value && numericPrtId.value === null) {
+    documentList.value = []
+    total.value = 0
+    return
+  }
   documentQuery.value.prtId = numericPrtId.value ?? undefined
   pageDocumentListAPI(documentQuery.value).then(res => {
     if (!isOk(res)) return

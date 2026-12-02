@@ -48,7 +48,7 @@ public class DocumentVersionController {
      * @param documentVersionVO 版本参数
      * @return 处理结果
      */
-    @RequiresPermi("dms:version:rollback")
+    @RequiresPermi({"dms:version:rollback", "dms:myVersion:rollback"})
     @PostMapping("rollback")
     public ResultData<Void> rollbackVersion(DocumentVersionVO documentVersionVO) {
         return documentVersionService.rollbackVersion(documentVersionVO);
@@ -59,7 +59,7 @@ public class DocumentVersionController {
      * @param documentVersionVO 版本参数
      * @return 删除结果
      */
-    @RequiresPermi("dms:version:delete")
+    @RequiresPermi({"dms:version:delete", "dms:myVersion:delete"})
     @PostMapping("delete")
     public ResultData<Void> deleteVersion(DocumentVersionVO documentVersionVO) {
         return documentVersionService.deleteVersion(documentVersionVO);
@@ -70,7 +70,7 @@ public class DocumentVersionController {
      * @param query 查询参数
      * @return 版本列表
      */
-    @RequiresPermi("dms:version:query")
+    @RequiresPermi({"dms:version:query", "dms:myVersion:query"})
     @GetMapping("pageList")
     public ResultData<PageResult<DocumentVersionResult>> pageVersionList(DocumentVersionQuery query) {
         return documentVersionService.pageVersionList(query);
@@ -81,7 +81,7 @@ public class DocumentVersionController {
      * @param response 响应
      * @param query 查询参数
      */
-    @RequiresPermi("dms:version:download")
+    @RequiresPermi({"dms:version:download", "dms:myVersion:download"})
     @GetMapping("download")
     public void downloadVersion(HttpServletRequest request, HttpServletResponse response, DocumentVersionQuery query) {
         ResultData<DocumentVersionResult> result = documentVersionService.downloadVersion(query);

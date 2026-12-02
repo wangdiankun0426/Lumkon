@@ -86,7 +86,7 @@ public class DmsUploadServiceImpl extends BaseService<AttachmentQuery, Attachmen
 
     /**
      * 通用上传文件
-     * 携带docId生成文档新版本，归档目标为知识库或知识图谱时直接创建文档，否则保存为附件
+     * 携带docId生成文档新版本，归档目标为知识库、知识图谱或个人资料库时直接创建文档，否则保存为附件
      * @param file 文件
      * @param prtId 归档目标父id
      * @param docId 文档id
@@ -351,14 +351,15 @@ public class DmsUploadServiceImpl extends BaseService<AttachmentQuery, Attachmen
     /**
      * 是否文档归档目标
      * @param prtId 归档目标父id
-     * @return 知识库或知识图谱返回 true
+     * @return 知识库、知识图谱或个人资料库返回 true
      */
     private boolean isDocumentTarget(Long prtId) {
         if (prtId == null) {
             return false;
         }
         ObjectTypeEnum objEnum = super.getObjEnum(prtId);
-        return ObjectTypeEnum.KNOWLEDGE.equals(objEnum) || ObjectTypeEnum.KG_GRAPH.equals(objEnum);
+        return ObjectTypeEnum.KNOWLEDGE.equals(objEnum) || ObjectTypeEnum.KG_GRAPH.equals(objEnum)
+                || ObjectTypeEnum.USER.equals(objEnum);
     }
 
     /**
