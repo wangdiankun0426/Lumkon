@@ -521,6 +521,11 @@ export interface FlowInstanceQuery {
      * 流程实例名称，模糊查询
      */
     name?: string;
+
+    /**
+     * 关键字，模糊匹配流程标题或流程编号
+     */
+    keyword?: string;
 }
 
 /**
@@ -776,6 +781,11 @@ export interface FlowInstanceCopyQuery {
      * 紧急程度，1一般 2重要 3紧急
      */
     level?: number;
+
+    /**
+     * 关键字，模糊匹配流程标题或流程编号
+     */
+    keyword?: string;
 
     /**
      * 页码

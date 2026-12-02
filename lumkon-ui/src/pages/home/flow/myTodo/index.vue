@@ -1,47 +1,31 @@
 <template>
   <div class="app-container">
-    <!--操作按钮-->
-    <div class="query-actions">
-      <div class="query-actions-right">
-        <el-button
-            type="warning"
-            @click="handleResetInstanceQuery"
-        >
-          <el-icon><Refresh /></el-icon>重置
-        </el-button>
-        <el-button
-            type="info"
-            @click="handleGetInstanceList"
-        >
-          <el-icon><Search /></el-icon>查询
-        </el-button>
-      </div>
-    </div>
+    <!-- 顶部概览与关键词检索 -->
+    <flow-list-header
+        v-model="keyword"
+        title="我的待办"
+        subtitle="集中处理待我审批的流程事务"
+        @search="handleKeywordSearch"
+    />
     <!--流程实例列表-->
     <div>
       <el-table
           ref="tableRef"
-          height="calc(100vh - 168px)"
+          height="calc(100vh - 235px)"
           :data="instanceList"
           highlight-current-row
           @row-click="handleRowClick"
       >
-        <el-table-column prop="name" label="流程标题"  align="center">
-          <template #header>
-            流程标题
-            <el-popover :visible="searchFlag.name" placement="bottom" :width="200" trigger="click">
-              <template #reference>
-                <el-button :type="searchFlag.name ? 'primary':'info'" link :icon="Search"
-                    @click.stop="searchFlag.name = !searchFlag.name" />
-              </template>
-              <div>
-                <el-input v-model="instanceQuery.name" placeholder="请输入流程标题" clearable @input="handleGetInstanceList" />
-              </div>
-            </el-popover>
+        <el-table-column prop="name" label="流程标题" align="center" min-width="240" show-overflow-tooltip/>
+        <el-table-column prop="instanceNo" label="流程编号" align="center" width="160px"/>
+        <el-table-column prop="typeName" label="流程类型" align="center" width="180px">
+          <template #default="scope">
+            <el-tag v-if="scope.row.typeName" size="small" round :type="typeTagType(scope.row.typeName)">
+              {{ scope.row.typeName }}
+            </el-tag>
+            <span v-else>--</span>
           </template>
         </el-table-column>
-        <el-table-column prop="instanceNo" label="流程编号" align="center" width="160px"/>
-        <el-table-column prop="typeName" label="流程类型" align="center" width="180px"/>
         <el-table-column prop="revNum" label="版本" align="center" width="120px"/>
         <el-table-column prop="levelName" label="紧急程度" align="center" width="180px">
           <template #header>
@@ -57,6 +41,12 @@
                 </el-select>
               </div>
             </el-popover>
+          </template>
+          <template #default="scope">
+            <el-tag v-if="scope.row.levelName" size="small" round :type="levelTagType(scope.row.levelName)">
+              {{ scope.row.levelName }}
+            </el-tag>
+            <span v-else>--</span>
           </template>
         </el-table-column>
         <el-table-column prop="statusName" label="状态"  align="center" width="180px">
@@ -178,7 +168,7 @@
 </template>
 
 <script setup lang="ts">
-import {ref, onMounted} from 'vue';
+import {ref, onMounted, onBeforeUnmount} from 'vue';
 import {
   approvalFlowInstanceAPI,
   pageMyTodoListAPI, showInstanceDetailAPI,
@@ -191,7 +181,9 @@ import {
 import { Search } from '@element-plus/icons-vue';
 import { isOk } from '@/types/api';
 import FlowDetailDrawer from '@/components/FlowDetailDrawer/index.vue';
+import FlowListHeader from '@/components/FlowListHeader/index.vue';
 import SelectUser from '@/components/SelectUser/index.vue';
+import { levelTagType, typeTagType } from '@/utils/flowUtil';
 import {ElMessage, ElMessageBox} from "element-plus";
 import { useRoute } from 'vue-router';
 import type { FormSchema } from '@/views/formDesigner/formSchema';
@@ -204,11 +196,14 @@ const route = useRoute();
 const instanceQuery = ref<FlowInstanceQuery>({
   pageNo: 1,
   pageSize: 30,
-  name: undefined,
+  keyword: undefined,
   status: undefined,
   level: undefined,
 });
-const searchFlag = ref({ name: false, status: false, level: false });
+const searchFlag = ref({ status: false, level: false });
+// 顶部关键词，与表格内列检索互不影响
+const keyword = ref<string>('');
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
 // 状态选项与后端 FlowInstanceStatusEnum 编码一致
 const statusOptions = [
   { label: '待处理', value: 1 },
@@ -241,19 +236,25 @@ onMounted(() => {
   }
 });
 
+onBeforeUnmount(() => {
+  if (searchTimer) {
+    clearTimeout(searchTimer);
+  }
+});
+
 /**
- * 重置查询条件
- * */
-function handleResetInstanceQuery(): void {
-  instanceQuery.value.pageNo = 1;
-  instanceQuery.value.pageSize = 30;
-  instanceQuery.value.name = undefined;
-  instanceQuery.value.status = undefined;
-  instanceQuery.value.level = undefined;
-  searchFlag.value.name = false;
-  searchFlag.value.status = false;
-  searchFlag.value.level = false;
-  handleGetInstanceList();
+ * 关键词检索防抖，300ms 后回到第一页并重新查询
+ * @param value 输入框当前值
+ */
+function handleKeywordSearch(value: string): void {
+  if (searchTimer) {
+    clearTimeout(searchTimer);
+  }
+  searchTimer = setTimeout(() => {
+    instanceQuery.value.keyword = value.trim() || undefined;
+    instanceQuery.value.pageNo = 1;
+    handleGetInstanceList();
+  }, 300);
 }
 
 /**
@@ -484,16 +485,6 @@ function handleOpenInstance(id?: number): void {
 <style scoped lang="scss">
 :deep(.el-table__row) {
   cursor: pointer;
-}
-
-.query-actions {
-  display: flex;
-  align-items: center;
-  margin-bottom: $spacing-sm;
-}
-
-.query-actions-right {
-  margin-left: auto;
 }
 </style>
 
