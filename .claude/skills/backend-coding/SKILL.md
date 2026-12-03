@@ -46,6 +46,8 @@ logger.info("readSkill name={}, skillIds={}", name, skillIds);
 8. **后端验证与服务限制（强制）**：
    - 不单独执行 `mvn compile/install/package` 等构建命令，不启动或重启应用服务。
    - 后端功能或业务逻辑新增、修改时，必须同步编写或更新单元测试，并实际执行相关测试直至全部通过。测试命令所需的主代码与测试代码编译属于单测执行过程，不受前一项限制。
+   - **后端测试命令必须带 `-Plocal`**：`lumkon-web` 对 `src/main/resources` 开启 filtering，`@package.env@`/`@log.path@` 仅在 `local`/`prod` profile 定义；裸 `mvn test` 会把字面占位符写入 `target/classes`，导致从 target 启动的本地应用配置错误、被迫重新打包。统一使用 `mvn -Plocal -pl lumkon-web -am test ...`。
+   - 若 `target/classes/application.yml` 已是字面 `@package.env@`（或 `logback.xml` 为 `@log.path@`、出现 `lumkon-web/@log.path@/` 日志目录），先执行 `mvn -Plocal -pl lumkon-web process-resources` 恢复 target 资源，再交付。
    - 测试失败必须修复代码或测试后重新执行，禁止只写测试不运行、未通过就交付，或通过删除测试、跳过测试、弱化断言来制造通过结果。
    - 因环境或依赖问题无法执行时，必须如实报告未验证原因和实际输出，不得声称测试通过。
 9. **`@AuditEvent` 与手动 ID 生成需用户确认（强制询问）**：为写方法生成 `@AuditEvent(eventType = ...)` 注解，或为业务对象手动生成 ID（`genObjectId` + 新增 `ObjectTypeEnum` 枚举 + `queryMaxId`）之前，**必须先询问用户是否需要**；得到用户肯定回答后再生成，**默认不生成**。用户确认不需要时：省略 `@AuditEvent` 注解及对应的 `result.setObjId(...)`；省略 `genObjectId`/`queryMaxId` 与 `ObjectTypeEnum` 枚举，改用数据库自增（`useGeneratedKeys`）。

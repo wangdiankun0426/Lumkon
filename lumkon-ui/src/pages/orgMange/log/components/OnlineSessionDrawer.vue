@@ -1,6 +1,15 @@
 <template>
-  <el-drawer v-model="drawerVisible" direction="ltr" title="在线会话" size="64%">
-    <el-table v-loading="loading" :data="records" height="calc(100vh - 150px)">
+  <el-drawer
+      v-model="drawerVisible"
+      direction="ltr"
+      title="在线会话"
+      size="40%"
+  >
+    <el-table
+        v-loading="loading"
+        :data="records"
+        height="calc(100vh - 150px)"
+    >
       <el-table-column label="用户" min-width="160">
         <template #default="scope">{{ scope.row.userName || `用户 ${scope.row.userId}` }}</template>
       </el-table-column>
