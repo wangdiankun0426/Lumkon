@@ -12,7 +12,9 @@ import com.lumkon.common.bean.sys.query.UserQuery;
 import com.lumkon.common.bean.sys.result.UserResult;
 import com.lumkon.common.enums.AccountTypeEnum;
 import com.lumkon.common.enums.AuditCategoryEnum;
+import com.lumkon.common.enums.AuditResultEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
+import com.lumkon.common.enums.ObjectTypeEnum;
 import com.lumkon.common.enums.RoleTypeEnum;
 import com.lumkon.dao.audit.AuditEventDao;
 import com.lumkon.dao.sys.UserDao;
@@ -85,7 +87,8 @@ class AuditEventServiceImplTest {
         AuditEventResult row = new AuditEventResult();
         row.setEventId("event-1");
         row.setAction("LOGIN_SUCCESS");
-        row.setResult("SUCCESS");
+        row.setResult(AuditResultEnum.SUCCESS.getValue());
+        row.setObjectType(ObjectTypeEnum.USER.getValue());
         row.setLoginPlatform(1);
         when(auditEventDao.queryEventCount(any(AuditEventQuery.class))).thenReturn(1);
         when(auditEventDao.queryEventList(any(AuditEventQuery.class))).thenReturn(List.of(row));
@@ -101,6 +104,7 @@ class AuditEventServiceImplTest {
         assertEquals("认证审计", first.getCategoryName());
         assertEquals("登录成功", first.getActionName());
         assertEquals("成功", first.getResultName());
+        assertEquals("用户", first.getObjectTypeName());
         assertEquals("PC浏览器端", first.getLoginPlatformName());
     }
 
@@ -162,7 +166,7 @@ class AuditEventServiceImplTest {
         AuditEventResult row = new AuditEventResult();
         row.setEventId("event-1");
         row.setAction("ROLE_UPDATE");
-        row.setResult("SUCCESS");
+        row.setResult(AuditResultEnum.SUCCESS.getValue());
         row.setActorId(201L);
         when(auditEventDao.queryEventCount(any(AuditEventQuery.class))).thenReturn(1);
         when(auditEventDao.queryEventList(any(AuditEventQuery.class))).thenReturn(List.of(row));
@@ -236,6 +240,7 @@ class AuditEventServiceImplTest {
     void shouldReturnDetailWithActionName() {
         AuditEvent event = this.createEvent(1L, NOW);
         event.setAction("ROLE_UPDATE");
+        event.setObjectType(ObjectTypeEnum.ROLE.getValue());
         event.setActorId(201L);
         event.setLoginPlatform(1);
         when(auditEventDao.queryByEventId("event-1", 103L)).thenReturn(event);
@@ -247,6 +252,7 @@ class AuditEventServiceImplTest {
         AuditEventResult detail = result.getData();
         assertEquals(ResultData.OK, result.getCode());
         assertEquals("修改角色", detail.getActionName());
+        assertEquals("角色", detail.getObjectTypeName());
         assertEquals("PC浏览器端", detail.getLoginPlatformName());
         assertEquals("张三", detail.getActorName());
     }
@@ -332,7 +338,7 @@ class AuditEventServiceImplTest {
         event.setEventId("event-1");
         event.setTenantId(103L);
         event.setAction("LOGIN_SUCCESS");
-        event.setResult("SUCCESS");
+        event.setResult(AuditResultEnum.SUCCESS.getValue());
         event.setEventTime(eventTime);
         return event;
     }

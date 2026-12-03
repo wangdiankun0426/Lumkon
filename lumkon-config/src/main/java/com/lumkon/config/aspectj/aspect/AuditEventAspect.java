@@ -8,6 +8,7 @@ import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.AuditResultEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.LoginPlatformEnum;
+import com.lumkon.common.enums.ObjectTypeEnum;
 import com.lumkon.common.utils.JsonUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.common.utils.TraceLogUtil;
@@ -121,7 +122,7 @@ public class AuditEventAspect {
     }
 
     /**
-     * 按操作类型构建审计事件并填充当前请求线程上下文，资源类型取动作编码首段
+     * 按操作类型构建审计事件并填充当前请求线程上下文，操作对象类型取操作类型声明的枚举
      * @param eventType 操作类型
      * @return 审计事件
      */
@@ -129,10 +130,9 @@ public class AuditEventAspect {
         com.lumkon.common.bean.audit.entity.AuditEvent event = new com.lumkon.common.bean.audit.entity.AuditEvent();
         String action = eventType.name();
         event.setAction(action);
-        int separator = action.indexOf('_');
-        String resourceType = separator > 0 ? action.substring(0, separator) : action;
-        event.setResourceType(resourceType);
-        event.setResult(AuditResultEnum.SUCCESS.name());
+        ObjectTypeEnum objectType = eventType.getObjectType();
+        event.setObjectType(objectType == null ? ObjectTypeEnum.UNKNOWN.getValue() : objectType.getValue());
+        event.setResult(AuditResultEnum.SUCCESS.getValue());
         Long tenantId = SessionHolder.getCurrentTenantId();
         event.setTenantId(tenantId);
         Long actorId = SessionHolder.getCurrentUserId();
@@ -180,7 +180,7 @@ public class AuditEventAspect {
     }
 
     /**
-     * 按业务返回码填充结果与失败原因，事件未带资源id时用操作对象id回填
+     * 按业务返回码填充结果与失败原因，事件未带操作对象id时用业务返回对象id回填
      * @param event 审计事件
      * @param code 返回码
      * @param message 返回消息
@@ -191,16 +191,15 @@ public class AuditEventAspect {
         if (code == ErrorCodeEnum.NO_PERMISSION.getValue()) {
             resultType = AuditResultEnum.DENIED;
         }
-        String result = resultType.name();
+        Integer result = resultType.getValue();
         event.setResult(result);
         if (code != ResultData.OK) {
             String failReason = this.resolveFailReason(code, message);
             event.setFailReason(failReason);
         }
-        String resourceId = event.getResourceId();
-        if (StringUtil.isBlank(resourceId) && objId != null && objId > 0) {
-            String objIdText = String.valueOf(objId);
-            event.setResourceId(objIdText);
+        Long objectId = event.getObjectId();
+        if (objectId == null && objId != null && objId > 0) {
+            event.setObjectId(objId);
         }
     }
 

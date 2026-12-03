@@ -32,9 +32,9 @@ export interface AuditEventQuery {
     action?: string;
 
     /**
-     * 结果，SUCCESS 成功，FAILURE 失败，DENIED 已拒绝
+     * 结果编码，1 成功，2 失败，3 已拒绝
      */
-    result?: string;
+    result?: number;
 
     /**
      * 操作人id
@@ -129,19 +129,24 @@ export interface AuditEventRow {
     loginPlatformName?: string;
 
         /**
-     * 资源类型
+     * 资源对象类型编码，对应 ObjectTypeEnum
      */
-    resourceType?: string;
+    objectType?: number;
 
     /**
-     * 资源id
+     * 资源对象类型名称
      */
-    resourceId?: string;
+    objectTypeName?: string;
+
+    /**
+     * 资源对象id
+     */
+    objectId?: number;
 
         /**
-     * 结果，SUCCESS 成功，FAILURE 失败，DENIED 已拒绝
+     * 结果编码，1 成功，2 失败，3 已拒绝
      */
-    result?: string;
+    result?: number;
 
     /**
      * 结果名称

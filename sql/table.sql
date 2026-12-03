@@ -696,6 +696,24 @@ CREATE TABLE `flow_template` (
      PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='流程模板表';
 
+DROP TABLE IF EXISTS `flow_template_favorite`;
+CREATE TABLE `flow_template_favorite` (
+     `id` bigint(12) NOT NULL AUTO_INCREMENT COMMENT '主键',
+     `tenant_id` bigint(12) NOT NULL COMMENT '租户id',
+     `user_id` bigint(12) NOT NULL COMMENT '收藏用户id',
+     `template_id` bigint(12) NOT NULL COMMENT '流程模板id',
+
+     `dept_id` bigint(12) DEFAULT NULL COMMENT '所属部门',
+     `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识：1:有效，-1：无效',
+     `created_by` bigint(12) NOT NULL COMMENT '创建人id',
+     `created_dt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+     `updated_by` bigint(12) DEFAULT NULL COMMENT '修改人id',
+     `updated_dt` timestamp NULL DEFAULT CURRENT_TIMESTAMP COMMENT '修改时间',
+     PRIMARY KEY (`id`),
+     UNIQUE KEY `uk_user_template` (`user_id`,`template_id`),
+     KEY `idx_user` (`user_id`,`delete_flag`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='流程模板收藏表';
+
 DROP TABLE IF EXISTS `flow_template_version`;
 CREATE TABLE `flow_template_version` (
      `id` bigint(12) NOT NULL AUTO_INCREMENT COMMENT '主键',
@@ -1430,20 +1448,20 @@ CREATE TABLE `monitor_redis_snapshot` (
 DROP TABLE IF EXISTS `audit_event`;
 CREATE TABLE `audit_event` (
     `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '主键',
-    `event_id` varchar(36) NOT NULL COMMENT '事件唯一标识',
     `tenant_id` bigint(12) NOT NULL DEFAULT 0 COMMENT '租户id',
+    `event_id` varchar(36) NOT NULL COMMENT '事件唯一标识',
     `action` varchar(64) NOT NULL COMMENT '事件动作',
     `event_time` datetime(3) NOT NULL COMMENT '事件发生时间',
     `duration_ms` bigint(20) DEFAULT NULL COMMENT '操作耗时毫秒',
     `actor_id` bigint(12) DEFAULT NULL COMMENT '操作者id',
     `login_platform` tinyint(4) DEFAULT NULL COMMENT '使用平台',
-    `resource_type` varchar(64) DEFAULT NULL COMMENT '资源类型',
-    `resource_id` varchar(64) DEFAULT NULL COMMENT '资源id',
-    `result` varchar(16) NOT NULL COMMENT '事件结果',
-    `fail_reason` varchar(255) DEFAULT NULL COMMENT '失败原因',
+    `object_type` tinyint(3) NOT NULL DEFAULT 0 COMMENT '资源对象类型，对应 ObjectTypeEnum 编码',
+    `object_id` bigint(20) DEFAULT NULL COMMENT '资源对象id',
     `source_ip` varchar(64) DEFAULT NULL COMMENT '来源ip',
     `ip_region` varchar(128) DEFAULT NULL COMMENT '来源地区',
     `trace_id` varchar(64) DEFAULT NULL COMMENT '链路标识',
+    `result` tinyint(3) NOT NULL COMMENT '事件结果：1成功 2失败 3已拒绝',
+    `fail_reason` varchar(255) DEFAULT NULL COMMENT '失败原因',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_event_id` (`event_id`),
     KEY `idx_tenant_action_time` (`tenant_id`,`action`,`event_time`,`id`),

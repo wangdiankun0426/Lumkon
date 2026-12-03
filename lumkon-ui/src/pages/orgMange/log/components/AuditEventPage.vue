@@ -24,9 +24,9 @@
           <el-col :xs="24" :sm="12" :md="4">
             <el-form-item label="结果">
               <el-select v-model="filters.result" clearable placeholder="全部结果">
-                <el-option label="成功" value="SUCCESS" />
-                <el-option label="失败" value="FAILURE" />
-                <el-option label="已拒绝" value="DENIED" />
+                <el-option label="成功" :value="1" />
+                <el-option label="失败" :value="2" />
+                <el-option label="已拒绝" :value="3" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -94,7 +94,7 @@
       </el-table-column>
       <el-table-column prop="actionName" label="事件" min-width="180" align="center" />
       <el-table-column v-if="!isAuth" label="资源" min-width="150" align="center">
-        <template #default="scope">{{ scope.row.resourceId || '无' }}</template>
+        <template #default="scope">{{ formatObject(scope.row) }}</template>
       </el-table-column>
       <el-table-column v-if="!isAuth" prop="durationMs" label="耗时毫秒" width="110" align="center" />
       <el-table-column label="结果" width="100" align="center">
@@ -159,9 +159,9 @@ interface AuditFilters {
   action?: string;
 
   /**
-   * 结果，SUCCESS/FAILURE/DENIED
+   * 结果编码，1 成功，2 失败，3 已拒绝
    */
-  result?: string;
+  result?: number;
 
   /**
    * 操作人id，操作视图专用
@@ -340,10 +340,24 @@ async function openDetail(row: Partial<AuditEventRow>): Promise<void> {
  * @param result 结果编码
  * @returns 标签类型
  */
-function resultTagType(result?: string): 'success' | 'warning' | 'danger' {
-  if (result === 'SUCCESS') return 'success'
-  if (result === 'DENIED') return 'warning'
+function resultTagType(result?: number): 'success' | 'warning' | 'danger' {
+  if (result === 1) return 'success'
+  if (result === 3) return 'warning'
   return 'danger'
+}
+
+/**
+ * 格式化资源展示，类型名称与对象id逗号分隔，均缺失时展示无
+ * @param row 事件行
+ * @returns 资源文本
+ */
+function formatObject(row: Partial<AuditEventRow>): string {
+  const typeName = row.objectTypeName
+  const objectId = row.objectId
+  if (typeName && objectId != null) return `${typeName}（${objectId}）`
+  if (typeName) return typeName
+  if (objectId != null) return String(objectId)
+  return '无'
 }
 </script>
 

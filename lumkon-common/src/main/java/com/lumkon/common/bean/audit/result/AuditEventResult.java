@@ -72,20 +72,25 @@ public class AuditEventResult extends BaseResult {
 
 
     /**
-     * 资源类型
+     * 操作对象类型，对应 ObjectTypeEnum 编码
      */
-    private String resourceType;
+    private Integer objectType;
 
     /**
-     * 资源id
+     * 操作对象类型名称
      */
-    private String resourceId;
+    private String objectTypeName;
+
+    /**
+     * 操作对象id
+     */
+    private Long objectId;
 
 
     /**
-     * 结果：SUCCESS成功，FAILURE失败，DENIED已拒绝
+     * 结果：1成功，2失败，3已拒绝
      */
-    private String result;
+    private Integer result;
 
     /**
      * 结果名称

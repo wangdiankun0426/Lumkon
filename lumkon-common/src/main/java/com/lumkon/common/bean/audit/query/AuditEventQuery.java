@@ -39,9 +39,9 @@ public class AuditEventQuery extends BaseQuery {
     private String action;
 
     /**
-     * 结果：SUCCESS成功，FAILURE失败，DENIED已拒绝
+     * 结果：1成功，2失败，3已拒绝
      */
-    private String result;
+    private Integer result;
 
     /**
      * 操作人id

@@ -15,6 +15,7 @@ import com.lumkon.common.enums.AuditResultEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.LoginPlatformEnum;
 import com.lumkon.common.enums.AuditEventEnum;
+import com.lumkon.common.enums.ObjectTypeEnum;
 import com.lumkon.common.utils.BeanUtil;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.JsonUtil;
@@ -238,9 +239,12 @@ public class AuditEventServiceImpl extends BaseService<AuditEventQuery, AuditEve
             String action = eventResult.getAction();
             String actionName = this.getActionName(action);
             eventResult.setActionName(actionName);
-            String eventResultValue = eventResult.getResult();
+            Integer eventResultValue = eventResult.getResult();
             String resultName = this.getResultName(eventResultValue);
             eventResult.setResultName(resultName);
+            Integer objectType = eventResult.getObjectType();
+            String objectTypeName = this.getObjectTypeName(objectType);
+            eventResult.setObjectTypeName(objectTypeName);
             Integer loginPlatform = eventResult.getLoginPlatform();
             String loginPlatformName = this.getLoginPlatformName(loginPlatform);
             eventResult.setLoginPlatformName(loginPlatformName);
@@ -292,9 +296,12 @@ public class AuditEventServiceImpl extends BaseService<AuditEventQuery, AuditEve
         String action = event.getAction();
         String actionName = this.getActionName(action);
         result.setActionName(actionName);
-        String eventResult = event.getResult();
+        Integer eventResult = event.getResult();
         String resultName = this.getResultName(eventResult);
         result.setResultName(resultName);
+        Integer objectType = event.getObjectType();
+        String objectTypeName = this.getObjectTypeName(objectType);
+        result.setObjectTypeName(objectTypeName);
         Integer loginPlatform = event.getLoginPlatform();
         String loginPlatformName = this.getLoginPlatformName(loginPlatform);
         result.setLoginPlatformName(loginPlatformName);
@@ -337,14 +344,28 @@ public class AuditEventServiceImpl extends BaseService<AuditEventQuery, AuditEve
      * @param eventResult 结果编码
      * @return 结果名称
      */
-    private String getResultName(String eventResult) {
-        for (AuditResultEnum value : AuditResultEnum.values()) {
-            String resultName = value.name();
-            if (resultName.equals(eventResult)) {
-                return value.getDesc();
-            }
+    private String getResultName(Integer eventResult) {
+        if (eventResult == null) {
+            return null;
         }
-        return eventResult;
+        AuditResultEnum resultEnum = AuditResultEnum.indexOf(eventResult);
+        if (resultEnum == null) {
+            return String.valueOf(eventResult);
+        }
+        return resultEnum.getDesc();
+    }
+
+    /**
+     * 查询操作对象类型名称，未匹配时按未知类型展示
+     * @param objectType 对象类型编码
+     * @return 对象类型名称
+     */
+    private String getObjectTypeName(Integer objectType) {
+        if (objectType == null) {
+            return null;
+        }
+        ObjectTypeEnum objectTypeEnum = ObjectTypeEnum.indexOf(objectType);
+        return objectTypeEnum.getDesc();
     }
 
     /**

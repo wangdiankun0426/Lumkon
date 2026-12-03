@@ -7,6 +7,7 @@ import com.lumkon.common.bean.sys.entity.Session;
 import com.lumkon.common.enums.AccountTypeEnum;
 import com.lumkon.common.enums.AuditResultEnum;
 import com.lumkon.common.enums.LoginPlatformEnum;
+import com.lumkon.common.enums.ObjectTypeEnum;
 import com.lumkon.common.enums.RoleTypeEnum;
 import com.lumkon.common.utils.JsonUtil;
 import com.lumkon.common.utils.TraceLogUtil;
@@ -89,8 +90,9 @@ class AuditEventAspectTest {
         verify(mqProducer).sendAuditEventMq(payloadCaptor.capture(), eventIdCaptor.capture());
         AuditEvent event = JsonUtil.toObject(payloadCaptor.getValue(), AuditEvent.class);
         assertEquals("ROLE_UPDATE", event.getAction());
-        assertEquals("SUCCESS", event.getResult());
-        assertEquals("99", event.getResourceId());
+        assertEquals(AuditResultEnum.SUCCESS.getValue(), event.getResult());
+        assertEquals(ObjectTypeEnum.ROLE.getValue(), event.getObjectType());
+        assertEquals(99L, event.getObjectId());
         assertEquals(103L, event.getTenantId());
         assertEquals("114.114.114.114", event.getSourceIp());
         assertNotNull(event.getIpRegion());
@@ -117,7 +119,7 @@ class AuditEventAspectTest {
         verify(mqProducer).sendAuditEventMq(captor.capture(), anyString());
         AuditEvent event = JsonUtil.toObject(captor.getValue(), AuditEvent.class);
         assertEquals("ROLE_UPDATE", event.getAction());
-        assertEquals("DENIED", event.getResult());
+        assertEquals(AuditResultEnum.DENIED.getValue(), event.getResult());
         assertEquals("无操作权限", event.getFailReason());
     }
 
@@ -190,7 +192,8 @@ class AuditEventAspectTest {
         verify(mqProducer).sendAuditEventMq(captor.capture(), anyString());
         AuditEvent event = JsonUtil.toObject(captor.getValue(), AuditEvent.class);
         assertEquals("LOGIN_SUCCESS", event.getAction());
-        assertEquals("SUCCESS", event.getResult());
+        assertEquals(AuditResultEnum.SUCCESS.getValue(), event.getResult());
+        assertEquals(ObjectTypeEnum.USER.getValue(), event.getObjectType());
         assertEquals(303L, event.getActorId());
         assertEquals(109L, event.getTenantId());
         assertEquals(loginResult, returned);

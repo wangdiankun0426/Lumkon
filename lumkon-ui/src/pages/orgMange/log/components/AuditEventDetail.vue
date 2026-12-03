@@ -1,5 +1,10 @@
 <template>
-  <el-drawer v-model="drawerVisible" direction="ltr" title="审计事件详情" size="50%">
+  <el-drawer
+      v-model="drawerVisible"
+      direction="ltr"
+      title="审计事件详情"
+      size="50%"
+  >
     <div v-loading="loading">
       <template v-if="eventData">
         <section class="detail-section">
@@ -77,11 +82,16 @@ const actorText = computed<string>(() => {
 })
 const resourceText = computed<string>(() => {
   if (!props.eventData) return ''
-  return props.eventData.resourceId || '无'
+  const typeName = props.eventData.objectTypeName
+  const objectId = props.eventData.objectId
+  if (typeName && objectId != null) return `${typeName}（${objectId}）`
+  if (typeName) return typeName
+  if (objectId != null) return String(objectId)
+  return '无'
 })
 const resultTagType = computed<'success' | 'warning' | 'danger'>(() => {
-  if (props.eventData?.result === 'SUCCESS') return 'success'
-  if (props.eventData?.result === 'DENIED') return 'warning'
+  if (props.eventData?.result === 1) return 'success'
+  if (props.eventData?.result === 3) return 'warning'
   return 'danger'
 })
 
