@@ -26,6 +26,7 @@ import com.lumkon.dao.dms.DocumentDao;
 import com.lumkon.dao.dms.DocumentEventDao;
 import com.lumkon.dao.dms.DocumentVersionDao;
 import com.lumkon.dms.service.IDocumentVersionService;
+import com.lumkon.dms.service.IOnlyOfficeSessionService;
 import com.lumkon.manage.BaseService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,6 +60,8 @@ public class DocumentVersionServiceImpl extends BaseService<DocumentVersionQuery
     private DocumentEventDao documentEventDao;
     @Autowired
     private FileUtil fileUtil;
+    @Autowired
+    private IOnlyOfficeSessionService onlyOfficeSessionService;
     @Value("${docs.file.path}")
     private String docsPath;
 
@@ -157,7 +160,9 @@ public class DocumentVersionServiceImpl extends BaseService<DocumentVersionQuery
         }
         // 重置文档事件触发重新处理
         this.resetEvent(documentResult);
-        result.setObjId(documentResult.getId());
+        Long documentId = documentResult.getId();
+        onlyOfficeSessionService.clearEditSession(documentId);
+        result.setObjId(documentId);
         result.setCode(ResultData.OK);
         return result;
     }

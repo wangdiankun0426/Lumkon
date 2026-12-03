@@ -18,6 +18,7 @@ import com.lumkon.dms.service.IDmsUploadService;
 import com.lumkon.dms.service.IDocumentCategoryService;
 import com.lumkon.dms.service.IDocumentService;
 import com.lumkon.dms.service.IDocumentVersionService;
+import com.lumkon.dms.service.IOnlyOfficeSessionService;
 import com.lumkon.manage.BaseService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -77,6 +78,8 @@ public class DmsUploadServiceImpl extends BaseService<AttachmentQuery, Attachmen
     private IDocumentService documentService;
     @Autowired
     private IDocumentVersionService documentVersionService;
+    @Autowired
+    private IOnlyOfficeSessionService onlyOfficeSessionService;
     @Autowired
     private RedisService redisService;
     @Autowired
@@ -408,6 +411,7 @@ public class DmsUploadServiceImpl extends BaseService<AttachmentQuery, Attachmen
             result.setMessage(versionResult.getMessage());
             return result;
         }
+        onlyOfficeSessionService.clearEditSession(docId);
         AttachmentResult uploadResult = new AttachmentResult();
         uploadResult.setName(fileName);
         uploadResult.setExt(fileExt);

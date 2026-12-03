@@ -51,6 +51,11 @@ public class OnlyOfficeFileInfo {
     private String source;
 
     /**
+     * 编辑会话文档key
+     */
+    private String documentKey;
+
+    /**
      * 文件大小
      */
     private Long size;

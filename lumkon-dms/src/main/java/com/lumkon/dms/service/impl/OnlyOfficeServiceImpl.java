@@ -9,10 +9,12 @@ import com.lumkon.common.bean.dms.result.DocumentVersionResult;
 import com.lumkon.common.bean.sys.query.AttachmentQuery;
 import com.lumkon.common.bean.sys.result.AttachmentResult;
 import com.lumkon.common.constant.ObjectCacheKey;
+import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.OfficeFormatEnum;
 import com.lumkon.common.utils.MapUtil;
 import com.lumkon.common.utils.StringUtil;
+import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.config.aspectj.annotation.LogPrint;
 import com.lumkon.config.redis.RedisService;
 import com.lumkon.dao.dms.AttachmentDao;
@@ -20,6 +22,7 @@ import com.lumkon.dao.dms.DocumentDao;
 import com.lumkon.dms.parse.FileUtil;
 import com.lumkon.dms.service.IDocumentVersionService;
 import com.lumkon.dms.service.IOnlyOfficeService;
+import com.lumkon.dms.service.IOnlyOfficeSessionService;
 import com.lumkon.dms.util.OfficeFileFormatUtil;
 import com.lumkon.manage.BaseService;
 import org.slf4j.Logger;
@@ -61,13 +64,29 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
      */
     private final static long VIEW_TOKEN_EXPIRE_SECONDS = 60 * 60L;
     /**
+     * 回调状态：文档已打开
+     */
+    private final static int CALLBACK_STATUS_OPENED = 1;
+    /**
      * 回调状态：文档已保存
      */
     private final static int CALLBACK_STATUS_SAVED = 2;
     /**
+     * 回调状态：保存出错
+     */
+    private final static int CALLBACK_STATUS_SAVE_ERROR = 3;
+    /**
+     * 回调状态：文档关闭且无修改
+     */
+    private final static int CALLBACK_STATUS_CLOSED = 4;
+    /**
      * 回调状态：强制保存
      */
     private final static int CALLBACK_STATUS_FORCE_SAVED = 6;
+    /**
+     * 回调状态：强制保存出错
+     */
+    private final static int CALLBACK_STATUS_FORCE_SAVE_ERROR = 7;
     /**
      * 回调文件大小上限：200MB
      */
@@ -82,6 +101,8 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
     private AttachmentDao attachmentDao;
     @Autowired
     private IDocumentVersionService documentVersionService;
+    @Autowired
+    private IOnlyOfficeSessionService onlyOfficeSessionService;
     @Autowired
     private FileUtil fileUtil;
     @Autowired
@@ -142,6 +163,7 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
      * @return 编辑器配置
      */
     @Override
+    @AuditEvent(eventType = AuditEventEnum.DOCUMENT_ONLINE_EDIT)
     public ResultData<Map<String, Object>> queryEditConfig(Long id) {
         ResultData<Map<String, Object>> result = new ResultData<>();
         if (id == null) {
@@ -153,7 +175,13 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
             result.setErrorCode(ErrorCodeEnum.DOCUMENT_NOT_EXIST);
             return result;
         }
-        return this.buildEditorConfig(fileInfo, MODE_EDIT);
+        String documentKey = onlyOfficeSessionService.resolveEditSessionKey(id);
+        fileInfo.setDocumentKey(documentKey);
+        ResultData<Map<String, Object>> configResult = this.buildEditorConfig(fileInfo, MODE_EDIT);
+        if (configResult.getCode() == ResultData.OK) {
+            configResult.setObjId(id);
+        }
+        return configResult;
     }
 
     /**
@@ -216,7 +244,36 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
         }
         Object statusValue = body.get("status");
         String statusText = String.valueOf(statusValue);
-        int status = Integer.parseInt(statusText);
+        int status;
+        try {
+            status = Integer.parseInt(statusText);
+        } catch (NumberFormatException e) {
+            logger.warn("handleCallback skip, invalid status, docId={}, status={}", id, statusText);
+            response.put("error", 0);
+            return response;
+        }
+        Object bodyKeyValue = body.get("key");
+        String bodyKey = bodyKeyValue == null ? "" : String.valueOf(bodyKeyValue);
+        String cacheDocumentKey = cacheData.get("documentKey");
+        if (StringUtil.isNotBlank(cacheDocumentKey) && StringUtil.isNotBlank(bodyKey) && !cacheDocumentKey.equals(bodyKey)) {
+            logger.warn("handleCallback skip, document key mismatch, docId={}, bodyKey={}", id, bodyKey);
+            response.put("error", 0);
+            return response;
+        }
+        if (status == CALLBACK_STATUS_OPENED) {
+            onlyOfficeSessionService.renewEditSession(id);
+            response.put("error", 0);
+            return response;
+        }
+        if (status == CALLBACK_STATUS_CLOSED) {
+            response.put("error", 0);
+            return response;
+        }
+        if (status == CALLBACK_STATUS_SAVE_ERROR || status == CALLBACK_STATUS_FORCE_SAVE_ERROR) {
+            logger.error("handleCallback save error, docId={}, status={}, key={}", id, status, bodyKey);
+            response.put("error", 0);
+            return response;
+        }
         // 保存完毕或强制保存时，拉回编辑后的文件生成新版本
         if (status == CALLBACK_STATUS_SAVED || status == CALLBACK_STATUS_FORCE_SAVED) {
             String fileUrl = (String) body.get("url");
@@ -237,6 +294,7 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
                 response.put("error", 1);
                 return response;
             }
+            onlyOfficeSessionService.renewEditSession(id);
         }
         response.put("error", 0);
         return response;
@@ -418,6 +476,10 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
      * @return 会话key
      */
     private String buildDocumentKey(OnlyOfficeFileInfo fileInfo) {
+        String documentKey = fileInfo.getDocumentKey();
+        if (StringUtil.isNotBlank(documentKey)) {
+            return documentKey;
+        }
         String source = fileInfo.getSource();
         if (SOURCE_ATTACHMENT.equals(source)) {
             long size = fileInfo.getSize() == null ? 0 : fileInfo.getSize();
@@ -442,6 +504,7 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
         String name = fileInfo.getName();
         String path = fileInfo.getPath();
         String source = fileInfo.getSource();
+        String documentKey = fileInfo.getDocumentKey();
         Long versionId = fileInfo.getVersionId();
         Long size = fileInfo.getSize();
         Long currentUserId = SessionHolder.getCurrentUserId();
@@ -457,6 +520,7 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
         cacheData.put("deptId", String.valueOf(currentDeptId));
         cacheData.put("tenantId", String.valueOf(currentTenantId));
         cacheData.put("source", source);
+        cacheData.put("documentKey", documentKey == null ? "" : documentKey);
         cacheData.put("versionId", versionId == null ? "" : String.valueOf(versionId));
         cacheData.put("mode", mode);
         cacheData.put("size", size == null ? "0" : String.valueOf(size));
