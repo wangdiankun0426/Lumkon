@@ -7,6 +7,8 @@ import com.lumkon.common.bean.sys.result.AttachmentResult;
 import com.lumkon.dms.parse.FileUtil;
 import com.lumkon.dms.service.IAttachmentService;
 import com.lumkon.dms.service.IDocumentService;
+import com.lumkon.dms.service.IDocumentVersionService;
+import com.lumkon.dms.service.IOnlyOfficeSessionService;
 import com.lumkon.dms.service.impl.DmsUploadServiceImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,17 +48,23 @@ public class DmsUploadServiceTest {
     private DmsUploadServiceImpl dmsService;
     private IAttachmentService attachmentService;
     private IDocumentService documentService;
+    private IDocumentVersionService documentVersionService;
+    private IOnlyOfficeSessionService onlyOfficeSessionService;
 
     @BeforeEach
     void setUp() {
         dmsService = new DmsUploadServiceImpl();
         attachmentService = mock(IAttachmentService.class);
         documentService = mock(IDocumentService.class);
+        documentVersionService = mock(IDocumentVersionService.class);
+        onlyOfficeSessionService = mock(IOnlyOfficeSessionService.class);
         FileUtil fileUtil = mock(FileUtil.class);
         when(fileUtil.getFileExt(FILE_NAME)).thenReturn(FILE_EXT);
         when(fileUtil.generateFilePath(anyString(), anyString())).thenReturn("D:/tmp/upload/1.txt");
         ReflectionTestUtils.setField(dmsService, "attachmentService", attachmentService);
         ReflectionTestUtils.setField(dmsService, "documentService", documentService);
+        ReflectionTestUtils.setField(dmsService, "documentVersionService", documentVersionService);
+        ReflectionTestUtils.setField(dmsService, "onlyOfficeSessionService", onlyOfficeSessionService);
         ReflectionTestUtils.setField(dmsService, "fileUtil", fileUtil);
         ReflectionTestUtils.setField(dmsService, "docsPath", "D:/tmp/upload");
         ResultData<Long> docResult = new ResultData<>();
@@ -66,6 +74,9 @@ public class DmsUploadServiceTest {
         ResultData<AttachmentResult> attachmentResult = new ResultData<>();
         attachmentResult.setCode(ResultData.OK);
         when(attachmentService.uploadAttachment(any())).thenReturn(attachmentResult);
+        ResultData<Void> versionResult = new ResultData<>();
+        versionResult.setCode(ResultData.OK);
+        when(documentVersionService.uploadVersion(DOC_ID, FILE_NAME, FILE_EXT, FILE_SIZE, "D:/tmp/upload/1.txt")).thenReturn(versionResult);
     }
 
     @AfterEach
@@ -95,6 +106,17 @@ public class DmsUploadServiceTest {
         assertEquals(ResultData.OK, result.getCode());
         verify(attachmentService).uploadAttachment(any());
         verify(documentService, never()).createDocument(anyString(), anyString(), anyLong(), anyString(), anyLong(), any());
+    }
+
+    /**
+     * 手工上传新版本成功后应清理在线编辑会话
+     */
+    @Test
+    void shouldClearEditSessionAfterUploadNewVersion() {
+        this.initSession();
+        ResultData<AttachmentResult> result = dmsService.uploadFile(this.buildFile(), null, DOC_ID, null);
+        assertEquals(ResultData.OK, result.getCode());
+        verify(onlyOfficeSessionService).clearEditSession(DOC_ID);
     }
 
     /**

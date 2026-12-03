@@ -17,6 +17,7 @@ import com.lumkon.dao.dms.DocumentDao;
 import com.lumkon.dao.sys.UserDao;
 import com.lumkon.dms.parse.FileUtil;
 import com.lumkon.dms.service.IDocumentVersionService;
+import com.lumkon.dms.service.IOnlyOfficeSessionService;
 import com.lumkon.dms.service.impl.OnlyOfficeServiceImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,8 +31,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -54,6 +59,7 @@ public class OnlyOfficeServiceImplTest {
     private DocumentDao documentDao;
     private AttachmentDao attachmentDao;
     private IDocumentVersionService documentVersionService;
+    private IOnlyOfficeSessionService onlyOfficeSessionService;
     private FileUtil fileUtil;
     private RedisService redisService;
     private UserDao userDao;
@@ -64,12 +70,14 @@ public class OnlyOfficeServiceImplTest {
         documentDao = mock(DocumentDao.class);
         attachmentDao = mock(AttachmentDao.class);
         documentVersionService = mock(IDocumentVersionService.class);
+        onlyOfficeSessionService = mock(IOnlyOfficeSessionService.class);
         fileUtil = mock(FileUtil.class);
         redisService = mock(RedisService.class);
         userDao = mock(UserDao.class);
         ReflectionTestUtils.setField(onlyOfficeService, "documentDao", documentDao);
         ReflectionTestUtils.setField(onlyOfficeService, "attachmentDao", attachmentDao);
         ReflectionTestUtils.setField(onlyOfficeService, "documentVersionService", documentVersionService);
+        ReflectionTestUtils.setField(onlyOfficeService, "onlyOfficeSessionService", onlyOfficeSessionService);
         ReflectionTestUtils.setField(onlyOfficeService, "fileUtil", fileUtil);
         ReflectionTestUtils.setField(onlyOfficeService, "redisService", redisService);
         ReflectionTestUtils.setField(onlyOfficeService, "userDao", userDao);
@@ -83,6 +91,7 @@ public class OnlyOfficeServiceImplTest {
         UserResult userResult = new UserResult();
         userResult.setName("测试用户");
         when(userDao.queryUser(any(UserQuery.class))).thenReturn(userResult);
+        when(onlyOfficeSessionService.resolveEditSessionKey(DOC_ID)).thenReturn("d" + DOC_ID + "_sabc");
     }
 
     @AfterEach
@@ -102,7 +111,7 @@ public class OnlyOfficeServiceImplTest {
         assertEquals("word", config.get("documentType"));
         Map<?, ?> document = (Map<?, ?>) config.get("document");
         assertEquals("docx", document.get("fileType"));
-        assertEquals("d" + DOC_ID + "_v1", document.get("key"));
+        assertEquals("d" + DOC_ID + "_sabc", document.get("key"));
         Map<?, ?> permissions = (Map<?, ?>) document.get("permissions");
         assertEquals(true, permissions.get("edit"));
         Map<?, ?> editorConfig = (Map<?, ?>) config.get("editorConfig");
@@ -203,6 +212,80 @@ public class OnlyOfficeServiceImplTest {
         body.put("url", "http://127.0.0.1/file");
         Map<String, Object> response = onlyOfficeService.handleCallback(DOC_ID, "docx", "token", body);
         assertEquals(1, response.get("error"));
+    }
+
+    /**
+     * 编辑配置成功时应回填文档id作为审计资源id
+     */
+    @Test
+    void shouldSetObjIdForEditConfig() {
+        when(documentDao.queryDocument(any(DocumentQuery.class))).thenReturn(this.buildDocument("docx"));
+        ResultData<Map<String, Object>> result = onlyOfficeService.queryEditConfig(DOC_ID);
+        assertEquals(ResultData.OK, result.getCode());
+        assertEquals(DOC_ID, result.getObjId());
+    }
+
+    /**
+     * 旧会话回调key与当前会话不一致时应丢弃，不生成新版本
+     */
+    @Test
+    void shouldRejectStaleCallbackKey() {
+        Map<String, String> cacheData = this.buildEditTokenCache("d" + DOC_ID + "_snew");
+        when(redisService.hGetAll(anyString())).thenReturn(cacheData);
+        Map<String, Object> body = new HashMap<>();
+        body.put("status", 2);
+        body.put("url", "http://127.0.0.1/file");
+        body.put("key", "d" + DOC_ID + "_sold");
+        Map<String, Object> response = onlyOfficeService.handleCallback(DOC_ID, "docx", "token", body);
+        assertEquals(0, response.get("error"));
+        verify(documentVersionService, never()).uploadVersion(anyLong(), anyString(), anyString(), anyLong(), anyString(), anyBoolean());
+    }
+
+    /**
+     * 保存出错状态只记录日志并确认，不触发重试
+     */
+    @Test
+    void shouldAckSaveErrorStatus() {
+        Map<String, String> cacheData = this.buildEditTokenCache("d" + DOC_ID + "_sabc");
+        when(redisService.hGetAll(anyString())).thenReturn(cacheData);
+        Map<String, Object> body = new HashMap<>();
+        body.put("status", 3);
+        body.put("key", "d" + DOC_ID + "_sabc");
+        Map<String, Object> response = onlyOfficeService.handleCallback(DOC_ID, "docx", "token", body);
+        assertEquals(0, response.get("error"));
+        verify(documentVersionService, never()).uploadVersion(anyLong(), anyString(), anyString(), anyLong(), anyString(), anyBoolean());
+        verify(onlyOfficeSessionService, never()).renewEditSession(DOC_ID);
+    }
+
+    /**
+     * 文档打开状态应续期编辑会话
+     */
+    @Test
+    void shouldRenewSessionWhenOpened() {
+        Map<String, String> cacheData = this.buildEditTokenCache("d" + DOC_ID + "_sabc");
+        when(redisService.hGetAll(anyString())).thenReturn(cacheData);
+        Map<String, Object> body = new HashMap<>();
+        body.put("status", 1);
+        body.put("key", "d" + DOC_ID + "_sabc");
+        Map<String, Object> response = onlyOfficeService.handleCallback(DOC_ID, "docx", "token", body);
+        assertEquals(0, response.get("error"));
+        verify(onlyOfficeSessionService).renewEditSession(DOC_ID);
+    }
+
+    /**
+     * 构造编辑凭证缓存
+     * @param documentKey 编辑会话文档key
+     * @return 缓存map
+     */
+    private Map<String, String> buildEditTokenCache(String documentKey) {
+        Map<String, String> cacheData = new HashMap<>();
+        cacheData.put("id", String.valueOf(DOC_ID));
+        cacheData.put("ext", "docx");
+        cacheData.put("mode", "edit");
+        cacheData.put("source", "document");
+        cacheData.put("versionId", "");
+        cacheData.put("documentKey", documentKey);
+        return cacheData;
     }
 
     /**

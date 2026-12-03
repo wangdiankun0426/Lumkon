@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -265,6 +266,18 @@ class AuditEventServiceImplTest {
         }
         boolean containsOperate = actions.stream().anyMatch(item -> item.getAction().equals("ROLE_UPDATE"));
         assertFalse(containsOperate);
+    }
+
+    /**
+     * 操作审计动作目录应包含在线编辑文档动作
+     */
+    @Test
+    void shouldContainOnlineEditActionInOperateCategory() {
+        ResultData<List<AuditActionResult>> result = auditEventService.queryActionList(AuditCategoryEnum.OPERATE);
+        List<AuditActionResult> actions = result.getData();
+        assertEquals(ResultData.OK, result.getCode());
+        boolean containsOnlineEdit = actions.stream().anyMatch(item -> item.getAction().equals("DOCUMENT_ONLINE_EDIT"));
+        assertTrue(containsOnlineEdit);
     }
 
     /**
