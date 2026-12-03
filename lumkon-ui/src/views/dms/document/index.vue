@@ -357,7 +357,7 @@ import {
   HelpFilled, Grid, Edit, Delete, Tickets, Files, Upload, EditPen,
   Plus, Folder, FolderAdd, MoreFilled
 } from '@element-plus/icons-vue'
-import { getFileType, FILE_TYPE } from '@/utils/documentUtil'
+import { getFileType, isOfficeEditable, FILE_TYPE } from '@/utils/documentUtil'
 
 /**
  * 文档修改表单本地类型，sizeStr/kbName 等为只读展示字段
@@ -933,8 +933,7 @@ function handlePreviewDocument(row: DocumentResult): void {
  */
 function isEditableDocument(row: DocumentResult): boolean {
   const category = getFileType(row.ext)
-  return category === FILE_TYPE.MARKDOWN || category === FILE_TYPE.TXT
-      || category === FILE_TYPE.WORD || category === FILE_TYPE.EXCEL || category === FILE_TYPE.PPT
+  return category === FILE_TYPE.MARKDOWN || category === FILE_TYPE.TXT || isOfficeEditable(row.ext)
 }
 
 /**

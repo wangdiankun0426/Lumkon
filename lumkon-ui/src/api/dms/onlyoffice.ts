@@ -93,9 +93,9 @@ export interface OnlyOfficeCustomization {
  */
 export interface OnlyOfficeEditorConfig {
     /**
-     * 编辑模式，固定 edit
+     * 编辑模式，view/edit
      */
-    mode?: string;
+    mode?: 'view' | 'edit';
 
     /**
      * 界面语言，固定 zh-CN
@@ -123,7 +123,7 @@ export interface OnlyOfficeEditorConfig {
  */
 export interface OnlyOfficeConfig {
     /**
-     * 文档类型，word/cell/slide
+     * 文档类型，word/cell/slide/pdf
      */
     documentType?: string;
 
@@ -149,23 +149,56 @@ export interface OnlyOfficeConfig {
 }
 
 /**
- * 编辑器配置查询参数，后端普通入参 id 必填
+ * 预览编辑器配置查询参数
  */
-export interface OnlyOfficeConfigQuery {
+export interface OnlyOfficeViewConfigQuery {
     /**
      * 文档或附件id
+     */
+    id: number;
+
+    /**
+     * 历史版本id
+     */
+    versionId?: number;
+
+    /**
+     * 来源类型，文档或附件
+     */
+    source?: 'document' | 'attachment';
+}
+
+/**
+ * 编辑编辑器配置查询参数
+ */
+export interface OnlyOfficeEditConfigQuery {
+    /**
+     * 文档id
      */
     id: number;
 }
 
 /**
- * 查询 OnlyOffice 编辑器配置
- * @param query 查询条件，id 必填
+ * 查询预览编辑器配置
+ * @param query 查询条件
  * @returns 编辑器配置信封
  */
-export function queryOnlyOfficeConfigAPI(query: OnlyOfficeConfigQuery): Promise<ApiResult<OnlyOfficeConfig> | undefined> {
+export function queryOnlyOfficeViewConfigAPI(query: OnlyOfficeViewConfigQuery): Promise<ApiResult<OnlyOfficeConfig> | undefined> {
     return request<OnlyOfficeConfig>({
         url: '/dms/onlyoffice/config',
+        method: 'get',
+        params: query
+    });
+}
+
+/**
+ * 查询编辑编辑器配置
+ * @param query 查询条件
+ * @returns 编辑器配置信封
+ */
+export function queryOnlyOfficeEditConfigAPI(query: OnlyOfficeEditConfigQuery): Promise<ApiResult<OnlyOfficeConfig> | undefined> {
+    return request<OnlyOfficeConfig>({
+        url: '/dms/onlyoffice/editConfig',
         method: 'get',
         params: query
     });

@@ -24,10 +24,3 @@ declare namespace NodeJS {
   }
 }
 
-/**
- * pdfjs worker 经 ?url 引入的模块声明补充
- */
-declare module '*?worker&url' {
-  const src: string;
-  export default src;
-}

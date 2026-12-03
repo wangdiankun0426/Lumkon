@@ -34,29 +34,11 @@ import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Loading, WarningFilled } from '@element-plus/icons-vue'
 import { queryDocumentDetailAPI, downloadDocumentAPI } from '@/api/dms/document'
-import { queryOnlyOfficeConfigAPI, type OnlyOfficeConfig } from '@/api/dms/onlyoffice'
+import { queryOnlyOfficeEditConfigAPI } from '@/api/dms/onlyoffice'
 import { isOk } from '@/types/api'
 import { chunkUploadFile } from '@/utils/chunkUploadUtil'
-import { getFileType, FILE_TYPE } from '@/utils/documentUtil'
-
-interface OnlyOfficeDocEditor {
-  /**
-   * 销毁编辑器实例
-   */
-  destroyEditor: () => void;
-}
-
-interface DocsApiWindow {
-  /**
-   * OnlyOffice 全局挂载对象，api.js 加载后存在
-   */
-  DocsAPI?: {
-    /**
-     * 编辑器构造器
-     */
-    DocEditor: new (el: string, config: OnlyOfficeConfig) => OnlyOfficeDocEditor;
-  };
-}
+import { getFileType, isOfficeEditable, FILE_TYPE } from '@/utils/documentUtil'
+import { createOnlyOfficeEditor, destroyOnlyOfficeEditor, loadOnlyOfficeApi, type OnlyOfficeDocEditor } from '@/utils/onlyofficeUtil'
 
 const route = useRoute()
 // 文档id，路由查询参数解析为数值，非法值置 null
@@ -79,9 +61,8 @@ const saving = ref<boolean>(false)
 // 编辑模式：markdown / onlyoffice
 const editMode = ref<'' | 'markdown' | 'onlyoffice'>('')
 
-// OnlyOffice 编辑器实例与 api.js 加载状态
+// OnlyOffice 编辑器实例
 let onlyOfficeEditor: OnlyOfficeDocEditor | null = null
-let onlyOfficeApiPromise: Promise<void> | null = null
 
 loadDocument()
 
@@ -108,7 +89,7 @@ function loadDocument(): void {
       loadContent()
       return
     }
-    if (category === FILE_TYPE.WORD || category === FILE_TYPE.EXCEL || category === FILE_TYPE.PPT) {
+    if (isOfficeEditable(documentExt.value)) {
       editMode.value = 'onlyoffice'
       renderOnlyOffice()
       return
@@ -117,29 +98,6 @@ function loadDocument(): void {
   }).finally(() => {
     loading.value = false
   })
-}
-
-/**
- * 加载 OnlyOffice api.js
- * @param serverUrl 文档服务器地址
- * @returns 加载完成的 promise
- */
-function loadOnlyOfficeApi(serverUrl: string | undefined): Promise<void> {
-  const docsWindow = window as unknown as DocsApiWindow
-  if (docsWindow.DocsAPI) {
-    return Promise.resolve()
-  }
-  if (onlyOfficeApiPromise) {
-    return onlyOfficeApiPromise
-  }
-  onlyOfficeApiPromise = new Promise<void>((resolve, reject) => {
-    const script = document.createElement('script')
-    script.src = `${serverUrl}/web-apps/apps/api/documents/api.js`
-    script.onload = () => resolve()
-    script.onerror = () => reject(new Error('onlyoffice api.js load failed'))
-    document.head.appendChild(script)
-  })
-  return onlyOfficeApiPromise
 }
 
 /**
@@ -152,7 +110,7 @@ async function renderOnlyOffice(): Promise<void> {
     return
   }
   try {
-    const res = await queryOnlyOfficeConfigAPI({ id })
+    const res = await queryOnlyOfficeEditConfigAPI({ id })
     // 失败分支需读取 message，不用 isOk 收窄，保留内联判断
     if (!res || res.code !== 200 || !res.data) {
       loadError.value = res?.message || '编辑配置获取失败'
@@ -160,15 +118,10 @@ async function renderOnlyOffice(): Promise<void> {
     }
     const config = res.data
     await loadOnlyOfficeApi(config.serverUrl)
-    delete config.serverUrl
     // 先关闭 loading，让模板渲染出容器
     loading.value = false
     await nextTick()
-    const docsApi = (window as unknown as DocsApiWindow).DocsAPI
-    if (!docsApi) {
-      throw new Error('onlyoffice DocsAPI unavailable')
-    }
-    onlyOfficeEditor = new docsApi.DocEditor('onlyoffice-editor', config)
+    onlyOfficeEditor = createOnlyOfficeEditor('onlyoffice-editor', config)
   } catch (e) {
     loadError.value = '编辑器加载失败'
   }
@@ -217,10 +170,8 @@ async function handleSave(): Promise<void> {
 }
 
 onBeforeUnmount(() => {
-  if (onlyOfficeEditor) {
-    onlyOfficeEditor.destroyEditor()
-    onlyOfficeEditor = null
-  }
+  destroyOnlyOfficeEditor(onlyOfficeEditor)
+  onlyOfficeEditor = null
 })
 </script>
 

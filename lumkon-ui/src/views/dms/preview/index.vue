@@ -24,35 +24,9 @@
           <span>{{ fileError }}</span>
         </div>
         <!--预览主体-->
-        <div ref="filePreviewRef" v-else class="file-preview">
-          <!--word 文档-->
-          <VueOfficeDocx
-            v-if="previewType === 'word'"
-            :src="fileData"
-            class="file-preview__office"
-          />
-          <!--excel 表格-->
-          <VueOfficeExcel
-            v-else-if="previewType === 'excel'"
-            :src="fileData"
-            class="file-preview__office"
-          />
-          <!--ppt 演示文稿-->
-          <VueOfficePptx
-            v-else-if="previewType === 'ppt'"
-            :src="fileData"
-            :options="pptxOptions"
-            class="file-preview__office"
-          />
-          <!--pdf.js 渲染 pdf-->
-          <div v-else-if="previewType === 'pdf'" class="file-preview__pdf">
-            <canvas
-              v-for="page in pdfPageCount"
-              :key="page"
-              ref="canvasList"
-              class="file-preview__pdf-canvas"
-            />
-          </div>
+        <div v-else class="file-preview">
+          <!--office 文档：OnlyOffice 只读预览-->
+          <div v-if="previewType === 'office'" id="dms-onlyoffice-preview" class="file-preview__office" />
           <!--图片-->
           <img
             v-else-if="previewType === 'image'"
@@ -91,47 +65,23 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onBeforeUnmount, onMounted, nextTick } from 'vue'
+import { ref, computed, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import type { LocationQueryValue } from 'vue-router'
-import VueOfficeDocx from '@vue-office/docx'
-import VueOfficeExcel from '@vue-office/excel'
-import VueOfficePptx from '@vue-office/pptx'
-import '@vue-office/docx/lib/index.css'
-import '@vue-office/excel/lib/index.css'
-import * as pdfjsLib from 'pdfjs-dist'
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { queryDocumentDetailAPI, downloadDocumentAPI } from '@/api/dms/document'
 import { downloadDocumentVersionAPI } from '@/api/dms/documentVersion'
 import { queryAttachmentDetailAPI, downloadAttachmentAPI } from '@/api/dms/attachment'
+import { queryOnlyOfficeViewConfigAPI } from '@/api/dms/onlyoffice'
 import { isOk } from '@/types/api'
-import { getFileType, FILE_TYPE } from '@/utils/documentUtil'
+import { getFileType, isOfficePreviewable, FILE_TYPE } from '@/utils/documentUtil'
+import { createOnlyOfficeEditor, destroyOnlyOfficeEditor, loadOnlyOfficeApi, type OnlyOfficeDocEditor } from '@/utils/onlyofficeUtil'
 
-// worker 以静态资源直出，pdf.js 自行按 module worker 加载
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
-
-const TYPE_WORD = 'word'
-const TYPE_EXCEL = 'excel'
-const TYPE_PPT = 'ppt'
-const TYPE_PDF = 'pdf'
+const TYPE_OFFICE = 'office'
 const TYPE_IMAGE = 'image'
 const TYPE_AUDIO = 'audio'
 const TYPE_VIDEO = 'video'
 const TYPE_MARKDOWN = 'markdown'
 const TYPE_UNSUPPORTED = 'unsupported'
-
-// 类别 -> 预览类型
-const CATEGORY_PREVIEW_MAP: Record<string, string> = {
-  [FILE_TYPE.WORD]: TYPE_WORD,
-  [FILE_TYPE.EXCEL]: TYPE_EXCEL,
-  [FILE_TYPE.PDF]: TYPE_PDF,
-  [FILE_TYPE.PPT]: TYPE_PPT,
-  [FILE_TYPE.TXT]: TYPE_MARKDOWN,
-  [FILE_TYPE.MARKDOWN]: TYPE_MARKDOWN,
-  [FILE_TYPE.IMAGE]: TYPE_IMAGE,
-  [FILE_TYPE.VIDEO]: TYPE_VIDEO,
-  [FILE_TYPE.AUDIO]: TYPE_AUDIO
-}
 
 /**
  * 路由查询参数解析为数值id，非法值返回 null
@@ -159,15 +109,31 @@ const detailError = ref<string>('')
 
 const fileLoading = ref<boolean>(false)
 const fileError = ref<string>('')
-const fileData = ref<ArrayBuffer | undefined>(undefined)
 const objectUrl = ref<string>('')
 const markdownContent = ref<string>('')
-const pdfPageCount = ref<number>(0)
-const canvasList = ref<HTMLCanvasElement[]>([])
-const filePreviewRef = ref<HTMLElement | null>(null)
-const pptxOptions = ref<{ width?: number; height?: number }>({})
 
-const previewType = computed<string>(() => CATEGORY_PREVIEW_MAP[getFileType(documentExt.value)] || TYPE_UNSUPPORTED)
+// OnlyOffice 编辑器实例
+let onlyOfficeEditor: OnlyOfficeDocEditor | null = null
+
+const previewType = computed<string>(() => {
+  if (isOfficePreviewable(documentExt.value)) {
+    return TYPE_OFFICE
+  }
+  const category = getFileType(documentExt.value)
+  if (category === FILE_TYPE.TXT || category === FILE_TYPE.MARKDOWN) {
+    return TYPE_MARKDOWN
+  }
+  if (category === FILE_TYPE.IMAGE) {
+    return TYPE_IMAGE
+  }
+  if (category === FILE_TYPE.VIDEO) {
+    return TYPE_VIDEO
+  }
+  if (category === FILE_TYPE.AUDIO) {
+    return TYPE_AUDIO
+  }
+  return TYPE_UNSUPPORTED
+})
 
 loadDocumentDetail()
 
@@ -229,36 +195,29 @@ function revokeObjectUrl(): void {
 }
 
 /**
- * 用 pdf.js 渲染 PDF：按容器宽度算 scale 适配宽度，用 DPR 提高分辨率避免发虚
- * @param blob 文件流
+ * 用 OnlyOffice 渲染只读预览
  */
-async function renderPdf(blob: Blob): Promise<void> {
-  const arrayBuffer = await blob.arrayBuffer()
-  const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise
-  // 先关闭 fileLoading，让模板走出 loading 占位符渲染出 canvas 容器
-  // 否则 canvas 不存在，canvasList 收集不到，渲染会被全部跳过
-  fileLoading.value = false
-  pdfPageCount.value = pdfDoc.numPages
-  await nextTick()
-  const container = document.querySelector('.file-preview__pdf')
-  const containerWidth = (container?.clientWidth || 800) - 32
-  const dpr = window.devicePixelRatio || 1
-  for (let i = 1; i <= pdfDoc.numPages; i++) {
-    const page = await pdfDoc.getPage(i)
-    const baseViewport = page.getViewport({ scale: 1 })
-    const viewport = page.getViewport({ scale: containerWidth / baseViewport.width })
-    const canvas = canvasList.value[i - 1]
-    if (!canvas) continue
-    canvas.width = Math.floor(viewport.width * dpr)
-    canvas.height = Math.floor(viewport.height * dpr)
-    canvas.style.width = `${Math.floor(viewport.width)}px`
-    canvas.style.height = `${Math.floor(viewport.height)}px`
-    const context = canvas.getContext('2d')
-    if (!context) continue
-    const transform = dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined
-    // pdfjs 6 类型要求 canvas 必填；走 canvasContext 兼容通道时须显式传 null
-    await page.render({ canvas: null, canvasContext: context, viewport, transform }).promise
+async function renderOnlyOffice(): Promise<void> {
+  const id = documentId.value
+  if (id === null) {
+    return
   }
+  const res = await queryOnlyOfficeViewConfigAPI({
+    id,
+    versionId: versionId.value ?? undefined,
+    source: isAttachment.value ? 'attachment' : 'document'
+  })
+  // 失败分支需读取 message，不用 isOk 收窄，保留内联判断
+  if (!res || res.code !== 200 || !res.data) {
+    fileError.value = res?.message || '预览配置获取失败'
+    return
+  }
+  const config = res.data
+  await loadOnlyOfficeApi(config.serverUrl)
+  // 先关闭 loading，让模板渲染出容器
+  fileLoading.value = false
+  await nextTick()
+  onlyOfficeEditor = createOnlyOfficeEditor('dms-onlyoffice-preview', config)
 }
 
 /**
@@ -270,11 +229,8 @@ async function loadAndPreview(): Promise<void> {
     return
   }
   fileError.value = ''
-  fileData.value = undefined
   revokeObjectUrl()
   markdownContent.value = ''
-  pdfPageCount.value = 0
-  canvasList.value = []
 
   if (previewType.value === TYPE_UNSUPPORTED) {
     fileLoading.value = false
@@ -283,6 +239,10 @@ async function loadAndPreview(): Promise<void> {
 
   fileLoading.value = true
   try {
+    if (previewType.value === TYPE_OFFICE) {
+      await renderOnlyOffice()
+      return
+    }
     let blob: Blob | undefined
     if (isAttachment.value) {
       blob = await downloadAttachmentAPI({ id })
@@ -294,11 +254,7 @@ async function loadAndPreview(): Promise<void> {
     if (!blob) {
       throw new Error('file stream unavailable')
     }
-    if (previewType.value === TYPE_WORD || previewType.value === TYPE_EXCEL || previewType.value === TYPE_PPT) {
-      fileData.value = await blob.arrayBuffer()
-    } else if (previewType.value === TYPE_PDF) {
-      await renderPdf(blob)
-    } else if (previewType.value === TYPE_MARKDOWN) {
+    if (previewType.value === TYPE_MARKDOWN) {
       markdownContent.value = await blob.text()
     } else {
       objectUrl.value = URL.createObjectURL(blob)
@@ -311,20 +267,9 @@ async function loadAndPreview(): Promise<void> {
   }
 }
 
-// 确保 PPTX 组件初始化时能读到正确的容器尺寸
-onMounted(() => {
-  nextTick(() => {
-    const el = filePreviewRef.value
-    if (el) {
-      pptxOptions.value = {
-        width: el.clientWidth,
-        height: el.clientHeight
-      }
-    }
-  })
-})
-
 onBeforeUnmount(() => {
+  destroyOnlyOfficeEditor(onlyOfficeEditor)
+  onlyOfficeEditor = null
   revokeObjectUrl()
 })
 </script>
@@ -365,26 +310,6 @@ onBeforeUnmount(() => {
   &__office {
     width: 100%;
     height: 100%;
-
-    :deep(.vue-office-pptx) {
-      height: 100%;
-      overflow: hidden;
-    }
-  }
-
-  &__pdf {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: $spacing-md;
-    gap: $spacing-md;
-  }
-
-  &__pdf-canvas {
-    display: block;
-    box-shadow: $shadow-card;
-    border-radius: $border-radius-sm;
-    background-color: $bg-card;
   }
 
   &__image {
