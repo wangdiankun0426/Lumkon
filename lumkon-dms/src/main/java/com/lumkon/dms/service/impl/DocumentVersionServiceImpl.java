@@ -17,6 +17,7 @@ import com.lumkon.common.enums.DocumentEventStatusEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
 import com.lumkon.common.enums.AuditEventEnum;
+import com.lumkon.common.enums.OfficeFormatEnum;
 import com.lumkon.dms.parse.FileUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.config.aspectj.annotation.AuditEvent;
@@ -74,50 +75,24 @@ public class DocumentVersionServiceImpl extends BaseService<DocumentVersionQuery
     @AuditEvent(eventType = AuditEventEnum.DOCUMENT_VERSION_INSERT)
     @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
     public ResultData<Void> uploadVersion(Long docId, String name, String ext, Long size, String path) {
-        ResultData<Void> result = new ResultData<>();
-        if (docId == null || StringUtil.isBlank(name) || StringUtil.isBlank(ext) || size == null || StringUtil.isBlank(path)) {
-            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
-            return result;
-        }
-        DocumentResult documentResult = this.queryDocument(docId);
-        if (documentResult == null) {
-            result.setErrorCode(ErrorCodeEnum.DOCUMENT_NOT_EXIST);
-            return result;
-        }
-        // 新版本文件格式必须与原文档一致
-        if (!ext.equalsIgnoreCase(documentResult.getExt())) {
-            result.setErrorCode(ErrorCodeEnum.DOCUMENT_VERSION_EXT_NOT_MATCH);
-            return result;
-        }
-        // 更新文档为新版本
-        Integer versionNo = this.currentVersionNo(documentResult) + 1;
-        Document document = new Document();
-        document.setId(docId);
-        document.setName(name);
-        document.setSize(size);
-        document.setPath(path);
-        document.setExt(ext);
-        document.setVersionNo(versionNo);
-        int count = documentDao.updateDBById(document);
-        if (count < 1) {
-            throw new BaseException(ErrorCodeEnum.UPDATE_DATA_FAIL);
-        }
-        // 新版本记录入库
-        count = this.insertVersion(docId, versionNo, name, size, path, ext);
-        if (count < 1) {
-            throw new BaseException(ErrorCodeEnum.INSERT_DATA_FAIL);
-        }
-        // 重置文档事件触发重新处理
-        Integer resetCount = this.resetEvent(documentResult);
-        if (resetCount == null) {
-            throw new BaseException(ErrorCodeEnum.DOCUMENT_EVENT_NOT_EXIST);
-        }
-        if (resetCount < 1) {
-            throw new BaseException(ErrorCodeEnum.UPDATE_DATA_FAIL);
-        }
-        result.setObjId(docId);
-        result.setCode(ResultData.OK);
-        return result;
+        return this.doUploadVersion(docId, name, ext, size, path, false);
+    }
+
+    /**
+     * 上传文档新版本
+     * @param docId 文档id
+     * @param name 名称
+     * @param ext 拓展名
+     * @param size 大小
+     * @param path 存储路径
+     * @param allowUpgrade 是否允许旧格式升级
+     * @return 处理结果
+     */
+    @Override
+    @AuditEvent(eventType = AuditEventEnum.DOCUMENT_VERSION_INSERT)
+    @Transactional(transactionManager = "primaryTransactionManager", rollbackFor = Exception.class)
+    public ResultData<Void> uploadVersion(Long docId, String name, String ext, Long size, String path, boolean allowUpgrade) {
+        return this.doUploadVersion(docId, name, ext, size, path, allowUpgrade);
     }
 
     /**
@@ -296,6 +271,42 @@ public class DocumentVersionServiceImpl extends BaseService<DocumentVersionQuery
     }
 
     /**
+     * 查询文档历史版本
+     * @param docId 文档id
+     * @param versionId 版本id
+     * @return 版本结果
+     */
+    @Override
+    public ResultData<DocumentVersionResult> queryVersion(Long docId, Long versionId) {
+        ResultData<DocumentVersionResult> result = new ResultData<>();
+        if (docId == null || versionId == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        DocumentVersionQuery versionQuery = new DocumentVersionQuery();
+        versionQuery.setId(versionId);
+        versionQuery.setDocId(docId);
+        DocumentVersionResult versionResult = documentVersionDao.queryDocumentVersion(versionQuery);
+        if (versionResult == null) {
+            result.setErrorCode(ErrorCodeEnum.DOCUMENT_VERSION_NOT_EXIST);
+            return result;
+        }
+        Integer deleteFlag = versionResult.getDeleteFlag();
+        if (this.isDeleted(deleteFlag)) {
+            result.setErrorCode(ErrorCodeEnum.DOCUMENT_VERSION_NOT_EXIST);
+            return result;
+        }
+        DocumentResult documentResult = this.queryDocument(docId);
+        if (documentResult == null) {
+            result.setErrorCode(ErrorCodeEnum.DOCUMENT_NOT_EXIST);
+            return result;
+        }
+        result.setData(versionResult);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
      * 补充列表数据
      * @param list 列表数据
      */
@@ -328,6 +339,75 @@ public class DocumentVersionServiceImpl extends BaseService<DocumentVersionQuery
     @Override
     protected List<DocumentVersionResult> queryList(DocumentVersionQuery query) {
         return documentVersionDao.queryDocumentVersionList(query);
+    }
+
+    /**
+     * 上传文档新版本
+     * @param docId 文档id
+     * @param name 名称
+     * @param ext 拓展名
+     * @param size 大小
+     * @param path 存储路径
+     * @param allowUpgrade 是否允许旧格式升级
+     * @return 处理结果
+     */
+    private ResultData<Void> doUploadVersion(Long docId, String name, String ext, Long size, String path, boolean allowUpgrade) {
+        ResultData<Void> result = new ResultData<>();
+        if (docId == null || StringUtil.isBlank(name) || StringUtil.isBlank(ext) || size == null || StringUtil.isBlank(path)) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        DocumentResult documentResult = this.queryDocument(docId);
+        if (documentResult == null) {
+            result.setErrorCode(ErrorCodeEnum.DOCUMENT_NOT_EXIST);
+            return result;
+        }
+        // 新版本文件格式必须与原文档一致，允许升级时仅放行旧格式升级
+        String currentExt = documentResult.getExt();
+        if (!ext.equalsIgnoreCase(currentExt)) {
+            if (!allowUpgrade || !OfficeFormatEnum.isUpgrade(currentExt, ext)) {
+                result.setErrorCode(ErrorCodeEnum.DOCUMENT_VERSION_EXT_NOT_MATCH);
+                return result;
+            }
+        }
+        // 更新文档为新版本
+        Integer versionNo = this.currentVersionNo(documentResult) + 1;
+        Document document = new Document();
+        document.setId(docId);
+        document.setName(name);
+        document.setSize(size);
+        document.setPath(path);
+        document.setExt(ext);
+        document.setVersionNo(versionNo);
+        int count = documentDao.updateDBById(document);
+        if (count < 1) {
+            throw new BaseException(ErrorCodeEnum.UPDATE_DATA_FAIL);
+        }
+        // 新版本记录入库
+        count = this.insertVersion(docId, versionNo, name, size, path, ext);
+        if (count < 1) {
+            throw new BaseException(ErrorCodeEnum.INSERT_DATA_FAIL);
+        }
+        // 重置文档事件触发重新处理
+        Integer resetCount = this.resetEvent(documentResult);
+        if (resetCount == null) {
+            throw new BaseException(ErrorCodeEnum.DOCUMENT_EVENT_NOT_EXIST);
+        }
+        if (resetCount < 1) {
+            throw new BaseException(ErrorCodeEnum.UPDATE_DATA_FAIL);
+        }
+        result.setObjId(docId);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 判断记录是否已删除
+     * @param deleteFlag 删除标记
+     * @return 已删除返回true
+     */
+    private boolean isDeleted(Integer deleteFlag) {
+        return deleteFlag != null && deleteFlag == -1;
     }
 
     /**

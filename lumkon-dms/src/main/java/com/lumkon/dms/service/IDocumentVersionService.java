@@ -29,6 +29,18 @@ public interface IDocumentVersionService {
     ResultData<Void> uploadVersion(Long docId, String name, String ext, Long size, String path);
 
     /**
+     * 上传文档新版本
+     * @param docId 文档id
+     * @param name 名称
+     * @param ext 拓展名
+     * @param size 大小
+     * @param path 存储路径
+     * @param allowUpgrade 是否允许旧格式升级
+     * @return 处理结果
+     */
+    ResultData<Void> uploadVersion(Long docId, String name, String ext, Long size, String path, boolean allowUpgrade);
+
+    /**
      * 回滚文档版本
      * @param documentVersionVO 版本参数
      * @return 处理结果
@@ -55,4 +67,12 @@ public interface IDocumentVersionService {
      * @return 版本结果
      */
     ResultData<DocumentVersionResult> downloadVersion(DocumentVersionQuery query);
+
+    /**
+     * 查询文档历史版本
+     * @param docId 文档id
+     * @param versionId 版本id
+     * @return 版本结果
+     */
+    ResultData<DocumentVersionResult> queryVersion(Long docId, Long versionId);
 }

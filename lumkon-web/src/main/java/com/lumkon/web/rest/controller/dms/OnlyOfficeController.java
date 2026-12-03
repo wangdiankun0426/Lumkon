@@ -1,6 +1,7 @@
 package com.lumkon.web.rest.controller.dms;
 
 import com.lumkon.common.bean.base.ResultData;
+import com.lumkon.config.aspectj.annotation.RequiresPermi;
 import com.lumkon.dms.service.IOnlyOfficeService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -43,13 +44,29 @@ public class OnlyOfficeController {
     private IOnlyOfficeService onlyOfficeService;
 
     /**
-     * 查询编辑器配置
+     * 查询预览编辑器配置
      * @param id 文档或附件id
+     * @param versionId 历史版本id
+     * @param source 来源类型
      * @return 编辑器配置
      */
+    @RequiresPermi({"dms:document:download", "dms:myDocument:download", "dms:version:download", "dms:myVersion:download", "dms:attachment:download"})
     @GetMapping("config")
-    public ResultData<Map<String, Object>> queryEditorConfig(@RequestParam("id") Long id) {
-        return onlyOfficeService.queryEditorConfig(id);
+    public ResultData<Map<String, Object>> queryViewConfig(@RequestParam("id") Long id,
+                                                           @RequestParam(value = "versionId", required = false) Long versionId,
+                                                           @RequestParam(value = "source", required = false) String source) {
+        return onlyOfficeService.queryViewConfig(id, versionId, source);
+    }
+
+    /**
+     * 查询编辑编辑器配置
+     * @param id 文档id
+     * @return 编辑器配置
+     */
+    @RequiresPermi({"dms:document:update", "dms:myDocument:update"})
+    @GetMapping("editConfig")
+    public ResultData<Map<String, Object>> queryEditConfig(@RequestParam("id") Long id) {
+        return onlyOfficeService.queryEditConfig(id);
     }
 
     /**
