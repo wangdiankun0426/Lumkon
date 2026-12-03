@@ -80,6 +80,14 @@
           >
             <el-icon class="kd-category-node-icon"><Grid /></el-icon>全部文档
           </div>
+          <div
+              v-if="isSharedLibrary"
+              class="kd-category-virtual-item"
+              :class="{ 'kd-category-virtual-item-active': categoryMode === 'favorite' }"
+              @click="handleSelectFavoriteDocuments"
+          >
+            <el-icon class="kd-category-node-icon kd-category-favorite-icon"><StarFilled /></el-icon>我的收藏
+          </div>
           <el-tree
               ref="categoryTreeRef"
               :data="categoryTree"
@@ -184,6 +192,10 @@
         <el-table-column label="" :width="isGraph ? 620 : 560" align="center">
           <template #default="scope">
             <div class="row-actions">
+              <el-button v-if="isSharedLibrary && hasDmsPermi('dms:document:query')" :type="scope.row.favorite ? 'warning' : 'info'" text @click="handleToggleFavorite(scope.row)">
+                <el-icon><StarFilled v-if="scope.row.favorite" /><Star v-else /></el-icon>
+                <span style="font-size: 12px; font-weight: 400">{{ scope.row.favorite ? '取消收藏' : '收藏' }}</span>
+              </el-button>
               <el-button v-if="isGraph" type="primary" text @click="handleOpenGraphDetail(scope.row.id)">
                 <el-icon><Connection /></el-icon>
                 <span style="font-size: 12px; font-weight: 400">图谱</span>
@@ -379,6 +391,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules, InputInstance, TreeInstance } from 'element-plus'
 import {
   pageDocumentListAPI, updateDocumentAPI, queryDocumentDetailAPI, deleteDocumentAPI,
+  favoriteDocumentAPI, unfavoriteDocumentAPI,
   type DocumentQuery, type DocumentResult, type DocumentSaveParams
 } from '@/api/dms/document'
 import {
@@ -403,7 +416,7 @@ import { parseAs } from '@/utils/json'
 import {
   ArrowLeft, Connection, Search, DocumentAdd,
   HelpFilled, Grid, Edit, Delete, Tickets, Files, Upload, EditPen,
-  Plus, FolderOpened, FolderAdd, MoreFilled, Check, Close
+  Plus, FolderOpened, FolderAdd, MoreFilled, Check, Close, Star, StarFilled
 } from '@element-plus/icons-vue'
 import PersonalLibrary from '@/assets/icons/personalLibrary.vue'
 import SharedLibrary from '@/assets/icons/sharedLibrary.vue'
@@ -509,6 +522,8 @@ const router = useRouter()
 const isLibrary = computed<boolean>(() => props.library)
 // 资料库视图，默认共享库
 const libraryMode = ref<string>('shared')
+// 仅共享库展示收藏入口
+const isSharedLibrary = computed<boolean>(() => isLibrary.value && libraryMode.value === 'shared')
 // 资料库归属对象id：共享库取租户id，个人库取用户id
 const libraryBaseId = computed<number | null>(() => {
   const raw = libraryMode.value === 'shared' ? props.tenantId : props.ownerId
@@ -612,7 +627,7 @@ const formJson = ref<FormSchema | undefined>(undefined)
 const categoryTree = ref<DocumentCategoryTreeNode[]>([])
 const categoryTreeRef = ref<TreeInstance | null>(null)
 const expandedCategoryKeys = ref<number[]>([])
-const categoryMode = ref<'all' | 'category'>('all')
+const categoryMode = ref<'all' | 'category' | 'favorite'>('all')
 const currentCategoryId = ref<number | null>(null)
 const currentCategoryName = ref<string>('')
 const creatingParentId = ref<number | null>(null)
@@ -823,6 +838,29 @@ function handleDeleteDocument(id: number): void {
       ElMessage.success('删除文档成功')
     })
   }).catch(() => {})
+}
+
+/**
+ * 切换文档收藏状态，收藏视图下取消收藏后刷新列表
+ * @param row 文档行数据
+ */
+function handleToggleFavorite(row: DocumentResult): void {
+  if (row.id == null) {
+    return
+  }
+  const requestApi = row.favorite ? unfavoriteDocumentAPI : favoriteDocumentAPI
+  requestApi({ docId: row.id }).then(res => {
+    if (!isOk(res)) return
+    row.favorite = !row.favorite
+    if (row.favorite) {
+      ElMessage.success('收藏成功')
+      return
+    }
+    ElMessage.success('已取消收藏')
+    if (categoryMode.value === 'favorite') {
+      handleGetDocumentList()
+    }
+  })
 }
 
 /**
@@ -1065,6 +1103,7 @@ function resetCategoryFilter(): void {
   currentCategoryName.value = ''
   documentQuery.value.categoryCode = undefined
   documentQuery.value.onlyUncategorized = undefined
+  documentQuery.value.favorite = undefined
 }
 
 /**
@@ -1073,6 +1112,18 @@ function resetCategoryFilter(): void {
 function handleSelectAllDocuments(): void {
   resetCategoryFilter()
   categoryTreeRef.value?.setCurrentKey(null)
+  documentQuery.value.pageNo = 1
+  handleGetDocumentList()
+}
+
+/**
+ * 选中我的收藏，仅查询当前用户收藏的文档
+ */
+function handleSelectFavoriteDocuments(): void {
+  resetCategoryFilter()
+  categoryTreeRef.value?.setCurrentKey(null)
+  categoryMode.value = 'favorite'
+  documentQuery.value.favorite = true
   documentQuery.value.pageNo = 1
   handleGetDocumentList()
 }
@@ -1089,6 +1140,7 @@ function handleCategoryNodeClick(data: DocumentCategoryTreeNode): void {
   currentCategoryId.value = data.id
   currentCategoryName.value = data.name ?? ''
   documentQuery.value.onlyUncategorized = undefined
+  documentQuery.value.favorite = undefined
   documentQuery.value.categoryCode = data.code
   documentQuery.value.pageNo = 1
   handleGetDocumentList()
@@ -1558,6 +1610,10 @@ function handleOpenZipImport(): void {
 
 .kd-category-folder-icon {
   font-size: 18px;
+  color: $el-color-warning;
+}
+
+.kd-category-favorite-icon {
   color: $el-color-warning;
 }
 

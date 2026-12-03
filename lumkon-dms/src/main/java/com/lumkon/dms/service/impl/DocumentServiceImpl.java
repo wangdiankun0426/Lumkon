@@ -8,6 +8,7 @@ import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.bean.dms.entity.Document;
 import com.lumkon.common.bean.dms.entity.DocumentEvent;
+import com.lumkon.common.bean.dms.entity.DocumentFavorite;
 import com.lumkon.common.bean.dms.entity.DocumentVersion;
 import com.lumkon.common.bean.dms.query.DocumentEventQuery;
 import com.lumkon.common.bean.dms.query.DocumentQuery;
@@ -16,6 +17,7 @@ import com.lumkon.common.bean.kb.query.KnowledgeQuery;
 import com.lumkon.common.bean.dms.result.DocumentEventResult;
 import com.lumkon.common.bean.dms.result.DocumentResult;
 import com.lumkon.common.bean.kb.result.KnowledgeResult;
+import com.lumkon.common.bean.dms.vo.DocumentFavoriteVO;
 import com.lumkon.common.bean.dms.vo.DocumentVO;
 import com.lumkon.common.bean.home.result.DocumentUploadTrendResult;
 import com.lumkon.common.bean.kg.query.KgGraphQuery;
@@ -28,6 +30,7 @@ import com.lumkon.config.aspectj.annotation.LogPrint;
 import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.dao.dms.DocumentDao;
 import com.lumkon.dao.dms.DocumentEventDao;
+import com.lumkon.dao.dms.DocumentFavoriteDao;
 import com.lumkon.dao.dms.DocumentVersionDao;
 import com.lumkon.dao.kb.KnowledgeDao;
 import com.lumkon.dao.kg.KgGraphDao;
@@ -43,6 +46,7 @@ import org.slf4j.LoggerFactory;
 import com.lumkon.common.utils.BeanUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -69,6 +73,8 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
     private DocumentEventDao documentEventDao;
     @Autowired
     private DocumentVersionDao documentVersionDao;
+    @Autowired
+    private DocumentFavoriteDao documentFavoriteDao;
     @Autowired
     private KnowledgeDao knowledgeDao;
     @Autowired
@@ -319,6 +325,12 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
         if (query == null) {
             query = new DocumentQuery();
         }
+        // 收藏筛选用户固定取当前会话，防止请求注入他人收藏
+        if (Boolean.TRUE.equals(query.getFavorite())) {
+            query.setFavoriteUserId(SessionHolder.getCurrentUserId());
+        } else {
+            query.setFavoriteUserId(null);
+        }
         PageResult<DocumentResult> list = super.pageList(query);
         result.setData(list);
         result.setCode(ResultData.OK);
@@ -479,6 +491,96 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
     }
 
     /**
+     * 收藏文档，重复收藏幂等，已取消的收藏重新置为有效
+     * @param favoriteVO 收藏参数
+     * @return 收藏结果
+     */
+    @Override
+    public ResultData<Void> favoriteDocument(DocumentFavoriteVO favoriteVO) {
+        ResultData<Void> result = new ResultData<>();
+        if (favoriteVO == null || favoriteVO.getDocId() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        Long docId = favoriteVO.getDocId();
+        DocumentQuery documentQuery = new DocumentQuery();
+        documentQuery.setId(docId);
+        super.scopeTenant(documentQuery);
+        DocumentResult documentResult = documentDao.queryDocument(documentQuery);
+        if (documentResult == null) {
+            result.setErrorCode(ErrorCodeEnum.DOCUMENT_NOT_EXIST);
+            return result;
+        }
+        Long userId = SessionHolder.getCurrentUserId();
+        if (userId == null) {
+            result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+            return result;
+        }
+        DocumentFavorite existing = documentFavoriteDao.queryFavorite(userId, docId);
+        if (existing == null) {
+            DocumentFavorite favorite = new DocumentFavorite();
+            favorite.setUserId(userId);
+            favorite.setDocId(docId);
+            favorite.setTenantId(documentResult.getTenantId());
+            try {
+                int count = documentFavoriteDao.insertDB(favorite);
+                if (count < 1) {
+                    result.setErrorCode(ErrorCodeEnum.INSERT_DATA_FAIL);
+                    return result;
+                }
+            } catch (DuplicateKeyException exception) {
+                // 并发重复收藏同一文档，唯一键兜底按已收藏处理
+                result.setCode(ResultData.OK);
+                return result;
+            }
+        } else if (!DeleteFlagEnum.NORMAL.getValue().equals(existing.getDeleteFlag())) {
+            DocumentFavorite favorite = new DocumentFavorite();
+            favorite.setId(existing.getId());
+            favorite.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
+            int count = documentFavoriteDao.updateDBById(favorite);
+            if (count < 1) {
+                result.setErrorCode(ErrorCodeEnum.UPDATE_DATA_FAIL);
+                return result;
+            }
+        }
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 取消收藏文档，未收藏时直接返回成功
+     * @param favoriteVO 收藏参数
+     * @return 取消结果
+     */
+    @Override
+    public ResultData<Void> unfavoriteDocument(DocumentFavoriteVO favoriteVO) {
+        ResultData<Void> result = new ResultData<>();
+        if (favoriteVO == null || favoriteVO.getDocId() == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        Long userId = SessionHolder.getCurrentUserId();
+        if (userId == null) {
+            result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+            return result;
+        }
+        DocumentFavorite existing = documentFavoriteDao.queryFavorite(userId, favoriteVO.getDocId());
+        if (existing == null || !DeleteFlagEnum.NORMAL.getValue().equals(existing.getDeleteFlag())) {
+            result.setCode(ResultData.OK);
+            return result;
+        }
+        DocumentFavorite favorite = new DocumentFavorite();
+        favorite.setId(existing.getId());
+        int count = documentFavoriteDao.deleteDBById(favorite);
+        if (count < 1) {
+            result.setErrorCode(ErrorCodeEnum.DELETE_DATA_FAIL);
+            return result;
+        }
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
      * 补充列表数据
      * @param list 列表数据
      */
@@ -526,11 +628,19 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
             }
         }
         Map<Long, String> categoryNameMap = documentCategoryService.getCategoryNameMap(new ArrayList<>(categoryIds));
+        Long userId = SessionHolder.getCurrentUserId();
+        Set<Long> favoriteDocIds = new HashSet<>();
+        if (userId != null) {
+            Long tenantId = SessionHolder.isSysAdmin() ? null : SessionHolder.getCurrentTenantId();
+            List<Long> favoriteIds = documentFavoriteDao.queryFavoriteDocIds(userId, tenantId);
+            favoriteDocIds.addAll(favoriteIds);
+        }
         for (DocumentResult documentResult : list) {
             documentResult.setPath(null);
             documentResult.setOwnerName(super.getObjName(documentResult.getOwnerId()));
             documentResult.setPrtName(prtNameMap.get(documentResult.getBaseId()));
             documentResult.setCategoryName(categoryNameMap.get(documentResult.getCategoryId()));
+            documentResult.setFavorite(favoriteDocIds.contains(documentResult.getId()));
         }
     }
 

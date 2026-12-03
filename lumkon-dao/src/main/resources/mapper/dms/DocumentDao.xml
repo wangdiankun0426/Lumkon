@@ -46,6 +46,14 @@
         <if test="onlyUncategorized != null and onlyUncategorized == true">
             and category_code is null
         </if>
+        <if test="favorite != null and favorite == true">
+            and id in (
+                select doc_id
+                from dms_document_favorite
+                where user_id = #{favoriteUserId}
+                  and delete_flag = 1
+            )
+        </if>
     </sql>
 
     <sql id="sortCondition">

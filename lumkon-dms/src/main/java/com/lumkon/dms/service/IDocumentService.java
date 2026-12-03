@@ -2,6 +2,7 @@ package com.lumkon.dms.service;
 
 import com.lumkon.common.bean.dms.query.DocumentQuery;
 import com.lumkon.common.bean.dms.result.DocumentResult;
+import com.lumkon.common.bean.dms.vo.DocumentFavoriteVO;
 import com.lumkon.common.bean.dms.vo.DocumentVO;
 import com.lumkon.common.bean.home.result.DocumentUploadTrendResult;
 import com.lumkon.common.bean.base.PageResult;
@@ -112,6 +113,20 @@ public interface IDocumentService {
      * @return 处理结果
      */
     ResultData<Void> batchResetEvent(List<Long> ids);
+
+    /**
+     * 收藏文档
+     * @param favoriteVO 收藏参数
+     * @return 收藏结果
+     */
+    ResultData<Void> favoriteDocument(DocumentFavoriteVO favoriteVO);
+
+    /**
+     * 取消收藏文档
+     * @param favoriteVO 收藏参数
+     * @return 取消结果
+     */
+    ResultData<Void> unfavoriteDocument(DocumentFavoriteVO favoriteVO);
 
     /**
      * 统计我的个人资料库文档数量

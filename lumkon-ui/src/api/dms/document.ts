@@ -136,6 +136,11 @@ export interface DocumentResult extends BaseResultFields {
      * 文档分类名称
      */
     categoryName?: string;
+
+    /**
+     * 当前用户是否已收藏
+     */
+    favorite?: boolean;
 }
 
 /**
@@ -198,6 +203,11 @@ export interface DocumentQuery {
     onlyUncategorized?: boolean;
 
     /**
+     * 仅查询当前用户收藏的文档
+     */
+    favorite?: boolean;
+
+    /**
      * 页码
      */
     pageNo?: number;
@@ -246,6 +256,16 @@ export interface DocumentSaveParams {
      * 拓展名
      */
     ext?: string;
+}
+
+/**
+ * 文档收藏参数
+ */
+export interface DocumentFavoriteParams {
+    /**
+     * 文档id
+     */
+    docId: number;
 }
 
 /**
@@ -351,5 +371,31 @@ export function batchResetDocumentEventAPI(ids: number[]): Promise<ApiResult<nul
         url: '/dms/document/batchResetEvent',
         method: 'post',
         params: { ids }
+    });
+}
+
+/**
+ * 收藏文档
+ * @param data 收藏参数
+ * @returns 无数据信封
+ */
+export function favoriteDocumentAPI(data: DocumentFavoriteParams): Promise<ApiResult<null> | undefined> {
+    return request<null>({
+        url: '/dms/document/favorite',
+        method: 'post',
+        params: data
+    });
+}
+
+/**
+ * 取消收藏文档
+ * @param data 收藏参数
+ * @returns 无数据信封
+ */
+export function unfavoriteDocumentAPI(data: DocumentFavoriteParams): Promise<ApiResult<null> | undefined> {
+    return request<null>({
+        url: '/dms/document/unfavorite',
+        method: 'post',
+        params: data
     });
 }

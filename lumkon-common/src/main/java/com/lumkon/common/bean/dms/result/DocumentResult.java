@@ -85,6 +85,11 @@ public class DocumentResult extends BaseResult {
      **/
     private String categoryName;
 
+    /**
+     * 当前用户是否已收藏
+     **/
+    private Boolean favorite;
+
     public String getSizeStr() {
         if (size == null) {
             return "0MB";

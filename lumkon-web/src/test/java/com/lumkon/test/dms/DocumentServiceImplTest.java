@@ -3,16 +3,20 @@ package com.lumkon.test.dms;
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.bean.dms.entity.DocumentEvent;
+import com.lumkon.common.bean.dms.entity.DocumentFavorite;
 import com.lumkon.common.bean.dms.query.DocumentEventQuery;
 import com.lumkon.common.bean.dms.query.DocumentQuery;
 import com.lumkon.common.bean.dms.result.DocumentEventResult;
 import com.lumkon.common.bean.dms.result.DocumentResult;
+import com.lumkon.common.bean.dms.vo.DocumentFavoriteVO;
 import com.lumkon.common.bean.home.result.DocumentUploadTrendResult;
 import com.lumkon.common.bean.sys.entity.Session;
+import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.enums.DocumentEventStatusEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
 import com.lumkon.dao.dms.DocumentDao;
 import com.lumkon.dao.dms.DocumentEventDao;
+import com.lumkon.dao.dms.DocumentFavoriteDao;
 import com.lumkon.dms.service.impl.DocumentServiceImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +41,7 @@ import static org.mockito.Mockito.when;
  *
  * @author wangdiankun
  * @since 2026-12-02 14:00:00
- * 资料库文档服务测试，校验个人库与共享库的事件重置状态
+ * 资料库文档服务测试，校验个人库与共享库的事件重置及收藏状态
  */
 public class DocumentServiceImplTest {
     private final static Long USER_ID = 201L;
@@ -47,14 +51,17 @@ public class DocumentServiceImplTest {
     private DocumentServiceImpl documentService;
     private DocumentDao documentDao;
     private DocumentEventDao documentEventDao;
+    private DocumentFavoriteDao documentFavoriteDao;
 
     @BeforeEach
     void setUp() {
         documentService = new DocumentServiceImpl();
         documentDao = mock(DocumentDao.class);
         documentEventDao = mock(DocumentEventDao.class);
+        documentFavoriteDao = mock(DocumentFavoriteDao.class);
         ReflectionTestUtils.setField(documentService, "documentDao", documentDao);
         ReflectionTestUtils.setField(documentService, "documentEventDao", documentEventDao);
+        ReflectionTestUtils.setField(documentService, "documentFavoriteDao", documentFavoriteDao);
         Session session = new Session();
         session.setUserId(USER_ID);
         session.setTenantId(TENANT_ID);
@@ -120,6 +127,58 @@ public class DocumentServiceImplTest {
         DocumentEvent saved = captor.getValue();
         assertEquals(DocumentEventStatusEnum.NO_EXECUTE.getValue(), saved.getVectorStatus());
         assertEquals(DocumentEventStatusEnum.NO_EXECUTE.getValue(), saved.getGraphStatus());
+    }
+
+    /**
+     * 首次收藏文档时新增收藏记录
+     */
+    @Test
+    void shouldFavoriteDocument() {
+        when(documentDao.queryDocument(any(DocumentQuery.class))).thenReturn(this.buildDocument(USER_ID));
+        when(documentFavoriteDao.queryFavorite(USER_ID, DOC_ID)).thenReturn(null);
+        when(documentFavoriteDao.insertDB(any(DocumentFavorite.class))).thenReturn(1);
+        DocumentFavoriteVO vo = new DocumentFavoriteVO();
+        vo.setDocId(DOC_ID);
+        ResultData<Void> result = documentService.favoriteDocument(vo);
+        assertEquals(ResultData.OK, result.getCode());
+        verify(documentFavoriteDao).insertDB(any(DocumentFavorite.class));
+    }
+
+    /**
+     * 已取消的收藏再次收藏时恢复为有效
+     */
+    @Test
+    void shouldRestoreCanceledFavorite() {
+        when(documentDao.queryDocument(any(DocumentQuery.class))).thenReturn(this.buildDocument(USER_ID));
+        DocumentFavorite existing = new DocumentFavorite();
+        existing.setId(1L);
+        existing.setDeleteFlag(DeleteFlagEnum.DELETED.getValue());
+        when(documentFavoriteDao.queryFavorite(USER_ID, DOC_ID)).thenReturn(existing);
+        when(documentFavoriteDao.updateDBById(any(DocumentFavorite.class))).thenReturn(1);
+        DocumentFavoriteVO vo = new DocumentFavoriteVO();
+        vo.setDocId(DOC_ID);
+        ResultData<Void> result = documentService.favoriteDocument(vo);
+        assertEquals(ResultData.OK, result.getCode());
+        ArgumentCaptor<DocumentFavorite> captor = ArgumentCaptor.forClass(DocumentFavorite.class);
+        verify(documentFavoriteDao).updateDBById(captor.capture());
+        assertEquals(DeleteFlagEnum.NORMAL.getValue(), captor.getValue().getDeleteFlag());
+    }
+
+    /**
+     * 取消收藏文档时逻辑删除收藏记录
+     */
+    @Test
+    void shouldUnfavoriteDocument() {
+        DocumentFavorite existing = new DocumentFavorite();
+        existing.setId(1L);
+        existing.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
+        when(documentFavoriteDao.queryFavorite(USER_ID, DOC_ID)).thenReturn(existing);
+        when(documentFavoriteDao.deleteDBById(any(DocumentFavorite.class))).thenReturn(1);
+        DocumentFavoriteVO vo = new DocumentFavoriteVO();
+        vo.setDocId(DOC_ID);
+        ResultData<Void> result = documentService.unfavoriteDocument(vo);
+        assertEquals(ResultData.OK, result.getCode());
+        verify(documentFavoriteDao).deleteDBById(any(DocumentFavorite.class));
     }
 
     /**
