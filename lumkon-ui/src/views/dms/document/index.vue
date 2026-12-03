@@ -3,10 +3,41 @@
     <!-- 顶部头部 -->
     <div class="kd-header">
       <div class="kd-header-left">
-        <el-button v-if="!isUserLibrary" text @click="handleBack">
+        <el-button v-if="!isLibrary" text @click="handleBack">
           <el-icon><ArrowLeft /></el-icon>返回
         </el-button>
-        <el-divider v-if="!isUserLibrary" direction="vertical" />
+        <el-divider v-if="!isLibrary" direction="vertical" />
+        <!-- 资料库左上角共享库与个人库切换，默认共享库 -->
+        <div v-if="isLibrary" class="kd-library-switch" role="tablist" aria-label="资料库类型切换">
+          <button
+              type="button"
+              role="tab"
+              class="kd-library-switch-item"
+              :class="{ 'kd-library-switch-item-active': libraryMode === 'shared' }"
+              :aria-selected="libraryMode === 'shared'"
+              @click="libraryMode = 'shared'"
+          >
+            <span class="kd-library-switch-icon"><el-icon><SharedLibrary /></el-icon></span>
+            <span class="kd-library-switch-text">
+              <span class="kd-library-switch-label">共享库</span>
+              <span class="kd-library-switch-desc">租户共享文档</span>
+            </span>
+          </button>
+          <button
+              type="button"
+              role="tab"
+              class="kd-library-switch-item"
+              :class="{ 'kd-library-switch-item-active': libraryMode === 'personal' }"
+              :aria-selected="libraryMode === 'personal'"
+              @click="libraryMode = 'personal'"
+          >
+            <span class="kd-library-switch-icon"><el-icon><PersonalLibrary /></el-icon></span>
+            <span class="kd-library-switch-text">
+              <span class="kd-library-switch-label">个人库</span>
+              <span class="kd-library-switch-desc">我的文档</span>
+            </span>
+          </button>
+        </div>
         <div class="kd-header-title-wrap">
           <div class="kd-header-title">
             {{ headerTitle }}
@@ -245,7 +276,7 @@
         <el-form-item label="所有者" prop="ownerName">
           <el-input v-model="documentForm.ownerName" placeholder="请输入所有者" readonly />
         </el-form-item>
-        <el-form-item v-if="!isUserLibrary" :label="isGraph ? '所属知识图谱' : '所属知识库'" prop="kbName">
+        <el-form-item v-if="!isLibrary" :label="isGraph ? '所属知识图谱' : '所属知识库'" prop="kbName">
           <el-input v-model="documentForm.kbName" :placeholder="isGraph ? '所属知识图谱' : '所属知识库'" readonly />
         </el-form-item>
         <el-form-item label="创建时间" prop="createdDt">
@@ -377,10 +408,12 @@ import { detailFormValueAPI, saveFormValueAPI, type FormObjResult } from '@/api/
 import { isOk } from '@/types/api'
 import { parseAs } from '@/utils/json'
 import {
-  ArrowLeft, Collection, Connection, Search, DocumentAdd,
+  ArrowLeft, Connection, Search, DocumentAdd,
   HelpFilled, Grid, Edit, Delete, Tickets, Files, Upload, EditPen,
   Plus, FolderOpened, FolderAdd, MoreFilled, Check, Close
 } from '@element-plus/icons-vue'
+import PersonalLibrary from '@/assets/icons/personalLibrary.vue'
+import SharedLibrary from '@/assets/icons/sharedLibrary.vue'
 import { getFileType, isOfficeEditable, FILE_TYPE } from '@/utils/documentUtil'
 
 /**
@@ -446,55 +479,79 @@ function parseRouteId(raw: string | number | null | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
+// 归属对象类型取值，对齐后端 ObjectTypeEnum
+const BASE_TYPE_USER = 1
+const BASE_TYPE_TENANT = 3
+
 /**
- * 组件入参，个人资料库场景由调用方传入
+ * 组件入参，资料库场景由首页传入，共享库与个人库切换
  */
 interface Props {
   /**
-   * 是否个人资料库场景
+   * 是否资料库场景
    */
-  personal?: boolean;
+  library?: boolean;
 
   /**
-   * 个人资料库归属用户id
+   * 个人库归属用户id
    */
   ownerId?: number | string | null;
+
+  /**
+   * 共享库归属租户id
+   */
+  tenantId?: number | string | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  personal: false,
+  library: false,
   ownerId: null,
+  tenantId: null,
 })
 
 const route = useRoute()
 const router = useRouter()
 
-// 个人资料库由调用方标记，其余入口按 prtId 末两位判断知识库(14)/知识图谱(16)
-const isUserLibrary = computed<boolean>(() => props.personal)
-// 上传组件透传展示用；个人资料库取调用方传入的归属用户，其余入口取路由参数
+// 资料库由调用方标记，其余入口按 prtId 末两位判断知识库(14)/知识图谱(16)
+const isLibrary = computed<boolean>(() => props.library)
+// 资料库视图，默认共享库
+const libraryMode = ref<string>('shared')
+// 资料库归属对象id：共享库取租户id，个人库取用户id
+const libraryBaseId = computed<number | null>(() => {
+  const raw = libraryMode.value === 'shared' ? props.tenantId : props.ownerId
+  return raw == null ? null : parseRouteId(String(raw))
+})
+// 资料库归属对象类型：共享库为租户，个人库为用户
+const libraryBaseType = computed<number>(() => libraryMode.value === 'shared' ? BASE_TYPE_TENANT : BASE_TYPE_USER)
+// 上传组件透传展示用；资料库取切换后的归属对象，其余入口取路由参数
 const prtId = computed<string | undefined>(() => {
-  if (isUserLibrary.value) {
-    return props.ownerId != null ? String(props.ownerId) : undefined
+  if (isLibrary.value) {
+    return libraryBaseId.value == null ? undefined : String(libraryBaseId.value)
   }
   const raw = route.query.prtId
   const text = Array.isArray(raw) ? raw[0] : raw
   return text ?? undefined
 })
 // 接口消费用数值 prtId
-const numericPrtId = computed<number | null>(() => parseRouteId(prtId.value))
-const isGraph = computed<boolean>(() => !isUserLibrary.value && String(prtId.value ?? '').endsWith('16'))
+const numericPrtId = computed<number | null>(() => {
+  if (isLibrary.value) {
+    return libraryBaseId.value
+  }
+  return parseRouteId(prtId.value)
+})
+const isGraph = computed<boolean>(() => !isLibrary.value && String(prtId.value ?? '').endsWith('16'))
 
 // 头部标题图标与文本
 const parentName = ref<string>('')
 const headerTitle = computed<string>(() => {
-  if (isUserLibrary.value) {
+  if (isLibrary.value) {
     return '资料库'
   }
   return parentName.value || (isGraph.value ? '知识图谱文档' : '知识库文档')
 })
 const headerSubtitle = computed<string>(() => {
-  if (isUserLibrary.value) {
-    return '管理我的个人文档'
+  if (isLibrary.value) {
+    return libraryMode.value === 'shared' ? '浏览与管理租户共享文档' : '管理我的个人文档'
   }
   return isGraph.value ? '浏览与管理知识图谱文档' : '浏览与管理知识库文档'
 })
@@ -582,12 +639,12 @@ const hasCategoryOps = computed<boolean>(() => hasDmsPermi('dms:category:create'
     || hasDmsPermi('dms:category:delete'))
 
 /**
- * 场景感知的文档权限判断，资料库把管理权限映射为 my 权限
+ * 场景感知的文档权限判断，资料库共享库与个人库统一使用 my 权限
  * @param perm 知识库/图谱管理权限串
  * @returns 当前场景是否具备该操作权限
  */
 function hasDmsPermi(perm: string): boolean {
-  if (!isUserLibrary.value) {
+  if (!isLibrary.value) {
     return checkPermi(perm)
   }
   const parts = perm.split(':')
@@ -605,15 +662,16 @@ const uploadCategoryName = computed<string | undefined>(() => {
   return categoryMode.value === 'category' && currentCategoryName.value ? currentCategoryName.value : undefined
 })
 
-// 场景或归属参数变化时重新加载，资料库等待用户信息就绪后再查询
-watch(() => [isUserLibrary.value, numericPrtId.value] as const, () => {
-  if (isUserLibrary.value && numericPrtId.value === null) {
+// 场景、库类型或归属参数变化时重新加载，资料库等待用户信息就绪后再查询
+watch(() => [isLibrary.value, numericPrtId.value] as const, () => {
+  if (isLibrary.value && numericPrtId.value === null) {
     documentList.value = []
     total.value = 0
     return
   }
   documentQuery.value.pageNo = 1
   documentQuery.value.baseId = numericPrtId.value ?? undefined
+  documentQuery.value.baseType = isLibrary.value ? libraryBaseType.value : undefined
   resetCategoryFilter()
   expandedCategoryKeys.value = []
   loadParentDetail()
@@ -626,7 +684,7 @@ watch(() => [isUserLibrary.value, numericPrtId.value] as const, () => {
  */
 function loadParentDetail(): void {
   const id = numericPrtId.value
-  if (isUserLibrary.value || id === null) {
+  if (isLibrary.value || id === null) {
     parentName.value = ''
     return
   }
@@ -656,12 +714,13 @@ function handleBack(): void {
  * 查询文档列表（按当前知识库 / 知识图谱过滤）
  */
 function handleGetDocumentList(): void {
-  if (isUserLibrary.value && numericPrtId.value === null) {
+  if (isLibrary.value && numericPrtId.value === null) {
     documentList.value = []
     total.value = 0
     return
   }
   documentQuery.value.baseId = numericPrtId.value ?? undefined
+  documentQuery.value.baseType = isLibrary.value ? libraryBaseType.value : undefined
   pageDocumentListAPI(documentQuery.value).then(res => {
     if (!isOk(res)) return
     documentList.value = res.data.rows || []
@@ -1294,6 +1353,78 @@ function handleOpenZipImport(): void {
   gap: $spacing-md;
 }
 
+.kd-library-switch {
+  display: flex;
+  align-items: stretch;
+  gap: $spacing-xs;
+  flex-shrink: 0;
+  padding: $spacing-xs;
+  background-color: $el-fill-color-light;
+  border: 1px solid $border-color-light;
+  border-radius: $border-radius-lg;
+}
+
+.kd-library-switch-item {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  min-width: 132px;
+  padding: $spacing-sm $spacing-md;
+  font-family: inherit;
+  text-align: left;
+  color: $color-text-secondary;
+  cursor: pointer;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: $border-radius-md;
+  transition: $transition-fast;
+
+  &:hover {
+    background-color: rgba($agent-theme-blue, 0.08);
+  }
+
+  &.kd-library-switch-item-active {
+    color: $agent-theme-blue;
+    background-color: $bg-card;
+    border-color: $border-color-light;
+    box-shadow: 0 4px 16px rgba($agent-theme-blue, 0.16);
+  }
+}
+
+.kd-library-switch-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  font-size: 24px;
+  background-color: $el-fill-color-light;
+  border-radius: $border-radius-md;
+  transition: $transition-fast;
+}
+
+.kd-library-switch-text {
+  display: flex;
+  flex-direction: column;
+  line-height: $line-height-compact;
+}
+
+.kd-library-switch-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.kd-library-switch-desc {
+  font-size: 12px;
+  color: $color-text-placeholder;
+  transition: $transition-fast;
+
+  .kd-library-switch-item-active & {
+    color: $color-text-secondary;
+  }
+}
+
 .kd-header-title-wrap {
   display: flex;
   flex-direction: column;
@@ -1410,6 +1541,7 @@ function handleOpenZipImport(): void {
 }
 
 .kd-category-folder-icon {
+  font-size: 18px;
   color: $el-color-warning;
 }
 

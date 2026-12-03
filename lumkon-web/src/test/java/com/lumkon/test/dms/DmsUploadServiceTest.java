@@ -36,10 +36,12 @@ import static org.mockito.Mockito.when;
  *
  * @author wangdiankun
  * @since 2026-12-02 14:00:00
- * 文档上传目标测试，校验个人资料库直接创建文档、未知目标按附件保存
+ * 文档上传目标测试，校验个人库与本租户共享库直接创建文档、跨租户与未知目标按附件保存
  */
 public class DmsUploadServiceTest {
     private final static Long USER_ID = 201L;
+    private final static Long TENANT_ID = 103L;
+    private final static Long OTHER_TENANT_ID = 203L;
     private final static Long UNKNOWN_TARGET_ID = 5L;
     private final static String FILE_NAME = "说明.txt";
     private final static String FILE_EXT = "txt";
@@ -97,6 +99,30 @@ public class DmsUploadServiceTest {
     }
 
     /**
+     * 本租户共享库上传时直接创建文档，不落附件
+     */
+    @Test
+    void shouldCreateDocumentForCurrentTenantSharedLibrary() {
+        this.initSession();
+        ResultData<AttachmentResult> result = dmsService.uploadFile(this.buildFile(), TENANT_ID, null, null);
+        assertEquals(ResultData.OK, result.getCode());
+        verify(documentService).createDocument(eq(FILE_NAME), eq(FILE_EXT), eq(FILE_SIZE), anyString(), eq(TENANT_ID), isNull());
+        verifyNoInteractions(attachmentService);
+    }
+
+    /**
+     * 跨租户共享库目标按附件保存，禁止写入其他租户
+     */
+    @Test
+    void shouldSaveAttachmentForOtherTenantSharedLibrary() {
+        this.initSession();
+        ResultData<AttachmentResult> result = dmsService.uploadFile(this.buildFile(), OTHER_TENANT_ID, null, null);
+        assertEquals(ResultData.OK, result.getCode());
+        verify(attachmentService).uploadAttachment(any());
+        verify(documentService, never()).createDocument(anyString(), anyString(), anyLong(), anyString(), anyLong(), any());
+    }
+
+    /**
      * 未知归属类型持有管理权限时按附件保存
      */
     @Test
@@ -136,7 +162,7 @@ public class DmsUploadServiceTest {
     private void initSession() {
         Session session = new Session();
         session.setUserId(USER_ID);
-        session.setTenantId(103L);
+        session.setTenantId(TENANT_ID);
         SessionHolder.initLocalSession(session);
     }
 }

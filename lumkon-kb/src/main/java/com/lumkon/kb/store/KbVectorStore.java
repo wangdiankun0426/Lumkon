@@ -122,7 +122,8 @@ public class KbVectorStore {
                     ? kgGraphResult.getChunkSize() : DEFAULT_CHUNK_SIZE;
             overlap = kgGraphResult.getOverlap() != null && kgGraphResult.getOverlap() >= 0
                     ? kgGraphResult.getOverlap() : DEFAULT_CHUNK_OVERLAP;
-        } else if (ObjectTypeEnum.USER.getValue().equals(baseType)) {
+        } else if (ObjectTypeEnum.USER.getValue().equals(baseType)
+                || ObjectTypeEnum.TENANT.getValue().equals(baseType)) {
             chunkSize = DEFAULT_CHUNK_SIZE;
             overlap = DEFAULT_CHUNK_OVERLAP;
         } else if (ObjectTypeEnum.KNOWLEDGE.getValue().equals(baseType)) {

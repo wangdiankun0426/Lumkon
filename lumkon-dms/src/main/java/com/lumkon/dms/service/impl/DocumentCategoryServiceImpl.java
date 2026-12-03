@@ -400,6 +400,13 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
             }
             return this.buildBase(baseId, tenantId, objEnum);
         }
+        if (objEnum == ObjectTypeEnum.TENANT) {
+            Long tenantId = SessionHolder.getCurrentTenantId();
+            if (tenantId == null || !tenantId.equals(baseId)) {
+                return null;
+            }
+            return this.buildBase(baseId, tenantId, objEnum);
+        }
         if (objEnum == ObjectTypeEnum.KNOWLEDGE) {
             KnowledgeQuery knowledgeQuery = new KnowledgeQuery();
             knowledgeQuery.setId(baseId);

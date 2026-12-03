@@ -37,10 +37,11 @@ import static org.mockito.Mockito.when;
  *
  * @author wangdiankun
  * @since 2026-12-02 14:00:00
- * 个人资料库文档服务测试，校验事件重置状态
+ * 资料库文档服务测试，校验个人库与共享库的事件重置状态
  */
 public class DocumentServiceImplTest {
     private final static Long USER_ID = 201L;
+    private final static Long TENANT_ID = 103L;
     private final static Long DOC_ID = 900000000009L;
     private final static Long EVENT_ID = 1L;
     private DocumentServiceImpl documentService;
@@ -56,7 +57,7 @@ public class DocumentServiceImplTest {
         ReflectionTestUtils.setField(documentService, "documentEventDao", documentEventDao);
         Session session = new Session();
         session.setUserId(USER_ID);
-        session.setTenantId(103L);
+        session.setTenantId(TENANT_ID);
         SessionHolder.initLocalSession(session);
     }
 
@@ -95,6 +96,28 @@ public class DocumentServiceImplTest {
         DocumentEvent saved = captor.getValue();
         assertEquals(DocumentEventStatusEnum.PENDING.getValue(), saved.getContentStatus());
         assertEquals(DocumentEventStatusEnum.PENDING.getValue(), saved.getChunkStatus());
+        assertEquals(DocumentEventStatusEnum.NO_EXECUTE.getValue(), saved.getVectorStatus());
+        assertEquals(DocumentEventStatusEnum.NO_EXECUTE.getValue(), saved.getGraphStatus());
+    }
+
+    /**
+     * 共享库重置事件时同样保持向量化与图谱未执行
+     */
+    @Test
+    void shouldResetSharedEventWithoutVectorAndGraph() {
+        DocumentResult document = this.buildDocument(TENANT_ID);
+        document.setBaseType(ObjectTypeEnum.TENANT.getValue());
+        when(documentDao.queryDocument(any(DocumentQuery.class))).thenReturn(document);
+        DocumentEventResult eventResult = new DocumentEventResult();
+        eventResult.setId(EVENT_ID);
+        eventResult.setDocId(DOC_ID);
+        when(documentEventDao.queryDocumentEvent(any(DocumentEventQuery.class))).thenReturn(eventResult);
+        when(documentEventDao.updateDBById(any(DocumentEvent.class))).thenReturn(1);
+        ResultData<Void> result = documentService.batchResetEvent(List.of(DOC_ID));
+        assertEquals(ResultData.OK, result.getCode());
+        ArgumentCaptor<DocumentEvent> captor = ArgumentCaptor.forClass(DocumentEvent.class);
+        verify(documentEventDao).updateDBById(captor.capture());
+        DocumentEvent saved = captor.getValue();
         assertEquals(DocumentEventStatusEnum.NO_EXECUTE.getValue(), saved.getVectorStatus());
         assertEquals(DocumentEventStatusEnum.NO_EXECUTE.getValue(), saved.getGraphStatus());
     }

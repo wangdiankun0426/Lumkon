@@ -458,8 +458,10 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
                     updateEvent.setContentStatus(DocumentEventStatusEnum.PENDING.getValue());
                     updateEvent.setIndexStatus(DocumentEventStatusEnum.PENDING.getValue());
                     updateEvent.setChunkStatus(DocumentEventStatusEnum.PENDING.getValue());
-                    // 个人资料库不做向量化与图谱抽取，重置时保持未执行
-                    if (ObjectTypeEnum.USER.getValue().equals(documentResult.getBaseType())) {
+                    // 个人资料库与共享资料库不做向量化与图谱抽取，重置时保持未执行
+                    boolean libraryDocument = ObjectTypeEnum.USER.getValue().equals(documentResult.getBaseType())
+                            || ObjectTypeEnum.TENANT.getValue().equals(documentResult.getBaseType());
+                    if (libraryDocument) {
                         updateEvent.setVectorStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
                         updateEvent.setGraphStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
                     } else {

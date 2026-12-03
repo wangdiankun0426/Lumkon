@@ -298,8 +298,9 @@ public class DocumentChunkServiceImpl extends BaseService<DocumentQuery, Documen
             updateEvent.setId(eventResult.getId());
             updateEvent.setChunkStatus(DocumentEventStatusEnum.PENDING.getValue());
             updateEvent.setChunkRemark("手动触发重新分块");
-            // 个人资料库不做向量化与图谱抽取，保持未执行
-            if (ObjectTypeEnum.USER.getValue().equals(document.getBaseType())) {
+            // 个人库与共享库不做向量化与图谱抽取，保持未执行
+            if (ObjectTypeEnum.USER.getValue().equals(document.getBaseType())
+                    || ObjectTypeEnum.TENANT.getValue().equals(document.getBaseType())) {
                 updateEvent.setVectorStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
                 updateEvent.setGraphStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
             } else {
@@ -412,8 +413,9 @@ public class DocumentChunkServiceImpl extends BaseService<DocumentQuery, Documen
         }
         DocumentEvent updateEvent = new DocumentEvent();
         updateEvent.setId(eventResult.getId());
-        // 个人资料库不做向量化与图谱抽取，保持未执行
-        if (ObjectTypeEnum.USER.getValue().equals(document.getBaseType())) {
+        // 个人库与共享库不做向量化与图谱抽取，保持未执行
+        if (ObjectTypeEnum.USER.getValue().equals(document.getBaseType())
+                || ObjectTypeEnum.TENANT.getValue().equals(document.getBaseType())) {
             updateEvent.setVectorStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
             updateEvent.setGraphStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
         } else {

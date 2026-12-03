@@ -260,6 +260,28 @@ public class DocumentCategoryServiceImplTest {
     }
 
     /**
+     * 验证共享库可创建分类，归属类型为租户且租户取会话租户
+     */
+    @Test
+    void shouldCreateSharedCategoryForCurrentTenant() {
+        doReturn(220000000019L).when(categoryService).genObjectId(ObjectTypeEnum.DOCUMENT_CATEGORY);
+        when(documentCategoryDao.queryDocumentCategoryList(any(DocumentCategoryQuery.class))).thenReturn(new ArrayList<>());
+        when(documentCategoryDao.insertDB(any(DocumentCategory.class))).thenReturn(1);
+        when(redisService.incr(any(String.class), anyLong())).thenReturn(1L);
+        DocumentCategoryVO vo = new DocumentCategoryVO();
+        vo.setBaseId(TENANT_ID);
+        vo.setName("共享资料");
+        ResultData<Void> result = categoryService.createCategory(vo);
+        assertEquals(ResultData.OK, result.getCode());
+        ArgumentCaptor<DocumentCategory> captor = ArgumentCaptor.forClass(DocumentCategory.class);
+        verify(documentCategoryDao).insertDB(captor.capture());
+        DocumentCategory saved = captor.getValue();
+        assertEquals(TENANT_ID, saved.getBaseId());
+        assertEquals(ObjectTypeEnum.TENANT.getValue(), saved.getBaseType());
+        assertEquals(TENANT_ID, saved.getTenantId());
+    }
+
+    /**
      * 构造分类查询结果行
      * @param id 分类id
      * @param prtId 父分类id

@@ -30,10 +30,11 @@ import static org.mockito.Mockito.verifyNoInteractions;
  *
  * @author wangdiankun
  * @since 2026-12-02 14:00:00
- * 个人资料库分块测试，校验用户文档按默认参数分块且不查询知识库配置
+ * 资料库分块测试，校验个人库与共享库文档按默认参数分块且不查询知识库配置
  */
 public class KbVectorStoreUserChunkTest {
     private final static Long USER_ID = 201L;
+    private final static Long TENANT_ID = 103L;
     private final static Long DOC_ID = 900000000009L;
     private final static String CONTENT = "个人资料库文档内容，用于验证默认分块参数";
     private KbVectorStore kbVectorStore;
@@ -63,6 +64,24 @@ public class KbVectorStoreUserChunkTest {
         document.setId(DOC_ID);
         document.setBaseId(USER_ID);
         document.setBaseType(ObjectTypeEnum.USER.getValue());
+        document.setPath("D:/tmp/document.txt");
+        Timestamp now = new Timestamp(System.currentTimeMillis());
+        document.setCreatedDt(now);
+        document.setUpdatedDt(now);
+        kbVectorStore.addChunk(document, CONTENT);
+        verify(elasticsearchOperations, atLeastOnce()).index(any(IndexQuery.class), any(IndexCoordinates.class));
+        verifyNoInteractions(knowledgeDao, kgGraphDao);
+    }
+
+    /**
+     * 共享库文档使用默认分块参数入库，不查询知识库与图谱配置
+     */
+    @Test
+    void shouldChunkTenantSharedDocumentWithDefaultConfig() {
+        DocumentResult document = new DocumentResult();
+        document.setId(DOC_ID);
+        document.setBaseId(TENANT_ID);
+        document.setBaseType(ObjectTypeEnum.TENANT.getValue());
         document.setPath("D:/tmp/document.txt");
         Timestamp now = new Timestamp(System.currentTimeMillis());
         document.setCreatedDt(now);

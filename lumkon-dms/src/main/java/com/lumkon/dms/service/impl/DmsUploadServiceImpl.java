@@ -2,6 +2,7 @@ package com.lumkon.dms.service.impl;
 
 import com.lumkon.common.bean.base.BaseException;
 import com.lumkon.common.bean.base.ResultData;
+import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.bean.dms.result.ZipImportResult;
 import com.lumkon.common.bean.sys.query.AttachmentQuery;
 import com.lumkon.common.bean.sys.result.AttachmentResult;
@@ -354,13 +355,17 @@ public class DmsUploadServiceImpl extends BaseService<AttachmentQuery, Attachmen
     /**
      * 是否文档归档目标
      * @param prtId 归档目标父id
-     * @return 知识库、知识图谱或个人资料库返回 true
+     * @return 知识库、知识图谱、个人资料库或本租户共享库返回 true
      */
     private boolean isDocumentTarget(Long prtId) {
         if (prtId == null) {
             return false;
         }
         ObjectTypeEnum objEnum = super.getObjEnum(prtId);
+        if (ObjectTypeEnum.TENANT.equals(objEnum)) {
+            // 共享库归属租户，禁止跨租户归档
+            return prtId.equals(SessionHolder.getCurrentTenantId());
+        }
         return ObjectTypeEnum.KNOWLEDGE.equals(objEnum) || ObjectTypeEnum.KG_GRAPH.equals(objEnum)
                 || ObjectTypeEnum.USER.equals(objEnum);
     }
