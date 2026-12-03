@@ -1,5 +1,6 @@
 package com.lumkon.test.llm;
 
+import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.bean.llm.entity.Model;
 import com.lumkon.common.bean.llm.entity.Provider;
 import com.lumkon.common.bean.llm.result.ModelResult;
@@ -44,7 +45,7 @@ public class ModelFactoryCacheTest {
         ReflectionTestUtils.setField(modelFactory, "modelDao", modelDao);
         ModelResult modelResult = new ModelResult();
         modelResult.setId(1L);
-        modelResult.setDeleteFlag(1);
+        modelResult.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         modelResult.setContextLength(128000);
         when(modelDao.queryModel(any())).thenReturn(modelResult);
         Model model = ReflectionTestUtils.invokeMethod(modelFactory, "loadModel", 1L);

@@ -12,6 +12,7 @@ import com.lumkon.common.bean.dms.result.DocumentEventResult;
 import com.lumkon.common.bean.dms.result.DocumentResult;
 import com.lumkon.common.bean.dms.result.DocumentVersionResult;
 import com.lumkon.common.bean.sys.entity.Session;
+import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
 import com.lumkon.dao.dms.DocumentDao;
@@ -173,7 +174,7 @@ public class DocumentVersionServiceImplTest {
         documentResult.setPath("D:/docs/test." + ext);
         documentResult.setVersionNo(1);
         documentResult.setSize(1024L);
-        documentResult.setDeleteFlag(1);
+        documentResult.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         documentResult.setBaseType(ObjectTypeEnum.DOCUMENT.getValue());
         return documentResult;
     }

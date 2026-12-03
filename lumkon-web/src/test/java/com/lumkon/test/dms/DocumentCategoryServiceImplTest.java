@@ -10,6 +10,7 @@ import com.lumkon.common.bean.dms.vo.DocumentCategoryVO;
 import com.lumkon.common.bean.kb.query.KnowledgeQuery;
 import com.lumkon.common.bean.kb.result.KnowledgeResult;
 import com.lumkon.common.bean.sys.entity.Session;
+import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.enums.AccountTypeEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
@@ -84,7 +85,7 @@ public class DocumentCategoryServiceImplTest {
         KnowledgeResult knowledge = new KnowledgeResult();
         knowledge.setId(OWNER_KB_ID);
         knowledge.setTenantId(TENANT_ID);
-        knowledge.setDeleteFlag(1);
+        knowledge.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         when(knowledgeDao.queryKnowledge(any(KnowledgeQuery.class))).thenReturn(knowledge);
     }
 
@@ -282,6 +283,36 @@ public class DocumentCategoryServiceImplTest {
     }
 
     /**
+     * 共享库分类树保留角色数据权限过滤条件
+     */
+    @Test
+    void shouldKeepDataScopeForSharedCategoryTree() {
+        when(documentCategoryDao.queryDocumentCategoryList(any(DocumentCategoryQuery.class))).thenReturn(new ArrayList<>());
+        DocumentCategoryQuery query = new DocumentCategoryQuery();
+        query.setBaseId(TENANT_ID);
+        query.setDataScopeSQL("and (created_by = 201)");
+        categoryService.queryCategoryTreeList(query);
+        ArgumentCaptor<DocumentCategoryQuery> captor = ArgumentCaptor.forClass(DocumentCategoryQuery.class);
+        verify(documentCategoryDao).queryDocumentCategoryList(captor.capture());
+        assertEquals("and (created_by = 201)", captor.getValue().getDataScopeSQL());
+    }
+
+    /**
+     * 知识库分类树不追加角色数据权限过滤条件
+     */
+    @Test
+    void shouldClearDataScopeForKnowledgeCategoryTree() {
+        when(documentCategoryDao.queryDocumentCategoryList(any(DocumentCategoryQuery.class))).thenReturn(new ArrayList<>());
+        DocumentCategoryQuery query = new DocumentCategoryQuery();
+        query.setBaseId(OWNER_KB_ID);
+        query.setDataScopeSQL("and (created_by = 201)");
+        categoryService.queryCategoryTreeList(query);
+        ArgumentCaptor<DocumentCategoryQuery> captor = ArgumentCaptor.forClass(DocumentCategoryQuery.class);
+        verify(documentCategoryDao).queryDocumentCategoryList(captor.capture());
+        assertEquals("", captor.getValue().getDataScopeSQL());
+    }
+
+    /**
      * 构造分类查询结果行
      * @param id 分类id
      * @param prtId 父分类id
@@ -297,7 +328,7 @@ public class DocumentCategoryServiceImplTest {
         category.setBaseId(baseId);
         category.setName("cat-" + id);
         category.setTenantId(TENANT_ID);
-        category.setDeleteFlag(1);
+        category.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         return category;
     }
 

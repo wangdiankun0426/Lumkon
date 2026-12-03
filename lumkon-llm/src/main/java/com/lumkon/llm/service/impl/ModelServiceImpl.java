@@ -469,7 +469,7 @@ public class ModelServiceImpl extends BaseService<ModelQuery, ModelResult> imple
         candidateQuery.setTenantId(tenantId);
         candidateQuery.setType(type);
         candidateQuery.setStatus(StatusEnum.NORMAL.getValue());
-        candidateQuery.setDeleteFlag(1);
+        candidateQuery.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         candidateQuery.setPage(false);
         List<ModelResult> candidateList = modelDao.queryModelList(candidateQuery);
         if (CollectionUtil.isEmpty(candidateList) || candidateList.size() != fallbackModelIds.size()) {

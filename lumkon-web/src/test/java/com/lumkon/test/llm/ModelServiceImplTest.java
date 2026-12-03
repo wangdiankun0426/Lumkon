@@ -7,6 +7,7 @@ import com.lumkon.common.bean.llm.query.ModelQuery;
 import com.lumkon.common.bean.llm.result.ModelResult;
 import com.lumkon.common.bean.llm.vo.ModelVO;
 import com.lumkon.common.bean.sys.entity.Session;
+import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.enums.AccountTypeEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
@@ -318,7 +319,7 @@ public class ModelServiceImplTest {
         ModelResult originalModel = this.createModelResult(1L, 8L, 1);
         when(modelDao.queryModel(any())).thenReturn(originalModel);
         ModelResult deletedCandidate = this.createModelResult(2L, 8L, 1);
-        deletedCandidate.setDeleteFlag(-1);
+        deletedCandidate.setDeleteFlag(DeleteFlagEnum.DELETED.getValue());
         when(modelDao.queryModelList(any(ModelQuery.class))).thenReturn(List.of(deletedCandidate));
         ModelVO modelVO = new ModelVO();
         modelVO.setId(1L);
@@ -491,7 +492,7 @@ public class ModelServiceImplTest {
         modelResult.setTenantId(tenantId);
         modelResult.setType(type);
         modelResult.setStatus(StatusEnum.NORMAL.getValue());
-        modelResult.setDeleteFlag(1);
+        modelResult.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         return modelResult;
     }
 }

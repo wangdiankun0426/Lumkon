@@ -17,6 +17,7 @@ import com.lumkon.common.bean.chat.vo.ChatMsgVO;
 import com.lumkon.common.bean.chat.vo.DataContentVO;
 import com.lumkon.common.bean.llm.result.AgentResult;
 import com.lumkon.common.bean.llm.result.ModelResult;
+import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.enums.ChatMsgAttTypeEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.StatusEnum;
@@ -547,7 +548,7 @@ public class ChatMsgImageTest {
         failedMsg.setSenderId(113L);
         failedMsg.setReceiverId(20L);
         failedMsg.setMessage("模型服务暂时异常，请稍后重试");
-        failedMsg.setDeleteFlag(1);
+        failedMsg.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         failedMsg.setErrorType("SERVER");
         return failedMsg;
     }

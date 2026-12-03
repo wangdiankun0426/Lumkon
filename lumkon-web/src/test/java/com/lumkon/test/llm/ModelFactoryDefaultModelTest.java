@@ -2,6 +2,7 @@ package com.lumkon.test.llm;
 
 import com.lumkon.common.bean.llm.query.ModelQuery;
 import com.lumkon.common.bean.llm.result.ModelResult;
+import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.enums.ModelTypeEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.dao.llm.ModelDao;
@@ -218,7 +219,7 @@ public class ModelFactoryDefaultModelTest {
         model.setType(ModelTypeEnum.LANGUAGE.getType());
         model.setName("model-" + id);
         model.setStatus(StatusEnum.NORMAL.getValue());
-        model.setDeleteFlag(1);
+        model.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         model.setHealthStatus(healthStatus);
         model.setWeight(weight);
         return model;

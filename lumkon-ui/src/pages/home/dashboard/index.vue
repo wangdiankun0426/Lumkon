@@ -405,10 +405,7 @@ function toggleTrendMetric(metric: 'call' | 'token'): void {
 }
 
 function renderTrend(): void {
-  if (!usageTrend.value.length) {
-    setTrendOption({})
-    return
-  }
+  // 无数据时仍按日期区间渲染坐标轴与零值曲线，避免图表区域空白
   const { labels, fullLabels } = buildDateLabels(trendDays.value)
   const map: Record<string, TrendPoint> = {}
   fullLabels.forEach(full => {
@@ -429,6 +426,7 @@ function renderTrend(): void {
   const yAxis: Record<string, unknown>[] = [
     {
       type: 'value',
+      minInterval: 1,
       splitLine: { lineStyle: { color: tokens.split } },
       axisLabel: { color: tokens.text }
     }
@@ -436,6 +434,7 @@ function renderTrend(): void {
   if (showCall && showToken) {
     yAxis.push({
       type: 'value',
+      minInterval: 1,
       splitLine: { show: false },
       axisLabel: { show: false }
     })
@@ -500,10 +499,7 @@ function renderTrend(): void {
 }
 
 function renderDocTrend(): void {
-  if (!docTrend.value.length) {
-    setDocTrendOption({})
-    return
-  }
+  // 无数据时仍按日期区间渲染坐标轴与零值曲线，避免图表区域空白
   const { labels, fullLabels } = buildDateLabels(docTrendDays.value)
   const map: Record<string, number> = {}
   fullLabels.forEach(full => {
@@ -529,6 +525,7 @@ function renderDocTrend(): void {
     },
     yAxis: {
       type: 'value',
+      minInterval: 1,
       splitLine: { lineStyle: { color: tokens.split } },
       axisLabel: { color: tokens.text }
     },

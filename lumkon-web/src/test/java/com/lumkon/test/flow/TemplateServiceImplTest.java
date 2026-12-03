@@ -8,6 +8,7 @@ import com.lumkon.common.bean.flow.query.FlowTemplateQuery;
 import com.lumkon.common.bean.flow.result.FlowTemplateResult;
 import com.lumkon.common.bean.flow.vo.FlowTemplateFavoriteVO;
 import com.lumkon.common.bean.sys.entity.Session;
+import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.enums.AccountTypeEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.StatusEnum;
@@ -98,7 +99,7 @@ class TemplateServiceImplTest {
         when(templateDao.queryTemplate(any(FlowTemplateQuery.class))).thenReturn(this.buildTemplate(StatusEnum.NORMAL.getValue()));
         FlowTemplateFavorite existing = new FlowTemplateFavorite();
         existing.setId(9L);
-        existing.setDeleteFlag(-1);
+        existing.setDeleteFlag(DeleteFlagEnum.DELETED.getValue());
         when(templateFavoriteDao.queryFavorite(USER_ID, TEMPLATE_ID)).thenReturn(existing);
         when(templateFavoriteDao.updateDBById(any(FlowTemplateFavorite.class))).thenReturn(1);
         ResultData<Void> result = templateService.favoriteTemplate(this.buildFavoriteVO());
@@ -128,7 +129,7 @@ class TemplateServiceImplTest {
     void shouldUnfavoriteExistingFavorite() {
         FlowTemplateFavorite existing = new FlowTemplateFavorite();
         existing.setId(9L);
-        existing.setDeleteFlag(1);
+        existing.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         when(templateFavoriteDao.queryFavorite(USER_ID, TEMPLATE_ID)).thenReturn(existing);
         when(templateFavoriteDao.deleteDBById(any(FlowTemplateFavorite.class))).thenReturn(1);
         ResultData<Void> result = templateService.unfavoriteTemplate(this.buildFavoriteVO());
@@ -194,7 +195,7 @@ class TemplateServiceImplTest {
         template.setId(TEMPLATE_ID);
         template.setTenantId(TENANT_ID);
         template.setStatus(status);
-        template.setDeleteFlag(1);
+        template.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         return template;
     }
 }

@@ -2,6 +2,7 @@ package com.lumkon.test.llm;
 
 import com.lumkon.common.bean.llm.query.ModelQuery;
 import com.lumkon.common.bean.llm.result.ModelResult;
+import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.enums.ModelTypeEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.dao.llm.ModelDao;
@@ -93,7 +94,7 @@ public class ModelFactoryVisionTest {
         model.setName("vision-model-" + id);
         model.setStatus(StatusEnum.NORMAL.getValue());
         model.setSupportVision(StatusEnum.NORMAL.getValue());
-        model.setDeleteFlag(1);
+        model.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         model.setHealthStatus(healthStatus);
         model.setWeight(weight);
         return model;

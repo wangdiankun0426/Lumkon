@@ -1,5 +1,6 @@
 package com.lumkon.test.llm;
 
+import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.bean.llm.dto.ModelInfo;
 import com.lumkon.common.bean.llm.query.ModelQuery;
 import com.lumkon.common.bean.llm.query.ProviderQuery;
@@ -139,7 +140,7 @@ public class ModelFactoryFallbackTest {
         model.setName("model-" + id);
         model.setFallbackModelIds(fallbackModelIds);
         model.setStatus(1);
-        model.setDeleteFlag(1);
+        model.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         return model;
     }
 

@@ -3,6 +3,7 @@ package com.lumkon.test.llm;
 import com.lumkon.common.bean.llm.entity.Model;
 import com.lumkon.common.bean.llm.query.ModelQuery;
 import com.lumkon.common.bean.llm.result.ModelResult;
+import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.dao.llm.ModelDao;
 import com.lumkon.llm.model.health.ModelHealthProber;
@@ -168,7 +169,7 @@ public class ModelHealthTaskTest {
         model.setType(1);
         model.setName("model-" + id);
         model.setStatus(StatusEnum.NORMAL.getValue());
-        model.setDeleteFlag(1);
+        model.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         model.setHealthStatus(healthStatus);
         return model;
     }

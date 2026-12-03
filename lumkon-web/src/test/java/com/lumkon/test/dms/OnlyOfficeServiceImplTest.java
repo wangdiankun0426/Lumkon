@@ -10,6 +10,7 @@ import com.lumkon.common.bean.sys.query.AttachmentQuery;
 import com.lumkon.common.bean.sys.query.UserQuery;
 import com.lumkon.common.bean.sys.result.AttachmentResult;
 import com.lumkon.common.bean.sys.result.UserResult;
+import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.config.redis.RedisService;
 import com.lumkon.dao.dms.AttachmentDao;
@@ -301,7 +302,7 @@ public class OnlyOfficeServiceImplTest {
         documentResult.setPath("D:/docs/test." + ext);
         documentResult.setVersionNo(1);
         documentResult.setSize(1024L);
-        documentResult.setDeleteFlag(1);
+        documentResult.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         return documentResult;
     }
 
@@ -320,7 +321,7 @@ public class OnlyOfficeServiceImplTest {
         versionResult.setPath("D:/docs/history." + ext);
         versionResult.setVersionNo(versionNo);
         versionResult.setSize(2048L);
-        versionResult.setDeleteFlag(1);
+        versionResult.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         return versionResult;
     }
 
@@ -336,7 +337,7 @@ public class OnlyOfficeServiceImplTest {
         attachmentResult.setExt(ext);
         attachmentResult.setPath("D:/docs/attachment." + ext);
         attachmentResult.setSize(4096L);
-        attachmentResult.setDeleteFlag(1);
+        attachmentResult.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         return attachmentResult;
     }
 }

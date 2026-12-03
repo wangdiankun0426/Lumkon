@@ -95,6 +95,7 @@
         from dms_document_category
         where 1 = 1
         <include refid="searchCondition"/>
+        ${dataScopeSQL}
         order by
         <include refid="sortCondition"/>
         <if test="page == true">

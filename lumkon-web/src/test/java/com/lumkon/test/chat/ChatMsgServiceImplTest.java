@@ -12,6 +12,7 @@ import com.lumkon.common.bean.chat.result.ChatSpaceResult;
 import com.lumkon.common.bean.chat.vo.ChatMsgVO;
 import com.lumkon.common.bean.llm.result.AgentResult;
 import com.lumkon.common.bean.llm.result.ModelResult;
+import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ModelErrorTypeEnum;
 import com.lumkon.common.utils.JsonUtil;
@@ -453,7 +454,7 @@ public class ChatMsgServiceImplTest {
         ResultData<Void> notExist = service.retryChatMsg(retryVO);
         assertEquals(ErrorCodeEnum.CHAT_MSG_NOT_EXIST.getValue(), notExist.getCode());
         ChatMsgResult deletedMsg = this.createFailedMsg("SERVER");
-        deletedMsg.setDeleteFlag(-1);
+        deletedMsg.setDeleteFlag(DeleteFlagEnum.DELETED.getValue());
         when(chatMsgDao.queryChatMsg(any(ChatMsgQuery.class))).thenReturn(deletedMsg);
         ResultData<Void> deleted = service.retryChatMsg(retryVO);
         assertEquals(ErrorCodeEnum.CHAT_MSG_NOT_EXIST.getValue(), deleted.getCode());
@@ -911,7 +912,7 @@ public class ChatMsgServiceImplTest {
         failedMsg.setSenderId(113L);
         failedMsg.setReceiverId(20L);
         failedMsg.setMessage("模型服务暂时异常，请稍后重试");
-        failedMsg.setDeleteFlag(1);
+        failedMsg.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         failedMsg.setErrorType(errorType);
         return failedMsg;
     }

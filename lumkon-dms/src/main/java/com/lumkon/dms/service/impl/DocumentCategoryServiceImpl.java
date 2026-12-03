@@ -15,6 +15,7 @@ import com.lumkon.common.bean.kb.result.KnowledgeResult;
 import com.lumkon.common.bean.kg.query.KgGraphQuery;
 import com.lumkon.common.bean.kg.result.KgGraphResult;
 import com.lumkon.common.constant.ObjectCacheKey;
+import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
 import com.lumkon.common.enums.AuditEventEnum;
@@ -22,6 +23,7 @@ import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.common.utils.TreeUtil;
 import com.lumkon.config.aspectj.annotation.AuditEvent;
+import com.lumkon.config.aspectj.annotation.DataScope;
 import com.lumkon.config.aspectj.annotation.LogPrint;
 import com.lumkon.config.redis.RedisService;
 import com.lumkon.dao.dms.DocumentCategoryDao;
@@ -198,7 +200,7 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
         this.assertTenant(category.getTenantId());
         DocumentCategoryQuery childQuery = new DocumentCategoryQuery();
         childQuery.setPrtId(category.getId());
-        childQuery.setDeleteFlag(1);
+        childQuery.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         int childCount = documentCategoryDao.queryDocumentCategoryCount(childQuery);
         if (childCount > 0) {
             result.setErrorCode(ErrorCodeEnum.DOCUMENT_CATEGORY_HAS_CHILD);
@@ -227,6 +229,7 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
      * @return 分类树列表
      */
     @Override
+    @DataScope
     public ResultData<List<DocumentCategoryTree>> queryCategoryTreeList(DocumentCategoryQuery query) {
         ResultData<List<DocumentCategoryTree>> result = new ResultData<>();
         if (query == null || query.getBaseId() == null) {
@@ -238,8 +241,12 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
+        // 仅共享库按角色数据权限过滤分类，知识库与图谱保持原有可见范围
+        if (!ObjectTypeEnum.TENANT.getValue().equals(base.getBaseType())) {
+            query.setDataScopeSQL("");
+        }
         query.setPage(false);
-        query.setDeleteFlag(1);
+        query.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         List<DocumentCategoryResult> rows = documentCategoryDao.queryDocumentCategoryList(query);
         List<DocumentCategoryTree> nodes = new ArrayList<>();
         for (DocumentCategoryResult row : rows) {
@@ -272,7 +279,7 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
         }
         DocumentCategoryQuery query = new DocumentCategoryQuery();
         query.setIds(new ArrayList<>(categoryIds));
-        query.setDeleteFlag(1);
+        query.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         query.setPage(false);
         List<DocumentCategoryResult> rows = documentCategoryDao.queryDocumentCategoryList(query);
         for (DocumentCategoryResult row : rows) {
@@ -348,7 +355,7 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
         query.setBaseId(baseId);
         query.setPrtId(prtId);
         query.setNameExact(name);
-        query.setDeleteFlag(1);
+        query.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         query.setPage(false);
         List<DocumentCategoryResult> rows = documentCategoryDao.queryDocumentCategoryList(query);
         if (CollectionUtil.isEmpty(rows)) {
@@ -497,7 +504,7 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
         query.setBaseId(baseId);
         query.setPrtId(prtId);
         query.setNameExact(name);
-        query.setDeleteFlag(1);
+        query.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         query.setPage(false);
         List<DocumentCategoryResult> rows = documentCategoryDao.queryDocumentCategoryList(query);
         for (DocumentCategoryResult row : rows) {

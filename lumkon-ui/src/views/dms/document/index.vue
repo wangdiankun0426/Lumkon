@@ -141,7 +141,7 @@
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item v-if="hasDmsPermi('dms:category:create')" command="child">
-                        <el-icon><FolderAdd /></el-icon>新增子分类
+                        <el-icon><FolderAdd /></el-icon>新增分类
                       </el-dropdown-item>
                       <el-dropdown-item v-if="hasDmsPermi('dms:category:update')" command="edit">
                         <el-icon><Edit /></el-icon>重命名
@@ -163,23 +163,25 @@
       <el-table
           height="calc(100vh - 240px)"
           :data="documentList"
-          highlight-current-row
       >
-        <el-table-column prop="id" label="编号" width="60" align="center"/>
+        <el-table-column prop="id" label="编号" width="80" align="center"/>
         <el-table-column prop="name" label="名称" min-width="300px" align="left">
           <template #default="scope">
-            <DocumentIcon :ext="scope.row.ext" />
-            <el-link
-                class="document-name-link"
-                underline="never"
-                @click="handlePreviewDocument(scope.row)"
-            >
-              {{ scope.row.name }}
-            </el-link>
-            <el-tag size="small" type="info" style="margin-left: 4px">V{{ scope.row.versionNo }}</el-tag>
+            <div class="document-name-cell">
+              <DocumentIcon :ext="scope.row.ext" />
+              <el-link
+                  class="document-name-link"
+                  underline="never"
+                  :title="scope.row.name"
+                  @click="handlePreviewDocument(scope.row)"
+              >
+                {{ scope.row.name }}
+              </el-link>
+              <el-tag class="document-version-tag" size="small" type="info">V{{ scope.row.versionNo }}</el-tag>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="" :width="isGraph ? 300 : 240" align="center">
+        <el-table-column label="" :width="isGraph ? 620 : 560" align="center">
           <template #default="scope">
             <div class="row-actions">
               <el-button v-if="isGraph" type="primary" text @click="handleOpenGraphDetail(scope.row.id)">
@@ -202,37 +204,28 @@
                 <el-icon><Tickets /></el-icon>
                 <span style="font-size: 12px; font-weight: 400">元数据</span>
               </el-button>
+              <el-button v-if="hasDmsPermi('dms:upload:create')" type="primary" text @click="handleUploadNewVersion(scope.row)">
+                <el-icon><Upload /></el-icon>
+                <span style="font-size: 12px; font-weight: 400">签入</span>
+              </el-button>
+              <el-button v-if="isEditableDocument(scope.row) && hasDmsPermi('dms:document:update')" type="warning" text @click="handleEditDocument(scope.row)">
+                <el-icon><EditPen /></el-icon>
+                <span style="font-size: 12px; font-weight: 400">编辑</span>
+              </el-button>
+              <el-button v-if="hasDmsPermi('dms:document:update')" type="success" text @click="handleOpenUpdateDocumentForm(scope.row)">
+                <el-icon><Edit /></el-icon>
+                <span style="font-size: 12px; font-weight: 400">重命名</span>
+              </el-button>
+              <el-button v-if="hasDmsPermi('dms:document:delete')" type="danger" text @click="handleDeleteDocument(scope.row.id)">
+                <el-icon><Delete /></el-icon>
+                <span style="font-size: 12px; font-weight: 400">删除</span>
+              </el-button>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="categoryName" label="所属分类" width="130" align="center">
-          <template #default="scope">
-            <span>{{ scope.row.categoryName || '未分类' }}</span>
-          </template>
-        </el-table-column>
         <el-table-column prop="sizeStr" label="大小" align="center"/>
-        <el-table-column prop="ownerName" label="所有者" align="center" />
+        <el-table-column prop="ownerName" label="所有者" width="160" align="center" />
         <el-table-column prop="createdDt" label="创建时间" width="160" align="center"/>
-        <el-table-column fixed="right" label="操作" width="300" align="center">
-          <template #default="scope">
-            <el-button v-if="hasDmsPermi('dms:upload:create')" type="primary" text @click="handleUploadNewVersion(scope.row)">
-              <el-icon><Upload /></el-icon>
-              <span style="font-size: 12px; font-weight: 400">上传</span>
-            </el-button>
-            <el-button v-if="isEditableDocument(scope.row) && hasDmsPermi('dms:document:update')" type="warning" text @click="handleEditDocument(scope.row)">
-              <el-icon><EditPen /></el-icon>
-              <span style="font-size: 12px; font-weight: 400">编辑</span>
-            </el-button>
-            <el-button v-if="hasDmsPermi('dms:document:update')" type="success" text @click="handleOpenUpdateDocumentForm(scope.row)">
-              <el-icon><Edit /></el-icon>
-              <span style="font-size: 12px; font-weight: 400">修改</span>
-            </el-button>
-            <el-button v-if="hasDmsPermi('dms:document:delete')" type="danger" text @click="handleDeleteDocument(scope.row.id)">
-              <el-icon><Delete /></el-icon>
-              <span style="font-size: 12px; font-weight: 400">删除</span>
-            </el-button>
-          </template>
-        </el-table-column>
       </el-table>
         <!-- 分页 -->
         <div>
@@ -250,7 +243,7 @@
       </div>
     </div>
 
-    <!-- 文档修改表单 -->
+    <!-- 文档重命名表单 -->
     <el-drawer
         v-model="documentFormVisible"
         :title="documentFormTitle"
@@ -289,7 +282,7 @@
           <el-input v-model="documentForm.updatedDt" placeholder="修改时间" readonly />
         </el-form-item>
       </el-form>
-      <form-tip :warn-tips="['修改文档名称不会影响文件本身，但会影响检索关键词匹配，请谨慎操作。']"/>
+      <form-tip :warn-tips="['重命名不会影响文件本身，但会影响检索关键词匹配，请谨慎操作。']"/>
       <template #footer>
         <div class="dialog-footer">
           <el-button type="primary" @click="handleSubmitDocumentForm">保存</el-button>
@@ -417,7 +410,7 @@ import SharedLibrary from '@/assets/icons/sharedLibrary.vue'
 import { getFileType, isOfficeEditable, FILE_TYPE } from '@/utils/documentUtil'
 
 /**
- * 文档修改表单本地类型，sizeStr/kbName 等为只读展示字段
+ * 文档重命名表单本地类型，sizeStr/kbName 等为只读展示字段
  */
 interface DocumentForm {
   /**
@@ -567,7 +560,7 @@ const documentList = ref<DocumentResult[]>([])
 const total = ref<number>(0)
 const pageSizes = [30, 50, 100]
 
-// 文档修改表单
+// 文档重命名表单
 const documentFormVisible = ref<boolean>(false)
 const documentFormTitle = ref<string>('')
 const documentFormRef = ref<FormInstance | null>(null)
@@ -774,7 +767,7 @@ function handleUploadNewVersion(row: DocumentResult): void {
 }
 
 /**
- * 提交文档修改表单
+ * 提交文档重命名表单
  */
 function handleSubmitDocumentForm(): void {
   documentFormRef.value?.validate(valid => {
@@ -790,7 +783,7 @@ function handleSubmitDocumentForm(): void {
     const data: DocumentSaveParams = { id: documentForm.value.id, name: fullName }
     updateDocumentAPI(data).then(res => {
       if (!isOk(res)) return
-      ElMessage.success('文档修改成功')
+      ElMessage.success('重命名成功')
       handleCloseDocumentForm()
       handleGetDocumentList()
     })
@@ -833,7 +826,7 @@ function handleDeleteDocument(id: number): void {
 }
 
 /**
- * 打开修改文档表单
+ * 打开文档重命名表单
  * @param row 文档行数据
  */
 function handleOpenUpdateDocumentForm(row: DocumentResult): void {
@@ -855,7 +848,7 @@ function handleOpenUpdateDocumentForm(row: DocumentResult): void {
     documentForm.value.createdDt = res.data.createdDt
     documentForm.value.updatedByName = res.data.updatedByName
     documentForm.value.updatedDt = res.data.updatedDt
-    documentFormTitle.value = '修改文档'
+    documentFormTitle.value = '重命名文档'
     documentFormVisible.value = true
   })
 }
@@ -1456,12 +1449,35 @@ function handleOpenZipImport(): void {
   gap: $spacing-sm;
 }
 
+.document-name-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
 .document-name-link {
+  min-width: 0;
+  overflow: hidden;
   color: $color-text-primary;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transition: color $transition-fast;
+
+  :deep(.el-link__inner) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   &:hover {
     color: $color-primary;
   }
+}
+
+.document-version-tag {
+  flex-shrink: 0;
+  margin-left: $spacing-xs;
 }
 
 .kd-body {
@@ -1624,8 +1640,13 @@ function handleOpenZipImport(): void {
 .row-actions {
   display: flex;
   justify-content: center;
+  gap: 2px;
   opacity: 0;
   transition: opacity $transition-fast;
+
+  :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
 }
 
 :deep(.el-table__row:hover) .row-actions {

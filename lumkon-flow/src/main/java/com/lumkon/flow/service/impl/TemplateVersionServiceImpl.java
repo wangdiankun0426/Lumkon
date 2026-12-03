@@ -21,6 +21,7 @@ import com.lumkon.dao.flow.FlowTemplateNodeTaskDao;
 import com.lumkon.dao.flow.FlowTemplateNodeTaskParamDao;
 import com.lumkon.dao.flow.FlowTemplateSequenceDao;
 import com.lumkon.dao.flow.FlowTemplateVersionDao;
+import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.flow.service.IFlowableService;
 import com.lumkon.flow.service.IFlowTemplateVersionService;
@@ -272,7 +273,7 @@ public class TemplateVersionServiceImpl extends BaseService<FlowTemplateVersionQ
             result.setErrorCode(ErrorCodeEnum.FLOW_TEMPLATE_NOT_EXIST);
             return result;
         }
-        query.setDeleteFlag(1);
+        query.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         PageResult<FlowTemplateVersionResult> list = super.pageList(query);
         result.setData(list);
         result.setCode(ResultData.OK);
