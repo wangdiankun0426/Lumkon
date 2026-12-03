@@ -4,6 +4,7 @@ import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.home.query.DashboardQuery;
 import com.lumkon.common.bean.home.result.DashboardHotResult;
 import com.lumkon.common.bean.home.result.DashboardOverviewResult;
+import com.lumkon.common.bean.home.result.DocumentUploadTrendResult;
 import com.lumkon.common.bean.home.result.FlowCountResult;
 import com.lumkon.common.bean.llm.result.ModelUsageTrendResult;
 
@@ -45,4 +46,11 @@ public interface IHomeService {
      * @return 推荐榜
      */
     ResultData<List<DashboardHotResult>> queryRecommend();
+
+    /**
+     * 我的文档上传趋势
+     * @param query 查询参数
+     * @return 按天统计列表
+     */
+    ResultData<List<DocumentUploadTrendResult>> queryDocumentUploadTrend(DashboardQuery query);
 }

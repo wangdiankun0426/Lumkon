@@ -17,6 +17,7 @@ import com.lumkon.common.bean.dms.result.DocumentEventResult;
 import com.lumkon.common.bean.dms.result.DocumentResult;
 import com.lumkon.common.bean.kb.result.KnowledgeResult;
 import com.lumkon.common.bean.dms.vo.DocumentVO;
+import com.lumkon.common.bean.home.result.DocumentUploadTrendResult;
 import com.lumkon.common.bean.kg.query.KgGraphQuery;
 import com.lumkon.common.bean.kg.result.KgGraphResult;
 import com.lumkon.common.bean.sys.query.AttachmentQuery;
@@ -603,5 +604,33 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
     @Override
     protected Long queryMaxId() {
         return documentDao.queryDocumentMaxId();
+    }
+
+    /**
+     * 统计我的个人资料库文档数量
+     * @return 文档数量
+     */
+    @Override
+    public int countMyDocuments() {
+        Long userId = SessionHolder.getCurrentUserId();
+        if (userId == null) {
+            return 0;
+        }
+        return documentDao.queryDocumentCountByPrtId(userId);
+    }
+
+    /**
+     * 按天统计我上传的文档数量
+     * @param startTime 开始时间
+     * @param endTime 结束时间
+     * @return 按天统计结果
+     */
+    @Override
+    public List<DocumentUploadTrendResult> queryMyUploadTrend(String startTime, String endTime) {
+        Long userId = SessionHolder.getCurrentUserId();
+        if (userId == null) {
+            return new ArrayList<>();
+        }
+        return documentDao.queryUploadTrend(userId, startTime, endTime);
     }
 }

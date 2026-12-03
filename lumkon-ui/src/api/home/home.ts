@@ -50,6 +50,11 @@ export interface DashboardOverviewResult {
      * 工作流数量
      */
     workflowCount?: number;
+
+    /**
+     * 我的文档数量
+     */
+    documentCount?: number;
 }
 
 /**
@@ -75,6 +80,21 @@ export interface ModelUsageTrendResult {
      * 调用次数
      */
     callCount?: number;
+}
+
+/**
+ * 文档上传趋势按天统计行，对应后端 DocumentUploadTrendResult
+ */
+export interface DocumentUploadTrendResult {
+    /**
+     * 日期，yyyy-MM-dd
+     */
+    dt?: string;
+
+    /**
+     * 上传文档数量
+     */
+    uploadCount?: number;
 }
 
 /**
@@ -169,6 +189,19 @@ export function queryFlowCountAPI(): Promise<ApiResult<FlowCountResult> | undefi
     return request<FlowCountResult>({
         url: '/home/flowCount',
         method: 'get'
+    });
+}
+
+/**
+ * 查询我的文档上传趋势，按天统计
+ * @param params rangeDays 统计天数
+ * @returns 按天统计数组
+ */
+export function queryDocumentUploadTrendAPI(params: DashboardQuery): Promise<ApiResult<DocumentUploadTrendResult[]> | undefined> {
+    return request<DocumentUploadTrendResult[]>({
+        url: '/home/documentUploadTrend',
+        method: 'get',
+        params: params
     });
 }
 

@@ -83,6 +83,8 @@ import {ref, watch, onMounted, onBeforeUnmount, computed} from 'vue';
 import {
   pageTemplateListAPI,
   showTemplateDetailAPI,
+  favoriteTemplateAPI,
+  unfavoriteTemplateAPI,
   type FlowTemplateResult,
   type FlowTemplateQuery,
 } from '@/api/flow/template';
@@ -274,9 +276,40 @@ function handleCurrentChange(pageNo: number): void {
  * @param item
  */
 function cardActions(item: FlowTemplateResult): { key: string; label: string; icon: string; perms?: string[]; onClick: () => void }[] {
-  return [
+  const templateId = item.id;
+  const favorited = item.favorite === true;
+  const actions: { key: string; label: string; icon: string; perms?: string[]; onClick: () => void }[] = [
     { key: 'apply', label: '申请', icon: 'CirclePlus', perms: ['flow:instance:create'], onClick: () => handleOpenTemplate(item.id) }
   ];
+  if (templateId != null) {
+    actions.push({
+      key: 'favorite',
+      label: favorited ? '已收藏' : '收藏',
+      icon: favorited ? 'StarFilled' : 'Star',
+      onClick: () => handleToggleFavorite(item)
+    });
+  }
+  return actions;
+}
+
+/**
+ * 切换流程模板收藏状态
+ * @param item 流程模板
+ */
+function handleToggleFavorite(item: FlowTemplateResult): void {
+  const templateId = item.id;
+  if (templateId == null) {
+    return;
+  }
+  const favorited = item.favorite === true;
+  const api = favorited ? unfavoriteTemplateAPI : favoriteTemplateAPI;
+  api({ templateId }).then(res => {
+    if (!isOk(res)) {
+      return;
+    }
+    item.favorite = !favorited;
+    ElMessage.success(favorited ? '已取消收藏' : '收藏成功');
+  });
 }
 
 /**

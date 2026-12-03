@@ -45,9 +45,4 @@ public class DocumentCategoryResult extends BaseResult {
      * 排序
      **/
     private Integer orderNum;
-
-    /**
-     * 分类下文档数量
-     **/
-    private Integer documentCount;
 }

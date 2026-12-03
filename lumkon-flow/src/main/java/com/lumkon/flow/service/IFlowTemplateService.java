@@ -2,9 +2,12 @@ package com.lumkon.flow.service;
 
 import com.lumkon.common.bean.flow.query.FlowTemplateQuery;
 import com.lumkon.common.bean.flow.result.FlowTemplateResult;
+import com.lumkon.common.bean.flow.vo.FlowTemplateFavoriteVO;
 import com.lumkon.common.bean.flow.vo.FlowTemplateVO;
 import com.lumkon.common.bean.base.PageResult;
 import com.lumkon.common.bean.base.ResultData;
+
+import java.util.List;
 
 /**
  * +++/\_/\
@@ -57,4 +60,24 @@ public interface IFlowTemplateService {
      * @return 显示结果
      */
     ResultData<FlowTemplateResult> showTemplateDetail(FlowTemplateQuery query);
+
+    /**
+     * 收藏流程模板
+     * @param favoriteVO 收藏参数
+     * @return 收藏结果
+     */
+    ResultData<Void> favoriteTemplate(FlowTemplateFavoriteVO favoriteVO);
+
+    /**
+     * 取消收藏流程模板
+     * @param favoriteVO 收藏参数
+     * @return 取消结果
+     */
+    ResultData<Void> unfavoriteTemplate(FlowTemplateFavoriteVO favoriteVO);
+
+    /**
+     * 查询当前用户收藏的模板列表
+     * @return 模板列表
+     */
+    ResultData<List<FlowTemplateResult>> queryFavoriteTemplateList();
 }

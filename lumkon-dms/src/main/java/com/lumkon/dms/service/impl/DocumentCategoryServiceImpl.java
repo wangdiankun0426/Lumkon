@@ -222,7 +222,7 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
     }
 
     /**
-     * 查询归属对象下的分类树，节点携带层级码与文档数量
+     * 查询归属对象下的分类树，节点携带层级码
      * @param query 查询参数
      * @return 分类树列表
      */
@@ -251,11 +251,6 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
             node.setCode(row.getCode());
             node.setOrderNum(row.getOrderNum());
             nodes.add(node);
-        }
-        Map<Long, Integer> countMap = this.queryDocCountMap(query.getOwnerId());
-        for (DocumentCategoryTree node : nodes) {
-            Integer count = countMap.get(node.getId());
-            node.setDocumentCount(count == null ? 0 : count);
         }
         TreeUtil<DocumentCategoryTree> treeUtil = new TreeUtil<>();
         List<DocumentCategoryTree> treeList = treeUtil.convertTreeList(nodes);

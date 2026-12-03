@@ -4,6 +4,7 @@ import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.home.query.DashboardQuery;
 import com.lumkon.common.bean.home.result.DashboardHotResult;
 import com.lumkon.common.bean.home.result.DashboardOverviewResult;
+import com.lumkon.common.bean.home.result.DocumentUploadTrendResult;
 import com.lumkon.common.bean.home.result.FlowCountResult;
 import com.lumkon.common.bean.llm.result.ModelUsageTrendResult;
 import com.lumkon.home.service.IHomeService;
@@ -71,5 +72,16 @@ public class HomeController {
     @GetMapping("recommend")
     public ResultData<List<DashboardHotResult>> recommend() {
         return homeService.queryRecommend();
+    }
+
+    /**
+     * 我的文档上传趋势，按天统计
+     * @param query 查询参数
+     * @return 按天统计列表
+     */
+    @RequiresPermi("home:dashboard:query")
+    @GetMapping("documentUploadTrend")
+    public ResultData<List<DocumentUploadTrendResult>> documentUploadTrend(DashboardQuery query) {
+        return homeService.queryDocumentUploadTrend(query);
     }
 }

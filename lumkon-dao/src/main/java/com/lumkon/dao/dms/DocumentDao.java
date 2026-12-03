@@ -4,6 +4,7 @@ import com.lumkon.common.bean.dms.entity.Document;
 import com.lumkon.common.bean.dms.query.DocumentQuery;
 import com.lumkon.common.bean.dms.result.DocumentCountResult;
 import com.lumkon.common.bean.dms.result.DocumentResult;
+import com.lumkon.common.bean.home.result.DocumentUploadTrendResult;
 import com.lumkon.dao.BaseDao;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -94,4 +95,23 @@ public interface DocumentDao extends BaseDao<Document> {
      * @return 更新数量
      */
     int replaceCategoryCodePrefix(@Param("ownerId") Long ownerId, @Param("oldCode") String oldCode, @Param("newCode") String newCode);
+
+    /**
+     * 统计指定归属对象下的有效文档数量
+     * @param prtId 父id
+     * @return 文档数量
+     */
+    @Select("select count(1) from dms_document where prt_id = #{prtId} and delete_flag = 1")
+    int queryDocumentCountByPrtId(@Param("prtId") Long prtId);
+
+    /**
+     * 按天统计指定用户上传的文档数量
+     * @param ownerId 上传用户id
+     * @param startTime 开始时间
+     * @param endTime 结束时间
+     * @return 按天统计结果
+     */
+    List<DocumentUploadTrendResult> queryUploadTrend(@Param("ownerId") Long ownerId,
+                                                     @Param("startTime") String startTime,
+                                                     @Param("endTime") String endTime);
 }

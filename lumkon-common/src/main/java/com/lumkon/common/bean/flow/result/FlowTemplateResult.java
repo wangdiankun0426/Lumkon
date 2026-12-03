@@ -79,4 +79,9 @@ public class FlowTemplateResult extends BaseResult {
      * 流程图json
      **/
     private String bpmJson;
+
+    /**
+     * 当前用户是否已收藏
+     **/
+    private Boolean favorite;
 }

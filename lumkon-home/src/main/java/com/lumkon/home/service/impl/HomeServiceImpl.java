@@ -6,6 +6,7 @@ import com.lumkon.common.bean.home.query.DashboardQuery;
 import com.lumkon.common.bean.home.result.DashboardHotResult;
 import com.lumkon.common.bean.home.result.DashboardOverviewResult;
 import com.lumkon.common.bean.home.result.DashboardUsageSummaryResult;
+import com.lumkon.common.bean.home.result.DocumentUploadTrendResult;
 import com.lumkon.common.bean.home.result.FlowCountResult;
 import com.lumkon.common.bean.llm.query.AgentQuery;
 import com.lumkon.common.bean.llm.query.ModelQuery;
@@ -15,6 +16,7 @@ import com.lumkon.common.enums.ModelTypeEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.DateUtil;
+import com.lumkon.dms.service.IDocumentService;
 import com.lumkon.flow.service.IFlowInstanceService;
 import com.lumkon.home.service.IHomeService;
 import com.lumkon.llm.service.IAgentService;
@@ -68,6 +70,8 @@ public class HomeServiceImpl implements IHomeService {
     private IWorkflowService workflowService;
     @Autowired
     private IWorkflowInstanceService workflowInstanceService;
+    @Autowired
+    private IDocumentService documentService;
 
     /**
      * 工作台总览，模型用量与资产数量合并返回
@@ -95,6 +99,7 @@ public class HomeServiceImpl implements IHomeService {
         workflowQuery.setStatus(StatusEnum.NORMAL.getValue());
         ResultData<Integer> workflowResult = workflowService.countMyWorkflows(workflowQuery);
         overview.setWorkflowCount(workflowResult.getData());
+        overview.setDocumentCount(documentService.countMyDocuments());
         result.setData(overview);
         result.setCode(ResultData.OK);
         return result;
@@ -159,6 +164,21 @@ public class HomeServiceImpl implements IHomeService {
             recommend = new ArrayList<>(topList);
         }
         result.setData(recommend);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 我的文档上传趋势
+     * @param query 查询参数
+     * @return 按天统计列表
+     */
+    @Override
+    public ResultData<List<DocumentUploadTrendResult>> queryDocumentUploadTrend(DashboardQuery query) {
+        ResultData<List<DocumentUploadTrendResult>> result = new ResultData<>();
+        String[] timeRange = this.buildTimeRange(query);
+        List<DocumentUploadTrendResult> trend = documentService.queryMyUploadTrend(timeRange[0], timeRange[1]);
+        result.setData(trend);
         result.setCode(ResultData.OK);
         return result;
     }

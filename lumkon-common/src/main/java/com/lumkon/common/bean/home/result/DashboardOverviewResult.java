@@ -49,4 +49,9 @@ public class DashboardOverviewResult {
      * 工作流数量
      */
     private Integer workflowCount;
+
+    /**
+     * 我的文档数量
+     */
+    private Integer documentCount;
 }

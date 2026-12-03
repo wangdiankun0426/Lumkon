@@ -43,11 +43,6 @@ export interface DocumentCategoryTreeNode {
     orderNum?: number;
 
     /**
-     * 分类下文档数量
-     */
-    documentCount?: number;
-
-    /**
      * 子分类
      */
     children?: DocumentCategoryTreeNode[];

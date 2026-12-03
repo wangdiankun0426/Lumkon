@@ -45,8 +45,12 @@
           <template #icon><el-icon><Share/></el-icon></template>
         </StatCard>
         <StatCard label="我的待办" :value="todoCount" unit="件"
-                  sub="点击查看处理" badge="待处理" class="kpi-clickable" @click="goTodo">
+                  sub="点击查看处理" class="kpi-clickable" @click="goTodo">
           <template #icon><el-icon><Bell/></el-icon></template>
+        </StatCard>
+        <StatCard label="我的文档" :value="overview?.documentCount ?? 0" unit="份" sub="点击查看"
+                  class="kpi-clickable" @click="goDms">
+          <template #icon><el-icon><Document/></el-icon></template>
         </StatCard>
       </div>
 
@@ -58,8 +62,22 @@
               <span class="panel__icon panel__icon--blue"><el-icon><Histogram/></el-icon></span>
               <span>用量趋势</span>
               <span class="trend-legend">
-                <i class="trend-legend__dot" :style="{ background: chartPalette.blue }"></i>调用次数
-                <i class="trend-legend__line" :style="{ background: chartPalette.cyan }"></i>Token 消耗
+                <button
+                    type="button"
+                    class="trend-legend__item"
+                    :class="{ 'is-active': trendMetric !== 'token' }"
+                    @click="toggleTrendMetric('call')"
+                >
+                  <i class="trend-legend__dot" :style="{ background: chartPalette.blue }"></i>调用次数
+                </button>
+                <button
+                    type="button"
+                    class="trend-legend__item"
+                    :class="{ 'is-active': trendMetric !== 'call' }"
+                    @click="toggleTrendMetric('token')"
+                >
+                  <i class="trend-legend__line" :style="{ borderColor: chartPalette.cyan }"></i>Token 消耗
+                </button>
               </span>
             </div>
             <el-select v-model="trendDays" size="small" class="range-select" @change="loadTrend">
@@ -75,24 +93,49 @@
         </RankCard>
       </div>
 
+      <!-- 文档上传趋势 -->
+      <div class="dash-row dash-row--upload">
+        <div class="panel">
+          <div class="panel__head">
+            <div class="panel__title">
+              <span class="panel__icon panel__icon--blue"><el-icon><UploadFilled/></el-icon></span>
+              <span>文档上传趋势</span>
+            </div>
+            <el-select v-model="docTrendDays" size="small" class="range-select" @change="loadDocTrend">
+              <el-option :value="7" label="近一周" />
+              <el-option :value="30" label="近一月" />
+              <el-option :value="90" label="近三月" />
+            </el-select>
+          </div>
+          <div ref="docTrendChartRef" class="doc-trend-chart"/>
+        </div>
+      </div>
+
       <!-- 底部三块 -->
       <div class="dash-row dash-row--bottom">
         <div class="panel">
           <div class="panel__head">
             <div class="panel__title">
               <span class="panel__icon panel__icon--blue"><el-icon><BellFilled/></el-icon></span>
-              <span>我的流程</span>
+              <span>与我相关</span>
             </div>
             <el-button text type="primary" @click="goApply">全部</el-button>
           </div>
           <div class="flow-wrap">
             <div ref="todoChartRef" class="todo-chart"/>
             <div class="flow-legend">
-              <div v-for="item in flowLegend" :key="item.name" class="flow-legend__row">
+              <button
+                  v-for="item in flowLegend"
+                  :key="item.name"
+                  type="button"
+                  class="flow-legend__row"
+                  :class="{ 'is-active': selectedFlow === null || selectedFlow === item.name }"
+                  @click="toggleFlowItem(item.name)"
+              >
                 <i :style="{ background: item.color }"></i>
                 <span class="flow-legend__name">{{ item.name }}</span>
                 <b>{{ item.value }}</b>
-              </div>
+              </button>
             </div>
           </div>
         </div>
@@ -100,18 +143,24 @@
         <div class="panel apply-panel">
           <div class="panel__head">
             <div class="panel__title">
-              <span class="panel__icon panel__icon--blue"><el-icon><CirclePlusFilled/></el-icon></span>
-              <span>可申请流程</span>
+              <span class="panel__icon panel__icon--blue"><el-icon><StarFilled/></el-icon></span>
+              <span>收藏的流程</span>
             </div>
             <el-button text type="primary" @click="goApply">全部</el-button>
           </div>
-          <div v-if="applyTemplates.length" class="apply-list">
-            <button v-for="item in applyTemplates" :key="item.id" class="apply-chip" @click="goApply">
-              <el-icon><Plus/></el-icon>
-              <span class="apply-chip__name" :title="item.name">{{ item.name }}</span>
+          <div v-if="favoriteTemplates.length" class="favorite-grid">
+            <button v-for="item in favoriteTemplates" :key="item.id" type="button" class="favorite-card" @click="handleOpenFavorite(item)">
+              <span class="favorite-card__icon"><el-icon><FlowApplication/></el-icon></span>
+              <span class="favorite-card__main">
+                <span class="favorite-card__name-row">
+                  <span class="favorite-card__name" :title="item.name">{{ item.name }}</span>
+                  <span v-if="item.typeName" class="favorite-card__type">{{ item.typeName }}</span>
+                </span>
+                <span class="favorite-card__desc" :title="item.remark">{{ item.remark || '暂无描述' }}</span>
+              </span>
             </button>
           </div>
-          <el-empty v-else :image-size="80" description="暂无可申请流程" class="panel__empty"/>
+          <el-empty v-else :image-size="80" description="暂无收藏流程" class="panel__empty"/>
         </div>
 
         <div class="panel todo-panel">
@@ -120,14 +169,13 @@
               <span class="panel__icon panel__icon--blue"><el-icon><BellFilled/></el-icon></span>
               <span>我的待办</span>
             </div>
-            <el-badge :value="todoCount" :max="99" :hidden="!todoCount">
-              <el-button text type="primary" @click="goTodo">全部</el-button>
-            </el-badge>
+            <el-button text type="primary" @click="goTodo">全部</el-button>
           </div>
           <div v-if="todoList.length" class="todo-list">
             <div v-for="item in todoList" :key="item.id" class="todo-item" @click="goTodo">
               <span class="todo-item__icon"><el-icon><Tickets/></el-icon></span>
               <span class="todo-item__name" :title="item.name">{{ item.name }}</span>
+              <el-tag v-if="item.typeName" size="small" round :type="typeTagType(item.typeName)" class="todo-item__tag">{{ item.typeName }}</el-tag>
               <el-tag size="small" :type="levelTagType(item.level)" effect="light" class="todo-item__tag">{{ item.levelName || '一般' }}</el-tag>
               <span v-if="todoTime(item)" class="todo-item__time">{{ todoTime(item) }}</span>
             </div>
@@ -136,6 +184,7 @@
         </div>
       </div>
     </div>
+    <flow-apply-drawer v-model="applyVisible" :template-id="applyTemplateId"/>
   </div>
 </template>
 
@@ -143,21 +192,25 @@
 import { onMounted, onBeforeUnmount, ref, nextTick, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  Bell, BellFilled, Calendar, ChatDotRound, CirclePlusFilled, Coin, Cpu,
-  Histogram, MagicStick, Plus, Promotion, Share, StarFilled, Tickets
+  Bell, BellFilled, Calendar, ChatDotRound, Coin, Cpu, Document,
+  Histogram, MagicStick, Promotion, Share, StarFilled, Tickets, UploadFilled
 } from '@element-plus/icons-vue'
 import {
-  queryUsageTrendAPI, queryFlowCountAPI, queryRecommendAPI, queryOverviewAPI,
-  type DashboardOverviewResult, type ModelUsageTrendResult, type FlowCountResult, type DashboardHotResult
+  queryUsageTrendAPI, queryFlowCountAPI, queryRecommendAPI, queryOverviewAPI, queryDocumentUploadTrendAPI,
+  type DashboardOverviewResult, type ModelUsageTrendResult, type FlowCountResult, type DashboardHotResult,
+  type DocumentUploadTrendResult
 } from '@/api/home/home'
 import {pageMyTodoListAPI, type FlowInstanceResult} from '@/api/flow/instance'
-import {pageTemplateListAPI, type FlowTemplateResult} from '@/api/flow/template'
+import {queryFavoriteTemplateListAPI, type FlowTemplateResult} from '@/api/flow/template'
 import { isOk } from '@/types/api'
 import { useChart } from '@/utils/useChart'
 import { chartTokens } from '@/utils/chartTheme'
 import { useGetter } from '@/store/typed'
 import StatCard from '@/components/Dashboard/StatCard.vue'
 import RankCard from '@/components/Dashboard/RankCard.vue'
+import FlowApplyDrawer from '@/components/FlowApplyDrawer/index.vue'
+import FlowApplication from '@/assets/icons/flowApplication.vue'
+import { typeTagType } from '@/utils/flowUtil'
 
 /**
  * 趋势按日聚合点
@@ -178,6 +231,10 @@ const router = useRouter()
 const loading = ref<boolean>(false)
 // 用量趋势独立时间范围，默认近一周
 const trendDays = ref<number>(7)
+// 用量趋势展示维度，both 双线，call 仅调用次数，token 仅 Token 消耗
+const trendMetric = ref<'both' | 'call' | 'token'>('both')
+// 文档上传趋势独立时间范围，默认近一周
+const docTrendDays = ref<number>(7)
 
 const userInfoGetter = useGetter('user/getUserInfo');
 const userName = computed<string>(() => userInfoGetter.value?.name || '')
@@ -200,37 +257,53 @@ const todayText = computed<string>(() => {
 
 const overview = ref<DashboardOverviewResult | null>(null)
 const usageTrend = ref<ModelUsageTrendResult[]>([])
+const docTrend = ref<DocumentUploadTrendResult[]>([])
 const todoList = ref<FlowInstanceResult[]>([])
 const flowCount = ref<FlowCountResult>({ todoCount: 0, doneCount: 0, applicationCount: 0, copyCount: 0 })
 // 待办数取流程四项统计的 todoCount，全页单一数据源
 const todoCount = computed<number>(() => flowCount.value.todoCount || 0)
-const applyTemplates = ref<FlowTemplateResult[]>([])
+// 与我相关选中类型，空表示展示全部
+const selectedFlow = ref<string | null>(null)
+const favoriteTemplates = ref<FlowTemplateResult[]>([])
+// 收藏流程申请抽屉
+const applyVisible = ref<boolean>(false)
+const applyTemplateId = ref<number | undefined>(undefined)
 const hotRecommend = ref<DashboardHotResult[]>([])
 
 const { elRef: trendChartRef, setOption: setTrendOption } = useChart()
 const { elRef: todoChartRef, setOption: setTodoOption } = useChart()
+const { elRef: docTrendChartRef, setOption: setDocTrendOption } = useChart()
 
-// 仪表盘图表色板，环形图与趋势图共用，canvas 不识别 CSS 变量故集中管理
+// 趋势图色板，canvas 不识别 CSS 变量故集中管理
 const chartPalette = {
   blue: '#2f7bff',
   cyan: '#22c8d8',
-  red: '#ff7875',
   purple: '#9a7bf7',
   white: '#ffffff',
   blueAreaTop: 'rgba(47,123,255,0.18)',
   blueAreaBottom: 'rgba(47,123,255,0)',
   cyanAreaTop: 'rgba(34,200,216,0.14)',
-  cyanAreaBottom: 'rgba(34,200,216,0)'
+  cyanAreaBottom: 'rgba(34,200,216,0)',
+  purpleAreaTop: 'rgba(154,123,247,0.18)',
+  purpleAreaBottom: 'rgba(154,123,247,0)'
+}
+
+// 与我相关环形图柔和配色，低饱和避免撞色生硬
+const flowPalette = {
+  todo: '#F6BD16',
+  done: '#5AD8A6',
+  application: '#5B8FF9',
+  copy: '#9270CA'
 }
 
 // 图例与环形图同源共用色板
 const flowLegend = computed(() => {
   const c = flowCount.value
   return [
-    { name: '我的待办', value: c.todoCount || 0, color: chartPalette.red },
-    { name: '我的已办', value: c.doneCount || 0, color: chartPalette.blue },
-    { name: '我的申请', value: c.applicationCount || 0, color: chartPalette.cyan },
-    { name: '抄送给我', value: c.copyCount || 0, color: chartPalette.purple }
+    { name: '我的待办', value: c.todoCount || 0, color: flowPalette.todo },
+    { name: '我的已办', value: c.doneCount || 0, color: flowPalette.done },
+    { name: '我的申请', value: c.applicationCount || 0, color: flowPalette.application },
+    { name: '抄送给我', value: c.copyCount || 0, color: flowPalette.copy }
   ]
 })
 
@@ -244,6 +317,19 @@ function loadTrend(): Promise<void> {
     }
     usageTrend.value = res.data || []
     nextTick(() => renderTrend())
+  })
+}
+
+/**
+ * 加载文档上传趋势，时间范围由上传趋势卡选择器控制
+ */
+function loadDocTrend(): Promise<void> {
+  return queryDocumentUploadTrendAPI({ rangeDays: docTrendDays.value }).then(res => {
+    if (!isOk(res)) {
+      return
+    }
+    docTrend.value = res.data || []
+    nextTick(() => renderDocTrend())
   })
 }
 
@@ -265,6 +351,7 @@ function loadFixed(): Promise<PromiseSettledResult<void>[]> {
       }
     }),
     loadTrend(),
+    loadDocTrend(),
     pageMyTodoListAPI({pageNo: 1, pageSize: 8}).then(res => {
       if (isOk(res)) {
         todoList.value = res.data?.rows || []
@@ -276,9 +363,9 @@ function loadFixed(): Promise<PromiseSettledResult<void>[]> {
       }
       nextTick(() => renderTodoChart())
     }),
-    pageTemplateListAPI({pageNo: 1, pageSize: 8}).then(res => {
+    queryFavoriteTemplateListAPI().then(res => {
       if (isOk(res)) {
-        applyTemplates.value = res.data?.rows || []
+        favoriteTemplates.value = res.data || []
       }
     }),
     queryRecommendAPI().then(res => {
@@ -290,19 +377,31 @@ function loadFixed(): Promise<PromiseSettledResult<void>[]> {
   return Promise.allSettled(tasks)
 }
 
-function buildDateLabels(): { labels: string[]; fullLabels: string[]; map: Record<string, TrendPoint> } {
+/**
+ * 构造按天日期标签与完整日期
+ * @param days 统计天数
+ * @returns 短标签与完整日期
+ */
+function buildDateLabels(days: number): { labels: string[]; fullLabels: string[] } {
   const labels: string[] = []
   const fullLabels: string[] = []
-  const map: Record<string, TrendPoint> = {}
   const now = new Date()
-  for (let i = trendDays.value - 1; i >= 0; i--) {
+  for (let i = days - 1; i >= 0; i--) {
     const d = new Date(now.getTime() - i * 24 * 3600 * 1000)
     const full = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
     fullLabels.push(full)
     labels.push(full.slice(5))
-    map[full] = { callCount: 0, totalTokens: 0 }
   }
-  return { labels, fullLabels, map }
+  return { labels, fullLabels }
+}
+
+/**
+ * 切换用量趋势展示维度，再次点击当前维度恢复双线
+ * @param metric 维度
+ */
+function toggleTrendMetric(metric: 'call' | 'token'): void {
+  trendMetric.value = trendMetric.value === metric ? 'both' : metric
+  renderTrend()
 }
 
 function renderTrend(): void {
@@ -310,7 +409,11 @@ function renderTrend(): void {
     setTrendOption({})
     return
   }
-  const { labels, fullLabels, map } = buildDateLabels()
+  const { labels, fullLabels } = buildDateLabels(trendDays.value)
+  const map: Record<string, TrendPoint> = {}
+  fullLabels.forEach(full => {
+    map[full] = { callCount: 0, totalTokens: 0 }
+  })
   usageTrend.value.forEach(item => {
     const point = item.dt ? map[item.dt] : undefined
     if (point) {
@@ -320,7 +423,67 @@ function renderTrend(): void {
   })
   const calls = fullLabels.map(full => map[full]?.callCount ?? 0)
   const tokensData = fullLabels.map(full => map[full]?.totalTokens ?? 0)
+  const showCall = trendMetric.value !== 'token'
+  const showToken = trendMetric.value !== 'call'
   const tokens = chartTokens()
+  const yAxis: Record<string, unknown>[] = [
+    {
+      type: 'value',
+      splitLine: { lineStyle: { color: tokens.split } },
+      axisLabel: { color: tokens.text }
+    }
+  ]
+  if (showCall && showToken) {
+    yAxis.push({
+      type: 'value',
+      splitLine: { show: false },
+      axisLabel: { show: false }
+    })
+  }
+  const series: Record<string, unknown>[] = []
+  if (showCall) {
+    series.push({
+      name: '调用次数',
+      type: 'line',
+      smooth: true,
+      symbol: 'circle',
+      symbolSize: 7,
+      lineStyle: { color: chartPalette.blue, width: 2.5 },
+      itemStyle: { color: chartPalette.blue, borderColor: chartPalette.white, borderWidth: 1.5 },
+      areaStyle: {
+        color: {
+          type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+          colorStops: [
+            { offset: 0, color: chartPalette.blueAreaTop },
+            { offset: 1, color: chartPalette.blueAreaBottom }
+          ]
+        }
+      },
+      data: calls
+    })
+  }
+  if (showToken) {
+    series.push({
+      name: 'Token消耗',
+      type: 'line',
+      yAxisIndex: showCall ? 1 : 0,
+      smooth: true,
+      symbol: 'circle',
+      symbolSize: 6,
+      lineStyle: { color: chartPalette.cyan, width: 2, type: 'dashed' },
+      itemStyle: { color: chartPalette.cyan, borderColor: chartPalette.white, borderWidth: 1.5 },
+      areaStyle: {
+        color: {
+          type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+          colorStops: [
+            { offset: 0, color: chartPalette.cyanAreaTop },
+            { offset: 1, color: chartPalette.cyanAreaBottom }
+          ]
+        }
+      },
+      data: tokensData
+    })
+  }
   setTrendOption({
     tooltip: { trigger: 'axis' },
     grid: { left: 52, right: 20, top: 24, bottom: 30 },
@@ -331,57 +494,63 @@ function renderTrend(): void {
       axisTick: { show: false },
       axisLabel: { color: tokens.text }
     },
-    yAxis: [
-      {
-        type: 'value',
-        splitLine: { lineStyle: { color: tokens.split } },
-        axisLabel: { color: tokens.text }
-      },
-      {
-        type: 'value',
-        splitLine: { show: false },
-        axisLabel: { show: false }
-      }
-    ],
+    yAxis: yAxis,
+    series: series
+  })
+}
+
+function renderDocTrend(): void {
+  if (!docTrend.value.length) {
+    setDocTrendOption({})
+    return
+  }
+  const { labels, fullLabels } = buildDateLabels(docTrendDays.value)
+  const map: Record<string, number> = {}
+  fullLabels.forEach(full => {
+    map[full] = 0
+  })
+  docTrend.value.forEach(item => {
+    const dt = item.dt
+    if (dt && map[dt] != null) {
+      map[dt] = (map[dt] ?? 0) + Number(item.uploadCount || 0)
+    }
+  })
+  const uploads = fullLabels.map(full => map[full] ?? 0)
+  const tokens = chartTokens()
+  setDocTrendOption({
+    tooltip: { trigger: 'axis' },
+    grid: { left: 52, right: 20, top: 24, bottom: 30 },
+    xAxis: {
+      type: 'category',
+      data: labels,
+      axisLine: { lineStyle: { color: tokens.split } },
+      axisTick: { show: false },
+      axisLabel: { color: tokens.text }
+    },
+    yAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: tokens.split } },
+      axisLabel: { color: tokens.text }
+    },
     series: [
       {
-        name: '调用次数',
+        name: '上传文档',
         type: 'line',
         smooth: true,
         symbol: 'circle',
         symbolSize: 7,
-        lineStyle: { color: chartPalette.blue, width: 2.5 },
-        itemStyle: { color: chartPalette.blue, borderColor: chartPalette.white, borderWidth: 1.5 },
+        lineStyle: { color: chartPalette.purple, width: 2.5 },
+        itemStyle: { color: chartPalette.purple, borderColor: chartPalette.white, borderWidth: 1.5 },
         areaStyle: {
           color: {
             type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
             colorStops: [
-              { offset: 0, color: chartPalette.blueAreaTop },
-              { offset: 1, color: chartPalette.blueAreaBottom }
+              { offset: 0, color: chartPalette.purpleAreaTop },
+              { offset: 1, color: chartPalette.purpleAreaBottom }
             ]
           }
         },
-        data: calls
-      },
-      {
-        name: 'Token消耗',
-        type: 'line',
-        yAxisIndex: 1,
-        smooth: true,
-        symbol: 'circle',
-        symbolSize: 6,
-        lineStyle: { color: chartPalette.cyan, width: 2, type: 'dashed' },
-        itemStyle: { color: chartPalette.cyan, borderColor: chartPalette.white, borderWidth: 1.5 },
-        areaStyle: {
-          color: {
-            type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
-            colorStops: [
-              { offset: 0, color: chartPalette.cyanAreaTop },
-              { offset: 1, color: chartPalette.cyanAreaBottom }
-            ]
-          }
-        },
-        data: tokensData
+        data: uploads
       }
     ]
   })
@@ -410,15 +579,32 @@ function todoTime(item: FlowInstanceResult): string {
   return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${hm}`
 }
 
+/**
+ * 切换与我相关选中类型，再次点击当前类型恢复全部
+ * @param name 类型名称
+ */
+function toggleFlowItem(name: string): void {
+  selectedFlow.value = selectedFlow.value === name ? null : name
+  renderTodoChart()
+}
+
 function renderTodoChart(): void {
   const c = flowCount.value
   const total = (c.todoCount || 0) + (c.doneCount || 0) + (c.applicationCount || 0) + (c.copyCount || 0)
+  const legend = flowLegend.value
+  const selectedName = selectedFlow.value
+  const selectedItem = selectedName == null ? undefined : legend.find(item => item.name === selectedName)
+  const displayValue = selectedItem ? selectedItem.value : total
+  const displayText = selectedItem ? selectedItem.name : '流程总数'
+  const pieData = legend
+      .filter(item => selectedItem == null || item.name === selectedItem.name)
+      .map(item => ({ value: item.value, name: item.name, itemStyle: { color: item.color } }))
   const tokens = chartTokens()
   setTodoOption({
     tooltip: { trigger: 'item' },
     title: {
-      text: String(total),
-      subtext: '流程总数',
+      text: String(displayValue),
+      subtext: displayText,
       left: 'center',
       top: '32%',
       textStyle: { fontSize: 26, fontWeight: 700, color: tokens.primary },
@@ -426,14 +612,14 @@ function renderTodoChart(): void {
     },
     series: [
       {
-        name: '我的流程',
+        name: '与我相关',
         type: 'pie',
         radius: ['56%', '76%'],
         center: ['50%', '46%'],
         avoidLabelOverlap: false,
         label: { show: false },
         itemStyle: { borderColor: tokens.split, borderWidth: 2 },
-        data: flowLegend.value.map(item => ({ value: item.value, name: item.name, itemStyle: { color: item.color } }))
+        data: pieData
       }
     ]
   })
@@ -445,6 +631,19 @@ function goTodo(): void {
 
 function goApply(): void {
   router.push('/home/flow/application')
+}
+
+/**
+ * 打开收藏流程的申请抽屉
+ * @param item 流程模板
+ */
+function handleOpenFavorite(item: FlowTemplateResult): void {
+  const templateId = item.id
+  if (templateId == null) {
+    return
+  }
+  applyTemplateId.value = templateId
+  applyVisible.value = true
 }
 
 function goModel(): void {
@@ -459,10 +658,15 @@ function goWorkflow(): void {
   router.push('/home/workflow')
 }
 
+function goDms(): void {
+  router.push('/home/dms')
+}
+
 // option 颜色是构建期读取的计算值，主题切换后需重建
 function handleThemeChange(): void {
   nextTick(() => {
     renderTrend()
+    renderDocTrend()
     renderTodoChart()
   })
 }
@@ -616,7 +820,7 @@ html.dark .dash-hero__date {
 .dash-kpi {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: $spacing-sm;
 }
 
@@ -633,6 +837,10 @@ html.dark .dash-hero__date {
 
 .dash-row--chart {
   grid-template-columns: 1.7fr 1fr;
+}
+
+.dash-row--upload {
+  grid-template-columns: 1fr;
 }
 
 .dash-row--bottom {
@@ -706,6 +914,24 @@ html.dark .dash-hero__date {
   font-weight: 400;
   color: $color-text-secondary;
 
+  &__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.45;
+    transition: opacity $transition-fast;
+
+    &.is-active {
+      opacity: 1;
+    }
+  }
+
   .trend-legend__dot {
     width: 8px;
     height: 8px;
@@ -731,7 +957,13 @@ html.dark .dash-hero__date {
   width: 100%;
 }
 
-// 我的流程环形图与自定义图例
+.doc-trend-chart {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+// 与我相关环形图与自定义图例
 .flow-wrap {
   flex: 1;
   min-height: 0;
@@ -756,7 +988,21 @@ html.dark .dash-hero__date {
   &__row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    opacity: 0.45;
+    transition: opacity $transition-fast;
+
+    &.is-active,
+    &:hover {
+      opacity: 1;
+    }
 
     i {
       flex: none;
@@ -766,15 +1012,14 @@ html.dark .dash-hero__date {
     }
 
     .flow-legend__name {
-      flex: 1;
+      flex: none;
       font-size: 12.5px;
       color: $color-text-secondary;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     b {
+      margin-left: 2px;
       font-size: 14px;
       font-weight: 700;
       color: $el-text-color-primary;
@@ -783,47 +1028,94 @@ html.dark .dash-hero__date {
   }
 }
 
-// 可申请流程
-.apply-list {
+// 收藏的流程
+.favorite-grid {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding-top: $spacing-sm;
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  align-content: start;
 }
 
-.apply-chip {
-  display: inline-flex;
+.favorite-card {
+  display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 7px 14px;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
   border: 1px solid $border-color-light;
-  border-radius: 999px;
-  background: transparent;
-  font-size: 12.5px;
-  color: $el-text-color-regular;
+  border-radius: $border-radius-sm;
+  background-color: $app-bg-sub;
+  text-align: left;
   cursor: pointer;
   transition: $transition-fast;
-  max-width: 100%;
-
-  .el-icon {
-    font-size: 12px;
-    color: $color-primary;
-  }
-
-  &__name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 
   &:hover {
     border-color: $ds-brand;
+    background-color: $app-primary-soft;
+  }
+
+  &__icon {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
     color: $ds-brand;
     background: $app-primary-soft;
+
+    .el-icon {
+      font-size: 16px;
+    }
+  }
+
+  &__main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  &__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: $color-text-primary;
+  }
+
+  &__type {
+    flex: none;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: $ds-brand;
+    background: $app-primary-soft;
+    white-space: nowrap;
+  }
+
+  &__desc {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11.5px;
+    color: $color-text-placeholder;
   }
 }
 

@@ -62,7 +62,6 @@
               <div class="kd-category-node">
                 <el-icon class="kd-category-node-icon"><Folder /></el-icon>
                 <span class="kd-category-node-label">{{ data.name }}</span>
-                <span v-if="data.documentCount" class="kd-category-node-count">{{ data.documentCount }}</span>
                 <el-dropdown
                     v-if="hasCategoryOps"
                     trigger="hover"
@@ -1208,12 +1207,6 @@ function handleOpenZipImport(): void {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.kd-category-node-count {
-  flex-shrink: 0;
-  font-size: 11px;
-  color: $color-text-placeholder;
 }
 
 .kd-category-node-more {

@@ -6,17 +6,20 @@ import com.lumkon.common.bean.base.PageResult;
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.bean.flow.entity.FlowTemplate;
+import com.lumkon.common.bean.flow.entity.FlowTemplateFavorite;
 import com.lumkon.common.bean.flow.entity.FlowTemplateVersion;
 import com.lumkon.common.bean.flow.query.FlowTemplateQuery;
 import com.lumkon.common.bean.flow.query.FlowTemplateVersionQuery;
 import com.lumkon.common.bean.flow.result.FlowTemplateResult;
 import com.lumkon.common.bean.flow.result.FlowTemplateVersionResult;
+import com.lumkon.common.bean.flow.vo.FlowTemplateFavoriteVO;
 import com.lumkon.common.bean.flow.vo.FlowTemplateVO;
 import com.lumkon.common.bean.form.query.FormQuery;
 import com.lumkon.common.bean.form.query.FormVersionQuery;
 import com.lumkon.common.bean.form.result.FormResult;
 import com.lumkon.common.bean.form.result.FormVersionResult;
 import com.lumkon.dao.flow.FlowTemplateDao;
+import com.lumkon.dao.flow.FlowTemplateFavoriteDao;
 import com.lumkon.dao.flow.FlowTemplateVersionDao;
 import com.lumkon.dao.form.FormDao;
 import com.lumkon.dao.form.FormVersionDao;
@@ -34,10 +37,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.lumkon.common.utils.BeanUtil;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * +++/\_/\
@@ -55,6 +61,8 @@ public class TemplateServiceImpl extends BaseService<FlowTemplateQuery, FlowTemp
     private FlowTemplateDao templateDao;
     @Autowired
     private FlowTemplateVersionDao templateVersionDao;
+    @Autowired
+    private FlowTemplateFavoriteDao templateFavoriteDao;
     @Autowired
     private FormDao formDao;
     @Autowired
@@ -301,6 +309,137 @@ public class TemplateServiceImpl extends BaseService<FlowTemplateQuery, FlowTemp
     }
 
     /**
+     * 收藏流程模板，重复收藏幂等，已取消的收藏重新置为有效
+     * @param favoriteVO 收藏参数
+     * @return 收藏结果
+     */
+    @Override
+    public ResultData<Void> favoriteTemplate(FlowTemplateFavoriteVO favoriteVO) {
+        ResultData<Void> result = new ResultData<>();
+        if (favoriteVO == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        Long templateId = favoriteVO.getTemplateId();
+        if (templateId == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        FlowTemplateQuery templateQuery = new FlowTemplateQuery();
+        templateQuery.setId(templateId);
+        super.scopeTenant(templateQuery);
+        FlowTemplateResult templateResult = templateDao.queryTemplate(templateQuery);
+        if (templateResult == null) {
+            result.setErrorCode(ErrorCodeEnum.FLOW_TEMPLATE_NOT_EXIST);
+            return result;
+        }
+        if (!this.isActiveTemplate(templateResult)) {
+            result.setErrorCode(ErrorCodeEnum.FLOW_TEMPLATE_NOT_EXIST);
+            return result;
+        }
+        if (!StatusEnum.NORMAL.getValue().equals(templateResult.getStatus())) {
+            result.setErrorCode(ErrorCodeEnum.FLOW_TEMPLATE_NOT_EXIST);
+            return result;
+        }
+        Long userId = SessionHolder.getCurrentUserId();
+        if (userId == null) {
+            result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+            return result;
+        }
+        FlowTemplateFavorite existing = templateFavoriteDao.queryFavorite(userId, templateId);
+        if (existing == null) {
+            FlowTemplateFavorite favorite = new FlowTemplateFavorite();
+            favorite.setUserId(userId);
+            favorite.setTemplateId(templateId);
+            favorite.setTenantId(templateResult.getTenantId());
+            try {
+                int count = templateFavoriteDao.insertDB(favorite);
+                if (count < 1) {
+                    result.setErrorCode(ErrorCodeEnum.INSERT_DATA_FAIL);
+                    return result;
+                }
+            } catch (DuplicateKeyException exception) {
+                // 并发重复收藏同一模板，唯一键兜底按已收藏处理
+                result.setCode(ResultData.OK);
+                return result;
+            }
+        } else if (!DeleteFlagEnum.NORMAL.getValue().equals(existing.getDeleteFlag())) {
+            FlowTemplateFavorite favorite = new FlowTemplateFavorite();
+            favorite.setId(existing.getId());
+            favorite.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
+            int count = templateFavoriteDao.updateDBById(favorite);
+            if (count < 1) {
+                result.setErrorCode(ErrorCodeEnum.UPDATE_DATA_FAIL);
+                return result;
+            }
+        }
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 取消收藏流程模板，未收藏时直接返回成功
+     * @param favoriteVO 收藏参数
+     * @return 取消结果
+     */
+    @Override
+    public ResultData<Void> unfavoriteTemplate(FlowTemplateFavoriteVO favoriteVO) {
+        ResultData<Void> result = new ResultData<>();
+        if (favoriteVO == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        Long templateId = favoriteVO.getTemplateId();
+        if (templateId == null) {
+            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
+            return result;
+        }
+        Long userId = SessionHolder.getCurrentUserId();
+        if (userId == null) {
+            result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+            return result;
+        }
+        FlowTemplateFavorite existing = templateFavoriteDao.queryFavorite(userId, templateId);
+        if (existing == null) {
+            result.setCode(ResultData.OK);
+            return result;
+        }
+        if (!DeleteFlagEnum.NORMAL.getValue().equals(existing.getDeleteFlag())) {
+            result.setCode(ResultData.OK);
+            return result;
+        }
+        FlowTemplateFavorite favorite = new FlowTemplateFavorite();
+        favorite.setId(existing.getId());
+        int count = templateFavoriteDao.deleteDBById(favorite);
+        if (count < 1) {
+            result.setErrorCode(ErrorCodeEnum.DELETE_DATA_FAIL);
+            return result;
+        }
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 查询当前用户收藏且已开启的模板列表
+     * @return 模板列表
+     */
+    @Override
+    public ResultData<List<FlowTemplateResult>> queryFavoriteTemplateList() {
+        ResultData<List<FlowTemplateResult>> result = new ResultData<>();
+        Long userId = SessionHolder.getCurrentUserId();
+        if (userId == null) {
+            result.setErrorCode(ErrorCodeEnum.NO_PERMISSION);
+            return result;
+        }
+        Long tenantId = SessionHolder.isSysAdmin() ? null : SessionHolder.getCurrentTenantId();
+        List<FlowTemplateResult> templateList = templateFavoriteDao.queryFavoriteTemplateList(userId, tenantId);
+        this.supplyList(templateList);
+        result.setData(templateList);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
      * 补充列表数据
      * @param list 列表数据
      */
@@ -311,9 +450,11 @@ public class TemplateServiceImpl extends BaseService<FlowTemplateQuery, FlowTemp
         }
         super.supplyCreatedByName(list);
         super.supplyUpdatedByName(list);
+        Set<Long> favoriteIds = this.queryCurrentUserFavoriteIds();
         list.forEach(item -> {
             item.setStatusName(StatusEnum.indexOf(item.getStatus()).getDesc());
             item.setTypeName(FlowTypeEnum.indexOf(item.getType()).getDesc());
+            item.setFavorite(favoriteIds.contains(item.getId()));
         });
     }
 
@@ -366,5 +507,23 @@ public class TemplateServiceImpl extends BaseService<FlowTemplateQuery, FlowTemp
         Integer deleteFlag = formResult.getDeleteFlag();
         Integer normalFlag = DeleteFlagEnum.NORMAL.getValue();
         return normalFlag.equals(deleteFlag);
+    }
+
+    /**
+     * 查询当前用户收藏的模板id集合，无会话返回空集合
+     * @return 模板id集合
+     */
+    private Set<Long> queryCurrentUserFavoriteIds() {
+        Set<Long> favoriteIds = new HashSet<>();
+        Long userId = SessionHolder.getCurrentUserId();
+        if (userId == null) {
+            return favoriteIds;
+        }
+        Long tenantId = SessionHolder.isSysAdmin() ? null : SessionHolder.getCurrentTenantId();
+        List<Long> ids = templateFavoriteDao.queryFavoriteTemplateIds(userId, tenantId);
+        if (CollectionUtil.isNotEmpty(ids)) {
+            favoriteIds.addAll(ids);
+        }
+        return favoriteIds;
     }
 }

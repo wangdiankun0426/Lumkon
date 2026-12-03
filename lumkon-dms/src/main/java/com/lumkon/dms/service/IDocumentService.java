@@ -3,6 +3,7 @@ package com.lumkon.dms.service;
 import com.lumkon.common.bean.dms.query.DocumentQuery;
 import com.lumkon.common.bean.dms.result.DocumentResult;
 import com.lumkon.common.bean.dms.vo.DocumentVO;
+import com.lumkon.common.bean.home.result.DocumentUploadTrendResult;
 import com.lumkon.common.bean.base.PageResult;
 import com.lumkon.common.bean.base.ResultData;
 
@@ -111,4 +112,18 @@ public interface IDocumentService {
      * @return 处理结果
      */
     ResultData<Void> batchResetEvent(List<Long> ids);
+
+    /**
+     * 统计我的个人资料库文档数量
+     * @return 文档数量
+     */
+    int countMyDocuments();
+
+    /**
+     * 按天统计我上传的文档数量
+     * @param startTime 开始时间
+     * @param endTime 结束时间
+     * @return 按天统计结果
+     */
+    List<DocumentUploadTrendResult> queryMyUploadTrend(String startTime, String endTime);
 }

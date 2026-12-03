@@ -35,9 +35,4 @@ public class DocumentCategoryTree extends BaseTree<DocumentCategoryTree> {
      * 排序
      **/
     private Integer orderNum;
-
-    /**
-     * 分类下文档数量
-     **/
-    private Integer documentCount;
 }

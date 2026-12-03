@@ -2,6 +2,7 @@ package com.lumkon.web.rest.controller.flow;
 
 import com.lumkon.common.bean.flow.query.FlowTemplateQuery;
 import com.lumkon.common.bean.flow.result.FlowTemplateResult;
+import com.lumkon.common.bean.flow.vo.FlowTemplateFavoriteVO;
 import com.lumkon.common.bean.flow.vo.FlowTemplateVO;
 import com.lumkon.common.bean.base.PageResult;
 import com.lumkon.common.bean.base.ResultData;
@@ -12,6 +13,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * +++/\_/\
@@ -93,5 +96,37 @@ public class FlowTemplateController {
     @GetMapping("showDetail")
     public ResultData<FlowTemplateResult> showTemplateDetail(FlowTemplateQuery query) {
         return templateService.showTemplateDetail(query);
+    }
+
+    /**
+     * 收藏流程模板
+     * @param favoriteVO 收藏参数
+     * @return 收藏结果
+     */
+    @RequiresPermi("flow:template:query")
+    @PostMapping("favorite")
+    public ResultData<Void> favoriteTemplate(FlowTemplateFavoriteVO favoriteVO) {
+        return templateService.favoriteTemplate(favoriteVO);
+    }
+
+    /**
+     * 取消收藏流程模板
+     * @param favoriteVO 收藏参数
+     * @return 取消结果
+     */
+    @RequiresPermi("flow:template:query")
+    @PostMapping("unfavorite")
+    public ResultData<Void> unfavoriteTemplate(FlowTemplateFavoriteVO favoriteVO) {
+        return templateService.unfavoriteTemplate(favoriteVO);
+    }
+
+    /**
+     * 查询当前用户收藏的模板列表
+     * @return 模板列表
+     */
+    @RequiresPermi("flow:template:query")
+    @GetMapping("favoriteList")
+    public ResultData<List<FlowTemplateResult>> queryFavoriteTemplateList() {
+        return templateService.queryFavoriteTemplateList();
     }
 }

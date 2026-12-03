@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.lumkon.dao.flow.FlowTemplateFavoriteDao" >
+    <sql id="allColumnList" >
+        id , tenant_id , user_id , template_id , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into flow_template_favorite (tenant_id , user_id , template_id , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt)
+        values (#{tenantId}, #{userId}, #{templateId}, #{deptId}, 1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
+    </insert>
+
+    <update id="deleteById">
+        update flow_template_favorite set delete_flag = -1 , updated_by = #{updatedBy} , updated_dt = #{updatedDt}
+        where id = #{id}
+    </update>
+
+    <update id="updateById">
+        update flow_template_favorite set updated_by = #{updatedBy} , updated_dt = #{updatedDt}
+        <if test="deleteFlag != null">
+            , delete_flag = #{deleteFlag}
+        </if>
+        where id = #{id}
+    </update>
+
+    <select id="queryFavorite" resultType="com.lumkon.common.bean.flow.entity.FlowTemplateFavorite">
+        select <include refid="allColumnList"/>
+        from flow_template_favorite
+        where user_id = #{userId}
+          and template_id = #{templateId}
+        limit 1
+    </select>
+
+    <select id="queryFavoriteTemplateIds" resultType="java.lang.Long">
+        select template_id
+        from flow_template_favorite
+        where user_id = #{userId}
+          and delete_flag = 1
+        <if test="tenantId != null">
+            and tenant_id = #{tenantId}
+        </if>
+    </select>
+
+    <select id="queryFavoriteTemplateList" resultType="com.lumkon.common.bean.flow.result.FlowTemplateResult">
+        select t.id , t.tenant_id , t.name , t.process_id , t.form_id , t.rev_id , t.rev_num ,
+               t.status , t.type , t.remark , t.delete_flag , t.created_by , t.created_dt ,
+               t.updated_by , t.updated_dt
+        from flow_template_favorite f
+        inner join flow_template t on t.id = f.template_id
+        where f.user_id = #{userId}
+          and f.delete_flag = 1
+          and t.delete_flag = 1
+          and t.status = 1
+        <if test="tenantId != null">
+            and f.tenant_id = #{tenantId}
+        </if>
+        order by f.id desc
+    </select>
+</mapper>

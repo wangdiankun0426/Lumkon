@@ -117,6 +117,22 @@
         </if>
     </select>
 
+    <select id="queryUploadTrend" resultType="com.lumkon.common.bean.home.result.DocumentUploadTrendResult">
+        select date_format(created_dt, '%Y-%m-%d') as dt ,
+               count(1) as uploadCount
+        from dms_document
+        where owner_id = #{ownerId}
+          and delete_flag = 1
+        <if test="startTime != null and startTime != ''">
+            and created_dt <![CDATA[>=]]> #{startTime}
+        </if>
+        <if test="endTime != null and endTime != ''">
+            and created_dt <![CDATA[<=]]> #{endTime}
+        </if>
+        group by date_format(created_dt, '%Y-%m-%d')
+        order by dt asc
+    </select>
+
     <select id="queryDocument" resultType="com.lumkon.common.bean.dms.result.DocumentResult">
         select <include refid="allColumnList"/>
         from dms_document

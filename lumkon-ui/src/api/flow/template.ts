@@ -131,6 +131,11 @@ export interface FlowTemplateResult extends BaseResultFields {
      * 流程图json，仅展示详情返回
      */
     bpmJson?: string;
+
+    /**
+     * 当前用户是否已收藏，仅分页列表返回
+     */
+    favorite?: boolean;
 }
 
 /**
@@ -293,5 +298,52 @@ export function showTemplateDetailAPI(query: FlowTemplateQuery): Promise<ApiResu
         url: '/flow/template/showDetail',
         method: 'get',
         params: query
+    });
+}
+
+/**
+ * 流程模板收藏参数，对齐后端 FlowTemplateFavoriteVO
+ */
+export interface FlowTemplateFavoriteParams {
+    /**
+     * 流程模板id
+     */
+    templateId: number;
+}
+
+/**
+ * 收藏流程模板，重复收藏幂等
+ * @param data 收藏参数
+ * @returns 无数据信封
+ */
+export function favoriteTemplateAPI(data: FlowTemplateFavoriteParams): Promise<ApiResult<null> | undefined> {
+    return request<null>({
+        url: '/flow/template/favorite',
+        method: 'post',
+        params: data
+    });
+}
+
+/**
+ * 取消收藏流程模板
+ * @param data 收藏参数
+ * @returns 无数据信封
+ */
+export function unfavoriteTemplateAPI(data: FlowTemplateFavoriteParams): Promise<ApiResult<null> | undefined> {
+    return request<null>({
+        url: '/flow/template/unfavorite',
+        method: 'post',
+        params: data
+    });
+}
+
+/**
+ * 查询当前用户收藏且已开启的流程模板列表
+ * @returns 模板列表信封
+ */
+export function queryFavoriteTemplateListAPI(): Promise<ApiResult<FlowTemplateResult[]> | undefined> {
+    return request<FlowTemplateResult[]>({
+        url: '/flow/template/favoriteList',
+        method: 'get'
     });
 }
