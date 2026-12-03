@@ -1,0 +1,199 @@
+package com.lumkon.test.dms;
+
+import com.lumkon.common.bean.base.ResultData;
+import com.lumkon.common.bean.base.SessionHolder;
+import com.lumkon.common.bean.dms.entity.Document;
+import com.lumkon.common.bean.dms.entity.DocumentEvent;
+import com.lumkon.common.bean.dms.entity.DocumentVersion;
+import com.lumkon.common.bean.dms.query.DocumentEventQuery;
+import com.lumkon.common.bean.dms.query.DocumentQuery;
+import com.lumkon.common.bean.dms.query.DocumentVersionQuery;
+import com.lumkon.common.bean.dms.result.DocumentEventResult;
+import com.lumkon.common.bean.dms.result.DocumentResult;
+import com.lumkon.common.bean.dms.result.DocumentVersionResult;
+import com.lumkon.common.bean.sys.entity.Session;
+import com.lumkon.common.enums.ErrorCodeEnum;
+import com.lumkon.common.enums.ObjectTypeEnum;
+import com.lumkon.dao.dms.DocumentDao;
+import com.lumkon.dao.dms.DocumentEventDao;
+import com.lumkon.dao.dms.DocumentVersionDao;
+import com.lumkon.dms.parse.FileUtil;
+import com.lumkon.dms.service.impl.DocumentVersionServiceImpl;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * +++/\_/\
+ * + ( °w° )=
+ * +++)   (  //
+ * + (__ __)//
+ *
+ * @author wangdiankun
+ * @since 2026-12-03 12:00:00
+ * 文档版本服务测试，校验格式升级与历史版本查询
+ */
+public class DocumentVersionServiceImplTest {
+    private final static Long USER_ID = 201L;
+    private final static Long TENANT_ID = 103L;
+    private final static Long DOC_ID = 900000000009L;
+    private final static Long VERSION_ID = 2L;
+    private DocumentVersionServiceImpl documentVersionService;
+    private DocumentVersionDao documentVersionDao;
+    private DocumentDao documentDao;
+    private DocumentEventDao documentEventDao;
+    private FileUtil fileUtil;
+
+    @BeforeEach
+    void setUp() {
+        documentVersionService = new DocumentVersionServiceImpl();
+        documentVersionDao = mock(DocumentVersionDao.class);
+        documentDao = mock(DocumentDao.class);
+        documentEventDao = mock(DocumentEventDao.class);
+        fileUtil = mock(FileUtil.class);
+        ReflectionTestUtils.setField(documentVersionService, "documentVersionDao", documentVersionDao);
+        ReflectionTestUtils.setField(documentVersionService, "documentDao", documentDao);
+        ReflectionTestUtils.setField(documentVersionService, "documentEventDao", documentEventDao);
+        ReflectionTestUtils.setField(documentVersionService, "fileUtil", fileUtil);
+        ReflectionTestUtils.setField(documentVersionService, "docsPath", "D:/docs");
+        Session session = new Session();
+        session.setUserId(USER_ID);
+        session.setTenantId(TENANT_ID);
+        SessionHolder.initLocalSession(session);
+        when(documentDao.updateDBById(any(Document.class))).thenReturn(1);
+        when(documentVersionDao.insertDB(any(DocumentVersion.class))).thenReturn(1);
+        DocumentEventResult eventResult = new DocumentEventResult();
+        eventResult.setId(1L);
+        when(documentEventDao.queryDocumentEvent(any(DocumentEventQuery.class))).thenReturn(eventResult);
+        when(documentEventDao.updateDBById(any(DocumentEvent.class))).thenReturn(1);
+    }
+
+    @AfterEach
+    void tearDown() {
+        SessionHolder.clearLocalSession();
+    }
+
+    /**
+     * 扩展名未变化时无需升级标记即可上传新版本
+     */
+    @Test
+    void shouldUploadVersionWhenExtUnchanged() {
+        when(documentDao.queryDocument(any(DocumentQuery.class))).thenReturn(this.buildDocument("docx"));
+        ResultData<Void> result = documentVersionService.uploadVersion(DOC_ID, "测试.docx", "docx", 1024L, "D:/docs/new.docx");
+        assertEquals(ResultData.OK, result.getCode());
+        ArgumentCaptor<Document> captor = ArgumentCaptor.forClass(Document.class);
+        verify(documentDao).updateDBById(captor.capture());
+        assertEquals("docx", captor.getValue().getExt());
+    }
+
+    /**
+     * 未开启升级时旧格式扩展名变化应被拒绝
+     */
+    @Test
+    void shouldRejectLegacyUpgradeWhenNotAllowed() {
+        when(documentDao.queryDocument(any(DocumentQuery.class))).thenReturn(this.buildDocument("doc"));
+        ResultData<Void> result = documentVersionService.uploadVersion(DOC_ID, "测试.doc", "docx", 1024L, "D:/docs/new.docx");
+        assertEquals(ErrorCodeEnum.DOCUMENT_VERSION_EXT_NOT_MATCH.getValue().intValue(), result.getCode());
+    }
+
+    /**
+     * 开启升级时DOC可保存为DOCX并同步更新文档扩展名
+     */
+    @Test
+    void shouldAllowLegacyUpgradeWhenEnabled() {
+        when(documentDao.queryDocument(any(DocumentQuery.class))).thenReturn(this.buildDocument("doc"));
+        ResultData<Void> result = documentVersionService.uploadVersion(DOC_ID, "测试.doc", "docx", 1024L, "D:/docs/new.docx", true);
+        assertEquals(ResultData.OK, result.getCode());
+        ArgumentCaptor<Document> captor = ArgumentCaptor.forClass(Document.class);
+        verify(documentDao).updateDBById(captor.capture());
+        assertEquals("docx", captor.getValue().getExt());
+    }
+
+    /**
+     * 开启升级仅放行旧格式升级，跨格式族变化仍应拒绝
+     */
+    @Test
+    void shouldRejectNonLegacyUpgradeWhenEnabled() {
+        when(documentDao.queryDocument(any(DocumentQuery.class))).thenReturn(this.buildDocument("doc"));
+        ResultData<Void> result = documentVersionService.uploadVersion(DOC_ID, "测试.doc", "pdf", 1024L, "D:/docs/new.pdf", true);
+        assertEquals(ErrorCodeEnum.DOCUMENT_VERSION_EXT_NOT_MATCH.getValue().intValue(), result.getCode());
+    }
+
+    /**
+     * 版本归属父文档且未删除时返回版本详情
+     */
+    @Test
+    void shouldQueryVersionWhenOwnershipMatches() {
+        when(documentVersionDao.queryDocumentVersion(any(DocumentVersionQuery.class))).thenReturn(this.buildVersion("docx", 1));
+        when(documentDao.queryDocument(any(DocumentQuery.class))).thenReturn(this.buildDocument("docx"));
+        ResultData<DocumentVersionResult> result = documentVersionService.queryVersion(DOC_ID, VERSION_ID);
+        assertEquals(ResultData.OK, result.getCode());
+        assertEquals("docx", result.getData().getExt());
+    }
+
+    /**
+     * 已删除版本不允许查询
+     */
+    @Test
+    void shouldRejectDeletedVersion() {
+        when(documentVersionDao.queryDocumentVersion(any(DocumentVersionQuery.class))).thenReturn(this.buildVersion("docx", -1));
+        ResultData<DocumentVersionResult> result = documentVersionService.queryVersion(DOC_ID, VERSION_ID);
+        assertEquals(ErrorCodeEnum.DOCUMENT_VERSION_NOT_EXIST.getValue().intValue(), result.getCode());
+    }
+
+    /**
+     * 父文档不存在或跨租户不可见时拒绝查询版本
+     */
+    @Test
+    void shouldRejectVersionWhenParentDocumentMissing() {
+        when(documentVersionDao.queryDocumentVersion(any(DocumentVersionQuery.class))).thenReturn(this.buildVersion("docx", 1));
+        when(documentDao.queryDocument(any(DocumentQuery.class))).thenReturn(null);
+        ResultData<DocumentVersionResult> result = documentVersionService.queryVersion(DOC_ID, VERSION_ID);
+        assertEquals(ErrorCodeEnum.DOCUMENT_NOT_EXIST.getValue().intValue(), result.getCode());
+    }
+
+    /**
+     * 构造文档结果
+     * @param ext 扩展名
+     * @return 文档结果
+     */
+    private DocumentResult buildDocument(String ext) {
+        DocumentResult documentResult = new DocumentResult();
+        documentResult.setId(DOC_ID);
+        documentResult.setName("测试." + ext);
+        documentResult.setExt(ext);
+        documentResult.setPath("D:/docs/test." + ext);
+        documentResult.setVersionNo(1);
+        documentResult.setSize(1024L);
+        documentResult.setDeleteFlag(1);
+        documentResult.setDocumentType(ObjectTypeEnum.DOCUMENT.getValue());
+        return documentResult;
+    }
+
+    /**
+     * 构造版本结果
+     * @param ext 扩展名
+     * @param deleteFlag 删除标记
+     * @return 版本结果
+     */
+    private DocumentVersionResult buildVersion(String ext, Integer deleteFlag) {
+        DocumentVersionResult versionResult = new DocumentVersionResult();
+        versionResult.setId(VERSION_ID);
+        versionResult.setDocId(DOC_ID);
+        versionResult.setName("历史." + ext);
+        versionResult.setExt(ext);
+        versionResult.setPath("D:/docs/history." + ext);
+        versionResult.setVersionNo(1);
+        versionResult.setSize(2048L);
+        versionResult.setDeleteFlag(deleteFlag);
+        return versionResult;
+    }
+}
