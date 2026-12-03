@@ -124,9 +124,9 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
         // 复制实体文件 txt格式
         fileUtil.copyCompanionFile(attachment.getPath(), newPath, "txt");
         Document document = new Document();
-        document.setPrtId(prtId);
+        document.setBaseId(prtId);
         ObjectTypeEnum objEnum = super.getObjEnum(prtId);
-        document.setDocumentType(objEnum.getValue());
+        document.setBaseType(objEnum.getValue());
         document.setName(attachment.getName());
         document.setExt(attachment.getExt());
         document.setSize(attachment.getSize());
@@ -162,9 +162,9 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
             return result;
         }
         Document document = new Document();
-        document.setPrtId(prtId);
+        document.setBaseId(prtId);
         ObjectTypeEnum objEnum = super.getObjEnum(prtId);
-        document.setDocumentType(objEnum.getValue());
+        document.setBaseType(objEnum.getValue());
         document.setName(name);
         document.setExt(ext);
         document.setSize(size);
@@ -198,7 +198,7 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
         if (count < 1) {
             throw new BaseException(ErrorCodeEnum.INSERT_DATA_FAIL);
         }
-        ObjectTypeEnum objEnum = super.getObjEnum(document.getPrtId());
+        ObjectTypeEnum objEnum = super.getObjEnum(document.getBaseId());
         DocumentEvent event = new DocumentEvent();
         event.setDocId(docId);
         event.setContentStatus(DocumentEventStatusEnum.PENDING.getValue());
@@ -347,9 +347,9 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
         documentResult.setOwnerName(super.getObjName(documentResult.getOwnerId()));
         super.supplyCreatedByName(documentResult);
         super.supplyUpdatedByName(documentResult);
-        Long prtId = documentResult.getPrtId();
-        Integer documentType = documentResult.getDocumentType();
-        String prtName = this.queryPrtName(documentType, prtId);
+        Long baseId = documentResult.getBaseId();
+        Integer baseType = documentResult.getBaseType();
+        String prtName = this.queryPrtName(baseType, baseId);
         documentResult.setPrtName(prtName);
         if (documentResult.getCategoryId() != null) {
             DocumentCategoryResult category = documentCategoryService.queryCategoryById(documentResult.getCategoryId());
@@ -459,7 +459,7 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
                     updateEvent.setIndexStatus(DocumentEventStatusEnum.PENDING.getValue());
                     updateEvent.setChunkStatus(DocumentEventStatusEnum.PENDING.getValue());
                     // 个人资料库不做向量化与图谱抽取，重置时保持未执行
-                    if (ObjectTypeEnum.USER.getValue().equals(documentResult.getDocumentType())) {
+                    if (ObjectTypeEnum.USER.getValue().equals(documentResult.getBaseType())) {
                         updateEvent.setVectorStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
                         updateEvent.setGraphStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
                     } else {
@@ -489,15 +489,15 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
         Set<Long> knowledgeIds = new HashSet<>();
         Set<Long> graphIds = new HashSet<>();
         for (DocumentResult documentResult : list) {
-            Long prtId = documentResult.getPrtId();
-            if (prtId == null || prtId <= 0) {
+            Long baseId = documentResult.getBaseId();
+            if (baseId == null || baseId <= 0) {
                 continue;
             }
-            Integer documentType = documentResult.getDocumentType();
-            if (ObjectTypeEnum.KG_GRAPH.getValue().equals(documentType)) {
-                graphIds.add(prtId);
-            } else if (ObjectTypeEnum.KNOWLEDGE.getValue().equals(documentType)) {
-                knowledgeIds.add(prtId);
+            Integer baseType = documentResult.getBaseType();
+            if (ObjectTypeEnum.KG_GRAPH.getValue().equals(baseType)) {
+                graphIds.add(baseId);
+            } else if (ObjectTypeEnum.KNOWLEDGE.getValue().equals(baseType)) {
+                knowledgeIds.add(baseId);
             }
         }
         Map<Long, String> prtNameMap = new HashMap<>();
@@ -527,32 +527,32 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
         for (DocumentResult documentResult : list) {
             documentResult.setPath(null);
             documentResult.setOwnerName(super.getObjName(documentResult.getOwnerId()));
-            documentResult.setPrtName(prtNameMap.get(documentResult.getPrtId()));
+            documentResult.setPrtName(prtNameMap.get(documentResult.getBaseId()));
             documentResult.setCategoryName(categoryNameMap.get(documentResult.getCategoryId()));
         }
     }
 
     /**
      * 根据文档归属类型查询父级名称
-     * @param documentType 文档归属类型
-     * @param prtId 父级ID
+     * @param baseType 归属对象类型
+     * @param baseId 归属对象id
      * @return 父级名称，查询不到返回 null
      */
-    private String queryPrtName(Integer documentType, Long prtId) {
-        if (prtId == null || prtId <= 0) {
+    private String queryPrtName(Integer baseType, Long baseId) {
+        if (baseId == null || baseId <= 0) {
             return null;
         }
-        if (ObjectTypeEnum.KG_GRAPH.getValue().equals(documentType)) {
+        if (ObjectTypeEnum.KG_GRAPH.getValue().equals(baseType)) {
             KgGraphQuery kgGraphQuery = new KgGraphQuery();
-            kgGraphQuery.setId(prtId);
+            kgGraphQuery.setId(baseId);
             KgGraphResult kgGraphResult = kgGraphDao.queryKgGraph(kgGraphQuery);
             return kgGraphResult == null ? null : kgGraphResult.getName();
         }
-        if (!ObjectTypeEnum.KNOWLEDGE.getValue().equals(documentType)) {
+        if (!ObjectTypeEnum.KNOWLEDGE.getValue().equals(baseType)) {
             return null;
         }
         KnowledgeQuery knowledgeQuery = new KnowledgeQuery();
-        knowledgeQuery.setId(prtId);
+        knowledgeQuery.setId(baseId);
         KnowledgeResult knowledgeResult = knowledgeDao.queryKnowledge(knowledgeQuery);
         return knowledgeResult == null ? null : knowledgeResult.getName();
     }
@@ -569,7 +569,7 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
             return false;
         }
         DocumentCategoryResult category = documentCategoryService.queryCategoryById(categoryId);
-        if (category == null || !category.getOwnerId().equals(prtId)) {
+        if (category == null || !category.getBaseId().equals(prtId)) {
             return true;
         }
         document.setCategoryId(category.getId());
@@ -616,7 +616,7 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
         if (userId == null) {
             return 0;
         }
-        return documentDao.queryDocumentCountByPrtId(userId);
+        return documentDao.queryDocumentCountByBaseId(userId);
     }
 
     /**

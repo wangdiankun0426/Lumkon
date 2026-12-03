@@ -63,14 +63,14 @@ export interface DocumentChunkRow {
     id?: number;
 
     /**
-     * 父ID
+     * 归属对象id
      */
-    prtId?: number;
+    baseId?: number;
 
     /**
-     * 文档归属类型
+     * 归属对象类型
      */
-    documentType?: number;
+    baseType?: number;
 
     /**
      * 文档id
@@ -133,14 +133,14 @@ export interface DocumentChunkQARow {
     chunkId?: number;
 
     /**
-     * 父ID
+     * 归属对象id
      */
-    prtId?: number;
+    baseId?: number;
 
     /**
-     * 文档归属类型
+     * 归属对象类型
      */
-    documentType?: number;
+    baseType?: number;
 
     /**
      * 文档id

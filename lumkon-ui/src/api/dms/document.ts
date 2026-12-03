@@ -68,14 +68,14 @@ interface BaseResultFields {
  */
 export interface DocumentResult extends BaseResultFields {
     /**
-     * 父ID
+     * 归属对象id
      */
-    prtId?: number;
+    baseId?: number;
 
     /**
-     * 文档归属类型
+     * 归属对象类型
      */
-    documentType?: number;
+    baseType?: number;
 
     /**
      * 名称
@@ -148,14 +148,14 @@ export interface DocumentQuery {
     id?: number;
 
     /**
-     * 父ID
+     * 归属对象id
      */
-    prtId?: number;
+    baseId?: number;
 
     /**
-     * 文档归属类型
+     * 归属对象类型
      */
-    documentType?: number;
+    baseType?: number;
 
     /**
      * 名称
@@ -218,14 +218,14 @@ export interface DocumentSaveParams {
     id: number;
 
     /**
-     * 父ID
+     * 归属对象id
      */
-    prtId?: number;
+    baseId?: number;
 
     /**
-     * 文档归属类型
+     * 归属对象类型
      */
-    documentType?: number;
+    baseType?: number;
 
     /**
      * 名称

@@ -25,7 +25,7 @@ export interface DocumentCategoryTreeNode {
     /**
      * 归属对象id
      */
-    ownerId?: number;
+    baseId?: number;
 
     /**
      * 分类名称
@@ -60,7 +60,7 @@ export interface DocumentCategorySaveParams {
     /**
      * 归属对象id，新增时必填
      */
-    ownerId?: number;
+    baseId?: number;
 
     /**
      * 分类名称
@@ -80,14 +80,14 @@ export interface DocumentCategorySaveParams {
 
 /**
  * 查询归属对象下的分类树
- * @param ownerId 归属对象id
+ * @param baseId 归属对象id
  * @returns 分类树信封
  */
-export function queryDocumentCategoryTreeAPI(ownerId: number): Promise<ApiResult<DocumentCategoryTreeNode[]> | undefined> {
+export function queryDocumentCategoryTreeAPI(baseId: number): Promise<ApiResult<DocumentCategoryTreeNode[]> | undefined> {
     return request<DocumentCategoryTreeNode[]>({
         url: '/dms/category/treeList',
         method: 'get',
-        params: { ownerId }
+        params: { baseId }
     });
 }
 

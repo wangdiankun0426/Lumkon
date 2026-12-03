@@ -19,7 +19,7 @@ public class DocumentCategoryTree extends BaseTree<DocumentCategoryTree> {
     /**
      * 归属对象id
      **/
-    private Long ownerId;
+    private Long baseId;
 
     /**
      * 分类名称

@@ -35,12 +35,12 @@ curl -u elastic -X PUT "http://localhost:9203/lumkon-document-chunk" -H "Content
         "type": "long",
         "index": true
       },
-      "prtId": {
+      "baseId": {
         "type": "long",
         "index": true,
         "doc_values": true
       },
-      "documentType": {
+      "baseType": {
         "type": "integer",
         "index": true,
         "doc_values": true

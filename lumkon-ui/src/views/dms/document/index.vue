@@ -55,15 +55,52 @@
               node-key="id"
               highlight-current
               :expand-on-click-node="false"
+              :default-expanded-keys="expandedCategoryKeys"
               :props="{ children: 'children', label: 'name' }"
               @node-click="handleCategoryNodeClick"
+              @node-expand="handleCategoryNodeExpand"
+              @node-collapse="handleCategoryNodeCollapse"
           >
             <template #default="{ data }">
               <div class="kd-category-node">
-                <el-icon class="kd-category-node-icon"><Folder /></el-icon>
-                <span class="kd-category-node-label">{{ data.name }}</span>
+                <el-icon class="kd-category-node-icon kd-category-folder-icon"><FolderOpened /></el-icon>
+                <div v-if="data.id === editingNodeId" class="kd-category-inline-edit" @click.stop>
+                  <el-input
+                      ref="inlineInputRef"
+                      v-model="editingName"
+                      size="small"
+                      maxlength="64"
+                      placeholder="请输入分类名称"
+                      @keyup.enter="submitCategoryRename"
+                      @keyup.esc="cancelCategoryRename"
+                  />
+                  <el-button link type="primary" @click="submitCategoryRename">
+                    <el-icon><Check /></el-icon>
+                  </el-button>
+                  <el-button link @click="cancelCategoryRename">
+                    <el-icon><Close /></el-icon>
+                  </el-button>
+                </div>
+                <div v-else-if="data.id === NEW_CATEGORY_NODE_ID" class="kd-category-inline-edit" @click.stop>
+                  <el-input
+                      ref="inlineInputRef"
+                      v-model="creatingName"
+                      size="small"
+                      maxlength="64"
+                      :placeholder="creatingParentId === 0 ? '请输入分组名称' : '请输入子分类名称'"
+                      @keyup.enter="submitCategoryCreate"
+                      @keyup.esc="cancelCategoryCreate"
+                  />
+                  <el-button link type="primary" @click="submitCategoryCreate">
+                    <el-icon><Check /></el-icon>
+                  </el-button>
+                  <el-button link @click="cancelCategoryCreate">
+                    <el-icon><Close /></el-icon>
+                  </el-button>
+                </div>
+                <span v-else class="kd-category-node-label">{{ data.name }}</span>
                 <el-dropdown
-                    v-if="hasCategoryOps"
+                    v-if="hasCategoryOps && data.id !== NEW_CATEGORY_NODE_ID && data.id !== editingNodeId"
                     trigger="hover"
                     @command="(command: string) => handleCategoryCommand(command, data)"
                 >
@@ -73,10 +110,10 @@
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item v-if="hasDmsPermi('dms:category:create')" command="child">
-                        <el-icon><FolderAdd /></el-icon>新建子分类
+                        <el-icon><FolderAdd /></el-icon>新增子分类
                       </el-dropdown-item>
                       <el-dropdown-item v-if="hasDmsPermi('dms:category:update')" command="edit">
-                        <el-icon><Edit /></el-icon>修改
+                        <el-icon><Edit /></el-icon>重命名
                       </el-dropdown-item>
                       <el-dropdown-item v-if="hasDmsPermi('dms:category:delete')" command="delete">
                         <el-icon><Delete /></el-icon>删除
@@ -241,16 +278,6 @@
         @success="handleCategoryChanged"
     />
 
-    <!-- 分类新增/修改 -->
-    <category-edit-drawer
-        v-model="categoryEditVisible"
-        :owner-id="numericPrtId ?? 0"
-        :tree="categoryTree"
-        :edit-node="categoryEditNode"
-        :default-prt-id="categoryDefaultPrtId"
-        @success="handleCategoryChanged"
-    />
-
     <!-- 压缩包导入 -->
     <zip-import-drawer
         v-model="zipImportVisible"
@@ -322,22 +349,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import type { FormInstance, FormRules } from 'element-plus'
+import type { FormInstance, FormRules, InputInstance, TreeInstance } from 'element-plus'
 import {
   pageDocumentListAPI, updateDocumentAPI, queryDocumentDetailAPI, deleteDocumentAPI,
   type DocumentQuery, type DocumentResult, type DocumentSaveParams
 } from '@/api/dms/document'
 import {
-  queryDocumentCategoryTreeAPI, deleteDocumentCategoryAPI,
-  type DocumentCategoryTreeNode
+  queryDocumentCategoryTreeAPI, createDocumentCategoryAPI, updateDocumentCategoryAPI,
+  deleteDocumentCategoryAPI, type DocumentCategoryTreeNode
 } from '@/api/dms/documentCategory'
 import { checkPermi } from '@/utils/permissionUtil'
-import CategoryEditDrawer from './CategoryEditDrawer.vue'
 import ZipImportDrawer from './ZipImportDrawer.vue'
-import type { TreeInstance } from 'element-plus'
 import { queryKnowledgeDetailAPI } from '@/api/kb/knowledge'
 import { queryGraphDetailAPI } from '@/api/kg/graph'
 import FormView from '@/components/FormView/index.vue'
@@ -354,7 +379,7 @@ import { parseAs } from '@/utils/json'
 import {
   ArrowLeft, Collection, Connection, Search, DocumentAdd,
   HelpFilled, Grid, Edit, Delete, Tickets, Files, Upload, EditPen,
-  Plus, Folder, FolderAdd, MoreFilled
+  Plus, FolderOpened, FolderAdd, MoreFilled, Check, Close
 } from '@element-plus/icons-vue'
 import { getFileType, isOfficeEditable, FILE_TYPE } from '@/utils/documentUtil'
 
@@ -479,7 +504,7 @@ const documentQuery = ref<DocumentQuery>({
   pageNo: 1,
   pageSize: 30,
   name: undefined,
-  prtId: undefined
+  baseId: undefined
 })
 const documentList = ref<DocumentResult[]>([])
 const total = ref<number>(0)
@@ -536,13 +561,20 @@ const formJson = ref<FormSchema | undefined>(undefined)
 // 文档分类树
 const categoryTree = ref<DocumentCategoryTreeNode[]>([])
 const categoryTreeRef = ref<TreeInstance | null>(null)
+const expandedCategoryKeys = ref<number[]>([])
 const categoryMode = ref<'all' | 'category'>('all')
 const currentCategoryId = ref<number | null>(null)
 const currentCategoryName = ref<string>('')
-const categoryEditVisible = ref<boolean>(false)
-const categoryEditNode = ref<DocumentCategoryTreeNode | null>(null)
-const categoryDefaultPrtId = ref<number>(0)
+const creatingParentId = ref<number | null>(null)
+const creatingName = ref<string>('')
+const editingNodeId = ref<number | null>(null)
+const editingName = ref<string>('')
+const inlineInputRef = ref<InputInstance | null>(null)
+const inlineSubmitting = ref<boolean>(false)
 const zipImportVisible = ref<boolean>(false)
+
+// 树中临时新增节点的固定标识，不参与文档筛选
+const NEW_CATEGORY_NODE_ID = -1
 
 // 分类操作入口开关，无任何分类管理权限时隐藏更多气泡
 const hasCategoryOps = computed<boolean>(() => hasDmsPermi('dms:category:create')
@@ -581,8 +613,9 @@ watch(() => [isUserLibrary.value, numericPrtId.value] as const, () => {
     return
   }
   documentQuery.value.pageNo = 1
-  documentQuery.value.prtId = numericPrtId.value ?? undefined
+  documentQuery.value.baseId = numericPrtId.value ?? undefined
   resetCategoryFilter()
+  expandedCategoryKeys.value = []
   loadParentDetail()
   loadCategoryTree()
   handleGetDocumentList()
@@ -628,7 +661,7 @@ function handleGetDocumentList(): void {
     total.value = 0
     return
   }
-  documentQuery.value.prtId = numericPrtId.value ?? undefined
+  documentQuery.value.baseId = numericPrtId.value ?? undefined
   pageDocumentListAPI(documentQuery.value).then(res => {
     if (!isOk(res)) return
     documentList.value = res.data.rows || []
@@ -957,14 +990,15 @@ function handleOpenGraphDetail(docId: number | undefined): void {
 
 /**
  * 加载归属对象下的分类树
+ * @returns 加载完成后的Promise
  */
-function loadCategoryTree(): void {
-  const ownerId = numericPrtId.value
-  if (ownerId === null) {
+function loadCategoryTree(): Promise<void> {
+  const baseId = numericPrtId.value
+  if (baseId === null) {
     categoryTree.value = []
-    return
+    return Promise.resolve()
   }
-  queryDocumentCategoryTreeAPI(ownerId).then(res => {
+  return queryDocumentCategoryTreeAPI(baseId).then(res => {
     if (!isOk(res)) return
     categoryTree.value = res.data || []
   })
@@ -996,6 +1030,9 @@ function handleSelectAllDocuments(): void {
  * @param data 分类节点
  */
 function handleCategoryNodeClick(data: DocumentCategoryTreeNode): void {
+  if (data.id === NEW_CATEGORY_NODE_ID) {
+    return
+  }
   categoryMode.value = 'category'
   currentCategoryId.value = data.id
   currentCategoryName.value = data.name ?? ''
@@ -1006,12 +1043,10 @@ function handleCategoryNodeClick(data: DocumentCategoryTreeNode): void {
 }
 
 /**
- * 打开根分类新增抽屉
+ * 顶部新增分类，在根级插入输入框
  */
 function handleCreateRootCategory(): void {
-  categoryEditNode.value = null
-  categoryDefaultPrtId.value = 0
-  categoryEditVisible.value = true
+  startCategoryCreate(0)
 }
 
 /**
@@ -1021,14 +1056,11 @@ function handleCreateRootCategory(): void {
  */
 function handleCategoryCommand(command: string, data: DocumentCategoryTreeNode): void {
   if (command === 'child') {
-    categoryEditNode.value = null
-    categoryDefaultPrtId.value = data.id
-    categoryEditVisible.value = true
+    startCategoryCreate(data.id)
     return
   }
   if (command === 'edit') {
-    categoryEditNode.value = data
-    categoryEditVisible.value = true
+    startCategoryRename(data)
     return
   }
   if (command === 'delete') {
@@ -1040,6 +1072,7 @@ function handleCategoryCommand(command: string, data: DocumentCategoryTreeNode):
       deleteDocumentCategoryAPI({ id: data.id }).then(res => {
         if (!isOk(res)) return
         ElMessage.success('分类删除成功')
+        expandedCategoryKeys.value = expandedCategoryKeys.value.filter(id => id !== data.id)
         // 删除的分类正被选中时回到全部
         if (currentCategoryId.value === data.id) {
           resetCategoryFilter()
@@ -1048,6 +1081,181 @@ function handleCategoryCommand(command: string, data: DocumentCategoryTreeNode):
       })
     }).catch(() => {})
   }
+}
+
+/**
+ * 记录展开的分类节点，刷新树后保持展开状态
+ * @param data 分类节点
+ */
+function handleCategoryNodeExpand(data: DocumentCategoryTreeNode): void {
+  if (!expandedCategoryKeys.value.includes(data.id)) {
+    expandedCategoryKeys.value = [...expandedCategoryKeys.value, data.id]
+  }
+}
+
+/**
+ * 移除已收起的分类节点
+ * @param data 分类节点
+ */
+function handleCategoryNodeCollapse(data: DocumentCategoryTreeNode): void {
+  expandedCategoryKeys.value = expandedCategoryKeys.value.filter(id => id !== data.id)
+}
+
+/**
+ * 在指定父级下插入新增分类输入节点
+ * @param parentId 父分类id，根传0
+ */
+function startCategoryCreate(parentId: number): void {
+  cancelCategoryRename()
+  cancelCategoryCreate()
+  creatingParentId.value = parentId
+  creatingName.value = ''
+  const newNode: DocumentCategoryTreeNode = { id: NEW_CATEGORY_NODE_ID, name: '', prtId: parentId }
+  if (parentId === 0) {
+    categoryTree.value = [newNode, ...categoryTree.value]
+    focusInlineInput()
+    return
+  }
+  categoryTree.value = insertCategoryNode(categoryTree.value, parentId, newNode)
+  nextTick(() => {
+    categoryTreeRef.value?.getNode(parentId)?.expand()
+    focusInlineInput()
+  })
+}
+
+/**
+ * 在树中指定节点下插入新节点
+ * @param nodes 分类树
+ * @param parentId 父分类id
+ * @param newNode 新节点
+ * @returns 插入后的分类树
+ */
+function insertCategoryNode(nodes: DocumentCategoryTreeNode[], parentId: number, newNode: DocumentCategoryTreeNode): DocumentCategoryTreeNode[] {
+  return nodes.map(node => {
+    if (node.id === parentId) {
+      return { ...node, children: [newNode, ...(node.children ?? [])] }
+    }
+    if (node.children && node.children.length > 0) {
+      return { ...node, children: insertCategoryNode(node.children, parentId, newNode) }
+    }
+    return node
+  })
+}
+
+/**
+ * 聚焦当前内联输入框
+ */
+function focusInlineInput(): void {
+  nextTick(() => inlineInputRef.value?.focus())
+}
+
+/**
+ * 取消新增分类并移除临时节点
+ */
+function cancelCategoryCreate(): void {
+  if (creatingParentId.value === null) {
+    return
+  }
+  categoryTree.value = removeCategoryNewNode(categoryTree.value)
+  creatingParentId.value = null
+  creatingName.value = ''
+}
+
+/**
+ * 递归移除树中的新增分类临时节点
+ * @param nodes 分类树
+ * @returns 移除后的分类树
+ */
+function removeCategoryNewNode(nodes: DocumentCategoryTreeNode[]): DocumentCategoryTreeNode[] {
+  return nodes
+      .filter(node => node.id !== NEW_CATEGORY_NODE_ID)
+      .map(node => node.children ? { ...node, children: removeCategoryNewNode(node.children) } : node)
+}
+
+/**
+ * 提交新增分类
+ */
+function submitCategoryCreate(): void {
+  if (inlineSubmitting.value) {
+    return
+  }
+  const name = creatingName.value.trim()
+  const parentId = creatingParentId.value
+  const baseId = numericPrtId.value
+  if (parentId === null || baseId === null) {
+    return
+  }
+  if (!name) {
+    ElMessage.warning('请输入分类名称')
+    return
+  }
+  inlineSubmitting.value = true
+  createDocumentCategoryAPI({ baseId, name, prtId: parentId }).then(res => {
+    if (!isOk(res)) {
+      return
+    }
+    cancelCategoryCreate()
+    ElMessage.success('分类新增成功')
+    loadCategoryTree().then(() => {
+      if (parentId !== 0) {
+        categoryTreeRef.value?.getNode(parentId)?.expand()
+      }
+    })
+  }).finally(() => {
+    inlineSubmitting.value = false
+  })
+}
+
+/**
+ * 进入分类重命名状态
+ * @param data 分类节点
+ */
+function startCategoryRename(data: DocumentCategoryTreeNode): void {
+  cancelCategoryCreate()
+  editingNodeId.value = data.id
+  editingName.value = data.name ?? ''
+  focusInlineInput()
+}
+
+/**
+ * 提交分类重命名
+ */
+function submitCategoryRename(): void {
+  if (inlineSubmitting.value) {
+    return
+  }
+  const id = editingNodeId.value
+  const name = editingName.value.trim()
+  if (id === null) {
+    return
+  }
+  if (!name) {
+    ElMessage.warning('请输入分类名称')
+    return
+  }
+  inlineSubmitting.value = true
+  updateDocumentCategoryAPI({ id, name }).then(res => {
+    if (!isOk(res)) {
+      return
+    }
+    editingNodeId.value = null
+    editingName.value = ''
+    if (currentCategoryId.value === id) {
+      currentCategoryName.value = name
+    }
+    ElMessage.success('分类重命名成功')
+    handleCategoryChanged()
+  }).finally(() => {
+    inlineSubmitting.value = false
+  })
+}
+
+/**
+ * 取消分类重命名
+ */
+function cancelCategoryRename(): void {
+  editingNodeId.value = null
+  editingName.value = ''
 }
 
 /**
@@ -1201,12 +1409,52 @@ function handleOpenZipImport(): void {
   color: $color-primary;
 }
 
+.kd-category-folder-icon {
+  color: $el-color-warning;
+}
+
+:deep(.el-tree-node__content) {
+  height: auto;
+  min-height: 26px;
+}
+
 .kd-category-node-label {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.kd-category-inline-edit {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+
+  :deep(.el-input) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  :deep(.el-input__wrapper) {
+    min-height: 22px;
+    padding: 0 $spacing-xs;
+  }
+
+  :deep(.el-input__inner) {
+    height: 20px;
+    line-height: 20px;
+    font-size: 13px;
+  }
+
+  :deep(.el-button) {
+    width: 18px;
+    height: 18px;
+    margin-left: 0;
+    padding: 0;
+  }
 }
 
 .kd-category-node-more {

@@ -1241,8 +1241,8 @@ DROP TABLE IF EXISTS `dms_document_category`;
 CREATE TABLE `dms_document_category` (
     `id` bigint(12) NOT NULL COMMENT '主键,后两位固定19',
     `tenant_id` bigint(12) NOT NULL COMMENT '租户id',
-    `owner_id` bigint(12) NOT NULL COMMENT '归属对象id',
-    `owner_type` tinyint(3) NOT NULL COMMENT '归属对象类型',
+    `base_id` bigint(12) NOT NULL COMMENT '归属对象id',
+    `base_type` tinyint(3) NOT NULL COMMENT '归属对象类型',
     `name` varchar(64) NOT NULL COMMENT '分类名称',
     `code` varchar(64) NOT NULL COMMENT '层级节点码,每层3位',
     `prt_id` bigint(12) NOT NULL DEFAULT 0 COMMENT '父分类id',
@@ -1255,7 +1255,7 @@ CREATE TABLE `dms_document_category` (
     `updated_by` bigint(12) DEFAULT NULL COMMENT '修改人id',
     `updated_dt` timestamp NULL DEFAULT CURRENT_TIMESTAMP COMMENT '修改时间',
     PRIMARY KEY (`id`),
-    KEY `idx_owner_prt` (`owner_id`, `prt_id`),
+    KEY `idx_base_prt` (`base_id`, `prt_id`),
     KEY `idx_category_code` (`code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文档分类表';
 
@@ -1263,8 +1263,8 @@ DROP TABLE IF EXISTS `dms_document`;
 CREATE TABLE `dms_document` (
     `id` bigint(12) NOT NULL COMMENT '主键,后两位固定09',
     `tenant_id` bigint(12) NOT NULL COMMENT '租户id',
-    `prt_id` bigint(12) NOT NULL COMMENT '父id',
-    `document_type` tinyint(3) NOT NULL COMMENT '文档归属类型',
+    `base_id` bigint(12) NOT NULL COMMENT '归属对象id',
+    `base_type` tinyint(3) NOT NULL COMMENT '归属对象类型',
     `name` varchar(256) NOT NULL COMMENT '名称',
     `size` bigint(12) NOT NULL COMMENT '大小',
     `path` varchar(128) NOT NULL COMMENT '存储路径',

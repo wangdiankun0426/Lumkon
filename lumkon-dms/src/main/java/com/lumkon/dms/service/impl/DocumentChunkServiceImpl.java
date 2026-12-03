@@ -241,9 +241,9 @@ public class DocumentChunkServiceImpl extends BaseService<DocumentQuery, Documen
             super.scopeTenant(documentQuery);
             DocumentResult document = documentDao.queryDocument(documentQuery);
             String chunkStrategy = "paragraph";
-            if (document != null && ObjectTypeEnum.KNOWLEDGE.getValue().equals(document.getDocumentType()) && document.getPrtId() != null) {
+            if (document != null && ObjectTypeEnum.KNOWLEDGE.getValue().equals(document.getBaseType()) && document.getBaseId() != null) {
                 KnowledgeQuery knowledgeQuery = new KnowledgeQuery();
-                knowledgeQuery.setId(document.getPrtId());
+                knowledgeQuery.setId(document.getBaseId());
                 KnowledgeResult knowledge = knowledgeDao.queryKnowledge(knowledgeQuery);
                 if (knowledge != null && knowledge.getChunkStrategy() != null) {
                     chunkStrategy = knowledge.getChunkStrategy();
@@ -299,7 +299,7 @@ public class DocumentChunkServiceImpl extends BaseService<DocumentQuery, Documen
             updateEvent.setChunkStatus(DocumentEventStatusEnum.PENDING.getValue());
             updateEvent.setChunkRemark("手动触发重新分块");
             // 个人资料库不做向量化与图谱抽取，保持未执行
-            if (ObjectTypeEnum.USER.getValue().equals(document.getDocumentType())) {
+            if (ObjectTypeEnum.USER.getValue().equals(document.getBaseType())) {
                 updateEvent.setVectorStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
                 updateEvent.setGraphStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
             } else {
@@ -413,7 +413,7 @@ public class DocumentChunkServiceImpl extends BaseService<DocumentQuery, Documen
         DocumentEvent updateEvent = new DocumentEvent();
         updateEvent.setId(eventResult.getId());
         // 个人资料库不做向量化与图谱抽取，保持未执行
-        if (ObjectTypeEnum.USER.getValue().equals(document.getDocumentType())) {
+        if (ObjectTypeEnum.USER.getValue().equals(document.getBaseType())) {
             updateEvent.setVectorStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
             updateEvent.setGraphStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
         } else {

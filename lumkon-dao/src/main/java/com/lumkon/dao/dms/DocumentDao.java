@@ -74,35 +74,35 @@ public interface DocumentDao extends BaseDao<Document> {
     Long queryDocumentMaxId();
 
     /**
-     * 按父ID列表分组统计文档数量
-     * @param prtIds 父ID列表
-     * @return 每条记录包含 prtId 与对应文档数量
+     * 按归属对象id列表分组统计文档数量
+     * @param baseIds 归属对象id列表
+     * @return 每条记录包含 baseId 与对应文档数量
      */
-    List<DocumentCountResult> queryDocumentCountByPrtIds(@Param("prtIds") List<Long> prtIds);
+    List<DocumentCountResult> queryDocumentCountByBaseIds(@Param("baseIds") List<Long> baseIds);
 
     /**
      * 按归属对象分组统计各分类下的有效文档数量，categoryId 为空的行为未分类计数
-     * @param prtId 归属对象id
+     * @param baseId 归属对象id
      * @return 每条记录包含 categoryId 与对应文档数量
      */
-    List<DocumentCountResult> queryDocumentCountGroupByCategory(@Param("prtId") Long prtId);
+    List<DocumentCountResult> queryDocumentCountGroupByCategory(@Param("baseId") Long baseId);
 
     /**
      * 按分类码前缀批量重编文档冗余分类码，码值仅在归属对象内唯一必须按归属限定，用于分类换父级后穿透口径保持
-     * @param ownerId 归属对象id
+     * @param baseId 归属对象id
      * @param oldCode 原节点码
      * @param newCode 新节点码
      * @return 更新数量
      */
-    int replaceCategoryCodePrefix(@Param("ownerId") Long ownerId, @Param("oldCode") String oldCode, @Param("newCode") String newCode);
+    int replaceCategoryCodePrefix(@Param("baseId") Long baseId, @Param("oldCode") String oldCode, @Param("newCode") String newCode);
 
     /**
      * 统计指定归属对象下的有效文档数量
-     * @param prtId 父id
+     * @param baseId 归属对象id
      * @return 文档数量
      */
-    @Select("select count(1) from dms_document where prt_id = #{prtId} and delete_flag = 1")
-    int queryDocumentCountByPrtId(@Param("prtId") Long prtId);
+    @Select("select count(1) from dms_document where base_id = #{baseId} and delete_flag = 1")
+    int queryDocumentCountByBaseId(@Param("baseId") Long baseId);
 
     /**
      * 按天统计指定用户上传的文档数量

@@ -19,7 +19,7 @@ public class DocumentCategoryVO extends BaseVO {
     /**
      * 归属对象id
      **/
-    private Long ownerId;
+    private Long baseId;
 
     /**
      * 分类名称

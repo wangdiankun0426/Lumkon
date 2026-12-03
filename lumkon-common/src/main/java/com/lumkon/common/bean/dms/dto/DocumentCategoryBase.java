@@ -13,12 +13,12 @@ import lombok.Data;
  * 文档分类归属对象基础信息
  */
 @Data
-public class DocumentCategoryOwner {
+public class DocumentCategoryBase {
 
     /**
      * 归属对象id
      **/
-    private Long id;
+    private Long baseId;
 
     /**
      * 归属对象租户id
@@ -28,5 +28,5 @@ public class DocumentCategoryOwner {
     /**
      * 归属对象类型
      **/
-    private Integer ownerType;
+    private Integer baseType;
 }

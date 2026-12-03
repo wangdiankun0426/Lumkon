@@ -65,19 +65,19 @@ public interface IDocumentCategoryService {
 
     /**
      * 确保归属对象下指定父级存在同名分类，存在则复用，否则新建
-     * @param ownerId 归属对象id
+     * @param baseId 归属对象id
      * @param prtId 父分类id，根传0
      * @param name 分类名称
      * @return 分类id，创建失败返回null
      */
-    Long ensureCategory(Long ownerId, Long prtId, String name);
+    Long ensureCategory(Long baseId, Long prtId, String name);
 
     /**
      * 查询归属对象指定父级下的同名有效分类
-     * @param ownerId 归属对象id
+     * @param baseId 归属对象id
      * @param prtId 父分类id，根传0
      * @param name 分类名称
      * @return 分类数据，不存在返回null
      */
-    DocumentCategoryResult queryCategoryByName(Long ownerId, Long prtId, String name);
+    DocumentCategoryResult queryCategoryByName(Long baseId, Long prtId, String name);
 }

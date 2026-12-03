@@ -3,7 +3,7 @@ package com.lumkon.dms.service.impl;
 import com.lumkon.common.bean.base.BaseException;
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.base.SessionHolder;
-import com.lumkon.common.bean.dms.dto.DocumentCategoryOwner;
+import com.lumkon.common.bean.dms.dto.DocumentCategoryBase;
 import com.lumkon.common.bean.dms.entity.DocumentCategory;
 import com.lumkon.common.bean.dms.query.DocumentCategoryQuery;
 import com.lumkon.common.bean.dms.result.DocumentCategoryResult;
@@ -75,12 +75,12 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
     @AuditEvent(eventType = AuditEventEnum.DOCUMENT_CATEGORY_INSERT)
     public ResultData<Void> createCategory(DocumentCategoryVO vo) {
         ResultData<Void> result = new ResultData<>();
-        if (vo == null || vo.getOwnerId() == null || StringUtil.isBlank(vo.getName())) {
+        if (vo == null || vo.getBaseId() == null || StringUtil.isBlank(vo.getName())) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
-        DocumentCategoryOwner owner = this.queryOwner(vo.getOwnerId());
-        if (owner == null) {
+        DocumentCategoryBase base = this.queryBase(vo.getBaseId());
+        if (base == null) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
@@ -88,21 +88,21 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
         String parentCode = "";
         if (prtId != 0L) {
             DocumentCategoryResult parent = this.queryCategoryById(prtId);
-            boolean sameOwner = parent != null && owner.getId().equals(parent.getOwnerId());
-            if (!sameOwner) {
+            boolean sameBase = parent != null && base.getBaseId().equals(parent.getBaseId());
+            if (!sameBase) {
                 result.setErrorCode(ErrorCodeEnum.DOCUMENT_CATEGORY_NOT_EXIST);
                 return result;
             }
             parentCode = parent.getCode();
         }
-        boolean nameExist = this.existSameName(owner.getId(), prtId, vo.getName(), null);
+        boolean nameExist = this.existSameName(base.getBaseId(), prtId, vo.getName(), null);
         if (nameExist) {
             result.setErrorCode(ErrorCodeEnum.DOCUMENT_CATEGORY_NAME_EXIST);
             return result;
         }
         Integer orderNum = vo.getOrderNum() == null ? 99 : vo.getOrderNum();
-        String code = parentCode + this.genCategoryCode(owner.getId(), prtId);
-        Long id = this.doCreate(owner, prtId, code, vo.getName(), orderNum);
+        String code = parentCode + this.genCategoryCode(base.getBaseId(), prtId);
+        Long id = this.doCreate(base, prtId, code, vo.getName(), orderNum);
         if (id == null) {
             result.setErrorCode(ErrorCodeEnum.INSERT_DATA_FAIL);
             return result;
@@ -137,8 +137,8 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
             String parentCode = "";
             if (prtId != 0L) {
                 DocumentCategoryResult parent = this.queryCategoryById(prtId);
-                boolean sameOwner = parent != null && category.getOwnerId().equals(parent.getOwnerId());
-                if (!sameOwner) {
+                boolean sameBase = parent != null && category.getBaseId().equals(parent.getBaseId());
+                if (!sameBase) {
                     result.setErrorCode(ErrorCodeEnum.DOCUMENT_CATEGORY_NOT_EXIST);
                     return result;
                 }
@@ -149,18 +149,18 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
                 }
                 parentCode = parent.getCode();
             }
-            newCode = parentCode + this.genCategoryCode(category.getOwnerId(), prtId);
+            newCode = parentCode + this.genCategoryCode(category.getBaseId(), prtId);
         }
         String name = StringUtil.isBlank(vo.getName()) ? category.getName() : vo.getName();
-        boolean nameExist = this.existSameName(category.getOwnerId(), prtId, name, category.getId());
+        boolean nameExist = this.existSameName(category.getBaseId(), prtId, name, category.getId());
         if (nameExist) {
             result.setErrorCode(ErrorCodeEnum.DOCUMENT_CATEGORY_NAME_EXIST);
             return result;
         }
         Long userId = SessionHolder.getCurrentUserId();
         if (!newCode.equals(category.getCode())) {
-            documentCategoryDao.replaceCodePrefix(category.getOwnerId(), category.getCode(), newCode, userId);
-            documentDao.replaceCategoryCodePrefix(category.getOwnerId(), category.getCode(), newCode);
+            documentCategoryDao.replaceCodePrefix(category.getBaseId(), category.getCode(), newCode, userId);
+            documentDao.replaceCategoryCodePrefix(category.getBaseId(), category.getCode(), newCode);
         }
         DocumentCategory entity = new DocumentCategory();
         entity.setId(category.getId());
@@ -204,7 +204,7 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
             result.setErrorCode(ErrorCodeEnum.DOCUMENT_CATEGORY_HAS_CHILD);
             return result;
         }
-        int documentCount = this.queryDocumentCountOfCategory(category.getOwnerId(), category.getId());
+        int documentCount = this.queryDocumentCountOfCategory(category.getBaseId(), category.getId());
         if (documentCount > 0) {
             result.setErrorCode(ErrorCodeEnum.DOCUMENT_CATEGORY_HAS_DOCUMENT);
             return result;
@@ -229,12 +229,12 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
     @Override
     public ResultData<List<DocumentCategoryTree>> queryCategoryTreeList(DocumentCategoryQuery query) {
         ResultData<List<DocumentCategoryTree>> result = new ResultData<>();
-        if (query == null || query.getOwnerId() == null) {
+        if (query == null || query.getBaseId() == null) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
-        DocumentCategoryOwner owner = this.queryOwner(query.getOwnerId());
-        if (owner == null) {
+        DocumentCategoryBase base = this.queryBase(query.getBaseId());
+        if (base == null) {
             result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
             return result;
         }
@@ -246,7 +246,7 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
             DocumentCategoryTree node = new DocumentCategoryTree();
             node.setId(row.getId());
             node.setPrtId(row.getPrtId());
-            node.setOwnerId(row.getOwnerId());
+            node.setBaseId(row.getBaseId());
             node.setName(row.getName());
             node.setCode(row.getCode());
             node.setOrderNum(row.getOrderNum());
@@ -302,50 +302,50 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
 
     /**
      * 确保归属对象下指定父级存在同名分类，存在则复用，否则新建
-     * @param ownerId 归属对象id
+     * @param baseId 归属对象id
      * @param prtId 父分类id，根传0
      * @param name 分类名称
      * @return 分类id，创建失败返回null
      */
     @Override
-    public Long ensureCategory(Long ownerId, Long prtId, String name) {
-        if (ownerId == null || prtId == null || StringUtil.isBlank(name)) {
+    public Long ensureCategory(Long baseId, Long prtId, String name) {
+        if (baseId == null || prtId == null || StringUtil.isBlank(name)) {
             return null;
         }
-        DocumentCategoryResult existing = this.queryCategoryByName(ownerId, prtId, name);
+        DocumentCategoryResult existing = this.queryCategoryByName(baseId, prtId, name);
         if (existing != null) {
             return existing.getId();
         }
-        DocumentCategoryOwner owner = this.queryOwner(ownerId);
-        if (owner == null) {
+        DocumentCategoryBase base = this.queryBase(baseId);
+        if (base == null) {
             return null;
         }
         String parentCode = "";
         if (prtId != 0L) {
             DocumentCategoryResult parent = this.queryCategoryById(prtId);
-            if (parent == null || !ownerId.equals(parent.getOwnerId())) {
+            if (parent == null || !baseId.equals(parent.getBaseId())) {
                 return null;
             }
             parentCode = parent.getCode();
         }
-        String code = parentCode + this.genCategoryCode(ownerId, prtId);
-        return this.doCreate(owner, prtId, code, name, 99);
+        String code = parentCode + this.genCategoryCode(baseId, prtId);
+        return this.doCreate(base, prtId, code, name, 99);
     }
 
     /**
      * 查询归属对象指定父级下的同名有效分类
-     * @param ownerId 归属对象id
+     * @param baseId 归属对象id
      * @param prtId 父分类id，根传0
      * @param name 分类名称
      * @return 分类数据，不存在返回null
      */
     @Override
-    public DocumentCategoryResult queryCategoryByName(Long ownerId, Long prtId, String name) {
-        if (ownerId == null || prtId == null || StringUtil.isBlank(name)) {
+    public DocumentCategoryResult queryCategoryByName(Long baseId, Long prtId, String name) {
+        if (baseId == null || prtId == null || StringUtil.isBlank(name)) {
             return null;
         }
         DocumentCategoryQuery query = new DocumentCategoryQuery();
-        query.setOwnerId(ownerId);
+        query.setBaseId(baseId);
         query.setPrtId(prtId);
         query.setNameExact(name);
         query.setDeleteFlag(1);
@@ -388,68 +388,68 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
 
     /**
      * 校验归属对象存在并属于当前租户，返回其租户与类型信息
-     * @param ownerId 归属对象id
+     * @param baseId 归属对象id
      * @return 归属信息，不可见时返回null
      */
-    private DocumentCategoryOwner queryOwner(Long ownerId) {
-        ObjectTypeEnum objEnum = super.getObjEnum(ownerId);
+    private DocumentCategoryBase queryBase(Long baseId) {
+        ObjectTypeEnum objEnum = super.getObjEnum(baseId);
         if (objEnum == ObjectTypeEnum.USER) {
             Long tenantId = SessionHolder.getCurrentTenantId();
             if (tenantId == null) {
                 return null;
             }
-            return this.buildOwner(ownerId, tenantId, objEnum);
+            return this.buildBase(baseId, tenantId, objEnum);
         }
         if (objEnum == ObjectTypeEnum.KNOWLEDGE) {
             KnowledgeQuery knowledgeQuery = new KnowledgeQuery();
-            knowledgeQuery.setId(ownerId);
+            knowledgeQuery.setId(baseId);
             KnowledgeResult knowledge = knowledgeDao.queryKnowledge(knowledgeQuery);
             if (knowledge == null || knowledge.getDeleteFlag() == null || knowledge.getDeleteFlag() != 1) {
                 return null;
             }
             this.assertTenant(knowledge.getTenantId());
-            return this.buildOwner(ownerId, knowledge.getTenantId(), objEnum);
+            return this.buildBase(baseId, knowledge.getTenantId(), objEnum);
         }
         if (objEnum == ObjectTypeEnum.KG_GRAPH) {
             KgGraphQuery graphQuery = new KgGraphQuery();
-            graphQuery.setId(ownerId);
+            graphQuery.setId(baseId);
             KgGraphResult graph = kgGraphDao.queryKgGraph(graphQuery);
             if (graph == null || graph.getDeleteFlag() == null || graph.getDeleteFlag() != 1) {
                 return null;
             }
             this.assertTenant(graph.getTenantId());
-            return this.buildOwner(ownerId, graph.getTenantId(), objEnum);
+            return this.buildBase(baseId, graph.getTenantId(), objEnum);
         }
         return null;
     }
 
     /**
      * 构造归属对象信息
-     * @param ownerId 归属对象id
+     * @param baseId 归属对象id
      * @param tenantId 租户id
      * @param objEnum 对象类型
      * @return 归属信息
      */
-    private DocumentCategoryOwner buildOwner(Long ownerId, Long tenantId, ObjectTypeEnum objEnum) {
-        DocumentCategoryOwner owner = new DocumentCategoryOwner();
-        owner.setId(ownerId);
-        owner.setTenantId(tenantId);
-        owner.setOwnerType(objEnum.getValue());
-        return owner;
+    private DocumentCategoryBase buildBase(Long baseId, Long tenantId, ObjectTypeEnum objEnum) {
+        DocumentCategoryBase base = new DocumentCategoryBase();
+        base.setBaseId(baseId);
+        base.setTenantId(tenantId);
+        base.setBaseType(objEnum.getValue());
+        return base;
     }
 
     /**
      * 生成同父级下三位分段层级码，计数丢失时按现存最大码重置
-     * @param ownerId 归属对象id
+     * @param baseId 归属对象id
      * @param prtId 父分类id
      * @return 三位分段码
      */
-    private String genCategoryCode(Long ownerId, Long prtId) {
+    private String genCategoryCode(Long baseId, Long prtId) {
         String key = ObjectCacheKey.DOCUMENT_CATEGORY_CODE + prtId;
         long id = redisService.incr(key, 1);
         String code = String.format("%03d", id);
         if ("001".equals(code)) {
-            String maxCode = documentCategoryDao.queryDocumentCategoryMaxCode(ownerId, prtId);
+            String maxCode = documentCategoryDao.queryDocumentCategoryMaxCode(baseId, prtId);
             if (StringUtil.isNotBlank(maxCode) && maxCode.length() >= 3) {
                 String lastSeg = maxCode.substring(maxCode.length() - 3);
                 this.resetCategoryCodeCounter(prtId, lastSeg);
@@ -479,15 +479,15 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
 
     /**
      * 判断同归属同父级下是否已有同名分类，excludeId 非空时排除自身
-     * @param ownerId 归属对象id
+     * @param baseId 归属对象id
      * @param prtId 父分类id
      * @param name 分类名称
      * @param excludeId 排除的分类id
      * @return 是否存在
      */
-    private boolean existSameName(Long ownerId, Long prtId, String name, Long excludeId) {
+    private boolean existSameName(Long baseId, Long prtId, String name, Long excludeId) {
         DocumentCategoryQuery query = new DocumentCategoryQuery();
-        query.setOwnerId(ownerId);
+        query.setBaseId(baseId);
         query.setPrtId(prtId);
         query.setNameExact(name);
         query.setDeleteFlag(1);
@@ -503,24 +503,24 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
 
     /**
      * 创建分类记录
-     * @param owner 归属信息
+     * @param base 归属信息
      * @param prtId 父分类id
      * @param code 层级节点码
      * @param name 分类名称
      * @param orderNum 排序
      * @return 新分类id，失败返回null
      */
-    private Long doCreate(DocumentCategoryOwner owner, Long prtId, String code, String name, Integer orderNum) {
+    private Long doCreate(DocumentCategoryBase base, Long prtId, String code, String name, Integer orderNum) {
         DocumentCategory entity = new DocumentCategory();
         entity.setId(super.genObjectId(ObjectTypeEnum.DOCUMENT_CATEGORY));
-        entity.setOwnerId(owner.getId());
-        entity.setOwnerType(owner.getOwnerType());
+        entity.setBaseId(base.getBaseId());
+        entity.setBaseType(base.getBaseType());
         entity.setName(name);
         entity.setCode(code);
         entity.setPrtId(prtId);
         entity.setOrderNum(orderNum);
         // 租户取归属对象而非当前会话，zip导入跨归属对象建档时会话租户可能与目标库不一致
-        entity.setTenantId(owner.getTenantId());
+        entity.setTenantId(base.getTenantId());
         int count = documentCategoryDao.insertDB(entity);
         if (count < 1) {
             return null;
@@ -530,24 +530,24 @@ public class DocumentCategoryServiceImpl extends BaseService<DocumentCategoryQue
 
     /**
      * 统计指定分类下的有效文档数量
-     * @param ownerId 归属对象id
+     * @param baseId 归属对象id
      * @param categoryId 分类id
      * @return 文档数量
      */
-    private int queryDocumentCountOfCategory(Long ownerId, Long categoryId) {
-        Map<Long, Integer> countMap = this.queryDocCountMap(ownerId);
+    private int queryDocumentCountOfCategory(Long baseId, Long categoryId) {
+        Map<Long, Integer> countMap = this.queryDocCountMap(baseId);
         Integer count = countMap.get(categoryId);
         return count == null ? 0 : count;
     }
 
     /**
      * 按归属对象统计各分类文档数量
-     * @param ownerId 归属对象id
+     * @param baseId 归属对象id
      * @return 分类id到数量的映射
      */
-    private Map<Long, Integer> queryDocCountMap(Long ownerId) {
+    private Map<Long, Integer> queryDocCountMap(Long baseId) {
         Map<Long, Integer> countMap = new HashMap<>();
-        List<DocumentCountResult> counts = documentDao.queryDocumentCountGroupByCategory(ownerId);
+        List<DocumentCountResult> counts = documentDao.queryDocumentCountGroupByCategory(baseId);
         for (DocumentCountResult item : counts) {
             if (item.getCategoryId() == null) {
                 continue;

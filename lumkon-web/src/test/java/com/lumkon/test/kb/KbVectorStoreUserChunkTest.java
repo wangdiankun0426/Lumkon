@@ -61,8 +61,8 @@ public class KbVectorStoreUserChunkTest {
     void shouldChunkUserDocumentWithDefaultConfig() {
         DocumentResult document = new DocumentResult();
         document.setId(DOC_ID);
-        document.setPrtId(USER_ID);
-        document.setDocumentType(ObjectTypeEnum.USER.getValue());
+        document.setBaseId(USER_ID);
+        document.setBaseType(ObjectTypeEnum.USER.getValue());
         document.setPath("D:/tmp/document.txt");
         Timestamp now = new Timestamp(System.currentTimeMillis());
         document.setCreatedDt(now);

@@ -21,12 +21,12 @@ public class DocumentCategoryQuery extends BaseQuery {
     /**
      * 归属对象id
      **/
-    private Long ownerId;
+    private Long baseId;
 
     /**
      * 归属对象类型
      **/
-    private Integer ownerType;
+    private Integer baseType;
 
     /**
      * 父分类id
@@ -46,5 +46,5 @@ public class DocumentCategoryQuery extends BaseQuery {
     /**
      * 归属对象id列表
      **/
-    private List<Long> ownerIds;
+    private List<Long> baseIds;
 }

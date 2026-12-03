@@ -236,8 +236,8 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
                     DocumentResult documentResult = docMap.get(docId);
                     Map<String, Object> document = new HashMap<>();
                     document.put("id", documentResult.getId());
-                    document.put("prtId", documentResult.getPrtId());
-                    document.put("documentType", documentResult.getDocumentType());
+                    document.put("baseId", documentResult.getBaseId());
+                    document.put("baseType", documentResult.getBaseType());
                     document.put("name", documentResult.getName());
                     document.put("ext", documentResult.getExt());
                     document.put("ownerId", documentResult.getOwnerId());
@@ -464,7 +464,7 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
      */
     private void processDocumentEvent(Long eventId, DocumentResult documentResult) {
         Long docId = documentResult.getId();
-        Long graphId = documentResult.getPrtId();
+        Long graphId = documentResult.getBaseId();
         if (graphId == null || graphId <= 0) {
             this.updateGraphStatus(eventId, DocumentEventStatusEnum.FAIL.getValue(), "图谱id为空");
             return;

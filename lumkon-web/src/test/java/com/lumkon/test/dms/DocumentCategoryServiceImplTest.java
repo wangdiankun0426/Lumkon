@@ -103,7 +103,7 @@ public class DocumentCategoryServiceImplTest {
         when(documentCategoryDao.insertDB(any(DocumentCategory.class))).thenReturn(1);
         when(redisService.incr(any(String.class), anyLong())).thenReturn(1L);
         DocumentCategoryVO vo = new DocumentCategoryVO();
-        vo.setOwnerId(OWNER_KB_ID);
+        vo.setBaseId(OWNER_KB_ID);
         vo.setName("01-产品与市场");
         ResultData<Void> result = categoryService.createCategory(vo);
         assertEquals(ResultData.OK, result.getCode());
@@ -114,7 +114,7 @@ public class DocumentCategoryServiceImplTest {
         assertEquals("001", saved.getCode());
         assertEquals(0L, saved.getPrtId().longValue());
         assertEquals(TENANT_ID, saved.getTenantId());
-        assertEquals(14, saved.getOwnerType().intValue());
+        assertEquals(14, saved.getBaseType().intValue());
     }
 
     /**
@@ -131,7 +131,7 @@ public class DocumentCategoryServiceImplTest {
         when(documentCategoryDao.insertDB(any(DocumentCategory.class))).thenReturn(1);
         when(redisService.incr(any(String.class), anyLong())).thenReturn(2L);
         DocumentCategoryVO vo = new DocumentCategoryVO();
-        vo.setOwnerId(OWNER_KB_ID);
+        vo.setBaseId(OWNER_KB_ID);
         vo.setPrtId(parent.getId());
         vo.setName("02-竞品");
         ResultData<Void> result = categoryService.createCategory(vo);
@@ -151,7 +151,7 @@ public class DocumentCategoryServiceImplTest {
         rows.add(existed);
         when(documentCategoryDao.queryDocumentCategoryList(any(DocumentCategoryQuery.class))).thenReturn(rows);
         DocumentCategoryVO vo = new DocumentCategoryVO();
-        vo.setOwnerId(OWNER_KB_ID);
+        vo.setBaseId(OWNER_KB_ID);
         vo.setName("01-产品与市场");
         ResultData<Void> result = categoryService.createCategory(vo);
         assertEquals(ErrorCodeEnum.DOCUMENT_CATEGORY_NAME_EXIST.getValue(), result.getCode());
@@ -247,15 +247,15 @@ public class DocumentCategoryServiceImplTest {
         when(documentCategoryDao.insertDB(any(DocumentCategory.class))).thenReturn(1);
         when(redisService.incr(any(String.class), anyLong())).thenReturn(1L);
         DocumentCategoryVO vo = new DocumentCategoryVO();
-        vo.setOwnerId(userId);
+        vo.setBaseId(userId);
         vo.setName("我的资料");
         ResultData<Void> result = categoryService.createCategory(vo);
         assertEquals(ResultData.OK, result.getCode());
         ArgumentCaptor<DocumentCategory> captor = ArgumentCaptor.forClass(DocumentCategory.class);
         verify(documentCategoryDao).insertDB(captor.capture());
         DocumentCategory saved = captor.getValue();
-        assertEquals(userId, saved.getOwnerId());
-        assertEquals(ObjectTypeEnum.USER.getValue(), saved.getOwnerType());
+        assertEquals(userId, saved.getBaseId());
+        assertEquals(ObjectTypeEnum.USER.getValue(), saved.getBaseType());
         assertEquals(TENANT_ID, saved.getTenantId());
     }
 
@@ -264,15 +264,15 @@ public class DocumentCategoryServiceImplTest {
      * @param id 分类id
      * @param prtId 父分类id
      * @param code 层级节点码
-     * @param ownerId 归属对象id
+     * @param baseId 归属对象id
      * @return 分类结果
      */
-    private DocumentCategoryResult buildCategory(Long id, Long prtId, String code, Long ownerId) {
+    private DocumentCategoryResult buildCategory(Long id, Long prtId, String code, Long baseId) {
         DocumentCategoryResult category = new DocumentCategoryResult();
         category.setId(id);
         category.setPrtId(prtId);
         category.setCode(code);
-        category.setOwnerId(ownerId);
+        category.setBaseId(baseId);
         category.setName("cat-" + id);
         category.setTenantId(TENANT_ID);
         category.setDeleteFlag(1);

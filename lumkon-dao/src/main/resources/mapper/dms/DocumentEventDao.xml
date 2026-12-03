@@ -140,7 +140,7 @@
         update dms_document_event e
         join dms_document d on e.doc_id = d.id
         set e.graph_status = #{pendingStatus} , e.graph_remark = null , e.updated_dt = now()
-        where d.prt_id = #{graphId} and d.document_type = #{documentType}
+        where d.base_id = #{graphId} and d.base_type = #{baseType}
           and d.delete_flag = 1 and e.delete_flag = 1 and e.chunk_status = #{successStatus}
     </update>
 </mapper>

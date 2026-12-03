@@ -478,13 +478,13 @@ public class DocumentVersionServiceImpl extends BaseService<DocumentVersionQuery
         documentEvent.setContentStatus(DocumentEventStatusEnum.PENDING.getValue());
         documentEvent.setIndexStatus(DocumentEventStatusEnum.PENDING.getValue());
         documentEvent.setChunkStatus(DocumentEventStatusEnum.PENDING.getValue());
-        Integer documentType = documentResult.getDocumentType();
-        if (ObjectTypeEnum.KNOWLEDGE.getValue().equals(documentType)) {
+        Integer baseType = documentResult.getBaseType();
+        if (ObjectTypeEnum.KNOWLEDGE.getValue().equals(baseType)) {
             documentEvent.setVectorStatus(DocumentEventStatusEnum.PENDING.getValue());
         } else {
             documentEvent.setVectorStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());
         }
-        if (ObjectTypeEnum.KG_GRAPH.getValue().equals(documentType)) {
+        if (ObjectTypeEnum.KG_GRAPH.getValue().equals(baseType)) {
             documentEvent.setGraphStatus(DocumentEventStatusEnum.PENDING.getValue());
         } else {
             documentEvent.setGraphStatus(DocumentEventStatusEnum.NO_EXECUTE.getValue());

@@ -148,7 +148,7 @@ function loadItems(): void {
  * 加载知识库下的文档选项
  */
 function loadDocOptions(): void {
-  const query: DocumentQuery & { page?: boolean } = { page: false, prtId: kbId.value ?? undefined }
+  const query: DocumentQuery & { page?: boolean } = { page: false, baseId: kbId.value ?? undefined }
   pageDocumentListAPI(query).then(res => {
     if (!isOk(res)) return
     // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空

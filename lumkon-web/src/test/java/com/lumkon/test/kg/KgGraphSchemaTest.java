@@ -203,10 +203,10 @@ public class KgGraphSchemaTest {
         verify(kgRelationDao, times(1)).deleteDBById(any(KgRelation.class));
         verify(kgGraphStore).deleteByGraphId(GRAPH_ID);
         verify(kgVectorStore).deleteByGraphId(GRAPH_ID);
-        Integer documentType = ObjectTypeEnum.KG_GRAPH.getValue();
+        Integer baseType = ObjectTypeEnum.KG_GRAPH.getValue();
         Integer pendingStatus = DocumentEventStatusEnum.PENDING.getValue();
         Integer successStatus = DocumentEventStatusEnum.SUCCESS.getValue();
-        verify(documentEventDao).resetGraphStatusByGraphId(eq(GRAPH_ID), eq(documentType), eq(pendingStatus), eq(successStatus));
+        verify(documentEventDao).resetGraphStatusByGraphId(eq(GRAPH_ID), eq(baseType), eq(pendingStatus), eq(successStatus));
     }
 
     /**

@@ -434,7 +434,7 @@ public class KbRetrieve implements IKbRetriever {
         Query scopeQuery = ESDataScope.scopeQuery();
         return Query.of(q -> q.bool(b -> {
             b.must(scopeQuery);
-            b.must(m -> m.terms(t -> t.field("prtId").terms(tv -> tv.value(values))));
+            b.must(m -> m.terms(t -> t.field("baseId").terms(tv -> tv.value(values))));
             return b;
         }));
     }

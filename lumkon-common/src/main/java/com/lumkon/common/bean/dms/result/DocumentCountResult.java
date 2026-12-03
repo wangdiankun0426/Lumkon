@@ -17,9 +17,9 @@ import lombok.Data;
 public class DocumentCountResult extends BaseResult {
 
     /**
-     * 父ID
+     * 归属对象id
      */
-    private Long prtId;
+    private Long baseId;
 
     /**
      * 文档分类id

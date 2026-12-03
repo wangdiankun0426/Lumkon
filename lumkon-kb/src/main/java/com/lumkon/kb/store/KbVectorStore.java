@@ -105,32 +105,32 @@ public class KbVectorStore {
             logger.warn("addChunk skip, content blank or document null");
             return;
         }
-        Integer documentType = document.getDocumentType();
-        Long prtId = document.getPrtId();
+        Integer baseType = document.getBaseType();
+        Long baseId = document.getBaseId();
         Long docId = document.getId();
         int chunkSize;
         int overlap;
-        if (ObjectTypeEnum.KG_GRAPH.getValue().equals(documentType)) {
+        if (ObjectTypeEnum.KG_GRAPH.getValue().equals(baseType)) {
             KgGraphQuery kgQuery = new KgGraphQuery();
-            kgQuery.setId(prtId);
+            kgQuery.setId(baseId);
             KgGraphResult kgGraphResult = kgGraphDao.queryKgGraph(kgQuery);
             if (kgGraphResult == null) {
-                logger.error("addChunk kg graph result is null, docId={}, prtId={}", docId, prtId);
+                logger.error("addChunk kg graph result is null, docId={}, baseId={}", docId, baseId);
                 return;
             }
             chunkSize = kgGraphResult.getChunkSize() != null && kgGraphResult.getChunkSize() > 0
                     ? kgGraphResult.getChunkSize() : DEFAULT_CHUNK_SIZE;
             overlap = kgGraphResult.getOverlap() != null && kgGraphResult.getOverlap() >= 0
                     ? kgGraphResult.getOverlap() : DEFAULT_CHUNK_OVERLAP;
-        } else if (ObjectTypeEnum.USER.getValue().equals(documentType)) {
+        } else if (ObjectTypeEnum.USER.getValue().equals(baseType)) {
             chunkSize = DEFAULT_CHUNK_SIZE;
             overlap = DEFAULT_CHUNK_OVERLAP;
-        } else if (ObjectTypeEnum.KNOWLEDGE.getValue().equals(documentType)) {
+        } else if (ObjectTypeEnum.KNOWLEDGE.getValue().equals(baseType)) {
             KnowledgeQuery kbQuery = new KnowledgeQuery();
-            kbQuery.setId(prtId);
+            kbQuery.setId(baseId);
             KnowledgeResult knowledgeResult = knowledgeDao.queryKnowledge(kbQuery);
             if (knowledgeResult == null) {
-                logger.error("addChunk knowledge result is null, docId={}, prtId={}", docId, prtId);
+                logger.error("addChunk knowledge result is null, docId={}, baseId={}", docId, baseId);
                 return;
             }
             chunkSize = knowledgeResult.getParentChunkSize();
@@ -139,23 +139,23 @@ public class KbVectorStore {
             String chunkStrategy = knowledgeResult.getChunkStrategy();
             List<String> parentChunks = TextChunkUtil.handleChunk(content, chunkSize, overlap, chunkStrategy);
             if (CollectionUtil.isEmpty(parentChunks)) {
-                logger.warn("addChunk skip, parent chunks empty, docId={}, prtId={}", docId, prtId);
+                logger.warn("addChunk skip, parent chunks empty, docId={}, baseId={}", docId, baseId);
                 return;
             }
             saveChunksToES(parentChunks, document);
-            logger.info("addChunk success, prtId={}, docId={}, parentChunkSize={}, strategy={}", prtId, docId, parentChunks.size(), chunkStrategy);
+            logger.info("addChunk success, baseId={}, docId={}, parentChunkSize={}, strategy={}", baseId, docId, parentChunks.size(), chunkStrategy);
             return;
         } else {
-            logger.info("addChunk skip, documentType={} not support", documentType);
+            logger.info("addChunk skip, baseType={} not support", baseType);
             return;
         }
         List<String> parentChunks = TextChunkUtil.handleChunk(content, chunkSize, overlap);
         if (CollectionUtil.isEmpty(parentChunks)) {
-            logger.warn("addChunk skip, parent chunks empty, docId={}, prtId={}", docId, prtId);
+            logger.warn("addChunk skip, parent chunks empty, docId={}, baseId={}", docId, baseId);
             return;
         }
         saveChunksToES(parentChunks, document);
-        logger.info("addChunk success, prtId={}, docId={}, parentChunkSize={}", prtId, docId, parentChunks.size());
+        logger.info("addChunk success, baseId={}, docId={}, parentChunkSize={}", baseId, docId, parentChunks.size());
     }
 
     /**
@@ -171,8 +171,8 @@ public class KbVectorStore {
             Long chunkId = System.currentTimeMillis();
             Map<String, Object> chunkData = new HashMap<>();
             chunkData.put("id", chunkId);
-            chunkData.put("prtId", document.getPrtId());
-            chunkData.put("documentType", document.getDocumentType());
+            chunkData.put("baseId", document.getBaseId());
+            chunkData.put("baseType", document.getBaseType());
             chunkData.put("docId", document.getId());
             chunkData.put("chunkIndex", parentIndex + 1);
             chunkData.put("content", parentContent);
@@ -198,23 +198,23 @@ public class KbVectorStore {
     public void addVector(DocumentResult document) {
         ModelUsageSceneHolder.push(ModelUsageSceneEnum.DOCUMENT_VECTOR);
         try {
-            if (document == null || document.getId() == null || document.getPrtId() == null) {
-                logger.warn("addVector skip, docId or prtId null");
+            if (document == null || document.getId() == null || document.getBaseId() == null) {
+                logger.warn("addVector skip, docId or baseId null");
                 return;
             }
-            Long prtId = document.getPrtId();
+            Long baseId = document.getBaseId();
             Long docId = document.getId();
-            Integer documentType = document.getDocumentType();
+            Integer baseType = document.getBaseType();
             KnowledgeQuery kbQuery = new KnowledgeQuery();
-            kbQuery.setId(prtId);
+            kbQuery.setId(baseId);
             KnowledgeResult knowledgeResult = knowledgeDao.queryKnowledge(kbQuery);
             if (knowledgeResult == null) {
-                logger.error("addVector knowledge result is null, docId={}, prtId={}", docId, prtId);
+                logger.error("addVector knowledge result is null, docId={}, baseId={}", docId, baseId);
                 return;
             }
             List<Map<String, Object>> parentChunks = this.queryParentChunks(docId);
             if (CollectionUtil.isEmpty(parentChunks)) {
-                logger.warn("addVector skip, parent chunks empty, docId={}, prtId={}", docId, prtId);
+                logger.warn("addVector skip, parent chunks empty, docId={}, baseId={}", docId, baseId);
                 return;
             }
             EmbeddingModel embeddingModel = getEmbeddingModel(knowledgeResult.getVectorModelId());
@@ -237,8 +237,8 @@ public class KbVectorStore {
                     Map<String, Object> childData = new HashMap<>();
                     childData.put("id", childId);
                     childData.put("chunkId", chunkId);
-                    childData.put("prtId", prtId);
-                    childData.put("documentType", documentType);
+                    childData.put("baseId", baseId);
+                    childData.put("baseType", baseType);
                     childData.put("docId", docId);
                     childData.put("chunkIndex", childIndex + 1);
                     childData.put("content", childContent);
@@ -259,7 +259,7 @@ public class KbVectorStore {
                     addQA(document, chunkId, parentContent, knowledgeResult.getVectorModelId());
                 }
             }
-            logger.info("addVector success, prtId={}, docId={}, parentChunkSize={}", prtId, docId, parentChunks.size());
+            logger.info("addVector success, baseId={}, docId={}, parentChunkSize={}", baseId, docId, parentChunks.size());
         } finally {
             ModelUsageSceneHolder.pop();
         }
@@ -334,8 +334,8 @@ public class KbVectorStore {
                 Map<String, Object> qaData = new HashMap<>();
                 qaData.put("id", qaId);
                 qaData.put("chunkId", chunkId);
-                qaData.put("prtId", document.getPrtId());
-                qaData.put("documentType", document.getDocumentType());
+                qaData.put("baseId", document.getBaseId());
+                qaData.put("baseType", document.getBaseType());
                 qaData.put("docId", document.getId());
                 qaData.put("question", question);
                 qaData.put("answer", answer);

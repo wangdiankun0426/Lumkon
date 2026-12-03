@@ -265,10 +265,10 @@ public class KgGraphServiceImpl extends BaseService<KgGraphQuery, KgGraphResult>
         } catch (Exception e) {
             logger.error("rebuildKgGraph communityVector error, graphId={}", graphId, e);
         }
-        Integer documentType = ObjectTypeEnum.KG_GRAPH.getValue();
+        Integer baseType = ObjectTypeEnum.KG_GRAPH.getValue();
         Integer pendingStatus = DocumentEventStatusEnum.PENDING.getValue();
         Integer successStatus = DocumentEventStatusEnum.SUCCESS.getValue();
-        int resetCount = documentEventDao.resetGraphStatusByGraphId(graphId, documentType, pendingStatus, successStatus);
+        int resetCount = documentEventDao.resetGraphStatusByGraphId(graphId, baseType, pendingStatus, successStatus);
         logger.info("rebuildKgGraph success, graphId={}, entityCount={}, relationCount={}, resetCount={}",
                 graphId, entityList.size(), relationList.size(), resetCount);
         result.setObjId(graphId);

@@ -104,10 +104,10 @@ public class DocumentServiceImplTest {
      */
     @Test
     void shouldCountMyDocumentsByPersonalLibrary() {
-        when(documentDao.queryDocumentCountByPrtId(USER_ID)).thenReturn(6);
+        when(documentDao.queryDocumentCountByBaseId(USER_ID)).thenReturn(6);
         int count = documentService.countMyDocuments();
         assertEquals(6, count);
-        verify(documentDao).queryDocumentCountByPrtId(USER_ID);
+        verify(documentDao).queryDocumentCountByBaseId(USER_ID);
     }
 
     /**
@@ -118,7 +118,7 @@ public class DocumentServiceImplTest {
         SessionHolder.clearLocalSession();
         int count = documentService.countMyDocuments();
         assertEquals(0, count);
-        verify(documentDao, never()).queryDocumentCountByPrtId(any());
+        verify(documentDao, never()).queryDocumentCountByBaseId(any());
     }
 
     /**
@@ -156,8 +156,8 @@ public class DocumentServiceImplTest {
     private DocumentResult buildDocument(Long prtId) {
         DocumentResult document = new DocumentResult();
         document.setId(DOC_ID);
-        document.setDocumentType(ObjectTypeEnum.USER.getValue());
-        document.setPrtId(prtId);
+        document.setBaseType(ObjectTypeEnum.USER.getValue());
+        document.setBaseId(prtId);
         return document;
     }
 }

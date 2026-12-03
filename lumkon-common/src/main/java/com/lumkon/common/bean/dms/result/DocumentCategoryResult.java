@@ -19,12 +19,12 @@ public class DocumentCategoryResult extends BaseResult {
     /**
      * 归属对象id
      **/
-    private Long ownerId;
+    private Long baseId;
 
     /**
      * 归属对象类型
      **/
-    private Integer ownerType;
+    private Integer baseType;
 
     /**
      * 分类名称

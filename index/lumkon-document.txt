@@ -19,11 +19,11 @@ curl -u elastic -X PUT "http://localhost:9203/lumkon-document" -H "Content-Type:
         "type": "long",
         "index": true
       },
-      "prtId": {
+      "baseId": {
         "type": "long",
         "index": true
       },
-      "documentType": {
+      "baseType": {
         "type": "integer",
         "index": true
       },

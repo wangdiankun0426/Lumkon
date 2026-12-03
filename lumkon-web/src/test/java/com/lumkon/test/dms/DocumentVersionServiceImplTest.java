@@ -174,7 +174,7 @@ public class DocumentVersionServiceImplTest {
         documentResult.setVersionNo(1);
         documentResult.setSize(1024L);
         documentResult.setDeleteFlag(1);
-        documentResult.setDocumentType(ObjectTypeEnum.DOCUMENT.getValue());
+        documentResult.setBaseType(ObjectTypeEnum.DOCUMENT.getValue());
         return documentResult;
     }
 

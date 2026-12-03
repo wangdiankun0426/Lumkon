@@ -75,19 +75,19 @@ public interface DocumentCategoryDao extends BaseDao<DocumentCategory> {
 
     /**
      * 查询同归属同父级下的最大层级节点码，含已删除行避免码值复用
-     * @param ownerId 归属对象id
+     * @param baseId 归属对象id
      * @param prtId 父分类id
      * @return 最大code，无记录返回null
      */
-    String queryDocumentCategoryMaxCode(@Param("ownerId") Long ownerId, @Param("prtId") Long prtId);
+    String queryDocumentCategoryMaxCode(@Param("baseId") Long baseId, @Param("prtId") Long prtId);
 
     /**
      * 按码前缀批量重编分类自身及全部后代节点码，用于分类换父级
-     * @param ownerId 归属对象id
+     * @param baseId 归属对象id
      * @param oldCode 原节点码
      * @param newCode 新节点码
      * @param updatedBy 修改人id
      * @return 更新数量
      */
-    int replaceCodePrefix(@Param("ownerId") Long ownerId, @Param("oldCode") String oldCode, @Param("newCode") String newCode, @Param("updatedBy") Long updatedBy);
+    int replaceCodePrefix(@Param("baseId") Long baseId, @Param("oldCode") String oldCode, @Param("newCode") String newCode, @Param("updatedBy") Long updatedBy);
 }

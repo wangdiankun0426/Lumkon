@@ -16,14 +16,14 @@ import lombok.Data;
 public class DocumentVO extends BaseVO {
 
     /**
-     * 父ID
+     * 归属对象id
      **/
-    private Long prtId;
+    private Long baseId;
 
     /**
-     * 文档归属类型
+     * 归属对象类型
      **/
-    private Integer documentType;
+    private Integer baseType;
 
     /**
      * 名称

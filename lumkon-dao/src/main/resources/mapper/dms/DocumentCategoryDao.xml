@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.lumkon.dao.dms.DocumentCategoryDao" >
     <sql id="allColumnList" >
-        id , tenant_id, owner_id, owner_type, name , code , prt_id , order_num , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt
+        id , tenant_id, base_id, base_type, name , code , prt_id , order_num , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt
     </sql>
 
     <sql id="searchCondition">
@@ -19,16 +19,16 @@
         <if test="tenantId != null">
             and tenant_id = #{tenantId}
         </if>
-        <if test="ownerId != null">
-            and owner_id = #{ownerId}
+        <if test="baseId != null">
+            and base_id = #{baseId}
         </if>
-        <if test="ownerType != null">
-            and owner_type = #{ownerType}
+        <if test="baseType != null">
+            and base_type = #{baseType}
         </if>
-        <if test="ownerIds != null and ownerIds.size() > 0">
-            and owner_id in (
-            <foreach collection="ownerIds" item="ownerId" separator=",">
-                #{ownerId}
+        <if test="baseIds != null and baseIds.size() > 0">
+            and base_id in (
+            <foreach collection="baseIds" item="baseId" separator=",">
+                #{baseId}
             </foreach>
             )
         </if>
@@ -60,8 +60,8 @@
     </sql>
 
     <insert id="insert">
-        insert into dms_document_category ( id, tenant_id, owner_id, owner_type, name , code , prt_id , order_num , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt)
-        values ( #{id}, #{tenantId}, #{ownerId}, #{ownerType}, #{name} , #{code} , #{prtId} , #{orderNum} , #{deptId} , 1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
+        insert into dms_document_category ( id, tenant_id, base_id, base_type, name , code , prt_id , order_num , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt)
+        values ( #{id}, #{tenantId}, #{baseId}, #{baseType}, #{name} , #{code} , #{prtId} , #{orderNum} , #{deptId} , 1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
     </insert>
 
     <update id="deleteById">
@@ -111,11 +111,11 @@
     </select>
 
     <select id="queryDocumentCategoryMaxCode" resultType="java.lang.String">
-        select max(code) from dms_document_category where owner_id = #{ownerId} and prt_id = #{prtId}
+        select max(code) from dms_document_category where base_id = #{baseId} and prt_id = #{prtId}
     </select>
 
     <update id="replaceCodePrefix">
         update dms_document_category set code = concat(#{newCode}, substring(code, char_length(#{oldCode}) + 1)) , updated_by = #{updatedBy} , updated_dt = now()
-        where owner_id = #{ownerId} and delete_flag = 1 and code like concat(#{oldCode}, '%')
+        where base_id = #{baseId} and delete_flag = 1 and code like concat(#{oldCode}, '%')
     </update>
 </mapper>
