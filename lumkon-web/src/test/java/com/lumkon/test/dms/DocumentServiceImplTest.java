@@ -1,7 +1,9 @@
 package com.lumkon.test.dms;
 
+import com.lumkon.common.bean.base.PageResult;
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.base.SessionHolder;
+import com.lumkon.common.bean.dms.entity.Document;
 import com.lumkon.common.bean.dms.entity.DocumentEvent;
 import com.lumkon.common.bean.dms.query.DocumentEventQuery;
 import com.lumkon.common.bean.dms.query.DocumentQuery;
@@ -14,14 +16,19 @@ import com.lumkon.common.enums.DocumentEventStatusEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
 import com.lumkon.dao.dms.DocumentDao;
 import com.lumkon.dao.dms.DocumentEventDao;
+import com.lumkon.dms.service.IDocumentIndexService;
+import com.lumkon.dms.service.IDocumentRecycleService;
 import com.lumkon.dms.service.impl.DocumentServiceImpl;
+import com.lumkon.common.bean.dms.vo.DocumentVO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -48,14 +55,20 @@ public class DocumentServiceImplTest {
     private DocumentServiceImpl documentService;
     private DocumentDao documentDao;
     private DocumentEventDao documentEventDao;
+    private IDocumentRecycleService documentRecycleService;
+    private IDocumentIndexService documentIndexService;
 
     @BeforeEach
     void setUp() {
         documentService = new DocumentServiceImpl();
         documentDao = mock(DocumentDao.class);
         documentEventDao = mock(DocumentEventDao.class);
+        documentRecycleService = mock(IDocumentRecycleService.class);
+        documentIndexService = mock(IDocumentIndexService.class);
         ReflectionTestUtils.setField(documentService, "documentDao", documentDao);
         ReflectionTestUtils.setField(documentService, "documentEventDao", documentEventDao);
+        ReflectionTestUtils.setField(documentService, "documentRecycleService", documentRecycleService);
+        ReflectionTestUtils.setField(documentService, "documentIndexService", documentIndexService);
         Session session = new Session();
         session.setUserId(USER_ID);
         session.setTenantId(TENANT_ID);
@@ -173,6 +186,46 @@ public class DocumentServiceImplTest {
     }
 
     /**
+     * 删除文档后写入回收站并同步索引删除标记
+     */
+    @Test
+    void shouldArchiveRecycleAndSyncIndexWhenDelete() {
+        DocumentResult document = this.buildDocument(USER_ID);
+        when(documentDao.queryDocument(any(DocumentQuery.class))).thenReturn(document);
+        when(documentDao.deleteDBById(any(Document.class))).thenReturn(1);
+        when(documentRecycleService.addDocumentRecycle(document)).thenReturn(this.buildOkResult());
+        when(documentIndexService.updateDocumentDeleteFlag(DOC_ID, DeleteFlagEnum.DELETED.getValue())).thenReturn(this.buildOkResult());
+        DocumentVO vo = new DocumentVO();
+        vo.setId(DOC_ID);
+        ResultData<Void> result = documentService.deleteDocument(vo);
+        assertEquals(ResultData.OK, result.getCode());
+        verify(documentDao).deleteDBById(any(Document.class));
+        verify(documentRecycleService).addDocumentRecycle(document);
+        verify(documentIndexService).updateDocumentDeleteFlag(DOC_ID, DeleteFlagEnum.DELETED.getValue());
+    }
+
+    /**
+     * 分页查询仅保留大小列排序，其余排序字段被过滤
+     */
+    @Test
+    void shouldKeepOnlySizeSort() {
+        when(documentDao.queryDocumentCount(any(DocumentQuery.class))).thenReturn(0);
+        when(documentDao.queryDocumentList(any(DocumentQuery.class))).thenReturn(List.of());
+        DocumentQuery query = new DocumentQuery();
+        Map<String, String> sorts = new HashMap<>();
+        sorts.put("name", "asc");
+        sorts.put("size", "desc");
+        query.setSorts(sorts);
+        ResultData<PageResult<DocumentResult>> result = documentService.pageDocumentList(query);
+        assertEquals(ResultData.OK, result.getCode());
+        ArgumentCaptor<DocumentQuery> captor = ArgumentCaptor.forClass(DocumentQuery.class);
+        verify(documentDao).queryDocumentCount(captor.capture());
+        Map<String, String> safeSorts = captor.getValue().getSorts();
+        assertEquals(1, safeSorts.size());
+        assertEquals("desc", safeSorts.get("size"));
+    }
+
+    /**
      * 构建个人资料库文档
      * @param prtId 归属用户id
      * @return 文档记录
@@ -183,5 +236,15 @@ public class DocumentServiceImplTest {
         document.setBaseType(ObjectTypeEnum.USER.getValue());
         document.setBaseId(prtId);
         return document;
+    }
+
+    /**
+     * 构造成功返回结果
+     * @return 成功结果
+     */
+    private ResultData<Void> buildOkResult() {
+        ResultData<Void> result = new ResultData<>();
+        result.setCode(ResultData.OK);
+        return result;
     }
 }

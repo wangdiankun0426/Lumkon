@@ -6,6 +6,7 @@ import com.lumkon.common.bean.dms.entity.DocumentEvent;
 import com.lumkon.common.bean.dms.query.DocumentEventQuery;
 import com.lumkon.common.bean.dms.query.DocumentQuery;
 import com.lumkon.common.bean.dms.result.DocumentEventResult;
+import com.lumkon.common.bean.dms.result.DocumentIndex;
 import com.lumkon.common.bean.dms.result.DocumentResult;
 import com.lumkon.common.bean.kg.dto.KgEntityTypeSchema;
 import com.lumkon.common.bean.kg.dto.KgRelationTypeSchema;
@@ -234,15 +235,15 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
                         continue;
                     }
                     DocumentResult documentResult = docMap.get(docId);
-                    Map<String, Object> document = new HashMap<>();
-                    document.put("id", documentResult.getId());
-                    document.put("baseId", documentResult.getBaseId());
-                    document.put("baseType", documentResult.getBaseType());
-                    document.put("name", documentResult.getName());
-                    document.put("ext", documentResult.getExt());
-                    document.put("ownerId", documentResult.getOwnerId());
-                    document.put("size", documentResult.getSize());
-                    document.put("sizeStr", documentResult.getSizeStr());
+                    DocumentIndex document = new DocumentIndex();
+                    document.setId(documentResult.getId());
+                    document.setBaseId(documentResult.getBaseId());
+                    document.setBaseType(documentResult.getBaseType());
+                    document.setName(documentResult.getName());
+                    document.setExt(documentResult.getExt());
+                    document.setOwnerId(documentResult.getOwnerId());
+                    document.setSize(documentResult.getSize());
+                    document.setSizeStr(documentResult.getSizeStr());
                     String content = "";
                     String filePath = documentResult.getPath();
                     String txtPath = fileUtil.generateTxtFile(filePath);
@@ -250,13 +251,13 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
                     if (txtData.getCode() == ResultData.OK) {
                         content = txtData.getData();
                     }
-                    document.put("content", content);
-                    document.put("tenantId", documentResult.getTenantId());
-                    document.put("deptId", documentResult.getDeptId());
-                    document.put("createdBy", documentResult.getCreatedBy());
-                    document.put("createdDt", documentResult.getCreatedDt().getTime());
-                    document.put("updatedBy", documentResult.getUpdatedBy());
-                    document.put("updatedDt", documentResult.getUpdatedDt().getTime());
+                    document.setContent(content);
+                    document.setTenantId(documentResult.getTenantId());
+                    document.setDeptId(documentResult.getDeptId());
+                    document.setCreatedBy(documentResult.getCreatedBy());
+                    document.setCreatedDt(documentResult.getCreatedDt().getTime());
+                    document.setUpdatedBy(documentResult.getUpdatedBy());
+                    document.setUpdatedDt(documentResult.getUpdatedDt().getTime());
                     this.createOrUpdateDocument(docId.toString(), document);
                     DocumentEvent documentEvent = new DocumentEvent();
                     documentEvent.setId(documentEventResult.getId());
@@ -1052,7 +1053,7 @@ public class DocumentTaskServiceImpl implements IDocumentTaskService {
      * @param id 文档ID
      * @param document  文档
      */
-    private void createOrUpdateDocument(String id, Map<String, Object> document) {
+    private void createOrUpdateDocument(String id, DocumentIndex document) {
         IndexOperations indexOps = elasticsearchOperations.indexOps(IndexCoordinates.of(ESIndexName.DOCUMENT_INDEX_NAME));
         if (!indexOps.exists()) {
             logger.error("createOrUpdateDocument error, elasticsearch index not exist");

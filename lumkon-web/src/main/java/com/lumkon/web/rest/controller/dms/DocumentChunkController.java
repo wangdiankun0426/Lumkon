@@ -3,6 +3,7 @@ package com.lumkon.web.rest.controller.dms;
 import com.lumkon.common.bean.base.PageResult;
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.dms.query.DocumentQuery;
+import com.lumkon.common.bean.dms.result.DocumentIndex;
 import com.lumkon.dms.service.IDocumentChunkService;
 import com.lumkon.config.aspectj.annotation.RequiresPermi;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,7 +36,7 @@ public class DocumentChunkController {
      */
     @RequiresPermi({"dms:chunk:query", "dms:myChunk:query"})
     @GetMapping("pageList")
-    public ResultData<PageResult<Map>> pageDocumentChunkList(DocumentQuery query) {
+    public ResultData<PageResult<DocumentIndex>> pageDocumentChunkList(DocumentQuery query) {
         return documentChunkService.pageDocumentChunkList(query);
     }
 
@@ -46,7 +47,7 @@ public class DocumentChunkController {
      */
     @RequiresPermi({"dms:chunk:query", "dms:myChunk:query"})
     @GetMapping("pageQAList")
-    public ResultData<PageResult<Map>> pageDocumentChunksQAList(DocumentQuery query) {
+    public ResultData<PageResult<DocumentIndex>> pageDocumentChunksQAList(DocumentQuery query) {
         return documentChunkService.pageDocumentChunksQAList(query);
     }
 

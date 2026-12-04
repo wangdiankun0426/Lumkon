@@ -3,6 +3,7 @@ package com.lumkon.dms.service;
 import com.lumkon.common.bean.base.PageResult;
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.dms.query.DocumentQuery;
+import com.lumkon.common.bean.dms.result.DocumentIndex;
 
 import java.util.Map;
 
@@ -22,14 +23,14 @@ public interface IDocumentChunkService {
      * @param query 查询参数
      * @return 文档分片结果
      */
-    ResultData<PageResult<Map>> pageDocumentChunkList(DocumentQuery query);
+    ResultData<PageResult<DocumentIndex>> pageDocumentChunkList(DocumentQuery query);
 
     /**
      * 分页查询文档分片QA列表
      * @param query 查询参数
      * @return 文档分片qa结果
      */
-    ResultData<PageResult<Map>> pageDocumentChunksQAList(DocumentQuery query);
+    ResultData<PageResult<DocumentIndex>> pageDocumentChunksQAList(DocumentQuery query);
 
     /**
      * 查询文档分块统计信息

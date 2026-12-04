@@ -208,6 +208,11 @@ export interface DocumentQuery {
     follow?: boolean;
 
     /**
+     * 排序条件，键为字段名，值为 asc 或 desc
+     */
+    sorts?: Record<string, string>;
+
+    /**
      * 页码
      */
     pageNo?: number;
@@ -475,5 +480,129 @@ export function pageDocumentFollowListAPI(query: DocumentFollowQuery): Promise<A
         url: '/dms/document/followPageList',
         method: 'get',
         params: query
+    });
+}
+
+/**
+ * 我的回收站文档分页查询参数，对齐后端 DocumentRecycleQuery
+ */
+export interface DocumentRecycleQuery {
+    /**
+     * 页码
+     */
+    pageNo?: number;
+
+    /**
+     * 每页数量
+     */
+    pageSize?: number;
+}
+
+/**
+ * 我的回收站文档行，对应后端 DocumentRecycleResult
+ */
+export interface DocumentRecycleRow {
+    /**
+     * 回收站记录id
+     */
+    id?: number;
+
+    /**
+     * 文档id
+     */
+    docId?: number;
+
+    /**
+     * 文档名称
+     */
+    name?: string;
+
+    /**
+     * 拓展名
+     */
+    ext?: string;
+
+    /**
+     * 文档大小
+     */
+    size?: number;
+
+    /**
+     * 文档大小文本
+     */
+    sizeStr?: string;
+
+    /**
+     * 版本号
+     */
+    versionNo?: number;
+
+    /**
+     * 归属对象类型
+     */
+    baseType?: number;
+
+    /**
+     * 所有者名称
+     */
+    ownerName?: string;
+
+    /**
+     * 上传时间
+     */
+    uploadDt?: string;
+
+    /**
+     * 删除时间
+     */
+    createdDt?: string;
+}
+
+/**
+ * 回收站操作参数
+ */
+export interface DocumentRecycleParams {
+    /**
+     * 回收站记录id
+     */
+    id: number;
+}
+
+/**
+ * 分页查询当前用户的回收站文档
+ * @param query 查询参数
+ * @returns 回收站文档分页信封
+ */
+export function pageDocumentRecycleListAPI(query: DocumentRecycleQuery): Promise<ApiResult<PageData<DocumentRecycleRow>> | undefined> {
+    return request<PageData<DocumentRecycleRow>>({
+        url: '/dms/document/recyclePageList',
+        method: 'get',
+        params: query
+    });
+}
+
+/**
+ * 还原回收站文档
+ * @param data 回收站操作参数
+ * @returns 无数据信封
+ */
+export function restoreDocumentAPI(data: DocumentRecycleParams): Promise<ApiResult<null> | undefined> {
+    return request<null>({
+        url: '/dms/document/restore',
+        method: 'post',
+        params: data
+    });
+}
+
+/**
+ * 彻底删除回收站文档
+ * @param data 回收站操作参数
+ * @returns 无数据信封
+ */
+export function purgeDocumentAPI(data: DocumentRecycleParams): Promise<ApiResult<null> | undefined> {
+    return request<null>({
+        url: '/dms/document/purge',
+        method: 'post',
+        params: data
     });
 }

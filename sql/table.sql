@@ -1303,6 +1303,23 @@ CREATE TABLE `dms_document_follow` (
     KEY `idx_user` (`user_id`, `delete_flag`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='文档关注表';
 
+DROP TABLE IF EXISTS `dms_document_recycle`;
+CREATE TABLE `dms_document_recycle` (
+    `id` bigint(12) NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `tenant_id` bigint(12) NOT NULL COMMENT '租户id',
+    `user_id` bigint(12) NOT NULL COMMENT '删除用户id',
+    `doc_id` bigint(12) NOT NULL COMMENT '文档id',
+    `dept_id` bigint(12) DEFAULT NULL COMMENT '所属部门',
+    `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识：1:有效，-1：无效',
+    `created_by` bigint(12) NOT NULL COMMENT '创建人id',
+    `created_dt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_by` bigint(12) DEFAULT NULL COMMENT '修改人id',
+    `updated_dt` timestamp NULL DEFAULT CURRENT_TIMESTAMP COMMENT '修改时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_user` (`user_id`, `delete_flag`),
+    KEY `idx_doc` (`doc_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='文档回收站表';
+
 DROP TABLE IF EXISTS `dms_document_version`;
 CREATE TABLE `dms_document_version` (
     `id` bigint(12) NOT NULL AUTO_INCREMENT COMMENT '主键',

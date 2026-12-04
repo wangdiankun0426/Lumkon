@@ -34,6 +34,8 @@ import com.lumkon.dao.kg.KgGraphDao;
 import com.lumkon.dao.dms.AttachmentDao;
 import com.lumkon.dms.service.IDocumentCategoryService;
 import com.lumkon.dms.service.IDocumentFollowService;
+import com.lumkon.dms.service.IDocumentIndexService;
+import com.lumkon.dms.service.IDocumentRecycleService;
 import com.lumkon.dms.service.IDocumentService;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.dms.parse.FileUtil;
@@ -84,6 +86,10 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
     private FileUtil fileUtil;
     @Autowired
     private IDocumentCategoryService documentCategoryService;
+    @Autowired
+    private IDocumentRecycleService documentRecycleService;
+    @Autowired
+    private IDocumentIndexService documentIndexService;
 
     /**
      * 根据系统附件归档文档并挂到分类
@@ -305,6 +311,8 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
             result.setErrorCode(ErrorCodeEnum.DELETE_DATA_FAIL);
             return result;
         }
+        this.archiveDeletedDocument(documentResult);
+        this.syncDocumentDeleteFlag(documentResult.getId(), DeleteFlagEnum.DELETED.getValue());
         result.setObjId(documentVO.getId());
         result.setCode(ResultData.OK);
         return result;
@@ -321,6 +329,16 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
         ResultData<PageResult<DocumentResult>> result = new ResultData<>();
         if (query == null) {
             query = new DocumentQuery();
+        }
+        // 排序仅开放大小列，防止请求注入任意排序字段
+        Map<String, String> sorts = query.getSorts();
+        if (sorts != null && !sorts.isEmpty()) {
+            Map<String, String> safeSorts = new LinkedHashMap<>();
+            String sizeOrder = sorts.get("size");
+            if (sizeOrder != null) {
+                safeSorts.put("size", sizeOrder);
+            }
+            query.setSorts(safeSorts);
         }
         // 关注筛选用户固定取当前会话，防止请求注入他人关注
         if (Boolean.TRUE.equals(query.getFollow())) {
@@ -427,7 +445,12 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
                 }
                 Document document = new Document();
                 document.setId(id);
-                documentDao.deleteDBById(document);
+                int deleteCount = documentDao.deleteDBById(document);
+                if (deleteCount < 1) {
+                    continue;
+                }
+                this.archiveDeletedDocument(documentResult);
+                this.syncDocumentDeleteFlag(id, DeleteFlagEnum.DELETED.getValue());
             } catch (Exception e) {
                 logger.error("batchDeleteDocument error, id={}", id, e);
             }
@@ -651,5 +674,28 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
             return new ArrayList<>();
         }
         return documentDao.queryUploadTrend(userId, startTime, endTime);
+    }
+
+    /**
+     * 将删除的文档加入回收站，知识库与图谱文档由回收站服务自行忽略
+     * @param documentResult 被删除的文档
+     */
+    private void archiveDeletedDocument(DocumentResult documentResult) {
+        ResultData<Void> recycleResult = documentRecycleService.addDocumentRecycle(documentResult);
+        if (recycleResult.getCode() != ResultData.OK) {
+            logger.warn("archive deleted document failed, docId={}, code={}", documentResult.getId(), recycleResult.getCode());
+        }
+    }
+
+    /**
+     * 同步文档在全部索引中的删除标记
+     * @param docId 文档id
+     * @param deleteFlag 删除标记
+     */
+    private void syncDocumentDeleteFlag(Long docId, Integer deleteFlag) {
+        ResultData<Void> indexResult = documentIndexService.updateDocumentDeleteFlag(docId, deleteFlag);
+        if (indexResult.getCode() != ResultData.OK) {
+            logger.warn("sync document index delete flag failed, docId={}, code={}", docId, indexResult.getCode());
+        }
     }
 }

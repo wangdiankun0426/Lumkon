@@ -1,8 +1,5 @@
 package com.lumkon.dms.service.impl;
 
-import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
-import co.elastic.clients.elasticsearch._types.query_dsl.Query;
-import co.elastic.clients.elasticsearch._types.query_dsl.QueryBuilders;
 import com.lumkon.common.bean.base.PageResult;
 import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.dms.entity.DocumentEvent;
@@ -10,13 +7,12 @@ import com.lumkon.common.bean.dms.query.DocumentEventQuery;
 import com.lumkon.common.bean.dms.query.DocumentQuery;
 import com.lumkon.common.bean.kb.query.KnowledgeQuery;
 import com.lumkon.common.bean.dms.result.DocumentEventResult;
+import com.lumkon.common.bean.dms.result.DocumentIndex;
 import com.lumkon.common.bean.dms.result.DocumentResult;
 import com.lumkon.common.bean.kb.result.KnowledgeResult;
-import com.lumkon.common.constant.ESIndexName;
 import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.config.aspectj.annotation.LogPrint;
 import com.lumkon.config.aspectj.annotation.AuditEvent;
-import com.lumkon.config.elasticsearch.ESDataScope;
 import com.lumkon.dao.dms.DocumentDao;
 import com.lumkon.dao.dms.DocumentEventDao;
 import com.lumkon.dao.kb.KnowledgeDao;
@@ -24,29 +20,16 @@ import com.lumkon.common.enums.DocumentEventStatusEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
 import com.lumkon.dms.service.IDocumentChunkService;
+import com.lumkon.dms.service.IDocumentIndexService;
 import com.lumkon.manage.BaseService;
 import com.lumkon.common.utils.StringUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder;
-import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
-import org.springframework.data.elasticsearch.core.IndexOperations;
-import org.springframework.data.elasticsearch.core.SearchHit;
-import org.springframework.data.elasticsearch.core.SearchHits;
-import org.springframework.data.elasticsearch.core.document.Document;
-import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
-import org.springframework.data.elasticsearch.core.query.SourceFilter;
-import org.springframework.data.elasticsearch.core.query.UpdateQuery;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * +++/\_/\
@@ -62,7 +45,7 @@ import java.util.stream.Collectors;
 public class DocumentChunkServiceImpl extends BaseService<DocumentQuery, DocumentResult> implements IDocumentChunkService {
     private final static Logger logger = LoggerFactory.getLogger(DocumentChunkServiceImpl.class);
     @Autowired
-    private ElasticsearchOperations elasticsearchOperations;
+    private IDocumentIndexService documentIndexService;
     @Autowired
     private DocumentDao documentDao;
     @Autowired
@@ -76,69 +59,8 @@ public class DocumentChunkServiceImpl extends BaseService<DocumentQuery, Documen
      * @return 文档分块结果
      */
     @Override
-    public ResultData<PageResult<Map>> pageDocumentChunkList(DocumentQuery query) {
-        ResultData<PageResult<Map>> result = new ResultData<>();
-        if (query == null || query.getId() == null) {
-            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
-            return result;
-        }
-        // 检查索引是否存在
-        IndexOperations indexOps = elasticsearchOperations.indexOps(IndexCoordinates.of(ESIndexName.DOCUMENT_CHUNK_INDEX_NAME));
-        if (!indexOps.exists()) {
-            result.setErrorCode(ErrorCodeEnum.FILE_ES_INDEX_NOT_EXIST);
-            return result;
-        }
-        // 构建查询条件
-        BoolQuery.Builder bqb = QueryBuilders.bool();
-        // term 精确匹配 ，通常用于非分词字段或 keyword 类型的字段
-        bqb.must(tq -> tq.term(x -> x.field("docId").value(query.getId())));
-        // 叠加租户与数据权限过滤
-        Query scopeQuery = ESDataScope.scopeQuery();
-        bqb.must(scopeQuery);
-        // 构建排序参数
-        Sort sort = Sort.by(new Sort.Order(Sort.Direction.ASC,"id"));
-        // 构建分页参数
-        Pageable pageable = PageRequest.of(query.getPageNo() - 1, query.getPageSize());
-        // 构建查询字段
-        SourceFilter sourceFilter = new SourceFilter() {
-            @Override
-            public String[] getIncludes() {
-                return new String[0];
-            }
-
-            // 忽略 embedding 字段
-            @Override
-            public String[] getExcludes() {
-                return new String[]{"embedding"};
-            }
-        };
-        // 构建查询对象
-        NativeQueryBuilder searchQueryBuilder = new NativeQueryBuilder()
-                .withSort(sort)
-                .withPageable(pageable)
-                .withQuery(bqb.build()._toQuery())
-                .withSourceFilter(sourceFilter);
-        // 检查索引中文档数量
-        long count = elasticsearchOperations.count(searchQueryBuilder.build(), IndexCoordinates.of(ESIndexName.DOCUMENT_CHUNK_INDEX_NAME));
-        if (count == 0) {
-            PageResult<Map> pageResult = new PageResult<>();
-            result.setData(pageResult);
-            result.setCode(ResultData.OK);
-            return result;
-        }
-        // 执行查询，使用 Map<String, Object> 接收结果
-        SearchHits<Map> searchHits = elasticsearchOperations.search(searchQueryBuilder.build(), Map.class, IndexCoordinates.of(ESIndexName.DOCUMENT_CHUNK_INDEX_NAME));
-        // 将搜索结果转换为 Page 对象
-        List<Map> rows = searchHits.getSearchHits().stream()
-                .map(SearchHit::getContent)
-                .collect(Collectors.toList());
-        // 设置返回结果
-        PageResult<Map> pageResult = new PageResult<>();
-        pageResult.setRows(rows);
-        pageResult.setTotal((int)count);
-        result.setData(pageResult);
-        result.setCode(ResultData.OK);
-        return result;
+    public ResultData<PageResult<DocumentIndex>> pageDocumentChunkList(DocumentQuery query) {
+        return documentIndexService.pageDocumentChunkList(query);
     }
 
     /**
@@ -147,70 +69,8 @@ public class DocumentChunkServiceImpl extends BaseService<DocumentQuery, Documen
      * @return 分块问答结果
      */
     @Override
-    public ResultData<PageResult<Map>> pageDocumentChunksQAList(DocumentQuery query) {
-        ResultData<PageResult<Map>> result = new ResultData<>();
-        if (query == null || query.getId() == null || query.getChunkIndex() == null) {
-            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
-            return result;
-        }
-        // 检查索引是否存在
-        IndexOperations indexOps = elasticsearchOperations.indexOps(IndexCoordinates.of(ESIndexName.DOCUMENT_QA_VECTOR_INDEX_NAME));
-        if (!indexOps.exists()) {
-            result.setErrorCode(ErrorCodeEnum.FILE_ES_INDEX_NOT_EXIST);
-            return result;
-        }
-        // 构建查询条件
-        BoolQuery.Builder bqb = QueryBuilders.bool();
-        // term 精确匹配 ，通常用于非分词字段或 keyword 类型的字段
-        bqb.must(tq -> tq.term(x -> x.field("docId").value(query.getId())));
-        bqb.must(tq -> tq.term(x -> x.field("chunkIndex").value(query.getChunkIndex())));
-        // 叠加租户与数据权限过滤
-        Query qaScopeQuery = ESDataScope.scopeQuery();
-        bqb.must(qaScopeQuery);
-        // 构建排序参数
-        Sort sort = Sort.by(new Sort.Order(Sort.Direction.ASC,"id"));
-        // 构建分页参数
-        Pageable pageable = PageRequest.of(query.getPageNo() - 1, query.getPageSize());
-        // 构建查询字段
-        SourceFilter sourceFilter = new SourceFilter() {
-            @Override
-            public String[] getIncludes() {
-                return new String[0];
-            }
-
-            // 忽略 embedding 字段
-            @Override
-            public String[] getExcludes() {
-                return new String[]{"questionEmbedding"};
-            }
-        };
-        // 构建查询对象
-        NativeQueryBuilder searchQueryBuilder = new NativeQueryBuilder()
-                .withSort(sort)
-                .withPageable(pageable)
-                .withQuery(bqb.build()._toQuery())
-                .withSourceFilter(sourceFilter);
-        // 检查索引中文档数量
-        long count = elasticsearchOperations.count(searchQueryBuilder.build(), IndexCoordinates.of(ESIndexName.DOCUMENT_QA_VECTOR_INDEX_NAME));
-        if (count == 0) {
-            PageResult<Map> pageResult = new PageResult<>();
-            result.setData(pageResult);
-            result.setCode(ResultData.OK);
-            return result;
-        }
-        // 执行查询，使用 Map<String, Object> 接收结果
-        SearchHits<Map> searchHits = elasticsearchOperations.search(searchQueryBuilder.build(), Map.class, IndexCoordinates.of(ESIndexName.DOCUMENT_QA_VECTOR_INDEX_NAME));
-        // 将搜索结果转换为 Page 对象
-        List<Map> rows = searchHits.getSearchHits().stream()
-                .map(SearchHit::getContent)
-                .collect(Collectors.toList());
-        // 设置返回结果
-        PageResult<Map> pageResult = new PageResult<>();
-        pageResult.setTotal((int) count);
-        pageResult.setRows(rows);
-        result.setData(pageResult);
-        result.setCode(ResultData.OK);
-        return result;
+    public ResultData<PageResult<DocumentIndex>> pageDocumentChunksQAList(DocumentQuery query) {
+        return documentIndexService.pageDocumentChunksQAList(query);
     }
 
     /**
@@ -226,15 +86,12 @@ public class DocumentChunkServiceImpl extends BaseService<DocumentQuery, Documen
             return result;
         }
         try {
-            // 查询分块总数
-            BoolQuery.Builder bqb = QueryBuilders.bool();
-            bqb.must(tq -> tq.term(x -> x.field("docId").value(docId)));
-            // 叠加租户与数据权限过滤
-            Query statsScopeQuery = ESDataScope.scopeQuery();
-            bqb.must(statsScopeQuery);
-            NativeQueryBuilder countQuery = new NativeQueryBuilder()
-                    .withQuery(bqb.build()._toQuery());
-            long chunkCount = elasticsearchOperations.count(countQuery.build(), IndexCoordinates.of(ESIndexName.DOCUMENT_CHUNK_INDEX_NAME));
+            ResultData<Long> countResult = documentIndexService.queryDocumentChunkCount(docId);
+            if (countResult.getCode() != ResultData.OK) {
+                result.setCode(countResult.getCode());
+                return result;
+            }
+            Long chunkCount = countResult.getData();
             // 查询文档信息获取分块策略
             DocumentQuery documentQuery = new DocumentQuery();
             documentQuery.setId(docId);
@@ -342,24 +199,22 @@ public class DocumentChunkServiceImpl extends BaseService<DocumentQuery, Documen
             return result;
         }
         try {
-            // 检查索引是否存在
-            IndexOperations indexOps = elasticsearchOperations.indexOps(IndexCoordinates.of(ESIndexName.DOCUMENT_CHUNK_INDEX_NAME));
-            if (!indexOps.exists()) {
-                result.setErrorCode(ErrorCodeEnum.FILE_ES_INDEX_NOT_EXIST);
+            ResultData<DocumentIndex> chunkResult = documentIndexService.queryDocumentChunk(docId, chunkIndex);
+            if (chunkResult.getCode() != ResultData.OK) {
+                result.setCode(chunkResult.getCode());
                 return result;
             }
-            // 查询分块
-            Map<String, Object> chunkMap = this.queryChunkByIndex(docId, chunkIndex);
+            DocumentIndex chunkMap = chunkResult.getData();
             if (chunkMap == null || chunkMap.get("id") == null) {
                 result.setErrorCode(ErrorCodeEnum.DOCUMENT_NOT_EXIST);
                 return result;
             }
-            // 更新分块内容
             String chunkId = String.valueOf(chunkMap.get("id"));
-            Document document = Document.create();
-            document.put("content", content);
-            UpdateQuery updateQuery = UpdateQuery.builder(chunkId).withDocument(document).build();
-            elasticsearchOperations.update(updateQuery, IndexCoordinates.of(ESIndexName.DOCUMENT_CHUNK_INDEX_NAME));
+            ResultData<Void> updateResult = documentIndexService.updateDocumentChunkContent(chunkId, content);
+            if (updateResult.getCode() != ResultData.OK) {
+                result.setCode(updateResult.getCode());
+                return result;
+            }
             // 重置向量化、图谱状态
             resetEventStatus(docId);
             logger.info("updateChunk success, docId={}, chunkIndex={}", docId, chunkIndex);
@@ -370,27 +225,6 @@ public class DocumentChunkServiceImpl extends BaseService<DocumentQuery, Documen
         }
         result.setObjId(docId);
         return result;
-    }
-
-    /**
-     * 按文档ID与分块序号查询分块
-     * @param docId 文档ID
-     * @param chunkIndex 分块序号
-     * @return 分块数据
-     */
-    private Map<String, Object> queryChunkByIndex(Long docId, Integer chunkIndex) {
-        BoolQuery.Builder bqb = QueryBuilders.bool();
-        bqb.must(tq -> tq.term(x -> x.field("docId").value(docId)));
-        bqb.must(tq -> tq.term(x -> x.field("chunkIndex").value(chunkIndex)));
-        // 叠加租户与数据权限过滤
-        Query editScopeQuery = ESDataScope.scopeQuery();
-        bqb.must(editScopeQuery);
-        NativeQueryBuilder queryBuilder = new NativeQueryBuilder().withQuery(bqb.build()._toQuery());
-        SearchHits<Map> hits = elasticsearchOperations.search(queryBuilder.build(), Map.class, IndexCoordinates.of(ESIndexName.DOCUMENT_CHUNK_INDEX_NAME));
-        if (hits.hasSearchHits()) {
-            return hits.getSearchHit(0).getContent();
-        }
-        return null;
     }
 
     /**

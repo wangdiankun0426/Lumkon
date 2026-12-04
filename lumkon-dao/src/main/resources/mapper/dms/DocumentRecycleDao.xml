@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.lumkon.dao.dms.DocumentRecycleDao" >
+    <sql id="allColumnList" >
+        id , tenant_id , user_id , doc_id , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt
+    </sql>
+
+    <sql id="searchCondition" >
+        <if test="id != null">
+            and r.id = #{id}
+        </if>
+        <if test="userId != null">
+            and r.user_id = #{userId}
+        </if>
+        <if test="tenantId != null">
+            and r.tenant_id = #{tenantId}
+        </if>
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into dms_document_recycle (tenant_id , user_id , doc_id , dept_id , delete_flag , created_by , created_dt , updated_by , updated_dt)
+        values (#{tenantId}, #{userId}, #{docId}, #{deptId}, 1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
+    </insert>
+
+    <update id="deleteById">
+        update dms_document_recycle set delete_flag = -1 , updated_by = #{updatedBy} , updated_dt = #{updatedDt}
+        where id = #{id}
+    </update>
+
+    <update id="updateById">
+        update dms_document_recycle set updated_by = #{updatedBy} , updated_dt = #{updatedDt}
+        <if test="deleteFlag != null">
+            , delete_flag = #{deleteFlag}
+        </if>
+        where id = #{id}
+    </update>
+
+    <select id="queryDocumentRecycle" resultType="com.lumkon.common.bean.dms.result.DocumentRecycleResult">
+        select r.id , r.doc_id as docId , d.name , d.ext , d.size , d.version_no as versionNo ,
+               d.base_type as baseType , d.owner_id as ownerId , u.name as ownerName ,
+               d.created_dt as uploadDt , r.delete_flag as deleteFlag ,
+               r.created_by as createdBy , r.created_dt as createdDt ,
+               r.updated_by as updatedBy , r.updated_dt as updatedDt
+        from dms_document_recycle r
+        inner join dms_document d on d.id = r.doc_id
+        left join sys_user u on u.id = d.owner_id
+        where r.delete_flag = 1
+        <include refid="searchCondition"/>
+        limit 1
+    </select>
+
+    <select id="queryDocumentRecycleCount" resultType="java.lang.Integer">
+        select count(1)
+        from dms_document_recycle r
+        where r.delete_flag = 1
+        <include refid="searchCondition"/>
+    </select>
+
+    <select id="queryDocumentRecycleList" resultType="com.lumkon.common.bean.dms.result.DocumentRecycleResult">
+        select r.id , r.doc_id as docId , d.name , d.ext , d.size , d.version_no as versionNo ,
+               d.base_type as baseType , d.owner_id as ownerId , u.name as ownerName ,
+               d.created_dt as uploadDt , r.delete_flag as deleteFlag ,
+               r.created_by as createdBy , r.created_dt as createdDt ,
+               r.updated_by as updatedBy , r.updated_dt as updatedDt
+        from dms_document_recycle r
+        inner join dms_document d on d.id = r.doc_id
+        left join sys_user u on u.id = d.owner_id
+        where r.delete_flag = 1
+        <include refid="searchCondition"/>
+        order by r.created_dt desc , r.id desc
+        limit #{startRow}, #{pageSize}
+    </select>
+</mapper>

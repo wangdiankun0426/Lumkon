@@ -5,6 +5,7 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import com.lumkon.common.bean.base.ScopeResolver;
 import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.enums.DataScopeEnum;
+import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.utils.StringUtil;
 
 import java.util.ArrayList;
@@ -26,7 +27,7 @@ public final class ESDataScope {
     }
 
     /**
-     * 构造当前会话的 ES 过滤条件，恒含租户隔离，并按数据权限追加部门或创建人条件
+     * 构造当前会话的 ES 过滤条件，恒含租户隔离与未删除过滤，并按数据权限追加部门或创建人条件
      * @return 过滤条件；租户或身份缺失返回永不命中条件
      */
     public static Query scopeQuery() {
@@ -40,6 +41,7 @@ public final class ESDataScope {
             if (dataScopeQuery != null) {
                 b.must(dataScopeQuery);
             }
+            b.mustNot(m -> m.term(t -> t.field("deleteFlag").value(DeleteFlagEnum.DELETED.getValue())));
             return b;
         }));
     }

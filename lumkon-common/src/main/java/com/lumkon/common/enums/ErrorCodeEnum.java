@@ -127,6 +127,7 @@ public enum ErrorCodeEnum {
     DOCUMENT_CATEGORY_HAS_DOCUMENT(2106, "分类下存在文档，不允许删除"),
     DOCUMENT_ZIP_FILE_INVALID(2107, "压缩包格式非法或无法解析"),
     DOCUMENT_CATEGORY_CODE_EXHAUSTED(2108, "同层级分类数量已达上限"),
+    DOCUMENT_RECYCLE_NOT_EXIST(2109, "回收站文档不存在"),
     // MCP相关状态码
     MCP_NOT_EXIST(2201, "MCP服务不存在"),
     MCP_CONNECT_FAIL(2202, "MCP服务连接失败"),

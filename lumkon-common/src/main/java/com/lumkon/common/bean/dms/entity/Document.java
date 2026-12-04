@@ -64,4 +64,9 @@ public class Document extends BaseEntity {
      * 文档分类码
      **/
     private String categoryCode;
+
+    /**
+     * 删除标识：1有效，-1无效
+     **/
+    private Integer deleteFlag;
 }

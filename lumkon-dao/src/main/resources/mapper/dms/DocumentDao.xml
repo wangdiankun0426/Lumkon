@@ -60,8 +60,8 @@
         <choose>
             <when test="sorts != null and sorts.size() > 0">
                 <foreach item="value" index="key" collection="sorts.entrySet()" separator=",">
-                    ${value}
-                </foreach>
+                    ${key} ${value}
+                </foreach> , id
             </when>
             <otherwise>
                 id
@@ -95,6 +95,9 @@
         </if>
         <if test="versionNo != null">
             , version_no = #{versionNo}
+        </if>
+        <if test="deleteFlag != null">
+            , delete_flag = #{deleteFlag}
         </if>
         where id = #{id}
     </update>
