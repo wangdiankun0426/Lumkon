@@ -17,6 +17,7 @@ public enum MessageTypeEnum {
     FLOW_REJECTED(4, "流程驳回通知", "您申请的流程已被驳回！"),
     FLOW_URGE(5, "流程催办通知", "您有流程待催办，请及时处理！"),
     MANUAL(6, "系统消息", ""),
+    DOCUMENT_UPGRADE(7, "文档更新通知", "您关注的文档「%s」已上传新版本，请查看！"),
     ;
 
 

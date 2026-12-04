@@ -9,11 +9,11 @@ import lombok.Data;
  * + (__ __)//
  *
  * @author wangdiankun
- * @since 2026-12-03 18:00:00
- * 文档收藏参数
+ * @since 2026-12-04 10:00:00
+ * 文档关注参数
  */
 @Data
-public class DocumentFavoriteVO {
+public class DocumentFollowVO {
 
     /**
      * 文档id

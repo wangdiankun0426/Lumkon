@@ -6,6 +6,7 @@ import com.lumkon.common.bean.home.result.DashboardHotResult;
 import com.lumkon.common.bean.home.result.DashboardOverviewResult;
 import com.lumkon.common.bean.home.result.DocumentUploadTrendResult;
 import com.lumkon.common.bean.home.result.FlowCountResult;
+import com.lumkon.common.bean.home.result.FollowDocumentResult;
 import com.lumkon.common.bean.llm.result.ModelUsageTrendResult;
 import com.lumkon.home.service.IHomeService;
 import com.lumkon.config.aspectj.annotation.RequiresPermi;
@@ -83,5 +84,15 @@ public class HomeController {
     @GetMapping("documentUploadTrend")
     public ResultData<List<DocumentUploadTrendResult>> documentUploadTrend(DashboardQuery query) {
         return homeService.queryDocumentUploadTrend(query);
+    }
+
+    /**
+     * 我关注的文档列表
+     * @return 关注文档列表
+     */
+    @RequiresPermi("home:dashboard:query")
+    @GetMapping("followDocuments")
+    public ResultData<List<FollowDocumentResult>> followDocuments() {
+        return homeService.queryFollowDocuments();
     }
 }

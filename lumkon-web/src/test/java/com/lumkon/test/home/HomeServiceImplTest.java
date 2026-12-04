@@ -5,9 +5,11 @@ import com.lumkon.common.bean.home.query.DashboardQuery;
 import com.lumkon.common.bean.home.result.DashboardOverviewResult;
 import com.lumkon.common.bean.home.result.DashboardUsageSummaryResult;
 import com.lumkon.common.bean.home.result.DocumentUploadTrendResult;
+import com.lumkon.common.bean.home.result.FollowDocumentResult;
 import com.lumkon.common.bean.llm.query.AgentQuery;
 import com.lumkon.common.bean.llm.query.ModelQuery;
 import com.lumkon.common.bean.workflow.query.WfTemplateQuery;
+import com.lumkon.dms.service.IDocumentFollowService;
 import com.lumkon.dms.service.IDocumentService;
 import com.lumkon.home.service.impl.HomeServiceImpl;
 import com.lumkon.llm.service.IAgentService;
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.sql.Timestamp;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -45,6 +48,7 @@ class HomeServiceImplTest {
     private IAgentService agentService;
     private IWorkflowService workflowService;
     private IDocumentService documentService;
+    private IDocumentFollowService documentFollowService;
 
     @BeforeEach
     void setUp() {
@@ -54,11 +58,13 @@ class HomeServiceImplTest {
         agentService = mock(IAgentService.class);
         workflowService = mock(IWorkflowService.class);
         documentService = mock(IDocumentService.class);
+        documentFollowService = mock(IDocumentFollowService.class);
         ReflectionTestUtils.setField(homeService, "modelUsageService", modelUsageService);
         ReflectionTestUtils.setField(homeService, "modelService", modelService);
         ReflectionTestUtils.setField(homeService, "agentService", agentService);
         ReflectionTestUtils.setField(homeService, "workflowService", workflowService);
         ReflectionTestUtils.setField(homeService, "documentService", documentService);
+        ReflectionTestUtils.setField(homeService, "documentFollowService", documentFollowService);
     }
 
     /**
@@ -103,6 +109,23 @@ class HomeServiceImplTest {
         ResultData<List<DocumentUploadTrendResult>> result = homeService.queryDocumentUploadTrend(null);
         assertEquals(ResultData.OK, result.getCode());
         verify(documentService).queryMyUploadTrend(null, null);
+    }
+
+    /**
+     * 我关注的文档按固定条数透传查询
+     */
+    @Test
+    void shouldDelegateFollowDocuments() {
+        FollowDocumentResult row = new FollowDocumentResult();
+        row.setDocId(1L);
+        row.setName("测试文档");
+        row.setVersionNo(2);
+        row.setFollowDt(new Timestamp(System.currentTimeMillis()));
+        when(documentFollowService.queryMyFollowDocuments(5)).thenReturn(List.of(row));
+        ResultData<List<FollowDocumentResult>> result = homeService.queryFollowDocuments();
+        assertEquals(ResultData.OK, result.getCode());
+        assertEquals(1, result.getData().size());
+        verify(documentFollowService).queryMyFollowDocuments(5);
     }
 
     /**

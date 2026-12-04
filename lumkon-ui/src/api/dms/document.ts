@@ -138,9 +138,9 @@ export interface DocumentResult extends BaseResultFields {
     categoryName?: string;
 
     /**
-     * 当前用户是否已收藏
+     * 当前用户是否已关注
      */
-    favorite?: boolean;
+    follow?: boolean;
 }
 
 /**
@@ -203,9 +203,9 @@ export interface DocumentQuery {
     onlyUncategorized?: boolean;
 
     /**
-     * 仅查询当前用户收藏的文档
+     * 仅查询当前用户关注的文档
      */
-    favorite?: boolean;
+    follow?: boolean;
 
     /**
      * 页码
@@ -259,13 +259,78 @@ export interface DocumentSaveParams {
 }
 
 /**
- * 文档收藏参数
+ * 文档关注参数
  */
-export interface DocumentFavoriteParams {
+export interface DocumentFollowParams {
     /**
      * 文档id
      */
     docId: number;
+}
+
+/**
+ * 我的关注文档分页查询参数，对齐后端 DocumentFollowQuery
+ */
+export interface DocumentFollowQuery {
+    /**
+     * 页码
+     */
+    pageNo?: number;
+
+    /**
+     * 每页数量
+     */
+    pageSize?: number;
+}
+
+/**
+ * 我的关注文档行，对应后端 FollowDocumentResult
+ */
+export interface DocumentFollowRow {
+    /**
+     * 文档id
+     */
+    docId?: number;
+
+    /**
+     * 文档名称
+     */
+    name?: string;
+
+    /**
+     * 当前版本号
+     */
+    versionNo?: number;
+
+    /**
+     * 拓展名
+     */
+    ext?: string;
+
+    /**
+     * 归属对象类型
+     */
+    baseType?: number;
+
+    /**
+     * 所有者id
+     */
+    ownerId?: number;
+
+    /**
+     * 所有者名称
+     */
+    ownerName?: string;
+
+    /**
+     * 上传时间，格式 yyyy-MM-dd HH:mm:ss
+     */
+    uploadDt?: string;
+
+    /**
+     * 关注时间，格式 yyyy-MM-dd HH:mm:ss
+     */
+    followDt?: string;
 }
 
 /**
@@ -375,27 +440,40 @@ export function batchResetDocumentEventAPI(ids: number[]): Promise<ApiResult<nul
 }
 
 /**
- * 收藏文档
- * @param data 收藏参数
+ * 关注文档
+ * @param data 关注参数
  * @returns 无数据信封
  */
-export function favoriteDocumentAPI(data: DocumentFavoriteParams): Promise<ApiResult<null> | undefined> {
+export function followDocumentAPI(data: DocumentFollowParams): Promise<ApiResult<null> | undefined> {
     return request<null>({
-        url: '/dms/document/favorite',
+        url: '/dms/document/follow',
         method: 'post',
         params: data
     });
 }
 
 /**
- * 取消收藏文档
- * @param data 收藏参数
+ * 取消关注文档
+ * @param data 关注参数
  * @returns 无数据信封
  */
-export function unfavoriteDocumentAPI(data: DocumentFavoriteParams): Promise<ApiResult<null> | undefined> {
+export function unfollowDocumentAPI(data: DocumentFollowParams): Promise<ApiResult<null> | undefined> {
     return request<null>({
-        url: '/dms/document/unfavorite',
+        url: '/dms/document/unfollow',
         method: 'post',
         params: data
+    });
+}
+
+/**
+ * 分页查询当前用户关注的文档列表
+ * @param query 查询参数
+ * @returns 关注文档分页信封
+ */
+export function pageDocumentFollowListAPI(query: DocumentFollowQuery): Promise<ApiResult<PageData<DocumentFollowRow>> | undefined> {
+    return request<PageData<DocumentFollowRow>>({
+        url: '/dms/document/followPageList',
+        method: 'get',
+        params: query
     });
 }

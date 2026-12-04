@@ -3,6 +3,7 @@ package com.lumkon.dms.service.impl;
 import com.lumkon.common.bean.base.BaseException;
 import com.lumkon.common.bean.base.PageResult;
 import com.lumkon.common.bean.base.ResultData;
+import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.bean.dms.entity.Document;
 import com.lumkon.common.bean.dms.entity.DocumentEvent;
 import com.lumkon.common.bean.dms.entity.DocumentVersion;
@@ -13,18 +14,24 @@ import com.lumkon.common.bean.dms.result.DocumentEventResult;
 import com.lumkon.common.bean.dms.result.DocumentResult;
 import com.lumkon.common.bean.dms.result.DocumentVersionResult;
 import com.lumkon.common.bean.dms.vo.DocumentVersionVO;
+import com.lumkon.common.bean.sys.vo.MessageVO;
 import com.lumkon.common.enums.DocumentEventStatusEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
+import com.lumkon.common.enums.MessageTypeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
 import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.OfficeFormatEnum;
+import com.lumkon.common.utils.CollectionUtil;
+import com.lumkon.common.utils.JsonUtil;
 import com.lumkon.dms.parse.FileUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.config.aspectj.annotation.LogPrint;
+import com.lumkon.config.rabbitmq.MqProducer;
 import com.lumkon.dao.dms.DocumentDao;
 import com.lumkon.dao.dms.DocumentEventDao;
 import com.lumkon.dao.dms.DocumentVersionDao;
+import com.lumkon.dms.service.IDocumentFollowService;
 import com.lumkon.dms.service.IDocumentVersionService;
 import com.lumkon.dms.service.IOnlyOfficeSessionService;
 import com.lumkon.manage.BaseService;
@@ -58,6 +65,10 @@ public class DocumentVersionServiceImpl extends BaseService<DocumentVersionQuery
     private DocumentDao documentDao;
     @Autowired
     private DocumentEventDao documentEventDao;
+    @Autowired
+    private IDocumentFollowService documentFollowService;
+    @Autowired
+    private MqProducer mqProducer;
     @Autowired
     private FileUtil fileUtil;
     @Autowired
@@ -401,6 +412,7 @@ public class DocumentVersionServiceImpl extends BaseService<DocumentVersionQuery
         if (resetCount < 1) {
             throw new BaseException(ErrorCodeEnum.UPDATE_DATA_FAIL);
         }
+        this.sendUpgradeMessage(docId, documentResult);
         result.setObjId(docId);
         result.setCode(ResultData.OK);
         return result;
@@ -458,6 +470,42 @@ public class DocumentVersionServiceImpl extends BaseService<DocumentVersionQuery
         documentVersion.setPath(path);
         documentVersion.setExt(ext);
         return documentVersionDao.insertDB(documentVersion);
+    }
+
+    /**
+     * 发送文档升级通知给关注人，上传人本人不接收
+     * @param docId 文档id
+     * @param documentResult 文档
+     */
+    private void sendUpgradeMessage(Long docId, DocumentResult documentResult) {
+        List<Long> userIds = documentFollowService.queryFollowUserIds(docId);
+        if (CollectionUtil.isEmpty(userIds)) {
+            return;
+        }
+        Long operatorId = SessionHolder.getCurrentUserId();
+        if (operatorId != null) {
+            userIds.removeIf(userId -> userId.equals(operatorId));
+        }
+        if (userIds.isEmpty()) {
+            return;
+        }
+        MessageTypeEnum messageType = MessageTypeEnum.DOCUMENT_UPGRADE;
+        String contentTemplate = messageType.getContent();
+        String documentName = documentResult.getName();
+        String content = String.format(contentTemplate, documentName);
+        MessageVO messageVO = new MessageVO();
+        messageVO.setType(messageType.getType());
+        messageVO.setTitle(messageType.getTitle());
+        messageVO.setContent(content);
+        messageVO.setUserIds(userIds);
+        messageVO.setRefId(docId);
+        messageVO.setTenantId(documentResult.getTenantId());
+        String message = JsonUtil.toString(messageVO);
+        try {
+            mqProducer.sendSystemMessageMq(message);
+        } catch (RuntimeException exception) {
+            logger.error("send upgrade message error, docId={}, errMsg={}", docId, exception.getMessage(), exception);
+        }
     }
 
     /**

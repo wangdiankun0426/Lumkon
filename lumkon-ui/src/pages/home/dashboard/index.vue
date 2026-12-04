@@ -95,7 +95,7 @@
 
       <!-- 文档上传趋势 -->
       <div class="dash-row dash-row--upload">
-        <div class="panel">
+        <div class="panel upload-trend-panel">
           <div class="panel__head">
             <div class="panel__title">
               <span class="panel__icon panel__icon--blue"><el-icon><UploadFilled/></el-icon></span>
@@ -108,6 +108,33 @@
             </el-select>
           </div>
           <div ref="docTrendChartRef" class="doc-trend-chart"/>
+        </div>
+        <div class="panel follow-doc-panel">
+          <div class="panel__head">
+            <div class="panel__title">
+              <span class="panel__icon panel__icon--blue"><el-icon><StarFilled/></el-icon></span>
+              <span>我关注的文档</span>
+            </div>
+            <el-button text type="primary" @click="goFollowDocuments">全部</el-button>
+          </div>
+          <div v-if="followDocuments.length" class="follow-doc-list">
+            <div v-for="item in followDocuments" :key="item.docId" class="follow-doc-item" @click="handlePreviewFollowDocument(item)">
+              <span class="follow-doc-item__name" :title="item.name">{{ item.name }}</span>
+              <el-tag size="small" type="info" class="follow-doc-item__version">V{{ item.versionNo }}</el-tag>
+              <el-button
+                  type="warning"
+                  link
+                  class="follow-doc-item__cancel"
+                  title="取消关注"
+                  aria-label="取消关注"
+                  @click.stop="handleUnfollowDocument(item)"
+              >
+                <el-icon><StarFilled/></el-icon>
+              </el-button>
+              <span class="follow-doc-item__time">{{ formatFollowTime(item.followDt) }}</span>
+            </div>
+          </div>
+          <el-empty v-else :image-size="80" description="暂无关注文档" class="panel__empty"/>
         </div>
       </div>
 
@@ -191,15 +218,18 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref, nextTick, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import {
   Bell, BellFilled, Calendar, ChatDotRound, Coin, Cpu, Document,
   Histogram, MagicStick, Promotion, Share, StarFilled, Tickets, UploadFilled
 } from '@element-plus/icons-vue'
 import {
   queryUsageTrendAPI, queryFlowCountAPI, queryRecommendAPI, queryOverviewAPI, queryDocumentUploadTrendAPI,
+  queryFollowDocumentListAPI,
   type DashboardOverviewResult, type ModelUsageTrendResult, type FlowCountResult, type DashboardHotResult,
-  type DocumentUploadTrendResult
+  type DocumentUploadTrendResult, type FollowDocumentResult
 } from '@/api/home/home'
+import { unfollowDocumentAPI } from '@/api/dms/document'
 import {pageMyTodoListAPI, type FlowInstanceResult} from '@/api/flow/instance'
 import {queryFavoriteTemplateListAPI, type FlowTemplateResult} from '@/api/flow/template'
 import { isOk } from '@/types/api'
@@ -258,6 +288,7 @@ const todayText = computed<string>(() => {
 const overview = ref<DashboardOverviewResult | null>(null)
 const usageTrend = ref<ModelUsageTrendResult[]>([])
 const docTrend = ref<DocumentUploadTrendResult[]>([])
+const followDocuments = ref<FollowDocumentResult[]>([])
 const todoList = ref<FlowInstanceResult[]>([])
 const flowCount = ref<FlowCountResult>({ todoCount: 0, doneCount: 0, applicationCount: 0, copyCount: 0 })
 // 待办数取流程四项统计的 todoCount，全页单一数据源
@@ -333,6 +364,18 @@ function loadDocTrend(): Promise<void> {
   })
 }
 
+/**
+ * 加载我关注的文档
+ */
+function loadFollowDocuments(): Promise<void> {
+  return queryFollowDocumentListAPI().then(res => {
+    if (!isOk(res)) {
+      return
+    }
+    followDocuments.value = res.data || []
+  })
+}
+
 function formatNumber(value: unknown): string {
   const num = Number(value || 0)
   if (num >= 100000000) return `${(num / 100000000).toFixed(1)}亿`
@@ -352,6 +395,7 @@ function loadFixed(): Promise<PromiseSettledResult<void>[]> {
     }),
     loadTrend(),
     loadDocTrend(),
+    loadFollowDocuments(),
     pageMyTodoListAPI({pageNo: 1, pageSize: 8}).then(res => {
       if (isOk(res)) {
         todoList.value = res.data?.rows || []
@@ -551,6 +595,54 @@ function renderDocTrend(): void {
       }
     ]
   })
+}
+
+/**
+ * 取消关注文档，成功后从列表移除
+ * @param item 关注文档行
+ */
+function handleUnfollowDocument(item: FollowDocumentResult): void {
+  const docId = item.docId
+  if (docId == null) {
+    return
+  }
+  unfollowDocumentAPI({ docId }).then(res => {
+    if (!isOk(res)) return
+    followDocuments.value = followDocuments.value.filter(doc => doc.docId !== docId)
+    ElMessage.success('已取消关注')
+  })
+}
+
+/**
+ * 打开资料库与我相关
+ */
+function goFollowDocuments(): void {
+  router.push({ path: '/home/dms', query: { module: 'related', tab: 'follow' } })
+}
+
+/**
+ * 新标签页预览关注文档
+ * @param item 关注文档行
+ */
+function handlePreviewFollowDocument(item: FollowDocumentResult): void {
+  const docId = item.docId
+  if (docId == null) {
+    return
+  }
+  const { href } = router.resolve({ path: '/document/preview', query: { id: docId } })
+  window.open(href, '_blank')
+}
+
+/**
+ * 关注时间格式化为 MM-DD HH:mm
+ * @param value 关注时间
+ * @returns 格式化时间
+ */
+function formatFollowTime(value?: string): string {
+  if (!value) {
+    return ''
+  }
+  return value.length >= 16 ? value.slice(5, 16) : value
 }
 
 function levelTagType(level?: number): 'primary' | 'success' | 'info' | 'warning' | 'danger' {
@@ -837,7 +929,11 @@ html.dark .dash-hero__date {
 }
 
 .dash-row--upload {
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.upload-trend-panel {
+  grid-column: span 2;
 }
 
 .dash-row--bottom {
@@ -1168,6 +1264,58 @@ html.dark .dash-hero__date {
   &__tag {
     flex: none;
     font-size: 11px;
+  }
+
+  &__time {
+    flex: none;
+    font-size: 11.5px;
+    color: $color-text-placeholder;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// 我关注的文档
+.follow-doc-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: $spacing-xs;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: $spacing-sm;
+}
+
+.follow-doc-item {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  min-width: 0;
+  padding: $spacing-sm;
+  cursor: pointer;
+  border-radius: $border-radius-sm;
+  transition: background-color $transition-normal;
+
+  &:hover {
+    background-color: $color-primary-light;
+  }
+
+  &__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: $color-text-primary;
+  }
+
+  &__cancel {
+    flex: none;
+    padding: 0;
+  }
+
+  &__version {
+    flex: none;
   }
 
   &__time {

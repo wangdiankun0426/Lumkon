@@ -8,6 +8,7 @@ import com.lumkon.common.bean.home.result.DashboardOverviewResult;
 import com.lumkon.common.bean.home.result.DashboardUsageSummaryResult;
 import com.lumkon.common.bean.home.result.DocumentUploadTrendResult;
 import com.lumkon.common.bean.home.result.FlowCountResult;
+import com.lumkon.common.bean.home.result.FollowDocumentResult;
 import com.lumkon.common.bean.llm.query.AgentQuery;
 import com.lumkon.common.bean.llm.query.ModelQuery;
 import com.lumkon.common.bean.llm.result.ModelUsageTrendResult;
@@ -16,6 +17,7 @@ import com.lumkon.common.enums.ModelTypeEnum;
 import com.lumkon.common.enums.StatusEnum;
 import com.lumkon.common.utils.CollectionUtil;
 import com.lumkon.common.utils.DateUtil;
+import com.lumkon.dms.service.IDocumentFollowService;
 import com.lumkon.dms.service.IDocumentService;
 import com.lumkon.flow.service.IFlowInstanceService;
 import com.lumkon.home.service.IHomeService;
@@ -56,6 +58,11 @@ public class HomeServiceImpl implements IHomeService {
      */
     private static final int HOT_LIMIT = 5;
 
+    /**
+     * 我关注的文档展示条数
+     */
+    private static final int FOLLOW_LIMIT = 5;
+
     @Autowired
     private IModelUsageService modelUsageService;
     @Autowired
@@ -72,6 +79,8 @@ public class HomeServiceImpl implements IHomeService {
     private IWorkflowInstanceService workflowInstanceService;
     @Autowired
     private IDocumentService documentService;
+    @Autowired
+    private IDocumentFollowService documentFollowService;
 
     /**
      * 工作台总览，模型用量与资产数量合并返回
@@ -179,6 +188,19 @@ public class HomeServiceImpl implements IHomeService {
         String[] timeRange = this.buildTimeRange(query);
         List<DocumentUploadTrendResult> trend = documentService.queryMyUploadTrend(timeRange[0], timeRange[1]);
         result.setData(trend);
+        result.setCode(ResultData.OK);
+        return result;
+    }
+
+    /**
+     * 我关注的文档列表
+     * @return 关注文档列表
+     */
+    @Override
+    public ResultData<List<FollowDocumentResult>> queryFollowDocuments() {
+        ResultData<List<FollowDocumentResult>> result = new ResultData<>();
+        List<FollowDocumentResult> followDocuments = documentFollowService.queryMyFollowDocuments(FOLLOW_LIMIT);
+        result.setData(followDocuments);
         result.setCode(ResultData.OK);
         return result;
     }

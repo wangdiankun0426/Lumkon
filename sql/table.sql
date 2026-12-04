@@ -1285,11 +1285,11 @@ CREATE TABLE `dms_document` (
     KEY `idx_document_category_code` (`category_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='知识库文档表';
 
-DROP TABLE IF EXISTS `dms_document_favorite`;
-CREATE TABLE `dms_document_favorite` (
+DROP TABLE IF EXISTS `dms_document_follow`;
+CREATE TABLE `dms_document_follow` (
     `id` bigint(12) NOT NULL AUTO_INCREMENT COMMENT '主键',
     `tenant_id` bigint(12) NOT NULL COMMENT '租户id',
-    `user_id` bigint(12) NOT NULL COMMENT '收藏用户id',
+    `user_id` bigint(12) NOT NULL COMMENT '关注用户id',
     `doc_id` bigint(12) NOT NULL COMMENT '文档id',
 
     `dept_id` bigint(12) DEFAULT NULL COMMENT '所属部门',
@@ -1301,7 +1301,7 @@ CREATE TABLE `dms_document_favorite` (
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_user_doc` (`user_id`, `doc_id`),
     KEY `idx_user` (`user_id`, `delete_flag`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='文档收藏表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='文档关注表';
 
 DROP TABLE IF EXISTS `dms_document_version`;
 CREATE TABLE `dms_document_version` (

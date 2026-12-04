@@ -2,7 +2,6 @@ package com.lumkon.web.rest.controller.dms;
 
 import com.lumkon.common.bean.dms.query.DocumentQuery;
 import com.lumkon.common.bean.dms.result.DocumentResult;
-import com.lumkon.common.bean.dms.vo.DocumentFavoriteVO;
 import com.lumkon.common.bean.dms.vo.DocumentVO;
 import com.lumkon.common.bean.base.PageResult;
 import com.lumkon.common.bean.base.ResultData;
@@ -143,27 +142,5 @@ public class DocumentController {
     @PostMapping("batchResetEvent")
     public ResultData<Void> batchResetEvent(@RequestParam List<Long> ids) {
         return documentService.batchResetEvent(ids);
-    }
-
-    /**
-     * 收藏文档
-     * @param favoriteVO 收藏参数
-     * @return 收藏结果
-     */
-    @RequiresPermi({"dms:document:query", "dms:myDocument:query"})
-    @PostMapping("favorite")
-    public ResultData<Void> favoriteDocument(DocumentFavoriteVO favoriteVO) {
-        return documentService.favoriteDocument(favoriteVO);
-    }
-
-    /**
-     * 取消收藏文档
-     * @param favoriteVO 收藏参数
-     * @return 取消结果
-     */
-    @RequiresPermi({"dms:document:query", "dms:myDocument:query"})
-    @PostMapping("unfavorite")
-    public ResultData<Void> unfavoriteDocument(DocumentFavoriteVO favoriteVO) {
-        return documentService.unfavoriteDocument(favoriteVO);
     }
 }

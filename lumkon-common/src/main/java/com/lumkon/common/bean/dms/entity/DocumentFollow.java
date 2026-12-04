@@ -10,14 +10,14 @@ import lombok.Data;
  * + (__ __)//
  *
  * @author wangdiankun
- * @since 2026-12-03 18:00:00
- * 文档收藏实体，记录用户与文档的收藏关系
+ * @since 2026-12-04 10:00:00
+ * 文档关注实体，记录用户与文档的关注关系
  */
 @Data
-public class DocumentFavorite extends BaseEntity {
+public class DocumentFollow extends BaseEntity {
 
     /**
-     * 收藏用户id
+     * 关注用户id
      */
     private Long userId;
 

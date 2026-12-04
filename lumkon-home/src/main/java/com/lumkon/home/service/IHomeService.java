@@ -6,6 +6,7 @@ import com.lumkon.common.bean.home.result.DashboardHotResult;
 import com.lumkon.common.bean.home.result.DashboardOverviewResult;
 import com.lumkon.common.bean.home.result.DocumentUploadTrendResult;
 import com.lumkon.common.bean.home.result.FlowCountResult;
+import com.lumkon.common.bean.home.result.FollowDocumentResult;
 import com.lumkon.common.bean.llm.result.ModelUsageTrendResult;
 
 import java.util.List;
@@ -53,4 +54,10 @@ public interface IHomeService {
      * @return 按天统计列表
      */
     ResultData<List<DocumentUploadTrendResult>> queryDocumentUploadTrend(DashboardQuery query);
+
+    /**
+     * 我关注的文档列表
+     * @return 关注文档列表
+     */
+    ResultData<List<FollowDocumentResult>> queryFollowDocuments();
 }

@@ -12,11 +12,16 @@ import com.lumkon.common.bean.dms.result.DocumentEventResult;
 import com.lumkon.common.bean.dms.result.DocumentResult;
 import com.lumkon.common.bean.dms.result.DocumentVersionResult;
 import com.lumkon.common.bean.sys.entity.Session;
+import com.lumkon.common.bean.sys.vo.MessageVO;
 import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
+import com.lumkon.common.enums.MessageTypeEnum;
 import com.lumkon.common.enums.ObjectTypeEnum;
+import com.lumkon.common.utils.JsonUtil;
+import com.lumkon.config.rabbitmq.MqProducer;
 import com.lumkon.dao.dms.DocumentDao;
 import com.lumkon.dao.dms.DocumentEventDao;
+import com.lumkon.dms.service.IDocumentFollowService;
 import com.lumkon.dao.dms.DocumentVersionDao;
 import com.lumkon.dms.parse.FileUtil;
 import com.lumkon.dms.service.impl.DocumentVersionServiceImpl;
@@ -25,6 +30,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -40,10 +48,11 @@ import static org.mockito.Mockito.when;
  *
  * @author wangdiankun
  * @since 2026-12-03 12:00:00
- * 文档版本服务测试，校验格式升级与历史版本查询
+ * 文档版本服务测试，校验格式升级、历史版本查询与升级通知
  */
 public class DocumentVersionServiceImplTest {
     private final static Long USER_ID = 201L;
+    private final static Long OTHER_USER_ID = 301L;
     private final static Long TENANT_ID = 103L;
     private final static Long DOC_ID = 900000000009L;
     private final static Long VERSION_ID = 2L;
@@ -51,6 +60,8 @@ public class DocumentVersionServiceImplTest {
     private DocumentVersionDao documentVersionDao;
     private DocumentDao documentDao;
     private DocumentEventDao documentEventDao;
+    private IDocumentFollowService documentFollowService;
+    private MqProducer mqProducer;
     private FileUtil fileUtil;
 
     @BeforeEach
@@ -59,10 +70,14 @@ public class DocumentVersionServiceImplTest {
         documentVersionDao = mock(DocumentVersionDao.class);
         documentDao = mock(DocumentDao.class);
         documentEventDao = mock(DocumentEventDao.class);
+        documentFollowService = mock(IDocumentFollowService.class);
+        mqProducer = mock(MqProducer.class);
         fileUtil = mock(FileUtil.class);
         ReflectionTestUtils.setField(documentVersionService, "documentVersionDao", documentVersionDao);
         ReflectionTestUtils.setField(documentVersionService, "documentDao", documentDao);
         ReflectionTestUtils.setField(documentVersionService, "documentEventDao", documentEventDao);
+        ReflectionTestUtils.setField(documentVersionService, "documentFollowService", documentFollowService);
+        ReflectionTestUtils.setField(documentVersionService, "mqProducer", mqProducer);
         ReflectionTestUtils.setField(documentVersionService, "fileUtil", fileUtil);
         ReflectionTestUtils.setField(documentVersionService, "docsPath", "D:/docs");
         Session session = new Session();
@@ -162,6 +177,26 @@ public class DocumentVersionServiceImplTest {
     }
 
     /**
+     * 上传新版本成功后向关注人发送升级通知，上传人本人不接收
+     */
+    @Test
+    void shouldNotifyFollowersAfterUploadVersion() {
+        when(documentDao.queryDocument(any(DocumentQuery.class))).thenReturn(this.buildDocument("docx"));
+        List<Long> followUserIds = new ArrayList<>();
+        followUserIds.add(USER_ID);
+        followUserIds.add(OTHER_USER_ID);
+        when(documentFollowService.queryFollowUserIds(DOC_ID)).thenReturn(followUserIds);
+        ResultData<Void> result = documentVersionService.uploadVersion(DOC_ID, "测试.docx", "docx", 1024L, "D:/docs/new.docx");
+        assertEquals(ResultData.OK, result.getCode());
+        ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
+        verify(mqProducer).sendSystemMessageMq(captor.capture());
+        MessageVO messageVO = JsonUtil.toObject(captor.getValue(), MessageVO.class);
+        assertEquals(MessageTypeEnum.DOCUMENT_UPGRADE.getType(), messageVO.getType());
+        assertEquals(List.of(OTHER_USER_ID), messageVO.getUserIds());
+        assertEquals(DOC_ID, messageVO.getRefId());
+    }
+
+    /**
      * 构造文档结果
      * @param ext 扩展名
      * @return 文档结果
@@ -174,6 +209,7 @@ public class DocumentVersionServiceImplTest {
         documentResult.setPath("D:/docs/test." + ext);
         documentResult.setVersionNo(1);
         documentResult.setSize(1024L);
+        documentResult.setTenantId(TENANT_ID);
         documentResult.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
         documentResult.setBaseType(ObjectTypeEnum.DOCUMENT.getValue());
         return documentResult;

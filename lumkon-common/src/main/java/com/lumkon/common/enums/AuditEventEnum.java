@@ -136,6 +136,9 @@ public enum AuditEventEnum {
     DOCUMENT_CATEGORY_INSERT(200, "新增文档分类", ObjectTypeEnum.DOCUMENT_CATEGORY),
     DOCUMENT_CATEGORY_UPDATE(201, "修改文档分类", ObjectTypeEnum.DOCUMENT_CATEGORY),
     DOCUMENT_CATEGORY_DELETE(202, "删除文档分类", ObjectTypeEnum.DOCUMENT_CATEGORY),
+    // 文档关注相关的操作记录
+    DOCUMENT_FOLLOW(210, "关注文档", ObjectTypeEnum.DOCUMENT),
+    DOCUMENT_UNFOLLOW(211, "取消关注文档", ObjectTypeEnum.DOCUMENT),
     ;
 
     private Integer value;

@@ -86,9 +86,9 @@ public class DocumentResult extends BaseResult {
     private String categoryName;
 
     /**
-     * 当前用户是否已收藏
+     * 当前用户是否已关注
      **/
-    private Boolean favorite;
+    private Boolean follow;
 
     public String getSizeStr() {
         if (size == null) {

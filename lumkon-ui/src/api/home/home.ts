@@ -98,6 +98,31 @@ export interface DocumentUploadTrendResult {
 }
 
 /**
+ * 我关注的文档行，对应后端 FollowDocumentResult
+ */
+export interface FollowDocumentResult {
+    /**
+     * 文档id
+     */
+    docId?: number;
+
+    /**
+     * 文档名称
+     */
+    name?: string;
+
+    /**
+     * 当前版本号
+     */
+    versionNo?: number;
+
+    /**
+     * 关注时间，格式 yyyy-MM-dd HH:mm:ss
+     */
+    followDt?: string;
+}
+
+/**
  * 我的流程四项数量，对应后端 FlowCountResult
  */
 export interface FlowCountResult {
@@ -202,6 +227,17 @@ export function queryDocumentUploadTrendAPI(params: DashboardQuery): Promise<Api
         url: '/home/documentUploadTrend',
         method: 'get',
         params: params
+    });
+}
+
+/**
+ * 查询我关注的文档列表
+ * @returns 关注文档数组
+ */
+export function queryFollowDocumentListAPI(): Promise<ApiResult<FollowDocumentResult[]> | undefined> {
+    return request<FollowDocumentResult[]>({
+        url: '/home/followDocuments',
+        method: 'get'
     });
 }
 
