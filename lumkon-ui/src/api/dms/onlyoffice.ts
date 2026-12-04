@@ -93,9 +93,9 @@ export interface OnlyOfficeCustomization {
  */
 export interface OnlyOfficeEditorConfig {
     /**
-     * 编辑模式，view/edit
+     * 编辑模式，固定 edit
      */
-    mode?: 'view' | 'edit';
+    mode?: 'edit';
 
     /**
      * 界面语言，固定 zh-CN
@@ -149,26 +149,6 @@ export interface OnlyOfficeConfig {
 }
 
 /**
- * 预览编辑器配置查询参数
- */
-export interface OnlyOfficeViewConfigQuery {
-    /**
-     * 文档或附件id
-     */
-    id: number;
-
-    /**
-     * 历史版本id
-     */
-    versionId?: number;
-
-    /**
-     * 来源类型，文档或附件
-     */
-    source?: 'document' | 'attachment';
-}
-
-/**
  * 编辑编辑器配置查询参数
  */
 export interface OnlyOfficeEditConfigQuery {
@@ -176,19 +156,6 @@ export interface OnlyOfficeEditConfigQuery {
      * 文档id
      */
     id: number;
-}
-
-/**
- * 查询预览编辑器配置
- * @param query 查询条件
- * @returns 编辑器配置信封
- */
-export function queryOnlyOfficeViewConfigAPI(query: OnlyOfficeViewConfigQuery): Promise<ApiResult<OnlyOfficeConfig> | undefined> {
-    return request<OnlyOfficeConfig>({
-        url: '/dms/onlyoffice/config',
-        method: 'get',
-        params: query
-    });
 }
 
 /**

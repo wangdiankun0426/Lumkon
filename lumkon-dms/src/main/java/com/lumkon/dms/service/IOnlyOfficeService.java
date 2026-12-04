@@ -17,15 +17,6 @@ import java.util.Map;
 public interface IOnlyOfficeService {
 
     /**
-     * 查询预览编辑器配置
-     * @param id 文档或附件id
-     * @param versionId 历史版本id
-     * @param source 来源类型
-     * @return 编辑器配置
-     */
-    ResultData<Map<String, Object>> queryViewConfig(Long id, Long versionId, String source);
-
-    /**
      * 查询编辑编辑器配置
      * @param id 文档id
      * @return 编辑器配置

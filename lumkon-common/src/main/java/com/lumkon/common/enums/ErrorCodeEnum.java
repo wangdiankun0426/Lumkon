@@ -96,7 +96,6 @@ public enum ErrorCodeEnum {
     DOCUMENT_VERSION_NOT_EXIST(1610, "文档版本不存在"),
     DOCUMENT_VERSION_CURRENT_NOT_ALLOW(1611, "当前版本不允许删除"),
     DOCUMENT_VERSION_EXT_NOT_MATCH(1612, "新版本文件格式必须与原文档一致"),
-    ONLYOFFICE_PREVIEW_NOT_SUPPORT(1613, "该文件类型暂不支持在线预览"),
     ONLYOFFICE_TOKEN_INVALID(1614, "下载凭证无效或已过期"),
     ONLYOFFICE_EDIT_NOT_SUPPORT(1615, "该文件类型暂不支持在线编辑"),
     // 流程相关状态码

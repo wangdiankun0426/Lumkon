@@ -5,9 +5,6 @@ import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.bean.dms.dto.OnlyOfficeFileInfo;
 import com.lumkon.common.bean.dms.query.DocumentQuery;
 import com.lumkon.common.bean.dms.result.DocumentResult;
-import com.lumkon.common.bean.dms.result.DocumentVersionResult;
-import com.lumkon.common.bean.sys.query.AttachmentQuery;
-import com.lumkon.common.bean.sys.result.AttachmentResult;
 import com.lumkon.common.constant.ObjectCacheKey;
 import com.lumkon.common.enums.AuditEventEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
@@ -17,7 +14,6 @@ import com.lumkon.common.utils.StringUtil;
 import com.lumkon.config.aspectj.annotation.AuditEvent;
 import com.lumkon.config.aspectj.annotation.LogPrint;
 import com.lumkon.config.redis.RedisService;
-import com.lumkon.dao.dms.AttachmentDao;
 import com.lumkon.dao.dms.DocumentDao;
 import com.lumkon.dms.parse.FileUtil;
 import com.lumkon.dms.service.IDocumentVersionService;
@@ -60,10 +56,6 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
      */
     private final static long EDIT_TOKEN_EXPIRE_SECONDS = 12 * 60 * 60L;
     /**
-     * 预览凭证有效期：1小时（秒）
-     */
-    private final static long VIEW_TOKEN_EXPIRE_SECONDS = 60 * 60L;
-    /**
      * 回调状态：文档已打开
      */
     private final static int CALLBACK_STATUS_OPENED = 1;
@@ -92,13 +84,9 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
      */
     private final static long MAX_CALLBACK_FILE_SIZE = 200L * 1024 * 1024;
     private final static String SOURCE_DOCUMENT = "document";
-    private final static String SOURCE_ATTACHMENT = "attachment";
     private final static String MODE_EDIT = "edit";
-    private final static String MODE_VIEW = "view";
     @Autowired
     private DocumentDao documentDao;
-    @Autowired
-    private AttachmentDao attachmentDao;
     @Autowired
     private IDocumentVersionService documentVersionService;
     @Autowired
@@ -113,49 +101,6 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
     private String serverUrl;
     @Value("${onlyoffice.callback-host}")
     private String callbackHost;
-
-    /**
-     * 查询预览编辑器配置
-     * @param id 文档或附件id
-     * @param versionId 历史版本id
-     * @param source 来源类型
-     * @return 编辑器配置
-     */
-    @Override
-    public ResultData<Map<String, Object>> queryViewConfig(Long id, Long versionId, String source) {
-        ResultData<Map<String, Object>> result = new ResultData<>();
-        if (id == null) {
-            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
-            return result;
-        }
-        String normalizedSource = StringUtil.isBlank(source) ? SOURCE_DOCUMENT : source.trim().toLowerCase();
-        if (!SOURCE_DOCUMENT.equals(normalizedSource) && !SOURCE_ATTACHMENT.equals(normalizedSource)) {
-            result.setErrorCode(ErrorCodeEnum.INVALID_PARAM);
-            return result;
-        }
-        if (SOURCE_ATTACHMENT.equals(normalizedSource)) {
-            OnlyOfficeFileInfo fileInfo = this.resolveAttachmentFileInfo(id);
-            if (fileInfo == null) {
-                result.setErrorCode(ErrorCodeEnum.ATTACHMENT_NOT_EXIST);
-                return result;
-            }
-            return this.buildEditorConfig(fileInfo, MODE_VIEW);
-        }
-        if (versionId != null) {
-            OnlyOfficeFileInfo fileInfo = this.resolveVersionFileInfo(id, versionId);
-            if (fileInfo == null) {
-                result.setErrorCode(ErrorCodeEnum.DOCUMENT_VERSION_NOT_EXIST);
-                return result;
-            }
-            return this.buildEditorConfig(fileInfo, MODE_VIEW);
-        }
-        OnlyOfficeFileInfo fileInfo = this.resolveDocumentFileInfo(id);
-        if (fileInfo == null) {
-            result.setErrorCode(ErrorCodeEnum.DOCUMENT_NOT_EXIST);
-            return result;
-        }
-        return this.buildEditorConfig(fileInfo, MODE_VIEW);
-    }
 
     /**
      * 查询编辑编辑器配置
@@ -177,7 +122,7 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
         }
         String documentKey = onlyOfficeSessionService.resolveEditSessionKey(id);
         fileInfo.setDocumentKey(documentKey);
-        ResultData<Map<String, Object>> configResult = this.buildEditorConfig(fileInfo, MODE_EDIT);
+        ResultData<Map<String, Object>> configResult = this.buildEditorConfig(fileInfo);
         if (configResult.getCode() == ResultData.OK) {
             configResult.setObjId(id);
         }
@@ -228,13 +173,6 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
         Map<String, Object> response = new HashMap<>();
         Map<String, String> cacheData = this.parseTokenCache(id, ext, token);
         if (cacheData == null) {
-            response.put("error", 1);
-            return response;
-        }
-        String cacheMode = cacheData.get("mode");
-        String cacheSource = cacheData.get("source");
-        String cacheVersionId = cacheData.get("versionId");
-        if (!MODE_EDIT.equals(cacheMode) || !SOURCE_DOCUMENT.equals(cacheSource) || StringUtil.isNotBlank(cacheVersionId)) {
             response.put("error", 1);
             return response;
         }
@@ -303,19 +241,13 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
     /**
      * 组装编辑器配置
      * @param fileInfo 文件信息
-     * @param mode 编辑器模式
      * @return 编辑器配置
      */
-    private ResultData<Map<String, Object>> buildEditorConfig(OnlyOfficeFileInfo fileInfo, String mode) {
+    private ResultData<Map<String, Object>> buildEditorConfig(OnlyOfficeFileInfo fileInfo) {
         ResultData<Map<String, Object>> result = new ResultData<>();
         String fileExt = fileInfo.getExt();
         OfficeFormatEnum format = OfficeFormatEnum.indexOf(fileExt);
-        if (format == null) {
-            result.setErrorCode(ErrorCodeEnum.ONLYOFFICE_PREVIEW_NOT_SUPPORT);
-            return result;
-        }
-        boolean edit = MODE_EDIT.equals(mode);
-        if (edit && !format.isEditable()) {
+        if (format == null || !format.isEditable()) {
             result.setErrorCode(ErrorCodeEnum.ONLYOFFICE_EDIT_NOT_SUPPORT);
             return result;
         }
@@ -326,9 +258,8 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
         }
         String ext = format.getExt();
         String token = UUID.randomUUID().toString().replace("-", "");
-        Map<String, String> cacheData = this.generateTokenCache(fileInfo, format, mode);
-        long expireSeconds = edit ? EDIT_TOKEN_EXPIRE_SECONDS : VIEW_TOKEN_EXPIRE_SECONDS;
-        redisService.hSetAll(ObjectCacheKey.ONLYOFFICE_TOKEN + token, cacheData, expireSeconds);
+        Map<String, String> cacheData = this.generateTokenCache(fileInfo, format);
+        redisService.hSetAll(ObjectCacheKey.ONLYOFFICE_TOKEN + token, cacheData, EDIT_TOKEN_EXPIRE_SECONDS);
         String downloadUrl = callbackHost + "/dms/onlyoffice/download?id=" + fileInfo.getId() + "&ext=" + ext + "&token=" + token;
         // 文档信息
         Map<String, Object> document = new HashMap<>();
@@ -339,7 +270,7 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
         document.put("title", title);
         document.put("url", downloadUrl);
         Map<String, Object> permissions = new HashMap<>();
-        permissions.put("edit", edit);
+        permissions.put("edit", true);
         permissions.put("download", true);
         permissions.put("print", true);
         document.put("permissions", permissions);
@@ -351,17 +282,15 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
         user.put("id", userIdText);
         user.put("name", userName);
         Map<String, Object> editorConfig = new HashMap<>();
-        editorConfig.put("mode", mode);
+        editorConfig.put("mode", MODE_EDIT);
         editorConfig.put("lang", "zh-CN");
         editorConfig.put("user", user);
-        if (edit) {
-            String callbackUrl = callbackHost + "/dms/onlyoffice/callback?id=" + fileInfo.getId() + "&ext=" + ext + "&token=" + token;
-            editorConfig.put("callbackUrl", callbackUrl);
-            Map<String, Object> customization = new HashMap<>();
-            customization.put("autosave", true);
-            customization.put("forcesave", true);
-            editorConfig.put("customization", customization);
-        }
+        String callbackUrl = callbackHost + "/dms/onlyoffice/callback?id=" + fileInfo.getId() + "&ext=" + ext + "&token=" + token;
+        editorConfig.put("callbackUrl", callbackUrl);
+        Map<String, Object> customization = new HashMap<>();
+        customization.put("autosave", true);
+        customization.put("forcesave", true);
+        editorConfig.put("customization", customization);
         // 编辑器完整配置
         String documentType = format.getDocumentType();
         Map<String, Object> config = new HashMap<>();
@@ -410,67 +339,6 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
     }
 
     /**
-     * 查询历史版本文件信息
-     * @param docId 文档id
-     * @param versionId 版本id
-     * @return 文件信息，不存在返回null
-     */
-    private OnlyOfficeFileInfo resolveVersionFileInfo(Long docId, Long versionId) {
-        ResultData<DocumentVersionResult> versionResult = documentVersionService.queryVersion(docId, versionId);
-        DocumentVersionResult version = versionResult.getData();
-        if (versionResult.getCode() != ResultData.OK || version == null) {
-            return null;
-        }
-        String versionName = version.getName();
-        String versionExt = version.getExt();
-        String versionPath = version.getPath();
-        Integer versionNo = version.getVersionNo();
-        Long versionSize = version.getSize();
-        OnlyOfficeFileInfo fileInfo = new OnlyOfficeFileInfo();
-        fileInfo.setId(docId);
-        fileInfo.setName(versionName);
-        fileInfo.setExt(versionExt);
-        fileInfo.setPath(versionPath);
-        fileInfo.setVersionNo(versionNo);
-        fileInfo.setVersionId(versionId);
-        fileInfo.setSize(versionSize);
-        fileInfo.setSource(SOURCE_DOCUMENT);
-        return fileInfo;
-    }
-
-    /**
-     * 查询附件文件信息
-     * @param id 附件id
-     * @return 文件信息，不存在返回null
-     */
-    private OnlyOfficeFileInfo resolveAttachmentFileInfo(Long id) {
-        AttachmentQuery attachmentQuery = new AttachmentQuery();
-        attachmentQuery.setId(id);
-        super.scopeTenant(attachmentQuery);
-        AttachmentResult attachmentResult = attachmentDao.queryAttachment(attachmentQuery);
-        if (attachmentResult == null) {
-            return null;
-        }
-        Integer deleteFlag = attachmentResult.getDeleteFlag();
-        if (this.isDeleted(deleteFlag)) {
-            return null;
-        }
-        Long attachmentId = attachmentResult.getId();
-        String attachmentName = attachmentResult.getName();
-        String attachmentExt = attachmentResult.getExt();
-        String attachmentPath = attachmentResult.getPath();
-        Long attachmentSize = attachmentResult.getSize();
-        OnlyOfficeFileInfo fileInfo = new OnlyOfficeFileInfo();
-        fileInfo.setId(attachmentId);
-        fileInfo.setName(attachmentName);
-        fileInfo.setExt(attachmentExt);
-        fileInfo.setPath(attachmentPath);
-        fileInfo.setSize(attachmentSize);
-        fileInfo.setSource(SOURCE_ATTACHMENT);
-        return fileInfo;
-    }
-
-    /**
      * 构造文档编辑会话key
      * @param fileInfo 文件信息
      * @return 会话key
@@ -480,14 +348,6 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
         if (StringUtil.isNotBlank(documentKey)) {
             return documentKey;
         }
-        String source = fileInfo.getSource();
-        if (SOURCE_ATTACHMENT.equals(source)) {
-            long size = fileInfo.getSize() == null ? 0 : fileInfo.getSize();
-            return "a" + fileInfo.getId() + "_" + size;
-        }
-        if (fileInfo.getVersionId() != null) {
-            return "d" + fileInfo.getId() + "_h" + fileInfo.getVersionId();
-        }
         int versionNo = fileInfo.getVersionNo() == null ? 1 : fileInfo.getVersionNo();
         return "d" + fileInfo.getId() + "_v" + versionNo;
     }
@@ -496,17 +356,13 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
      * 构造凭证缓存内容
      * @param fileInfo 文件信息
      * @param format 文件格式
-     * @param mode 编辑器模式
      * @return 缓存map
      */
-    private Map<String, String> generateTokenCache(OnlyOfficeFileInfo fileInfo, OfficeFormatEnum format, String mode) {
+    private Map<String, String> generateTokenCache(OnlyOfficeFileInfo fileInfo, OfficeFormatEnum format) {
         Long fileId = fileInfo.getId();
         String name = fileInfo.getName();
         String path = fileInfo.getPath();
-        String source = fileInfo.getSource();
         String documentKey = fileInfo.getDocumentKey();
-        Long versionId = fileInfo.getVersionId();
-        Long size = fileInfo.getSize();
         Long currentUserId = SessionHolder.getCurrentUserId();
         Long currentDeptId = SessionHolder.getCurrentDeptId();
         Long currentTenantId = SessionHolder.getCurrentTenantId();
@@ -519,11 +375,7 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
         cacheData.put("userId", String.valueOf(currentUserId));
         cacheData.put("deptId", String.valueOf(currentDeptId));
         cacheData.put("tenantId", String.valueOf(currentTenantId));
-        cacheData.put("source", source);
         cacheData.put("documentKey", documentKey == null ? "" : documentKey);
-        cacheData.put("versionId", versionId == null ? "" : String.valueOf(versionId));
-        cacheData.put("mode", mode);
-        cacheData.put("size", size == null ? "0" : String.valueOf(size));
         return cacheData;
     }
 
@@ -548,9 +400,7 @@ public class OnlyOfficeServiceImpl extends BaseService<DocumentQuery, DocumentRe
             return null;
         }
         // 校验通过滑动续期，保证长编辑会话中自动保存/关闭回调不因过期被拒绝
-        String cacheMode = cacheData.get("mode");
-        long expireSeconds = MODE_EDIT.equals(cacheMode) ? EDIT_TOKEN_EXPIRE_SECONDS : VIEW_TOKEN_EXPIRE_SECONDS;
-        redisService.expire(ObjectCacheKey.ONLYOFFICE_TOKEN + token, expireSeconds);
+        redisService.expire(ObjectCacheKey.ONLYOFFICE_TOKEN + token, EDIT_TOKEN_EXPIRE_SECONDS);
         return cacheData;
     }
 

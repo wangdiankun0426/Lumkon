@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { getFileType, isOfficeEditable, isOfficePreviewable, FILE_TYPE } from '../src/utils/documentUtil.ts'
+import { getFileType, isOfficeEditable, FILE_TYPE } from '../src/utils/documentUtil.ts'
 
 /**
  * 文件后缀映射与 ONLYOFFICE 能力判断
@@ -39,14 +39,4 @@ test('文本与未知格式不进入可编辑集合', () => {
   assert.equal(isOfficeEditable('md'), false)
   assert.equal(isOfficeEditable('exe'), false)
   assert.equal(isOfficeEditable(undefined), false)
-})
-
-test('Office 预览能力覆盖仅预览格式', () => {
-  assert.equal(isOfficePreviewable('docx'), true)
-  assert.equal(isOfficePreviewable('csv'), true)
-  assert.equal(isOfficePreviewable('pdf'), true)
-  assert.equal(isOfficePreviewable('epub'), true)
-  assert.equal(isOfficePreviewable('ofd'), true)
-  assert.equal(isOfficePreviewable('md'), false)
-  assert.equal(isOfficePreviewable('png'), false)
 })

@@ -44,21 +44,6 @@ public class OnlyOfficeController {
     private IOnlyOfficeService onlyOfficeService;
 
     /**
-     * 查询预览编辑器配置
-     * @param id 文档或附件id
-     * @param versionId 历史版本id
-     * @param source 来源类型
-     * @return 编辑器配置
-     */
-    @RequiresPermi({"dms:document:download", "dms:myDocument:download", "dms:version:download", "dms:myVersion:download", "dms:attachment:download"})
-    @GetMapping("config")
-    public ResultData<Map<String, Object>> queryViewConfig(@RequestParam("id") Long id,
-                                                           @RequestParam(value = "versionId", required = false) Long versionId,
-                                                           @RequestParam(value = "source", required = false) String source) {
-        return onlyOfficeService.queryViewConfig(id, versionId, source);
-    }
-
-    /**
      * 查询编辑编辑器配置
      * @param id 文档id
      * @return 编辑器配置

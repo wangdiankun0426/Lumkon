@@ -85,17 +85,6 @@ export function isOfficeEditable(ext: string | null | undefined): boolean {
 }
 
 /**
- * 判断后缀是否可由 ONLYOFFICE 在线预览
- * @param ext 文件后缀
- * @returns 支持返回 true
- */
-export function isOfficePreviewable(ext: string | null | undefined): boolean {
-  const category = getFileType(ext);
-  return category === FILE_TYPE.WORD || category === FILE_TYPE.EXCEL
-      || category === FILE_TYPE.PPT || category === FILE_TYPE.PDF;
-}
-
-/**
  * 格式化文件大小为可读字符串
  * @param bytes 字节数
  * @returns 形如 1.25 MB 的大小串

@@ -4,16 +4,12 @@ import com.lumkon.common.bean.base.ResultData;
 import com.lumkon.common.bean.base.SessionHolder;
 import com.lumkon.common.bean.dms.query.DocumentQuery;
 import com.lumkon.common.bean.dms.result.DocumentResult;
-import com.lumkon.common.bean.dms.result.DocumentVersionResult;
 import com.lumkon.common.bean.sys.entity.Session;
-import com.lumkon.common.bean.sys.query.AttachmentQuery;
 import com.lumkon.common.bean.sys.query.UserQuery;
-import com.lumkon.common.bean.sys.result.AttachmentResult;
 import com.lumkon.common.bean.sys.result.UserResult;
 import com.lumkon.common.enums.DeleteFlagEnum;
 import com.lumkon.common.enums.ErrorCodeEnum;
 import com.lumkon.config.redis.RedisService;
-import com.lumkon.dao.dms.AttachmentDao;
 import com.lumkon.dao.dms.DocumentDao;
 import com.lumkon.dao.sys.UserDao;
 import com.lumkon.dms.parse.FileUtil;
@@ -30,7 +26,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -54,11 +49,8 @@ public class OnlyOfficeServiceImplTest {
     private final static Long USER_ID = 201L;
     private final static Long TENANT_ID = 103L;
     private final static Long DOC_ID = 900000000009L;
-    private final static Long VERSION_ID = 2L;
-    private final static Long ATTACHMENT_ID = 800000000007L;
     private OnlyOfficeServiceImpl onlyOfficeService;
     private DocumentDao documentDao;
-    private AttachmentDao attachmentDao;
     private IDocumentVersionService documentVersionService;
     private IOnlyOfficeSessionService onlyOfficeSessionService;
     private FileUtil fileUtil;
@@ -69,14 +61,12 @@ public class OnlyOfficeServiceImplTest {
     void setUp() {
         onlyOfficeService = new OnlyOfficeServiceImpl();
         documentDao = mock(DocumentDao.class);
-        attachmentDao = mock(AttachmentDao.class);
         documentVersionService = mock(IDocumentVersionService.class);
         onlyOfficeSessionService = mock(IOnlyOfficeSessionService.class);
         fileUtil = mock(FileUtil.class);
         redisService = mock(RedisService.class);
         userDao = mock(UserDao.class);
         ReflectionTestUtils.setField(onlyOfficeService, "documentDao", documentDao);
-        ReflectionTestUtils.setField(onlyOfficeService, "attachmentDao", attachmentDao);
         ReflectionTestUtils.setField(onlyOfficeService, "documentVersionService", documentVersionService);
         ReflectionTestUtils.setField(onlyOfficeService, "onlyOfficeSessionService", onlyOfficeSessionService);
         ReflectionTestUtils.setField(onlyOfficeService, "fileUtil", fileUtil);
@@ -132,41 +122,6 @@ public class OnlyOfficeServiceImplTest {
     }
 
     /**
-     * 历史版本预览应使用版本记录信息、view模式且不下发保存回调
-     */
-    @Test
-    void shouldBuildViewConfigForHistoryVersion() {
-        ResultData<DocumentVersionResult> versionResult = new ResultData<>();
-        versionResult.setData(this.buildVersion("docx", 3));
-        versionResult.setCode(ResultData.OK);
-        when(documentVersionService.queryVersion(DOC_ID, VERSION_ID)).thenReturn(versionResult);
-        ResultData<Map<String, Object>> result = onlyOfficeService.queryViewConfig(DOC_ID, VERSION_ID, "document");
-        assertEquals(ResultData.OK, result.getCode());
-        Map<String, Object> config = result.getData();
-        Map<?, ?> document = (Map<?, ?>) config.get("document");
-        assertEquals("d" + DOC_ID + "_h" + VERSION_ID, document.get("key"));
-        Map<?, ?> permissions = (Map<?, ?>) document.get("permissions");
-        assertEquals(false, permissions.get("edit"));
-        Map<?, ?> editorConfig = (Map<?, ?>) config.get("editorConfig");
-        assertEquals("view", editorConfig.get("mode"));
-        assertNull(editorConfig.get("callbackUrl"));
-    }
-
-    /**
-     * 附件预览应返回pdf类型，并以附件id与大小构造会话key
-     */
-    @Test
-    void shouldBuildViewConfigForPdfAttachment() {
-        when(attachmentDao.queryAttachment(any(AttachmentQuery.class))).thenReturn(this.buildAttachment("pdf"));
-        ResultData<Map<String, Object>> result = onlyOfficeService.queryViewConfig(ATTACHMENT_ID, null, "attachment");
-        assertEquals(ResultData.OK, result.getCode());
-        Map<String, Object> config = result.getData();
-        assertEquals("pdf", config.get("documentType"));
-        Map<?, ?> document = (Map<?, ?>) config.get("document");
-        assertEquals("a" + ATTACHMENT_ID + "_4096", document.get("key"));
-    }
-
-    /**
      * EPUB仅支持预览，编辑配置应返回不支持在线编辑
      */
     @Test
@@ -183,7 +138,7 @@ public class OnlyOfficeServiceImplTest {
     void shouldRejectUnsupportedFormat() {
         when(documentDao.queryDocument(any(DocumentQuery.class))).thenReturn(this.buildDocument("exe"));
         ResultData<Map<String, Object>> result = onlyOfficeService.queryEditConfig(DOC_ID);
-        assertEquals(ErrorCodeEnum.ONLYOFFICE_PREVIEW_NOT_SUPPORT.getValue().intValue(), result.getCode());
+        assertEquals(ErrorCodeEnum.ONLYOFFICE_EDIT_NOT_SUPPORT.getValue().intValue(), result.getCode());
     }
 
     /**
@@ -194,25 +149,6 @@ public class OnlyOfficeServiceImplTest {
         when(documentDao.queryDocument(any(DocumentQuery.class))).thenReturn(null);
         ResultData<Map<String, Object>> result = onlyOfficeService.queryEditConfig(DOC_ID);
         assertEquals(ErrorCodeEnum.DOCUMENT_NOT_EXIST.getValue().intValue(), result.getCode());
-    }
-
-    /**
-     * 预览凭证不得触发保存回调，应返回error=1
-     */
-    @Test
-    void shouldRejectCallbackForViewToken() {
-        Map<String, String> cacheData = new HashMap<>();
-        cacheData.put("id", String.valueOf(DOC_ID));
-        cacheData.put("ext", "docx");
-        cacheData.put("mode", "view");
-        cacheData.put("source", "document");
-        cacheData.put("versionId", "");
-        when(redisService.hGetAll(anyString())).thenReturn(cacheData);
-        Map<String, Object> body = new HashMap<>();
-        body.put("status", 2);
-        body.put("url", "http://127.0.0.1/file");
-        Map<String, Object> response = onlyOfficeService.handleCallback(DOC_ID, "docx", "token", body);
-        assertEquals(1, response.get("error"));
     }
 
     /**
@@ -282,9 +218,6 @@ public class OnlyOfficeServiceImplTest {
         Map<String, String> cacheData = new HashMap<>();
         cacheData.put("id", String.valueOf(DOC_ID));
         cacheData.put("ext", "docx");
-        cacheData.put("mode", "edit");
-        cacheData.put("source", "document");
-        cacheData.put("versionId", "");
         cacheData.put("documentKey", documentKey);
         return cacheData;
     }
@@ -306,38 +239,4 @@ public class OnlyOfficeServiceImplTest {
         return documentResult;
     }
 
-    /**
-     * 构造历史版本结果
-     * @param ext 扩展名
-     * @param versionNo 版本号
-     * @return 版本结果
-     */
-    private DocumentVersionResult buildVersion(String ext, int versionNo) {
-        DocumentVersionResult versionResult = new DocumentVersionResult();
-        versionResult.setId(VERSION_ID);
-        versionResult.setDocId(DOC_ID);
-        versionResult.setName("历史." + ext);
-        versionResult.setExt(ext);
-        versionResult.setPath("D:/docs/history." + ext);
-        versionResult.setVersionNo(versionNo);
-        versionResult.setSize(2048L);
-        versionResult.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
-        return versionResult;
-    }
-
-    /**
-     * 构造附件结果
-     * @param ext 扩展名
-     * @return 附件结果
-     */
-    private AttachmentResult buildAttachment(String ext) {
-        AttachmentResult attachmentResult = new AttachmentResult();
-        attachmentResult.setId(ATTACHMENT_ID);
-        attachmentResult.setName("附件." + ext);
-        attachmentResult.setExt(ext);
-        attachmentResult.setPath("D:/docs/attachment." + ext);
-        attachmentResult.setSize(4096L);
-        attachmentResult.setDeleteFlag(DeleteFlagEnum.NORMAL.getValue());
-        return attachmentResult;
-    }
 }

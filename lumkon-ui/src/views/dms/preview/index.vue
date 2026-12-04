@@ -37,48 +37,91 @@
         </div>
         <!--预览主体-->
         <div
+            ref="filePreviewRef"
             v-else
             class="file-preview"
+            @mousemove="handlePreviewMouseMove"
+            @mouseleave="handlePreviewMouseLeave"
         >
-          <!--office 文档：OnlyOffice 只读预览-->
           <div
-              v-if="previewType === 'office'"
-              id="dms-onlyoffice-preview"
-              class="file-preview__office"
-          />
-          <!--图片-->
-          <img
-            v-else-if="previewType === 'image'"
-            :src="objectUrl"
-            class="file-preview__image"
-          />
-          <!--音频-->
-          <audio
-            v-else-if="previewType === 'audio'"
-            :src="objectUrl"
-            controls
-            class="file-preview__audio"
-          />
-          <!--视频-->
-          <video
-            v-else-if="previewType === 'video'"
-            :src="objectUrl"
-            controls
-            class="file-preview__video"
-          />
-          <!--markdown 文件-->
-          <v-md-preview
-            v-else-if="previewType === 'markdown'"
-            :text="markdownContent"
-            class="file-preview__markdown"
-          />
-          <!--不支持的类型-->
-          <div
-              v-else
-              class="document-preview-page__placeholder"
+              class="file-preview__scale"
+              :style="scaleStyle"
           >
-            <el-icon><QuestionFilled /></el-icon>
-            <span>该文件类型暂不支持预览</span>
+            <!--word 文档-->
+            <VueOfficeDocx
+              v-if="previewType === 'word'"
+              :src="fileData"
+              class="file-preview__office"
+            />
+            <!--excel 表格-->
+            <VueOfficeExcel
+              v-else-if="previewType === 'excel'"
+              :src="fileData"
+              class="file-preview__office"
+            />
+            <!--ppt 演示文稿-->
+            <VueOfficePptx
+              v-else-if="previewType === 'ppt'"
+              :src="fileData"
+              :options="pptxOptions"
+              class="file-preview__office"
+            />
+            <!--pdf.js 渲染 pdf-->
+            <div
+                v-else-if="previewType === 'pdf'"
+                class="file-preview__pdf"
+            >
+              <canvas
+                v-for="page in pdfPageCount"
+                :key="page"
+                ref="canvasList"
+                class="file-preview__pdf-canvas"
+              />
+            </div>
+            <!--图片-->
+            <img
+              v-else-if="previewType === 'image'"
+              :src="objectUrl"
+              class="file-preview__image"
+            />
+            <!--音频-->
+            <audio
+              v-else-if="previewType === 'audio'"
+              :src="objectUrl"
+              controls
+              class="file-preview__audio"
+            />
+            <!--视频-->
+            <video
+              v-else-if="previewType === 'video'"
+              :src="objectUrl"
+              controls
+              class="file-preview__video"
+            />
+            <!--markdown 文件-->
+            <v-md-preview
+              v-else-if="previewType === 'markdown'"
+              :text="markdownContent"
+              class="file-preview__markdown"
+            />
+            <!--不支持的类型-->
+            <div
+                v-else
+                class="document-preview-page__placeholder"
+            >
+              <el-icon><QuestionFilled /></el-icon>
+              <span>该文件类型暂不支持预览</span>
+            </div>
+          </div>
+          <div
+              v-show="lensVisible"
+              class="file-preview__lens"
+              :style="lensStyle"
+          >
+            <div
+                ref="lensContentRef"
+                class="file-preview__lens-content"
+            />
           </div>
         </div>
       </template>
@@ -87,23 +130,48 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, onBeforeUnmount, onMounted, nextTick } from 'vue'
+import type { CSSProperties } from 'vue'
 import { useRoute } from 'vue-router'
 import type { LocationQueryValue } from 'vue-router'
+import VueOfficeDocx from '@vue-office/docx'
+import VueOfficeExcel from '@vue-office/excel'
+import VueOfficePptx from '@vue-office/pptx'
+import '@vue-office/docx/lib/index.css'
+import '@vue-office/excel/lib/index.css'
+import * as pdfjsLib from 'pdfjs-dist'
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { queryDocumentDetailAPI, downloadDocumentAPI } from '@/api/dms/document'
 import { downloadDocumentVersionAPI } from '@/api/dms/documentVersion'
 import { queryAttachmentDetailAPI, downloadAttachmentAPI } from '@/api/dms/attachment'
-import { queryOnlyOfficeViewConfigAPI } from '@/api/dms/onlyoffice'
 import { isOk } from '@/types/api'
-import { getFileType, isOfficePreviewable, FILE_TYPE } from '@/utils/documentUtil'
-import { createOnlyOfficeEditor, destroyOnlyOfficeEditor, loadOnlyOfficeApi, type OnlyOfficeDocEditor } from '@/utils/onlyofficeUtil'
+import { getFileType, FILE_TYPE } from '@/utils/documentUtil'
 
-const TYPE_OFFICE = 'office'
+// worker 以静态资源直出，pdf.js 自行按 module worker 加载
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
+
+const TYPE_WORD = 'word'
+const TYPE_EXCEL = 'excel'
+const TYPE_PPT = 'ppt'
+const TYPE_PDF = 'pdf'
 const TYPE_IMAGE = 'image'
 const TYPE_AUDIO = 'audio'
 const TYPE_VIDEO = 'video'
 const TYPE_MARKDOWN = 'markdown'
 const TYPE_UNSUPPORTED = 'unsupported'
+
+// 类别 -> 预览类型
+const CATEGORY_PREVIEW_MAP: Record<string, string> = {
+  [FILE_TYPE.WORD]: TYPE_WORD,
+  [FILE_TYPE.EXCEL]: TYPE_EXCEL,
+  [FILE_TYPE.PDF]: TYPE_PDF,
+  [FILE_TYPE.PPT]: TYPE_PPT,
+  [FILE_TYPE.TXT]: TYPE_MARKDOWN,
+  [FILE_TYPE.MARKDOWN]: TYPE_MARKDOWN,
+  [FILE_TYPE.IMAGE]: TYPE_IMAGE,
+  [FILE_TYPE.VIDEO]: TYPE_VIDEO,
+  [FILE_TYPE.AUDIO]: TYPE_AUDIO
+}
 
 /**
  * 路由查询参数解析为数值id，非法值返回 null
@@ -120,6 +188,32 @@ function parseRouteId(raw: LocationQueryValue | LocationQueryValue[] | undefined
 }
 
 const route = useRoute()
+// 嵌入资料库右侧预览区时按逻辑宽度缩放，完整展示文档
+const PREVIEW_LOGICAL_WIDTH = 1200
+const isEmbed = computed<boolean>(() => route.query.embed === '1')
+const zoomScale = ref<number>(1)
+const scaleStyle = computed<CSSProperties | undefined>(() => {
+  if (!isEmbed.value) {
+    return undefined
+  }
+  return {
+    width: `${PREVIEW_LOGICAL_WIDTH}px`,
+    height: `${window.innerHeight / zoomScale.value}px`,
+    zoom: zoomScale.value
+  }
+})
+// 放大镜镜片尺寸与放大倍数
+const LENS_SIZE = 180
+const LENS_SCALE = 2
+const lensVisible = ref<boolean>(false)
+const lensLeft = ref<number>(0)
+const lensTop = ref<number>(0)
+const lensContentRef = ref<HTMLElement | null>(null)
+const lensStyle = computed<CSSProperties>(() => ({
+  left: `${lensLeft.value}px`,
+  top: `${lensTop.value}px`
+}))
+let lensClone: HTMLElement | null = null
 const documentId = computed<number | null>(() => parseRouteId(route.query.id))
 // 版本预览时携带，取流走版本下载接口
 const versionId = computed<number | null>(() => parseRouteId(route.query.versionId))
@@ -131,31 +225,15 @@ const detailError = ref<string>('')
 
 const fileLoading = ref<boolean>(false)
 const fileError = ref<string>('')
+const fileData = ref<ArrayBuffer | undefined>(undefined)
 const objectUrl = ref<string>('')
 const markdownContent = ref<string>('')
+const pdfPageCount = ref<number>(0)
+const canvasList = ref<HTMLCanvasElement[]>([])
+const filePreviewRef = ref<HTMLElement | null>(null)
+const pptxOptions = ref<{ width?: number; height?: number }>({})
 
-// OnlyOffice 编辑器实例
-let onlyOfficeEditor: OnlyOfficeDocEditor | null = null
-
-const previewType = computed<string>(() => {
-  if (isOfficePreviewable(documentExt.value)) {
-    return TYPE_OFFICE
-  }
-  const category = getFileType(documentExt.value)
-  if (category === FILE_TYPE.TXT || category === FILE_TYPE.MARKDOWN) {
-    return TYPE_MARKDOWN
-  }
-  if (category === FILE_TYPE.IMAGE) {
-    return TYPE_IMAGE
-  }
-  if (category === FILE_TYPE.VIDEO) {
-    return TYPE_VIDEO
-  }
-  if (category === FILE_TYPE.AUDIO) {
-    return TYPE_AUDIO
-  }
-  return TYPE_UNSUPPORTED
-})
+const previewType = computed<string>(() => CATEGORY_PREVIEW_MAP[getFileType(documentExt.value)] || TYPE_UNSUPPORTED)
 
 loadDocumentDetail()
 
@@ -217,29 +295,36 @@ function revokeObjectUrl(): void {
 }
 
 /**
- * 用 OnlyOffice 渲染只读预览
+ * 用 pdf.js 渲染 PDF：按容器宽度算 scale 适配宽度，用 DPR 提高分辨率避免发虚
+ * @param blob 文件流
  */
-async function renderOnlyOffice(): Promise<void> {
-  const id = documentId.value
-  if (id === null) {
-    return
-  }
-  const res = await queryOnlyOfficeViewConfigAPI({
-    id,
-    versionId: versionId.value ?? undefined,
-    source: isAttachment.value ? 'attachment' : 'document'
-  })
-  // 失败分支需读取 message，不用 isOk 收窄，保留内联判断
-  if (!res || res.code !== 200 || !res.data) {
-    fileError.value = res?.message || '预览配置获取失败'
-    return
-  }
-  const config = res.data
-  await loadOnlyOfficeApi(config.serverUrl)
-  // 先关闭 loading，让模板渲染出容器
+async function renderPdf(blob: Blob): Promise<void> {
+  const arrayBuffer = await blob.arrayBuffer()
+  const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise
+  // 先关闭 fileLoading，让模板走出 loading 占位符渲染出 canvas 容器
+  // 否则 canvas 不存在，canvasList 收集不到，渲染会被全部跳过
   fileLoading.value = false
+  pdfPageCount.value = pdfDoc.numPages
   await nextTick()
-  onlyOfficeEditor = createOnlyOfficeEditor('dms-onlyoffice-preview', config)
+  const container = document.querySelector('.file-preview__pdf')
+  const containerWidth = (container?.clientWidth || 800) - 32
+  const dpr = window.devicePixelRatio || 1
+  for (let i = 1; i <= pdfDoc.numPages; i++) {
+    const page = await pdfDoc.getPage(i)
+    const baseViewport = page.getViewport({ scale: 1 })
+    const viewport = page.getViewport({ scale: containerWidth / baseViewport.width })
+    const canvas = canvasList.value[i - 1]
+    if (!canvas) continue
+    canvas.width = Math.floor(viewport.width * dpr)
+    canvas.height = Math.floor(viewport.height * dpr)
+    canvas.style.width = `${Math.floor(viewport.width)}px`
+    canvas.style.height = `${Math.floor(viewport.height)}px`
+    const context = canvas.getContext('2d')
+    if (!context) continue
+    const transform = dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined
+    // pdfjs 6 类型要求 canvas 必填；走 canvasContext 兼容通道时须显式传 null
+    await page.render({ canvas: null, canvasContext: context, viewport, transform }).promise
+  }
 }
 
 /**
@@ -251,8 +336,11 @@ async function loadAndPreview(): Promise<void> {
     return
   }
   fileError.value = ''
+  fileData.value = undefined
   revokeObjectUrl()
   markdownContent.value = ''
+  pdfPageCount.value = 0
+  canvasList.value = []
 
   if (previewType.value === TYPE_UNSUPPORTED) {
     fileLoading.value = false
@@ -261,10 +349,6 @@ async function loadAndPreview(): Promise<void> {
 
   fileLoading.value = true
   try {
-    if (previewType.value === TYPE_OFFICE) {
-      await renderOnlyOffice()
-      return
-    }
     let blob: Blob | undefined
     if (isAttachment.value) {
       blob = await downloadAttachmentAPI({ id })
@@ -276,7 +360,11 @@ async function loadAndPreview(): Promise<void> {
     if (!blob) {
       throw new Error('file stream unavailable')
     }
-    if (previewType.value === TYPE_MARKDOWN) {
+    if (previewType.value === TYPE_WORD || previewType.value === TYPE_EXCEL || previewType.value === TYPE_PPT) {
+      fileData.value = await blob.arrayBuffer()
+    } else if (previewType.value === TYPE_PDF) {
+      await renderPdf(blob)
+    } else if (previewType.value === TYPE_MARKDOWN) {
       markdownContent.value = await blob.text()
     } else {
       objectUrl.value = URL.createObjectURL(blob)
@@ -289,10 +377,110 @@ async function loadAndPreview(): Promise<void> {
   }
 }
 
+// 确保 PPTX 组件初始化时能读到正确的容器尺寸
+/**
+ * 鼠标在预览内容上移动时更新放大镜位置与镜内画面
+ * @param event 鼠标事件
+ */
+function handlePreviewMouseMove(event: MouseEvent): void {
+  if (!isEmbed.value) {
+    return
+  }
+  const container = event.currentTarget
+  if (!(container instanceof HTMLElement)) {
+    return
+  }
+  const layer = container.querySelector('.file-preview__scale')
+  if (!(layer instanceof HTMLElement)) {
+    return
+  }
+  if (!buildLensClone(layer)) {
+    return
+  }
+  const layerRect = layer.getBoundingClientRect()
+  const logicalX = (event.clientX - layerRect.left) / zoomScale.value
+  const logicalY = (event.clientY - layerRect.top) / zoomScale.value
+  const maxLeft = window.innerWidth - LENS_SIZE
+  const maxTop = window.innerHeight - LENS_SIZE
+  lensLeft.value = Math.min(Math.max(event.clientX - LENS_SIZE / 2, 0), maxLeft)
+  lensTop.value = Math.min(Math.max(event.clientY - LENS_SIZE / 2, 0), maxTop)
+  if (lensContentRef.value) {
+    lensContentRef.value.style.transform = `translate(${LENS_SIZE / 2 - logicalX * LENS_SCALE}px, ${LENS_SIZE / 2 - logicalY * LENS_SCALE}px) scale(${LENS_SCALE})`
+  }
+  lensVisible.value = true
+}
+
+/**
+ * 鼠标移出预览内容时隐藏放大镜并释放克隆
+ */
+function handlePreviewMouseLeave(): void {
+  lensVisible.value = false
+  lensClone = null
+  if (lensContentRef.value) {
+    lensContentRef.value.innerHTML = ''
+  }
+}
+
+/**
+ * 克隆预览内容作为镜内画面，画布类内容同步拷贝像素
+ * @param layer 预览内容层
+ * @returns 是否可用
+ */
+function buildLensClone(layer: HTMLElement): boolean {
+  const container = lensContentRef.value
+  if (!container) {
+    return false
+  }
+  if (lensClone) {
+    return true
+  }
+  const clone = layer.cloneNode(true) as HTMLElement
+  clone.style.removeProperty('zoom')
+  clone.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'))
+  const sourceCanvases = layer.querySelectorAll('canvas')
+  const cloneCanvases = clone.querySelectorAll('canvas')
+  sourceCanvases.forEach((sourceCanvas, index) => {
+    const cloneCanvas = cloneCanvases[index]
+    if (!cloneCanvas) {
+      return
+    }
+    cloneCanvas.width = sourceCanvas.width
+    cloneCanvas.height = sourceCanvas.height
+    cloneCanvas.getContext('2d')?.drawImage(sourceCanvas, 0, 0)
+  })
+  container.innerHTML = ''
+  container.appendChild(clone)
+  lensClone = clone
+  return true
+}
+
+/**
+ * 计算嵌入预览的缩放比例
+ */
+function updateZoomScale(): void {
+  if (!isEmbed.value) {
+    zoomScale.value = 1
+    return
+  }
+  zoomScale.value = Math.min(1, window.innerWidth / PREVIEW_LOGICAL_WIDTH) || 1
+}
+
+onMounted(() => {
+  updateZoomScale()
+  nextTick(() => {
+    const el = filePreviewRef.value
+    if (el) {
+      pptxOptions.value = isEmbed.value
+          ? { width: PREVIEW_LOGICAL_WIDTH, height: window.innerHeight / zoomScale.value }
+          : { width: el.clientWidth, height: el.clientHeight }
+    }
+  })
+  window.addEventListener('resize', updateZoomScale)
+})
+
 onBeforeUnmount(() => {
-  destroyOnlyOfficeEditor(onlyOfficeEditor)
-  onlyOfficeEditor = null
   revokeObjectUrl()
+  window.removeEventListener('resize', updateZoomScale)
 })
 </script>
 
@@ -329,9 +517,54 @@ onBeforeUnmount(() => {
   overflow: auto;
   background-color: $bg-page;
 
+  &__scale {
+    width: 100%;
+    height: 100%;
+  }
+
+  &__lens {
+    position: fixed;
+    z-index: 20;
+    width: 180px;
+    height: 180px;
+    overflow: hidden;
+    pointer-events: none;
+    background-color: $bg-card;
+    border: 2px solid $color-primary;
+    border-radius: 50%;
+    box-shadow: $shadow-card;
+  }
+
+  &__lens-content {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+  }
+
   &__office {
     width: 100%;
     height: 100%;
+
+    :deep(.vue-office-pptx) {
+      height: 100%;
+      overflow: hidden;
+    }
+  }
+
+  &__pdf {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: $spacing-md;
+    gap: $spacing-md;
+  }
+
+  &__pdf-canvas {
+    display: block;
+    box-shadow: $shadow-card;
+    border-radius: $border-radius-sm;
+    background-color: $bg-card;
   }
 
   &__image {

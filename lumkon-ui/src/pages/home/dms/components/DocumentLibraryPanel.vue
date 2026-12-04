@@ -16,207 +16,253 @@
 
       <!-- 右侧文档列表 -->
       <div class="kd-main">
-        <!-- 文档上传入口 -->
-        <div class="kd-library-toolbar">
-          <div class="kd-library-toolbar-actions">
-            <el-button
-                v-if="hasDmsPermi('dms:upload:create')"
-                type="primary"
-                @click="handleUploadDocument"
-            >
-              <el-icon style="margin-right: 4px"><DocumentAdd /></el-icon>上传文档
-            </el-button>
-            <el-button
-                v-if="hasDmsPermi('dms:upload:importZip')"
-                type="primary"
-                plain
-                @click="handleOpenZipImport"
-            >
-              <el-icon style="margin-right: 4px"><FolderAdd /></el-icon>压缩包导入
-            </el-button>
-          </div>
-        </div>
-        <el-table
-            height="calc(100vh - 320px)"
-            :data="documentList"
-            :header-cell-style="handleHeaderCellClass"
-            @sort-change="handleSortChange"
-        >
-          <el-table-column
-              prop="name"
-              label="名称"
-              min-width="300px"
-              align="left"
-          >
-            <template #header>
-              名称
-              <el-popover
-                  :visible="searchFlag"
-                  placement="bottom"
-                  :width="220"
-                  trigger="click"
-              >
-                <template #reference>
-                  <el-button
-                      :type="searchFlag ? 'primary' : 'info'"
-                      link
-                      :icon="Search"
-                      @click.stop="searchFlag = !searchFlag"
-                  />
-                </template>
-                <el-input
-                    v-model="documentQuery.name"
-                    clearable
-                    placeholder="请输入文档名称"
-                    @change="handleSearchDocument"
-                    @clear="handleSearchDocument"
-                    @keyup.enter="handleSearchDocument"
-                />
-              </el-popover>
-            </template>
-            <template #default="scope">
-              <div class="document-name-cell">
-                <DocumentIcon :ext="scope.row.ext" />
-                <el-link
-                    class="document-name-link"
-                    underline="never"
-                    :title="scope.row.name"
-                    @click="handlePreviewDocument(scope.row)"
-                >
-                  {{ scope.row.name }}
-                </el-link>
-                <el-tag
-                    class="document-version-tag"
-                    size="small"
-                    type="info"
-                >V{{ scope.row.versionNo }}</el-tag>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column
-              label=""
-              :width="560"
-              align="center"
-          >
-            <template #default="scope">
-              <div class="row-actions">
-                <el-button
-                    v-if="hasDmsPermi('dms:document:query')"
-                    :type="scope.row.follow ? 'warning' : 'info'"
-                    text
-                    @click="handleToggleFollow(scope.row)"
-                >
-                  <el-icon><StarFilled v-if="scope.row.follow" /><Star v-else /></el-icon>
-                  <span style="font-size: 12px; font-weight: 400">{{ scope.row.follow ? '取消关注' : '关注' }}</span>
-                </el-button>
-                <el-button
-                    v-if="hasDmsPermi('dms:event:detail')"
-                    type="success"
-                    text
-                    @click="handleDocumentEvent(scope.row.id)"
-                >
-                  <el-icon><HelpFilled /></el-icon>
-                  <span style="font-size: 12px; font-weight: 400">事件</span>
-                </el-button>
-                <el-button
-                    v-if="hasDmsPermi('dms:version:query')"
-                    type="warning"
-                    text
-                    @click="handleDocumentVersion(scope.row.id)"
-                >
-                  <el-icon><Files /></el-icon>
-                  <span style="font-size: 12px; font-weight: 400">版本</span>
-                </el-button>
-                <el-button
-                    v-if="hasDmsPermi('dms:chunk:query')"
-                    type="primary"
-                    text
-                    @click="handleOpenChunkPage(scope.row.id)"
-                >
-                  <el-icon><Grid /></el-icon>
-                  <span style="font-size: 12px; font-weight: 400">分块</span>
-                </el-button>
-                <el-button
-                    v-if="checkPermi('form:form:query')"
-                    type="info"
-                    text
-                    @click="handleDocumentMetadata(scope.row.id)"
-                >
-                  <el-icon><Tickets /></el-icon>
-                  <span style="font-size: 12px; font-weight: 400">元数据</span>
-                </el-button>
+        <div class="kd-main-body">
+          <div class="kd-table-wrap">
+            <!-- 文档上传入口 -->
+            <div class="kd-library-toolbar">
+              <div class="kd-library-toolbar-actions">
                 <el-button
                     v-if="hasDmsPermi('dms:upload:create')"
                     type="primary"
-                    text
-                    @click="handleUploadNewVersion(scope.row)"
+                    @click="handleUploadDocument"
                 >
-                  <el-icon><Upload /></el-icon>
-                  <span style="font-size: 12px; font-weight: 400">签入</span>
+                  <el-icon style="margin-right: 4px"><DocumentAdd /></el-icon>上传文档
                 </el-button>
                 <el-button
-                    v-if="isEditableDocument(scope.row) && hasDmsPermi('dms:document:update')"
-                    type="warning"
-                    text
-                    @click="handleEditDocument(scope.row)"
+                    v-if="hasDmsPermi('dms:upload:importZip')"
+                    type="primary"
+                    plain
+                    @click="handleOpenZipImport"
                 >
-                  <el-icon><EditPen /></el-icon>
-                  <span style="font-size: 12px; font-weight: 400">编辑</span>
-                </el-button>
-                <el-button
-                    v-if="hasDmsPermi('dms:document:update')"
-                    type="success"
-                    text
-                    @click="handleOpenUpdateDocumentForm(scope.row)"
-                >
-                  <el-icon><Edit /></el-icon>
-                  <span style="font-size: 12px; font-weight: 400">重命名</span>
-                </el-button>
-                <el-button
-                    v-if="hasDmsPermi('dms:document:delete')"
-                    type="danger"
-                    text
-                    @click="handleDeleteDocument(scope.row.id)"
-                >
-                  <el-icon><Delete /></el-icon>
-                  <span style="font-size: 12px; font-weight: 400">删除</span>
+                  <el-icon style="margin-right: 4px"><FolderAdd /></el-icon>压缩包导入
                 </el-button>
               </div>
-            </template>
-          </el-table-column>
-          <el-table-column
-              prop="size"
-              label="大小"
-              sortable="custom"
-              align="center"
+              <div
+                  v-if="!previewPaneVisible"
+                  class="kd-library-toolbar-actions"
+              >
+                <el-button
+                    text
+                    title="展开预览"
+                    @click="previewPaneVisible = true"
+                >
+                  <el-icon><DArrowRight /></el-icon>
+                </el-button>
+              </div>
+            </div>
+            <el-table
+                height="calc(100vh - 310px)"
+                :data="documentList"
+                :header-cell-style="handleHeaderCellClass"
+                @row-click="handleRowClick"
+                @sort-change="handleSortChange"
+            >
+              <el-table-column
+                  prop="name"
+                  label="名称"
+                  min-width="300px"
+                  align="left"
+              >
+                <template #header>
+                  名称
+                  <el-popover
+                      :visible="searchFlag"
+                      placement="bottom"
+                      :width="220"
+                      trigger="click"
+                  >
+                    <template #reference>
+                      <el-button
+                          :type="searchFlag ? 'primary' : 'info'"
+                          link
+                          :icon="Search"
+                          @click.stop="searchFlag = !searchFlag"
+                      />
+                    </template>
+                    <el-input
+                        v-model="documentQuery.name"
+                        clearable
+                        placeholder="请输入文档名称"
+                        @change="handleSearchDocument"
+                        @clear="handleSearchDocument"
+                        @keyup.enter="handleSearchDocument"
+                    />
+                  </el-popover>
+                </template>
+                <template #default="scope">
+                  <div class="document-name-cell">
+                    <DocumentIcon :ext="scope.row.ext" />
+                    <el-link
+                        class="document-name-link"
+                        underline="never"
+                        :title="scope.row.name"
+                        @click.stop="handlePreviewDocument(scope.row)"
+                    >
+                      {{ scope.row.name }}
+                    </el-link>
+                    <el-tag
+                        class="document-version-tag"
+                        size="small"
+                        type="info"
+                    >V{{ scope.row.versionNo }}</el-tag>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column
+                  label=""
+                  :width="560"
+                  align="center"
+              >
+                <template #default="scope">
+                  <div class="row-actions">
+                    <el-button
+                        v-if="hasDmsPermi('dms:document:query')"
+                        :type="scope.row.follow ? 'warning' : 'info'"
+                        text
+                        @click="handleToggleFollow(scope.row)"
+                    >
+                      <el-icon><StarFilled v-if="scope.row.follow" /><Star v-else /></el-icon>
+                      <span style="font-size: 12px; font-weight: 400">{{ scope.row.follow ? '取消关注' : '关注' }}</span>
+                    </el-button>
+                    <el-button
+                        v-if="hasDmsPermi('dms:event:detail')"
+                        type="success"
+                        text
+                        @click="handleDocumentEvent(scope.row.id)"
+                    >
+                      <el-icon><HelpFilled /></el-icon>
+                      <span style="font-size: 12px; font-weight: 400">事件</span>
+                    </el-button>
+                    <el-button
+                        v-if="hasDmsPermi('dms:version:query')"
+                        type="warning"
+                        text
+                        @click="handleDocumentVersion(scope.row.id)"
+                    >
+                      <el-icon><Files /></el-icon>
+                      <span style="font-size: 12px; font-weight: 400">版本</span>
+                    </el-button>
+                    <el-button
+                        v-if="hasDmsPermi('dms:chunk:query')"
+                        type="primary"
+                        text
+                        @click="handleOpenChunkPage(scope.row.id)"
+                    >
+                      <el-icon><Grid /></el-icon>
+                      <span style="font-size: 12px; font-weight: 400">分块</span>
+                    </el-button>
+                    <el-button
+                        v-if="checkPermi('form:form:query')"
+                        type="info"
+                        text
+                        @click="handleDocumentMetadata(scope.row.id)"
+                    >
+                      <el-icon><Tickets /></el-icon>
+                      <span style="font-size: 12px; font-weight: 400">元数据</span>
+                    </el-button>
+                    <el-button
+                        v-if="hasDmsPermi('dms:upload:create')"
+                        type="primary"
+                        text
+                        @click="handleUploadNewVersion(scope.row)"
+                    >
+                      <el-icon><Upload /></el-icon>
+                      <span style="font-size: 12px; font-weight: 400">签入</span>
+                    </el-button>
+                    <el-button
+                        v-if="isEditableDocument(scope.row) && hasDmsPermi('dms:document:update')"
+                        type="warning"
+                        text
+                        @click="handleEditDocument(scope.row)"
+                    >
+                      <el-icon><EditPen /></el-icon>
+                      <span style="font-size: 12px; font-weight: 400">编辑</span>
+                    </el-button>
+                    <el-button
+                        v-if="hasDmsPermi('dms:document:update')"
+                        type="success"
+                        text
+                        @click="handleOpenUpdateDocumentForm(scope.row)"
+                    >
+                      <el-icon><Edit /></el-icon>
+                      <span style="font-size: 12px; font-weight: 400">重命名</span>
+                    </el-button>
+                    <el-button
+                        v-if="hasDmsPermi('dms:document:delete')"
+                        type="danger"
+                        text
+                        @click="handleDeleteDocument(scope.row.id)"
+                    >
+                      <el-icon><Delete /></el-icon>
+                      <span style="font-size: 12px; font-weight: 400">删除</span>
+                    </el-button>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column
+                  prop="size"
+                  label="大小"
+                  sortable="custom"
+                  align="center"
+              >
+                <template #default="scope">{{ scope.row.sizeStr }}</template>
+              </el-table-column>
+              <el-table-column
+                  prop="ownerName"
+                  label="所有者"
+                  width="160"
+                  align="center"
+              />
+              <el-table-column
+                  prop="createdDt"
+                  label="上传时间"
+                  width="160"
+                  align="center"
+              />
+            </el-table>
+            <!-- 分页 -->
+            <div>
+              <el-pagination
+                  :current-page="documentQuery.pageNo"
+                  :page-size="documentQuery.pageSize"
+                  :page-sizes="pageSizes"
+                  :background="true"
+                  layout="total, sizes, prev, pager, next, jumper"
+                  :total="total"
+                  @size-change="handlePageChangeSize"
+                  @current-change="handlePageChangeNo"
+              />
+            </div>
+          </div>
+          <!-- 行预览区域，可收起 -->
+          <div
+              v-if="previewPaneVisible"
+              class="kd-preview-pane"
           >
-            <template #default="scope">{{ scope.row.sizeStr }}</template>
-          </el-table-column>
-          <el-table-column
-              prop="ownerName"
-              label="所有者"
-              width="160"
-              align="center"
-          />
-          <el-table-column
-              prop="createdDt"
-              label="上传时间"
-              width="160"
-              align="center"
-          />
-        </el-table>
-        <!-- 分页 -->
-        <div>
-          <el-pagination
-              :current-page="documentQuery.pageNo"
-              :page-size="documentQuery.pageSize"
-              :page-sizes="pageSizes"
-              :background="true"
-              layout="total, sizes, prev, pager, next, jumper"
-              :total="total"
-              @size-change="handlePageChangeSize"
-              @current-change="handlePageChangeNo"
-          />
+            <div class="kd-preview-pane-header">
+              <span class="kd-preview-pane-title">{{ previewDocumentName || '文档预览' }}</span>
+              <el-button
+                  text
+                  @click="previewPaneVisible = false"
+              >
+                <el-icon><Close /></el-icon>
+              </el-button>
+            </div>
+            <div class="kd-preview-pane-body">
+              <iframe
+                  v-if="previewUrl"
+                  :src="previewUrl"
+                  class="document-preview-frame"
+              />
+              <div
+                  v-else
+                  class="kd-preview-empty"
+              >
+                <el-icon><Document /></el-icon>
+                <span>点击文档行预览</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -401,6 +447,7 @@
         </div>
       </template>
     </el-drawer>
+
   </div>
 </template>
 
@@ -432,7 +479,7 @@ import { isOk } from '@/types/api'
 import { parseAs } from '@/utils/json'
 import {
   Search, DocumentAdd, HelpFilled, Grid, Edit, Delete, Tickets, Files, Upload, EditPen,
-  FolderAdd, Star, StarFilled
+  FolderAdd, Star, StarFilled, DArrowRight, Document, Close
 } from '@element-plus/icons-vue'
 import { getFileType, isOfficeEditable, FILE_TYPE } from '@/utils/documentUtil'
 import { hasDmsPermi } from '../dmsUtil'
@@ -517,6 +564,11 @@ const baseId = computed<number | null>(() => props.baseId)
 const prtId = computed<string | undefined>(() => {
   return baseId.value == null ? undefined : String(baseId.value)
 })
+
+// 行点击右侧预览
+const previewPaneVisible = ref<boolean>(true)
+const previewUrl = ref<string>('')
+const previewDocumentName = ref<string>('')
 
 // 文档列表查询
 const documentQuery = ref<DocumentQuery>({
@@ -963,6 +1015,26 @@ function handlePreviewDocument(row: DocumentResult): void {
 }
 
 /**
+ * 点击表格行时在右侧抽屉中预览文档
+ * @param row 文档行数据
+ * @param _column 列信息
+ * @param event 点击事件
+ */
+function handleRowClick(row: DocumentResult, _column: unknown, event: Event): void {
+  const target = event.target
+  if (target instanceof HTMLElement && target.closest('.row-actions')) {
+    return
+  }
+  if (row.id == null) {
+    return
+  }
+  const { href } = router.resolve({ path: '/document/preview', query: { id: row.id, embed: '1' } })
+  previewUrl.value = href
+  previewDocumentName.value = row.name ?? '文档预览'
+  previewPaneVisible.value = true
+}
+
+/**
  * 是否支持在线编辑的文档
  * @param row 文档行数据
  */
@@ -1040,7 +1112,7 @@ function handleOpenZipImport(): void {
 .kd-library-toolbar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: $spacing-sm;
   margin-bottom: $spacing-sm;
 }
@@ -1156,5 +1228,74 @@ function handleOpenZipImport(): void {
       }
     }
   }
+}
+
+.kd-main-body {
+  display: flex;
+  gap: $spacing-md;
+  align-items: stretch;
+}
+
+.kd-table-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+// 行预览区域，可收起
+.kd-preview-pane {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 25%;
+  min-width: 260px;
+  padding-left: $spacing-md;
+  border-left: 1px solid $border-color-light;
+}
+
+.kd-preview-pane-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-sm;
+  padding-bottom: $spacing-sm;
+}
+
+.kd-preview-pane-title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  color: $color-text-primary;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kd-preview-pane-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.kd-preview-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-sm;
+  height: 100%;
+  font-size: 13px;
+  color: $color-text-secondary;
+
+  .el-icon {
+    font-size: 32px;
+  }
+}
+
+
+.document-preview-frame {
+  width: 100%;
+  height: 100%;
+  border: none;
 }
 </style>
