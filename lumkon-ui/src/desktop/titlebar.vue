@@ -26,8 +26,10 @@ const {isMainWindow} = useDesktopWindow();
 
 // 动态模块路由挂在 index 布局下走客户端独立外壳，不再叠加这条浮层，避免出现两套窗口按钮
 const inShell = computed(() => route.matched.some(record => record.name === 'index'));
+// 资料库行预览在 iframe 内同源加载本应用，iframe 中再渲染浮层会让按钮出现在预览区右上角
+const inFrame = window.self !== window.top;
 
-const visible = computed(() => isMainWindow.value && !inShell.value);
+const visible = computed(() => isMainWindow.value && !inShell.value && !inFrame);
 </script>
 
 <style scoped lang="scss">
