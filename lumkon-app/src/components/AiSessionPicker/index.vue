@@ -10,8 +10,15 @@
       <!-- 标题 -->
       <view class="picker-header">
         <text class="picker-title">{{ title }}</text>
-        <view class="picker-close" @click="handleClose">
-          <up-icon name="close" size="18" :color="closeColor"></up-icon>
+        <view
+            class="picker-close"
+            @click="handleClose"
+        >
+          <up-icon
+              name="close"
+              size="18"
+              :color="closeColor"
+          ></up-icon>
         </view>
       </view>
 
@@ -27,19 +34,39 @@
       </view>
 
       <!-- 开启新对话 -->
-      <view class="picker-new" @click="handleNew">
-        <up-icon name="plus" size="16" :color="plusColor"></up-icon>
+      <view
+          class="picker-new"
+          @click="handleNew"
+      >
+        <up-icon
+            name="plus"
+            size="16"
+            :color="plusColor"
+        ></up-icon>
         <text class="picker-new-text">开启新对话</text>
       </view>
 
       <!-- 会话列表：滚动到底部加载下一页 -->
-      <scroll-view scroll-y="true" class="picker-list" @scrolltolower="loadMore">
-        <view v-if="loading && sessionList.length === 0" class="picker-tip">
+      <scroll-view
+          scroll-y="true"
+          class="picker-list"
+          @scrolltolower="loadMore"
+      >
+        <view
+            v-if="loading && sessionList.length === 0"
+            class="picker-tip"
+        >
           <up-loading-icon text="加载中..."/>
         </view>
 
-        <view v-else-if="sessionList.length === 0" class="picker-tip">
-          <up-empty :text="keyword ? '未找到匹配的会话' : '暂无会话记录'" icon="chat"/>
+        <view
+            v-else-if="sessionList.length === 0"
+            class="picker-tip"
+        >
+          <up-empty
+              :text="keyword ? '未找到匹配的会话' : '暂无会话记录'"
+              icon="chat"
+          />
         </view>
 
         <template v-else>
@@ -56,7 +83,11 @@
                 <text v-if="formatTime(item.createdDt)">{{ formatTime(item.createdDt) }}</text>
               </view>
             </view>
-            <up-icon name="arrow-right" size="14" :color="arrowColor"></up-icon>
+            <up-icon
+                name="arrow-right"
+                size="14"
+                :color="arrowColor"
+            ></up-icon>
           </view>
           <view class="picker-more">{{ loading ? '正在加载...' : (hasMore ? '上拉加载更多' : '没有更多会话了') }}</view>
         </template>

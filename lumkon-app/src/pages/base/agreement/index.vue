@@ -1,13 +1,26 @@
 <template>
-  <view class="agreement-container safe-area-page" :class="themeClass">
-    <PageHeader :title="doc ? doc.title : ''" @back="onClickBack"/>
+  <view
+      class="agreement-container safe-area-page"
+      :class="themeClass"
+  >
+    <PageHeader
+        :title="doc ? doc.title : ''"
+        @back="onClickBack"
+    />
 
-    <scroll-view scroll-y class="agreement-body">
+    <scroll-view
+        scroll-y
+        class="agreement-body"
+    >
       <template v-if="doc">
         <view class="doc-meta">
           <text class="doc-desc">更新日期：{{ doc.updateDate }}　版本：{{ doc.version }}</text>
         </view>
-        <view class="doc-section" v-for="(section, index) in doc.sections" :key="index">
+        <view
+            class="doc-section"
+            v-for="(section, index) in doc.sections"
+            :key="index"
+        >
           <text class="section-heading">{{ section.heading }}</text>
           <text
               class="section-paragraph"
@@ -19,9 +32,16 @@
           <text class="footer-text">本文件更新日期：{{ doc.updateDate }}，自发布之日起生效。</text>
         </view>
       </template>
-      <view v-else class="doc-state">
+      <view
+          v-else
+          class="doc-state"
+      >
         <text class="state-text">{{ loadFailed ? '协议加载失败' : '协议加载中…' }}</text>
-        <text v-if="loadFailed" class="state-retry" @click="retryLoad">点击重试</text>
+        <text
+            v-if="loadFailed"
+            class="state-retry"
+            @click="retryLoad"
+        >点击重试</text>
       </view>
     </scroll-view>
   </view>

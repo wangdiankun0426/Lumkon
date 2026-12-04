@@ -7,7 +7,11 @@
       placeholder="请选择节点"
       @update:model-value="(value: string | number) => emit('update:nodeKey', value)"
     >
-      <el-option v-if="allowAll" label="全部节点" value="">
+      <el-option
+          v-if="allowAll"
+          label="全部节点"
+          value=""
+      >
         <span class="monitor-toolbar__dot is-online"></span>
         <span>全部节点</span>
       </el-option>
@@ -18,7 +22,10 @@
         :value="getNodeValue(node)"
         :disabled="!node.online"
       >
-        <span class="monitor-toolbar__dot" :class="node.online ? 'is-online' : 'is-offline'"></span>
+        <span
+            class="monitor-toolbar__dot"
+            :class="node.online ? 'is-online' : 'is-offline'"
+        ></span>
         <span>{{ node.nodeKey }}</span>
         <span class="monitor-toolbar__state">{{ node.online ? '在线' : '离线' }}</span>
       </el-option>

@@ -1,7 +1,13 @@
 <template>
-  <view class="home-container safe-area-page" :class="themeClass">
+  <view
+      class="home-container safe-area-page"
+      :class="themeClass"
+  >
     <!-- 顶部欢迎卡片 -->
-    <view class="welcome-card" :style="welcomeCardStyle">
+    <view
+        class="welcome-card"
+        :style="welcomeCardStyle"
+    >
       <view class="welcome-top">
         <user-avatar
             type="user"
@@ -30,8 +36,15 @@
             @click="handleQuickClick(entry.key)"
         >
           <view class="quick-icon">
-            <up-icon :name="entry.icon" size="22" :color="quickIconColor"/>
-            <view v-if="entry.key === 'message' && unreadCount > 0" class="quick-badge">
+            <up-icon
+                :name="entry.icon"
+                size="22"
+                :color="quickIconColor"
+            />
+            <view
+                v-if="entry.key === 'message' && unreadCount > 0"
+                class="quick-badge"
+            >
               {{ unreadCount > 99 ? '99+' : unreadCount }}
             </view>
           </view>
@@ -40,7 +53,10 @@
       </view>
 
       <!-- Lumkon助手卡：一键打开 AI 应用 -->
-      <view class="assistant-card" @click="handleAssistant">
+      <view
+          class="assistant-card"
+          @click="handleAssistant"
+      >
         <view class="assistant-ring assistant-ring--lg"></view>
         <view class="assistant-ring assistant-ring--md"></view>
         <view class="assistant-ring assistant-ring--sm"></view>
@@ -48,20 +64,37 @@
         <text class="assistant-desc">问答、总结、写文档，一键打开 AI 应用</text>
         <view class="assistant-btn">
           <text class="assistant-btn__text">开始使用</text>
-          <up-icon name="arrow-right" size="10" color="#ffffff"/>
+          <up-icon
+              name="arrow-right"
+              size="10"
+              color="#ffffff"
+          />
         </view>
       </view>
 
       <!-- 智能推荐 -->
       <view class="section-box">
-        <view class="section-head" @click="handleRecommendMore">
+        <view
+            class="section-head"
+            @click="handleRecommendMore"
+        >
           <SectionTitle>智能推荐</SectionTitle>
-          <view class="section-more" v-if="recommendList.length > 0">
+          <view
+              class="section-more"
+              v-if="recommendList.length > 0"
+          >
             <text class="section-more__text">更多</text>
-            <up-icon name="arrow-right" size="12" :color="moreIconColor"></up-icon>
+            <up-icon
+                name="arrow-right"
+                size="12"
+                :color="moreIconColor"
+            ></up-icon>
           </view>
         </view>
-        <view class="card-grid" v-if="recommendList.length > 0">
+        <view
+            class="card-grid"
+            v-if="recommendList.length > 0"
+        >
           <view
               class="qcard"
               v-for="item in recommendList"
@@ -70,9 +103,18 @@
           >
             <view class="qcard-top">
               <view class="qcard-icon">
-                <ModelIcon v-if="item.hotType === 'model'" :size="18"/>
-                <AgentIcon v-else-if="item.hotType === 'agent'" :size="18"/>
-                <WorkflowIcon v-else :size="18"/>
+                <ModelIcon
+                    v-if="item.hotType === 'model'"
+                    :size="18"
+                />
+                <AgentIcon
+                    v-else-if="item.hotType === 'agent'"
+                    :size="18"
+                />
+                <WorkflowIcon
+                    v-else
+                    :size="18"
+                />
               </view>
               <text class="qcard-count">{{ item.count }}次</text>
             </view>
@@ -96,14 +138,27 @@
 
       <!-- 我的待办 -->
       <view class="section-box">
-        <view class="section-head" @click="handleTodoMore">
+        <view
+            class="section-head"
+            @click="handleTodoMore"
+        >
           <SectionTitle>我的待办</SectionTitle>
-          <view class="section-more" v-if="todoList.length > 0">
+          <view
+              class="section-more"
+              v-if="todoList.length > 0"
+          >
             <text class="section-more__text">更多</text>
-            <up-icon name="arrow-right" size="12" :color="moreIconColor"></up-icon>
+            <up-icon
+                name="arrow-right"
+                size="12"
+                :color="moreIconColor"
+            ></up-icon>
           </view>
         </view>
-        <view class="card-grid" v-if="todoList.length > 0">
+        <view
+            class="card-grid"
+            v-if="todoList.length > 0"
+        >
           <view
               class="qcard"
               v-for="item in todoList"
@@ -111,8 +166,14 @@
               @click="handleTodoClick(item)"
           >
             <view class="qcard-top">
-              <text class="todo-tag" :class="todoTagCls(item.raw)">{{ todoTagText(item.raw) }}</text>
-              <text class="todo-time" :class="{'todo-time--warn': isUrgent(item.raw)}">{{ item.timeText }}</text>
+              <text
+                  class="todo-tag"
+                  :class="todoTagCls(item.raw)"
+              >{{ todoTagText(item.raw) }}</text>
+              <text
+                  class="todo-time"
+                  :class="{'todo-time--warn': isUrgent(item.raw)}"
+              >{{ item.timeText }}</text>
             </view>
             <text class="qcard-name">{{ item.name }}</text>
             <view class="qcard-meta">
@@ -133,7 +194,10 @@
     </view>
 
     <!-- 底部导航栏 -->
-    <AppTabbar :value="active" @change="handleOnTabChange"/>
+    <AppTabbar
+        :value="active"
+        @change="handleOnTabChange"
+    />
   </view>
 </template>
 

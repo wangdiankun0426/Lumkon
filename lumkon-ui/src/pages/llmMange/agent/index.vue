@@ -27,7 +27,7 @@
 
     <!-- Agent卡片网格 -->
     <div
-        class="agent-grid"
+        class="agent-grid info-card-grid"
         v-if="agents.length"
     >
       <info-card
@@ -74,7 +74,10 @@
           :rules="formRules"
           ref="formRef"
       >
-        <el-form-item label="名称" prop="name">
+        <el-form-item
+            label="名称"
+            prop="name"
+        >
           <el-input
               v-model="form.name"
               placeholder="请输入智能体名称，如：客服助手、知识问答专家"
@@ -82,7 +85,10 @@
               show-word-limit
           />
         </el-form-item>
-        <el-form-item label="语言模型" prop="chatModelId">
+        <el-form-item
+            label="语言模型"
+            prop="chatModelId"
+        >
           <el-select
               v-model="form.chatModelId"
               placeholder="请选择语言模型"
@@ -96,7 +102,10 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="系统提示词" prop="sysPrompt">
+        <el-form-item
+            label="系统提示词"
+            prop="sysPrompt"
+        >
           <el-input
               v-model="form.sysPrompt"
               placeholder="请输入系统提示词，用于定义智能体的角色、行为与回答风格，如：你是一位专业的客服助手，请耐心解答用户问题"
@@ -106,19 +115,28 @@
               show-word-limit
           />
         </el-form-item>
-        <el-form-item label="对话记忆大小" prop="maxMessages">
+        <el-form-item
+            label="对话记忆大小"
+            prop="maxMessages"
+        >
           <el-input-number
               v-model="form.maxMessages"
               :min="1" :max="100"
           />
         </el-form-item>
-        <el-form-item label="工具调用上限" prop="maxToolCalls">
+        <el-form-item
+            label="工具调用上限"
+            prop="maxToolCalls"
+        >
           <el-input-number
               v-model="form.maxToolCalls"
               :min="1" :max="100"
           />
         </el-form-item>
-        <el-form-item label="工具" prop="tools">
+        <el-form-item
+            label="工具"
+            prop="tools"
+        >
           <el-select
               v-model="form.tools"
               placeholder="请选择工具，可多选"
@@ -135,7 +153,11 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="知识库" prop="kbIds" v-if="form.tools.includes('search_kb')">
+        <el-form-item
+            label="知识库"
+            prop="kbIds"
+            v-if="form.tools.includes('search_kb')"
+        >
           <el-select
               v-model="form.kbIds"
               placeholder="请选择知识库，可多选"
@@ -152,7 +174,11 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="知识图谱" prop="graphIds" v-if="form.tools.includes('search_kg') || form.tools.includes('search_community')">
+        <el-form-item
+            label="知识图谱"
+            prop="graphIds"
+            v-if="form.tools.includes('search_kg') || form.tools.includes('search_community')"
+        >
           <el-select
               v-model="form.graphIds"
               placeholder="请选择知识图谱，可多选"
@@ -169,7 +195,10 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="MCP服务" prop="mcpIds">
+        <el-form-item
+            label="MCP服务"
+            prop="mcpIds"
+        >
           <el-select
               v-model="form.mcpIds"
               placeholder="请选择 MCP 服务，可多选"
@@ -186,7 +215,10 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="工作流" prop="workflowIds">
+        <el-form-item
+            label="工作流"
+            prop="workflowIds"
+        >
           <el-select
               v-model="form.workflowIds"
               placeholder="请选择工作流，可多选"
@@ -203,7 +235,10 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="技能" prop="skills">
+        <el-form-item
+            label="技能"
+            prop="skills"
+        >
           <el-select
               v-model="form.skills"
               placeholder="请选择技能，可多选"
@@ -220,7 +255,10 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="状态" prop="status">
+        <el-form-item
+            label="状态"
+            prop="status"
+        >
           <el-switch
               v-model="form.status"
               :active-value="1"
@@ -230,7 +268,10 @@
               inline-prompt
           />
         </el-form-item>
-        <el-form-item label="描述" prop="description">
+        <el-form-item
+            label="描述"
+            prop="description"
+        >
           <el-input
               v-model="form.description"
               placeholder="请输入描述，简要说明智能体的用途与适用场景，最多 200 字"
@@ -257,7 +298,10 @@
       />
       <template #footer>
         <div class="drawer-footer">
-          <el-button type="primary" @click="handleSubmitForm">保存</el-button>
+          <el-button
+              type="primary"
+              @click="handleSubmitForm"
+          >保存</el-button>
           <el-button @click="handleCloseForm">取消</el-button>
         </div>
       </template>

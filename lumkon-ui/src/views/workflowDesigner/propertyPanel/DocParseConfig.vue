@@ -16,7 +16,11 @@
         class="var-row"
     >
       <span class="var-label">{{ b.label }}</span>
-      <code class="var-code" :title="b.value" v-text="b.value"></code>
+      <code
+          class="var-code"
+          :title="b.value"
+          v-text="b.value"
+      ></code>
     </div>
   </div>
 </template>

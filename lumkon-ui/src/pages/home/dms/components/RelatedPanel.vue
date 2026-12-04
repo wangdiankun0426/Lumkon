@@ -1,10 +1,24 @@
 <template>
   <div class="kd-related-body">
     <div class="kd-related-card">
-      <el-tabs v-model="relatedTab" class="kd-related-tabs">
-        <el-tab-pane label="我的关注" name="follow">
-          <el-table :data="relatedFollowDocuments" size="small" height="calc(100vh - 320px)">
-            <el-table-column label="名称" min-width="260" align="left">
+      <el-tabs
+          v-model="relatedTab"
+          class="kd-related-tabs"
+      >
+        <el-tab-pane
+            label="我的关注"
+            name="follow"
+        >
+          <el-table
+              :data="relatedFollowDocuments"
+              size="small"
+              height="calc(100vh - 320px)"
+          >
+            <el-table-column
+                label="名称"
+                min-width="260"
+                align="left"
+            >
               <template #default="scope">
                 <div class="document-name-cell">
                   <DocumentIcon :ext="scope.row.ext" />
@@ -16,23 +30,52 @@
                   >
                     {{ scope.row.name }}
                   </el-link>
-                  <el-tag class="document-version-tag" size="small" type="info">V{{ scope.row.versionNo }}</el-tag>
+                  <el-tag
+                      class="document-version-tag"
+                      size="small"
+                      type="info"
+                  >V{{ scope.row.versionNo }}</el-tag>
                 </div>
               </template>
             </el-table-column>
-            <el-table-column label="所属来源" width="100" align="center">
+            <el-table-column
+                label="所属来源"
+                width="100"
+                align="center"
+            >
               <template #default="scope">{{ followSourceLabel(scope.row.baseType) }}</template>
             </el-table-column>
-            <el-table-column prop="ownerName" label="所有者" width="120" align="center"/>
-            <el-table-column label="上传时间" width="160" align="center">
+            <el-table-column
+                prop="ownerName"
+                label="所有者"
+                width="120"
+                align="center"
+            />
+            <el-table-column
+                label="上传时间"
+                width="160"
+                align="center"
+            >
               <template #default="scope">{{ formatDateTime(scope.row.uploadDt) }}</template>
             </el-table-column>
-            <el-table-column label="关注时间" width="160" align="center">
+            <el-table-column
+                label="关注时间"
+                width="160"
+                align="center"
+            >
               <template #default="scope">{{ formatFollowTime(scope.row.followDt) }}</template>
             </el-table-column>
-            <el-table-column label="操作" width="140" align="center">
+            <el-table-column
+                label="操作"
+                width="140"
+                align="center"
+            >
               <template #default="scope">
-                <el-button type="warning" text @click.stop="handleUnfollow(scope.row)">
+                <el-button
+                    type="warning"
+                    text
+                    @click.stop="handleUnfollow(scope.row)"
+                >
                   <el-icon><StarFilled /></el-icon>
                   <span style="font-size: 12px; font-weight: 400">取消关注</span>
                 </el-button>
@@ -52,12 +95,35 @@
               @current-change="handlePageChangeNo"
           />
         </el-tab-pane>
-        <el-tab-pane label="我的共享" name="share">
-          <el-table :data="[]" size="small" height="calc(100vh - 320px)">
-            <el-table-column prop="name" label="名称" min-width="300"/>
-            <el-table-column label="版本" width="100" align="center"/>
-            <el-table-column label="共享时间" width="180" align="center"/>
-            <el-table-column label="操作" width="200" align="center"/>
+        <el-tab-pane
+            label="我的共享"
+            name="share"
+        >
+          <el-table
+              :data="[]"
+              size="small"
+              height="calc(100vh - 320px)"
+          >
+            <el-table-column
+                prop="name"
+                label="名称"
+                min-width="300"
+            />
+            <el-table-column
+                label="版本"
+                width="100"
+                align="center"
+            />
+            <el-table-column
+                label="共享时间"
+                width="180"
+                align="center"
+            />
+            <el-table-column
+                label="操作"
+                width="200"
+                align="center"
+            />
           </el-table>
           <el-pagination
               class="kd-related-pagination"
@@ -66,12 +132,35 @@
               :total="0"
           />
         </el-tab-pane>
-        <el-tab-pane label="共享给我" name="sharedToMe">
-          <el-table :data="[]" size="small" height="calc(100vh - 320px)">
-            <el-table-column prop="name" label="名称" min-width="300"/>
-            <el-table-column label="版本" width="100" align="center"/>
-            <el-table-column label="共享时间" width="180" align="center"/>
-            <el-table-column label="操作" width="200" align="center"/>
+        <el-tab-pane
+            label="共享给我"
+            name="sharedToMe"
+        >
+          <el-table
+              :data="[]"
+              size="small"
+              height="calc(100vh - 320px)"
+          >
+            <el-table-column
+                prop="name"
+                label="名称"
+                min-width="300"
+            />
+            <el-table-column
+                label="版本"
+                width="100"
+                align="center"
+            />
+            <el-table-column
+                label="共享时间"
+                width="180"
+                align="center"
+            />
+            <el-table-column
+                label="操作"
+                width="200"
+                align="center"
+            />
           </el-table>
           <el-pagination
               class="kd-related-pagination"

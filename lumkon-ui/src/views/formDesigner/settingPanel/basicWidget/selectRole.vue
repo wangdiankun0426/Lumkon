@@ -1,7 +1,10 @@
 <template>
   <el-form label-width="auto">
     <el-form-item label="字段名">
-      <el-input v-model="props.config.code" readonly/>
+      <el-input
+          v-model="props.config.code"
+          readonly
+      />
     </el-form-item>
     <el-form-item label="标题">
       <el-input
@@ -34,7 +37,10 @@
       <el-switch v-model="props.config.hidden" />
     </el-form-item>
     <el-form-item label="是否多选">
-      <el-switch v-model="props.config.multiple" @change="handleMultipleChange" />
+      <el-switch
+          v-model="props.config.multiple"
+          @change="handleMultipleChange"
+      />
     </el-form-item>
   </el-form>
 </template>

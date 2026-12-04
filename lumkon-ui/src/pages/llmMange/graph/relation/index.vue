@@ -3,7 +3,10 @@
     <!-- 顶部头部 -->
     <div class="page-header">
       <div class="page-header-left">
-        <el-button text @click="handleBack">
+        <el-button
+            text
+            @click="handleBack"
+        >
           <el-icon><ArrowLeft /></el-icon>返回
         </el-button>
         <el-divider direction="vertical" />
@@ -16,7 +19,11 @@
         </div>
       </div>
       <div class="page-header-right">
-        <el-button v-hasPermi="['kg:relation:create']" type="primary" @click="handleOpenCreateForm">
+        <el-button
+            v-hasPermi="['kg:relation:create']"
+            type="primary"
+            @click="handleOpenCreateForm"
+        >
           <el-icon><Plus /></el-icon>新建关系
         </el-button>
       </div>
@@ -30,45 +37,124 @@
           @sort-change="handleSortChange"
           :header-cell-style="handleHeaderCellClass"
       >
-        <el-table-column prop="id" label="编号" width="80" align="center"/>
-        <el-table-column prop="graphName" label="所属图谱" min-width="150" align="center" show-overflow-tooltip/>
-        <el-table-column prop="headEntityName" label="头实体" min-width="150" align="center" show-overflow-tooltip/>
-        <el-table-column prop="tailEntityName" label="尾实体" min-width="150" align="center" show-overflow-tooltip/>
-        <el-table-column prop="relationType" label="关系类型" min-width="140" align="center">
+        <el-table-column
+            prop="id"
+            label="编号"
+            width="80"
+            align="center"
+        />
+        <el-table-column
+            prop="graphName"
+            label="所属图谱"
+            min-width="150"
+            align="center"
+            show-overflow-tooltip
+        />
+        <el-table-column
+            prop="headEntityName"
+            label="头实体"
+            min-width="150"
+            align="center"
+            show-overflow-tooltip
+        />
+        <el-table-column
+            prop="tailEntityName"
+            label="尾实体"
+            min-width="150"
+            align="center"
+            show-overflow-tooltip
+        />
+        <el-table-column
+            prop="relationType"
+            label="关系类型"
+            min-width="140"
+            align="center"
+        >
           <template #header>
             关系类型
-            <el-popover :visible="searchFlag.relationType" placement="bottom" :width="220" trigger="click">
+            <el-popover
+                :visible="searchFlag.relationType"
+                placement="bottom"
+                :width="220"
+                trigger="click"
+            >
               <template #reference>
                 <el-button :type="searchFlag.relationType ? 'primary' : 'info'" link :icon="Search"
                     @click.stop="searchFlag.relationType = !searchFlag.relationType" />
               </template>
               <div>
-                <el-input v-model="query.relationType" clearable placeholder="请输入关系类型" @change="handleFilterChange" />
+                <el-input
+                    v-model="query.relationType"
+                    clearable
+                    placeholder="请输入关系类型"
+                    @change="handleFilterChange"
+                />
               </div>
             </el-popover>
           </template>
         </el-table-column>
-        <el-table-column prop="weight" label="关系权重" width="110" align="center"/>
-        <el-table-column prop="statusName" label="状态" width="100" align="center">
+        <el-table-column
+            prop="weight"
+            label="关系权重"
+            width="110"
+            align="center"
+        />
+        <el-table-column
+            prop="statusName"
+            label="状态"
+            width="100"
+            align="center"
+        >
           <template #header>
             状态
-            <el-popover :visible="searchFlag.status" placement="bottom" :width="200" trigger="click">
+            <el-popover
+                :visible="searchFlag.status"
+                placement="bottom"
+                :width="200"
+                trigger="click"
+            >
               <template #reference>
                 <el-button :type="searchFlag.status ? 'primary' : 'info'" link :icon="Search"
                     @click.stop="searchFlag.status = !searchFlag.status" />
               </template>
               <div>
-                <el-select v-model="query.status" clearable placeholder="全部状态" @change="handleFilterChange">
-                  <el-option label="已启用" :value="1"/>
-                  <el-option label="已停用" :value="0"/>
+                <el-select
+                    v-model="query.status"
+                    clearable
+                    placeholder="全部状态"
+                    @change="handleFilterChange"
+                >
+                  <el-option
+                      label="已启用"
+                      :value="1"
+                  />
+                  <el-option
+                      label="已停用"
+                      :value="0"
+                  />
                 </el-select>
               </div>
             </el-popover>
           </template>
         </el-table-column>
-        <el-table-column prop="createdByName" label="创建人" width="110" align="center"/>
-        <el-table-column prop="createdDt" label="创建时间" width="160" align="center"/>
-        <el-table-column fixed="right" label="操作" width="150" align="center">
+        <el-table-column
+            prop="createdByName"
+            label="创建人"
+            width="110"
+            align="center"
+        />
+        <el-table-column
+            prop="createdDt"
+            label="创建时间"
+            width="160"
+            align="center"
+        />
+        <el-table-column
+            fixed="right"
+            label="操作"
+            width="150"
+            align="center"
+        >
           <template #default="scope">
             <el-button
                 v-hasPermi="['kg:relation:update']"
@@ -121,7 +207,10 @@
           :rules="formRules"
           ref="formRef"
       >
-        <el-form-item label="头实体" prop="headEntityId">
+        <el-form-item
+            label="头实体"
+            prop="headEntityId"
+        >
           <el-select
               v-model="form.headEntityId"
               placeholder="请选择头实体"
@@ -136,7 +225,10 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="尾实体" prop="tailEntityId">
+        <el-form-item
+            label="尾实体"
+            prop="tailEntityId"
+        >
           <el-select
               v-model="form.tailEntityId"
               placeholder="请选择尾实体"
@@ -151,7 +243,10 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="关系类型" prop="relationType">
+        <el-form-item
+            label="关系类型"
+            prop="relationType"
+        >
           <el-select
               v-model="form.relationType"
               placeholder="请选择关系类型"
@@ -166,7 +261,10 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="关系权重" prop="weight">
+        <el-form-item
+            label="关系权重"
+            prop="weight"
+        >
           <el-input-number
               v-model="form.weight"
               :min="0"
@@ -177,7 +275,10 @@
               style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="状态" prop="status">
+        <el-form-item
+            label="状态"
+            prop="status"
+        >
           <el-switch
               v-model="form.status"
               :active-value="1"
@@ -190,7 +291,10 @@
       </el-form>
       <template #footer>
         <div class="drawer-footer">
-          <el-button type="primary" @click="handleSubmitForm">保存</el-button>
+          <el-button
+              type="primary"
+              @click="handleSubmitForm"
+          >保存</el-button>
           <el-button @click="handleCloseForm">取消</el-button>
         </div>
       </template>

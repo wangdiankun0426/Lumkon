@@ -21,7 +21,12 @@
           clearable
           size="default"
       >
-        <el-option v-for="u in userList" :key="u.id" :label="u.name" :value="u.id" />
+        <el-option
+            v-for="u in userList"
+            :key="u.id"
+            :label="u.name"
+            :value="u.id"
+        />
       </el-select>
     </el-form-item>
     <el-divider>输出数据</el-divider>
@@ -31,7 +36,11 @@
         class="var-row"
     >
       <span class="var-label">{{ b.label }}</span>
-      <code class="var-code" :title="b.value" v-text="b.value"></code>
+      <code
+          class="var-code"
+          :title="b.value"
+          v-text="b.value"
+      ></code>
     </div>
   </div>
 </template>

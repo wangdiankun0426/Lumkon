@@ -16,7 +16,11 @@
             :prefix-icon="Search"
             style="width: 300px"
         />
-        <el-button v-hasPermi="['flow:template:create']" type="primary" @click="handleOpenCreateForm">
+        <el-button
+            v-hasPermi="['flow:template:create']"
+            type="primary"
+            @click="handleOpenCreateForm"
+        >
           <el-icon><Plus /></el-icon>新增流程模板
         </el-button>
       </div>
@@ -24,7 +28,7 @@
 
     <!-- 流程模板卡片网格 -->
     <div
-        class="flow-grid"
+        class="flow-grid info-card-grid"
         v-if="templateList.length"
     >
       <info-card
@@ -73,11 +77,24 @@
           :rules="templateFormRules"
           ref="templateFormRef"
       >
-        <el-form-item label="名称" prop="name">
-          <el-input v-model="templateForm.name" placeholder="请输入名称" />
+        <el-form-item
+            label="名称"
+            prop="name"
+        >
+          <el-input
+              v-model="templateForm.name"
+              placeholder="请输入名称"
+          />
         </el-form-item>
-        <el-form-item label="表单" prop="formId">
-          <el-select v-model="templateForm.formId" placeholder="请选择流程表单" style="width: 100%">
+        <el-form-item
+            label="表单"
+            prop="formId"
+        >
+          <el-select
+              v-model="templateForm.formId"
+              placeholder="请选择流程表单"
+              style="width: 100%"
+          >
             <el-option
                 v-for="item in formOptions"
                 :key="item.value"
@@ -86,8 +103,15 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="类型" prop="type">
-          <el-select v-model="templateForm.type" placeholder="请选择流程类型" style="width: 100%">
+        <el-form-item
+            label="类型"
+            prop="type"
+        >
+          <el-select
+              v-model="templateForm.type"
+              placeholder="请选择流程类型"
+              style="width: 100%"
+          >
             <el-option
                 v-for="item in typeOptions"
                 :key="item.value"
@@ -96,7 +120,10 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="状态" prop="status">
+        <el-form-item
+            label="状态"
+            prop="status"
+        >
           <el-switch
               v-model="templateForm.status"
               :active-value="1"
@@ -106,7 +133,10 @@
               inline-prompt
           />
         </el-form-item>
-        <el-form-item label="备注" prop="remark">
+        <el-form-item
+            label="备注"
+            prop="remark"
+        >
           <el-input
               v-model="templateForm.remark"
               type="textarea"
@@ -124,7 +154,10 @@
       />
       <template #footer>
         <div class="drawer-footer">
-          <el-button type="primary" @click="handleSubmitTemplateDrawer">保存</el-button>
+          <el-button
+              type="primary"
+              @click="handleSubmitTemplateDrawer"
+          >保存</el-button>
           <el-button @click="handleCloseTemplateForm">取消</el-button>
         </div>
       </template>
@@ -142,11 +175,33 @@
           :data="versionList"
           height="calc(100vh - 130px)"
       >
-        <el-table-column prop="id" label="编号" align="center"/>
-        <el-table-column prop="revNum" label="版本号" align="center"/>
-        <el-table-column prop="createdByName" label="创建人" align="center"/>
-        <el-table-column prop="createdDt" label="创建时间" align="center" width="160"/>
-        <el-table-column fixed="right" label="操作" width="100" align="center">
+        <el-table-column
+            prop="id"
+            label="编号"
+            align="center"
+        />
+        <el-table-column
+            prop="revNum"
+            label="版本号"
+            align="center"
+        />
+        <el-table-column
+            prop="createdByName"
+            label="创建人"
+            align="center"
+        />
+        <el-table-column
+            prop="createdDt"
+            label="创建时间"
+            align="center"
+            width="160"
+        />
+        <el-table-column
+            fixed="right"
+            label="操作"
+            width="100"
+            align="center"
+        >
           <template #default="scope">
             <el-button
                 v-hasPermi="['flow:templateVersion:create']"

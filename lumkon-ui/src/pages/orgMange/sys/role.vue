@@ -1,6 +1,9 @@
 <template>
   <div class="app-container">
-    <div class="role-box" style="float: left; width: 66%">
+    <div
+        class="role-box"
+        style="float: left; width: 66%"
+    >
       <el-button
           type="primary"
           v-hasPermi="['sys:role:create']"
@@ -13,14 +16,52 @@
           @current-change="selectRoleRow"
           highlight-current-row
           height="calc(100vh - 165px)">
-        <el-table-column prop="name" label="角色名称" width="200" align="center"/>
-        <el-table-column prop="dataScopeName" label="数据权限" width="300" align="center"/>
-        <el-table-column prop="statusName" label="状态" align="center"/>
-        <el-table-column prop="createdByName" label="创建人" width="120" align="center"/>
-        <el-table-column prop="createdDt" label="创建时间" width="160" align="center"/>
-        <el-table-column prop="updatedByName" label="修改人" width="120" align="center"/>
-        <el-table-column prop="updatedDt" label="修改时间" width="160" align="center"/>
-        <el-table-column fixed="right" label="操作" width="140">
+        <el-table-column
+            prop="name"
+            label="角色名称"
+            width="200"
+            align="center"
+        />
+        <el-table-column
+            prop="dataScopeName"
+            label="数据权限"
+            width="300"
+            align="center"
+        />
+        <el-table-column
+            prop="statusName"
+            label="状态"
+            align="center"
+        />
+        <el-table-column
+            prop="createdByName"
+            label="创建人"
+            width="120"
+            align="center"
+        />
+        <el-table-column
+            prop="createdDt"
+            label="创建时间"
+            width="160"
+            align="center"
+        />
+        <el-table-column
+            prop="updatedByName"
+            label="修改人"
+            width="120"
+            align="center"
+        />
+        <el-table-column
+            prop="updatedDt"
+            label="修改时间"
+            width="160"
+            align="center"
+        />
+        <el-table-column
+            fixed="right"
+            label="操作"
+            width="140"
+        >
           <template #default="scope">
             <el-button
                 type="success"
@@ -62,7 +103,10 @@
       </div>
     </div>
     <!--右边用户列表-->
-    <div class="role-user-box" style="float: right;width: 33%;">
+    <div
+        class="role-user-box"
+        style="float: right;width: 33%;"
+    >
       <select-user
           v-model="selectedUserIds"
           multiple
@@ -76,14 +120,34 @@
           :data="roleUserList"
           height="calc(100vh - 165px)"
       >
-        <el-table-column label="" width="60" align="center">
+        <el-table-column
+            label=""
+            width="60"
+            align="center"
+        >
           <template #default="scope">
-            <user-avatar :user-id="scope.row.userId" :size="36" />
+            <user-avatar
+                :user-id="scope.row.userId"
+                :size="36"
+            />
           </template>
         </el-table-column>
-        <el-table-column prop="userName" label="用户名" width="120" align="center"/>
-        <el-table-column prop="loginName" label="登录名" align="center"/>
-        <el-table-column fixed="right" label="操作" width="100px">
+        <el-table-column
+            prop="userName"
+            label="用户名"
+            width="120"
+            align="center"
+        />
+        <el-table-column
+            prop="loginName"
+            label="登录名"
+            align="center"
+        />
+        <el-table-column
+            fixed="right"
+            label="操作"
+            width="100px"
+        >
           <template #default="scope">
             <el-button
                 type="warning"
@@ -125,9 +189,20 @@
       :before-close="closeRoleForm"
       :close-on-click-modal="false"
   >
-    <el-form ref="roleFormRef" :model="roleForm" :rules="roleFormRules" label-width="80px">
-      <el-form-item label="角色名称" prop="name">
-        <el-input v-model="roleForm.name" placeholder="请输入角色名称"/>
+    <el-form
+        ref="roleFormRef"
+        :model="roleForm"
+        :rules="roleFormRules"
+        label-width="80px"
+    >
+      <el-form-item
+          label="角色名称"
+          prop="name"
+      >
+        <el-input
+            v-model="roleForm.name"
+            placeholder="请输入角色名称"
+        />
       </el-form-item>
       <el-form-item label="数据权限">
         <el-select
@@ -142,7 +217,10 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item v-if="roleForm.dataScope === 5" label="数据部门">
+      <el-form-item
+          v-if="roleForm.dataScope === 5"
+          label="数据部门"
+      >
         <select-dept
             v-model="roleForm.deptIds"
             multiple
@@ -163,8 +241,18 @@
       <el-form-item label="菜单权限">
         <div class="menu-perm-box">
           <div class="menu-perm-toolbar">
-            <el-button link type="primary" size="small" @click="checkAllMenu(true)">全部勾选</el-button>
-            <el-button link type="info" size="small" @click="checkAllMenu(false)">全部清空</el-button>
+            <el-button
+                link
+                type="primary"
+                size="small"
+                @click="checkAllMenu(true)"
+            >全部勾选</el-button>
+            <el-button
+                link
+                type="info"
+                size="small"
+                @click="checkAllMenu(false)"
+            >全部清空</el-button>
           </div>
           <div class="menu-module-list">
             <el-tree
@@ -206,7 +294,10 @@
     </el-form>
     <template #footer>
       <div class="drawer-footer">
-        <el-button type="primary" @click="submitRoleForm">保存</el-button>
+        <el-button
+            type="primary"
+            @click="submitRoleForm"
+        >保存</el-button>
         <el-button @click="closeRoleForm">取消</el-button>
       </div>
     </template>

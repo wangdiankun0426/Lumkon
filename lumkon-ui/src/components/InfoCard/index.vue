@@ -1,12 +1,18 @@
 <template>
-  <div class="info-card" :class="{ 'is-disabled': disabled }">
+  <div
+      class="info-card"
+      :class="{ 'is-disabled': disabled }"
+  >
     <div class="info-card-head">
       <span class="info-card-icon">
         <el-icon>
           <component :is="icon" />
         </el-icon>
       </span>
-      <span class="info-card-title" :title="title">{{ title }}</span>
+      <span
+          class="info-card-title"
+          :title="title"
+      >{{ title }}</span>
       <el-tag
           v-if="tag"
           class="info-card-tag"
@@ -69,7 +75,10 @@
                   :class="{ 'is-disabled': act.disabled || act.loading }"
                   @click="handleAction(act)"
               >
-                <el-icon v-if="act.loading" class="info-card-bar-loading"><Loading /></el-icon>
+                <el-icon
+                    v-if="act.loading"
+                    class="info-card-bar-loading"
+                ><Loading /></el-icon>
                 <el-icon v-else><component :is="act.icon" /></el-icon>
                 <span class="info-card-bar-label">{{ act.label }}</span>
               </span>
@@ -267,7 +276,7 @@ function handleAction(act: InfoCardAction): void {
 .info-card {
   display: flex;
   flex-direction: column;
-  height: 175px;
+  height: 100%;
   min-height: 175px;
   flex-shrink: 0;
   box-sizing: border-box;

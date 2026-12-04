@@ -4,12 +4,28 @@
     <view class="empty-glow"></view>
     <view class="empty-ring"></view>
     <view class="empty-icon">
-      <up-icon :name="icon" size="22" :color="iconColor"/>
+      <up-icon
+          :name="icon"
+          size="22"
+          :color="iconColor"
+      />
     </view>
     <text class="empty-title">{{ title }}</text>
-    <text v-if="desc" class="empty-sub">{{ desc }}</text>
-    <view v-if="btnText" class="empty-btn" @click.stop="emit('btnClick')">
-      <up-icon v-if="btnIcon" :name="btnIcon" size="11" :color="iconColor"/>
+    <text
+        v-if="desc"
+        class="empty-sub"
+    >{{ desc }}</text>
+    <view
+        v-if="btnText"
+        class="empty-btn"
+        @click.stop="emit('btnClick')"
+    >
+      <up-icon
+          v-if="btnIcon"
+          :name="btnIcon"
+          size="11"
+          :color="iconColor"
+      />
       <text class="empty-btn__text">{{ btnText }}</text>
     </view>
   </view>

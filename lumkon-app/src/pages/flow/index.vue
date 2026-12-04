@@ -1,12 +1,21 @@
 <template>
-  <view class="flow-container safe-area-page" :class="themeClass">
+  <view
+      class="flow-container safe-area-page"
+      :class="themeClass"
+  >
     <!-- 顶部标题栏 -->
-    <view class="flow-header" :style="navHeaderStyle()">
+    <view
+        class="flow-header"
+        :style="navHeaderStyle()"
+    >
       <view class="header-left">
         <text class="header-title">流程</text>
         <view class="header-sub">
           <text class="sub-text">{{ headerStat.pre }}</text>
-          <text v-if="headerStat.num" class="sub-num">{{ headerStat.num }}</text>
+          <text
+              v-if="headerStat.num"
+              class="sub-num"
+          >{{ headerStat.num }}</text>
           <text class="sub-text">{{ headerStat.suf }}</text>
           <view
               class="header-filter"
@@ -14,8 +23,15 @@
               @click="openFilterSheet"
           >
             <text class="header-filter__text">筛选</text>
-            <up-icon name="arrow-down" size="10" :color="filterIconColor"/>
-            <text v-if="appliedChips.length > 0" class="header-filter__badge">{{ appliedChips.length }}</text>
+            <up-icon
+                name="arrow-down"
+                size="10"
+                :color="filterIconColor"
+            />
+            <text
+                v-if="appliedChips.length > 0"
+                class="header-filter__badge"
+            >{{ appliedChips.length }}</text>
           </view>
         </view>
       </view>
@@ -37,7 +53,10 @@
     </view>
 
     <!-- 已选筛选条件：单个可移除，右侧一键清除 -->
-    <view v-if="appliedChips.length > 0" class="applied-row">
+    <view
+        v-if="appliedChips.length > 0"
+        class="applied-row"
+    >
       <view
           v-for="chip in appliedChips"
           :key="chip.key"
@@ -45,9 +64,16 @@
           @click="removeFilter(chip.key)"
       >
         <text class="applied-chip__text">{{ chip.label }}</text>
-        <up-icon name="close" size="9" :color="brandColor"/>
+        <up-icon
+            name="close"
+            size="9"
+            :color="brandColor"
+        />
       </view>
-      <text class="applied-clear" @click="clearFilter">清除</text>
+      <text
+          class="applied-clear"
+          @click="clearFilter"
+      >清除</text>
     </view>
 
     <!-- 流程实例列表 -->
@@ -57,8 +83,14 @@
         @scrolltolower="handleLoadMore"
     >
       <!-- 加载中 -->
-      <view v-if="loading && instanceList.length === 0" class="loading-box">
-        <up-loading-icon text="加载中..." color="#2f7bff"/>
+      <view
+          v-if="loading && instanceList.length === 0"
+          class="loading-box"
+      >
+        <up-loading-icon
+            text="加载中..."
+            color="#2f7bff"
+        />
       </view>
 
       <EmptyState
@@ -79,24 +111,52 @@
             @click="handleInstanceClick(item)"
         >
           <!-- 左侧状态磁贴：底色与图标同步状态，扫一眼就能区分在办和已结 -->
-          <view class="card-tile" :class="'tone-' + toneOf(item)">
-            <up-icon :name="iconOf(item)" size="20" :color="toneColorOf(item)"/>
+          <view
+              class="card-tile"
+              :class="'tone-' + toneOf(item)"
+          >
+            <up-icon
+                :name="iconOf(item)"
+                size="20"
+                :color="toneColorOf(item)"
+            />
           </view>
 
           <view class="card-main">
             <view class="card-head">
               <text class="instance-name">{{ item.instanceName || item.name }}</text>
-              <view v-if="isTodoTab" class="card-go">
+              <view
+                  v-if="isTodoTab"
+                  class="card-go"
+              >
                 <text class="card-go__text">去审批</text>
-                <up-icon name="arrow-right" size="9" :color="brandColor"/>
+                <up-icon
+                    name="arrow-right"
+                    size="9"
+                    :color="brandColor"
+                />
               </view>
-              <text v-else class="instance-status" :class="'status-' + item.status">{{ item.statusName }}</text>
+              <text
+                  v-else
+                  class="instance-status"
+                  :class="'status-' + item.status"
+              >{{ item.statusName }}</text>
             </view>
 
             <view class="card-meta">
-              <text v-if="item.typeName" class="meta-type">{{ item.typeName }}</text>
-              <text v-if="item.typeName && item.levelName" class="meta-dot"></text>
-              <text v-if="item.levelName" class="meta-level" :class="levelCls(item)">{{ item.levelName }}</text>
+              <text
+                  v-if="item.typeName"
+                  class="meta-type"
+              >{{ item.typeName }}</text>
+              <text
+                  v-if="item.typeName && item.levelName"
+                  class="meta-dot"
+              ></text>
+              <text
+                  v-if="item.levelName"
+                  class="meta-level"
+                  :class="levelCls(item)"
+              >{{ item.levelName }}</text>
             </view>
 
             <view class="card-foot">
@@ -130,13 +190,20 @@
       <view class="fs">
         <view class="fs-head">
           <text class="fs-title">筛选</text>
-          <text class="fs-reset" @click="resetDraft">重置</text>
+          <text
+              class="fs-reset"
+              @click="resetDraft"
+          >重置</text>
         </view>
 
         <view class="fs-group">
           <text class="fs-label">流程名称</text>
           <view class="fs-input">
-            <up-icon name="search" size="14" :color="filterTextColor"/>
+            <up-icon
+                name="search"
+                size="14"
+                :color="filterTextColor"
+            />
             <input
                 class="fs-input__inner"
                 v-model="draft.name"
@@ -183,10 +250,17 @@
         </view>
 
         <!-- 待办列表本身就都是待处理单据，状态维度无意义，只在申请/已办/抄送里给 -->
-        <view class="fs-group" v-if="!isTodoTab">
+        <view
+            class="fs-group"
+            v-if="!isTodoTab"
+        >
           <text class="fs-label">流程状态</text>
           <view class="fs-chips">
-            <view class="fs-chip" :class="{ 'is-on': draft.statusIndex === -1 }" @click="draft.statusIndex = -1">不限</view>
+            <view
+                class="fs-chip"
+                :class="{ 'is-on': draft.statusIndex === -1 }"
+                @click="draft.statusIndex = -1"
+            >不限</view>
             <view
                 v-for="(item, index) in statusOptions"
                 :key="'st-' + index"
@@ -211,14 +285,23 @@
         </view>
 
         <view class="fs-foot">
-          <view class="fs-btn is-ghost" @click="closeSheet">取消</view>
-          <view class="fs-btn is-main" @click="applyFilter">确定</view>
+          <view
+              class="fs-btn is-ghost"
+              @click="closeSheet"
+          >取消</view>
+          <view
+              class="fs-btn is-main"
+              @click="applyFilter"
+          >确定</view>
         </view>
       </view>
       </up-popup>
     </view>
 
-    <AppTabbar :value="active" @change="handleOnTabChange"/>
+    <AppTabbar
+        :value="active"
+        @change="handleOnTabChange"
+    />
   </view>
 </template>
 <script setup lang="ts">

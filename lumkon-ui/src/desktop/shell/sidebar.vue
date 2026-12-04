@@ -5,8 +5,14 @@
 <template>
   <aside class="dsk-sidebar">
     <nav class="dsk-sidebar__nav">
-      <template v-for="entry in sidebarItems" :key="entry.key">
-        <div v-if="entry.type === 'group'" class="dsk-sidebar__group">{{ entry.title }}</div>
+      <template
+          v-for="entry in sidebarItems"
+          :key="entry.key"
+      >
+        <div
+            v-if="entry.type === 'group'"
+            class="dsk-sidebar__group"
+        >{{ entry.title }}</div>
         <div
             v-else
             class="dsk-sidebar__item"

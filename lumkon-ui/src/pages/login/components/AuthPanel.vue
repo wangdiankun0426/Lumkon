@@ -1,7 +1,11 @@
 <template>
   <!-- 右侧：白色内容区外壳，登录表单与注册表单共用 -->
   <section class="auth-panel">
-    <el-tooltip content="返回登录" placement="bottom" :disabled="!showBack">
+    <el-tooltip
+        content="返回登录"
+        placement="bottom"
+        :disabled="!showBack"
+    >
       <button
           v-if="showBack"
           type="button"
@@ -12,7 +16,10 @@
       </button>
     </el-tooltip>
 
-    <el-tooltip :content="currentTheme === 'light' ? '深色模式' : '浅色模式'" placement="left">
+    <el-tooltip
+        :content="currentTheme === 'light' ? '深色模式' : '浅色模式'"
+        placement="left"
+    >
       <button
           type="button"
           class="panel-corner panel-corner--right"

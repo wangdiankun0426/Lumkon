@@ -1,5 +1,8 @@
 <template>
-  <div class="user-task-node" :class="{ selected }">
+  <div
+      class="user-task-node"
+      :class="{ selected }"
+  >
     <span class="node-ico">
       <el-icon :size="16"><User /></el-icon>
     </span>
@@ -7,7 +10,10 @@
       <b :title="node.name || '用户任务'">{{ node.name || '用户任务' }}</b>
       <span class="node-tags">
         <span class="node-tag">{{ node.assigneeLabel || getAssigneeTypeLabel(node.assigneeType) }}</span>
-        <span class="node-tag approve-tag" :class="`approve-${node.approveType || '1'}`">{{ getApproveTypeLabel(node.approveType) }}</span>
+        <span
+            class="node-tag approve-tag"
+            :class="`approve-${node.approveType || '1'}`"
+        >{{ getApproveTypeLabel(node.approveType) }}</span>
       </span>
     </span>
   </div>

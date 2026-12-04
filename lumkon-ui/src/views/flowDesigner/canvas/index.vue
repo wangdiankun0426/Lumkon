@@ -8,13 +8,19 @@
       @mousedown="handleCanvasMouseDown"
       @wheel.ctrl.prevent="handleWheelZoom"
   >
-    <div class="canvas-sizer" :style="{ width: sizerW + 'px', height: sizerH + 'px' }">
+    <div
+        class="canvas-sizer"
+        :style="{ width: sizerW + 'px', height: sizerH + 'px' }"
+    >
       <div
           class="canvas-content"
           :style="{ width: canvasW + 'px', height: canvasH + 'px', transform: 'scale(' + scale + ')' }"
       >
         <!-- 分支泳道：条件标签（自动布局模式下替代连线上的条件文字）+ 空分支占位卡 -->
-        <template v-for="lane in visibleLanes" :key="lane.key">
+        <template
+            v-for="lane in visibleLanes"
+            :key="lane.key"
+        >
           <div
               v-if="!lane.pending && (lane.label || !readonly)"
               class="cn-lane-chip"
@@ -29,9 +35,16 @@
               @click.stop="handleSelectBranch(lane)"
           >
             <template v-if="lane.lines && lane.lines.length">
-              <span v-for="(line, idx) in lane.lines" :key="idx" class="cn-lane-chip-line">{{ line }}</span>
+              <span
+                  v-for="(line, idx) in lane.lines"
+                  :key="idx"
+                  class="cn-lane-chip-line"
+              >{{ line }}</span>
             </template>
-            <span v-else class="cn-lane-chip-line">未设置条件</span>
+            <span
+                v-else
+                class="cn-lane-chip-line"
+            >未设置条件</span>
           </div>
           <div
               v-else-if="!readonly"
@@ -68,8 +81,15 @@
               :selected="selectedNodeId === node.id"
           />
           <!-- 未配置类型组件时的兜底渲染 -->
-          <div v-else class="cn-node-fallback">
-            <el-icon class="cn-node-icon" :size="16" :color="getNodeMeta(node.type).color || '#999'">
+          <div
+              v-else
+              class="cn-node-fallback"
+          >
+            <el-icon
+                class="cn-node-icon"
+                :size="16"
+                :color="getNodeMeta(node.type).color || '#999'"
+            >
               <component :is="getNodeIcon(node.type)" />
             </el-icon>
             <span class="cn-node-name">{{ node.name || getNodeMeta(node.type).name || node.type }}</span>
@@ -77,10 +97,22 @@
 
           <!-- 四向连接点：自动布局模式由流程顺序推导连线，不再提供手动连线 -->
           <template v-if="!readonly && !autoLayout">
-            <div class="cn-point cn-point--left" @mousedown.stop="startConnect(node, 'left', $event)"></div>
-            <div class="cn-point cn-point--right" @mousedown.stop="startConnect(node, 'right', $event)"></div>
-            <div class="cn-point cn-point--top" @mousedown.stop="startConnect(node, 'top', $event)"></div>
-            <div class="cn-point cn-point--bottom" @mousedown.stop="startConnect(node, 'bottom', $event)"></div>
+            <div
+                class="cn-point cn-point--left"
+                @mousedown.stop="startConnect(node, 'left', $event)"
+            ></div>
+            <div
+                class="cn-point cn-point--right"
+                @mousedown.stop="startConnect(node, 'right', $event)"
+            ></div>
+            <div
+                class="cn-point cn-point--top"
+                @mousedown.stop="startConnect(node, 'top', $event)"
+            ></div>
+            <div
+                class="cn-point cn-point--bottom"
+                @mousedown.stop="startConnect(node, 'bottom', $event)"
+            ></div>
           </template>
 
           <!-- 自动布局模式：节点下沿悬停出现 ＋，等价于右键「添加节点」 -->
@@ -96,7 +128,11 @@
         </div>
 
         <!-- 连线 SVG -->
-        <svg class="cn-lines" :width="canvasW" :height="canvasH">
+        <svg
+            class="cn-lines"
+            :width="canvasW"
+            :height="canvasH"
+        >
           <defs>
             <marker
                 :id="markerId"
@@ -107,7 +143,10 @@
                 orient="auto"
                 markerUnits="userSpaceOnUse"
             >
-              <polygon points="0 0, 8 3.5, 0 7" class="cn-arrow" />
+              <polygon
+                  points="0 0, 8 3.5, 0 7"
+                  class="cn-arrow"
+              />
             </marker>
           </defs>
 
@@ -132,7 +171,10 @@
           />
 
           <!-- 连线名称标签（v-for 放 template 上，避免与 v-if 同元素时优先级问题） -->
-          <template v-for="edge in visibleSequences" :key="'text-' + edge.id">
+          <template
+              v-for="edge in visibleSequences"
+              :key="'text-' + edge.id"
+          >
             <text
                 v-if="edge.name"
                 :x="getEdgeLabelPosition(edge).x"
@@ -144,7 +186,10 @@
           </template>
 
           <!-- 分支条件标签（条件分支连线，每个条件片段一行展示分支走向原因） -->
-          <template v-for="edge in visibleSequences" :key="'cond-' + edge.id">
+          <template
+              v-for="edge in visibleSequences"
+              :key="'cond-' + edge.id"
+          >
             <text
                 v-if="!autoLayout && formatEdgeConditionLines(edge).length"
                 :x="getConditionLabelPosition(edge).x"

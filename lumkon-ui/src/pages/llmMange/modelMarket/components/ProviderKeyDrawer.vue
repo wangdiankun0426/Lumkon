@@ -8,39 +8,87 @@
       :close-on-click-modal="false"
   >
     <div class="key-toolbar">
-      <el-button v-hasPermi="['llm:providerKey:create']" type="primary" @click="handleOpenCreate">
+      <el-button
+          v-hasPermi="['llm:providerKey:create']"
+          type="primary"
+          @click="handleOpenCreate"
+      >
         <el-icon><Plus /></el-icon>新增密钥
       </el-button>
-      <el-button v-hasPermi="['llm:providerKey:query']" :loading="loading" @click="loadKeyList">刷新</el-button>
+      <el-button
+          v-hasPermi="['llm:providerKey:query']"
+          :loading="loading"
+          @click="loadKeyList"
+      >刷新</el-button>
     </div>
 
-    <el-table :data="keyList" v-loading="loading" height="calc(100vh - 240px)">
-      <el-table-column prop="keyMask" label="密钥" min-width="220" align="left" show-overflow-tooltip />
-      <el-table-column label="状态" width="100" align="center">
+    <el-table
+        :data="keyList"
+        v-loading="loading"
+        height="calc(100vh - 240px)"
+    >
+      <el-table-column
+          prop="keyMask"
+          label="密钥"
+          min-width="220"
+          align="left"
+          show-overflow-tooltip
+      />
+      <el-table-column
+          label="状态"
+          width="100"
+          align="center"
+      >
         <template #default="scope">
           <el-tag :type="scope.row.status === 1 ? 'success' : 'info'">
             {{ scope.row.status === 1 ? '已启用' : '已停用' }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="冷却截止时间" width="180" align="center">
+      <el-table-column
+          label="冷却截止时间"
+          width="180"
+          align="center"
+      >
         <template #default="scope">
           {{ scope.row.cooldownUntil ? formatDate(scope.row.cooldownUntil) : '无' }}
         </template>
       </el-table-column>
-      <el-table-column label="修改时间" width="180" align="center">
+      <el-table-column
+          label="修改时间"
+          width="180"
+          align="center"
+      >
         <template #default="scope">
           {{ scope.row.updatedDt ? formatDate(scope.row.updatedDt) : '-' }}
         </template>
       </el-table-column>
-      <el-table-column fixed="right" label="操作" width="140" align="center">
+      <el-table-column
+          fixed="right"
+          label="操作"
+          width="140"
+          align="center"
+      >
         <template #default="scope">
-          <el-button v-hasPermi="['llm:providerKey:update']" type="primary" text @click="handleOpenUpdate(scope.row)">修改</el-button>
-          <el-button v-hasPermi="['llm:providerKey:delete']" type="danger" text @click="handleDelete(scope.row)">删除</el-button>
+          <el-button
+              v-hasPermi="['llm:providerKey:update']"
+              type="primary"
+              text
+              @click="handleOpenUpdate(scope.row)"
+          >修改</el-button>
+          <el-button
+              v-hasPermi="['llm:providerKey:delete']"
+              type="danger"
+              text
+              @click="handleDelete(scope.row)"
+          >删除</el-button>
         </template>
       </el-table-column>
       <template #empty>
-        <el-empty description="暂无密钥" :image-size="100" />
+        <el-empty
+            description="暂无密钥"
+            :image-size="100"
+        />
       </template>
     </el-table>
 
@@ -65,8 +113,16 @@
         :before-close="handleCloseForm"
         :close-on-click-modal="false"
     >
-      <el-form ref="formRef" :model="form" :rules="formRules" label-width="80px">
-        <el-form-item label="密钥" prop="secretKey">
+      <el-form
+          ref="formRef"
+          :model="form"
+          :rules="formRules"
+          label-width="80px"
+      >
+        <el-form-item
+            label="密钥"
+            prop="secretKey"
+        >
           <el-input
               v-model="form.secretKey"
               type="password"
@@ -76,7 +132,10 @@
               maxlength="256"
           />
         </el-form-item>
-        <el-form-item label="状态" prop="status">
+        <el-form-item
+            label="状态"
+            prop="status"
+        >
           <el-switch
               v-model="form.status"
               :active-value="1"
@@ -93,8 +152,18 @@
       />
       <template #footer>
         <div class="drawer-footer">
-          <el-button v-if="!form.id" v-hasPermi="['llm:providerKey:create']" type="primary" @click="handleSubmit">保存</el-button>
-          <el-button v-else v-hasPermi="['llm:providerKey:update']" type="primary" @click="handleSubmit">保存</el-button>
+          <el-button
+              v-if="!form.id"
+              v-hasPermi="['llm:providerKey:create']"
+              type="primary"
+              @click="handleSubmit"
+          >保存</el-button>
+          <el-button
+              v-else
+              v-hasPermi="['llm:providerKey:update']"
+              type="primary"
+              @click="handleSubmit"
+          >保存</el-button>
           <el-button @click="handleCloseForm">取消</el-button>
         </div>
       </template>

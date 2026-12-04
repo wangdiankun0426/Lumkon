@@ -1,6 +1,12 @@
 <template>
-  <view class="detail-container safe-area-page" :class="themeClass">
-    <PageHeader title="流程详情" @back="handleBack"/>
+  <view
+      class="detail-container safe-area-page"
+      :class="themeClass"
+  >
+    <PageHeader
+        title="流程详情"
+        @back="handleBack"
+    />
 
     <!-- 分类页签：与工作流详情同口径分两页 -->
     <view class="detail-tabs">
@@ -18,13 +24,19 @@
     </view>
 
     <!-- 内容区 -->
-    <scroll-view class="detail-body" scroll-y>
+    <scroll-view
+        class="detail-body"
+        scroll-y
+    >
       <template v-if="detailTab === 0">
       <!-- 流程信息：流程标题作为第一行，状态胶囊挂在分组标题右侧 -->
       <view class="section-card">
         <view class="section-head">
           <SectionTitle>流程信息</SectionTitle>
-          <text class="tag section-tag" :class="'is-' + statusTone(instance.status)">
+          <text
+              class="tag section-tag"
+              :class="'is-' + statusTone(instance.status)"
+          >
             {{ instance.statusName || '处理中' }}
           </text>
         </view>
@@ -46,7 +58,10 @@
         </view>
         <view class="kv-row">
           <text class="kv-key">紧急程度</text>
-          <text class="kv-value" :class="'lvl-' + (instance.level || 1)">{{ instance.levelName || '-' }}</text>
+          <text
+              class="kv-value"
+              :class="'lvl-' + (instance.level || 1)"
+          >{{ instance.levelName || '-' }}</text>
         </view>
         <view class="kv-row">
           <text class="kv-key">申请时间</text>
@@ -64,14 +79,21 @@
           <SectionTitle>表单信息</SectionTitle>
         </view>
         <template v-if="visibleWidgetList.length">
-          <view class="kv-row" v-for="widget in visibleWidgetList" :key="widget.config.code">
+          <view
+              class="kv-row"
+              v-for="widget in visibleWidgetList"
+              :key="widget.config.code"
+          >
             <text class="kv-key">{{ widget.config.label }}</text>
             <view class="kv-value">
               <form-field-value :widget="widget"/>
             </view>
           </view>
         </template>
-        <view v-else class="empty-row">
+        <view
+            v-else
+            class="empty-row"
+        >
           <text>暂无表单数据</text>
         </view>
       </view>
@@ -83,34 +105,69 @@
       <view class="section-card">
         <view class="section-head">
           <SectionTitle>审批记录</SectionTitle>
-          <text v-if="nodes.length" class="section-count">{{ nodes.length }} 个节点</text>
+          <text
+              v-if="nodes.length"
+              class="section-count"
+          >{{ nodes.length }} 个节点</text>
         </view>
-        <view v-if="nodes.length" class="timeline">
-          <view class="tl-item" v-for="(node, index) in nodes" :key="node.id || index">
+        <view
+            v-if="nodes.length"
+            class="timeline"
+        >
+          <view
+              class="tl-item"
+              v-for="(node, index) in nodes"
+              :key="node.id || index"
+          >
             <view class="tl-rail">
-              <view class="tl-dot" :class="'dot-' + statusTone(node.status)"></view>
-              <view v-if="index < nodes.length - 1" class="tl-line"></view>
+              <view
+                  class="tl-dot"
+                  :class="'dot-' + statusTone(node.status)"
+              ></view>
+              <view
+                  v-if="index < nodes.length - 1"
+                  class="tl-line"
+              ></view>
             </view>
             <view class="tl-body">
               <view class="tl-head">
                 <text class="tl-name">{{ node.name }}</text>
-                <text class="tag tag--mini" :class="'is-' + statusTone(node.status)">{{ node.statusName }}</text>
+                <text
+                    class="tag tag--mini"
+                    :class="'is-' + statusTone(node.status)"
+                >{{ node.statusName }}</text>
               </view>
-              <view v-if="node.status === 2 && node.unAssigneeName" class="tl-note">
+              <view
+                  v-if="node.status === 2 && node.unAssigneeName"
+                  class="tl-note"
+              >
                 待审批人：{{ node.unAssigneeName }}
               </view>
-              <view class="tl-discuss" v-for="(discuss, dIndex) in node.discusses" :key="discuss.id || dIndex">
+              <view
+                  class="tl-discuss"
+                  v-for="(discuss, dIndex) in node.discusses"
+                  :key="discuss.id || dIndex"
+              >
                 <view class="tl-discuss-head">
                   <text class="tl-discuss-name">{{ discuss.assigneeName }}</text>
-                  <text class="tag tag--mini" :class="'is-' + statusTone(discuss.status)">{{ discuss.statusName }}</text>
+                  <text
+                      class="tag tag--mini"
+                      :class="'is-' + statusTone(discuss.status)"
+                  >{{ discuss.statusName }}</text>
                   <text class="tl-discuss-time">{{ discuss.createdDt }}</text>
                 </view>
-                <text v-if="discuss.discuss" class="tl-discuss-content">{{ discuss.discuss }}</text>
+                <text
+                    v-if="discuss.discuss"
+                    class="tl-discuss-content"
+                >{{ discuss.discuss }}</text>
               </view>
             </view>
           </view>
         </view>
-        <view v-else class="empty-row">
+        <view
+            v-else
+            class="empty-row"
+        >
           <text>暂无审批记录</text>
         </view>
       </view>
@@ -118,21 +175,44 @@
     </scroll-view>
 
     <!-- 底部操作栏 -->
-    <view class="detail-footer" v-if="showFooter">
+    <view
+        class="detail-footer"
+        v-if="showFooter"
+    >
       <!-- 次要操作：转办/加签/抄送，横向排开，不抢主按钮的视觉 -->
       <view
           v-if="type === 3 && (hasPermission(16) || hasPermission(32) || hasPermission(64))"
           class="footer-extra"
       >
-        <view v-if="hasPermission(16)" class="extra-btn" @click="openUserPicker('transfer')">转办</view>
-        <view v-if="hasPermission(32)" class="extra-btn" @click="openUserPicker('addSign')">加签</view>
-        <view v-if="hasPermission(64)" class="extra-btn" @click="openUserPicker('copy')">抄送</view>
+        <view
+            v-if="hasPermission(16)"
+            class="extra-btn"
+            @click="openUserPicker('transfer')"
+        >转办</view>
+        <view
+            v-if="hasPermission(32)"
+            class="extra-btn"
+            @click="openUserPicker('addSign')"
+        >加签</view>
+        <view
+            v-if="hasPermission(64)"
+            class="extra-btn"
+            @click="openUserPicker('copy')"
+        >抄送</view>
       </view>
 
       <view class="footer-actions">
         <!-- 催办：描边次级按钮，先弹确认再发通知，避免误触 -->
-        <view v-if="canUrge" class="action-btn action-btn--soft" @click="urgeVisible = true">
-          <up-icon name="bell" size="16" :color="headerIconColor"/>
+        <view
+            v-if="canUrge"
+            class="action-btn action-btn--soft"
+            @click="urgeVisible = true"
+        >
+          <up-icon
+              name="bell"
+              size="16"
+              :color="headerIconColor"
+          />
           <text class="action-btn__text">{{ urging ? '催办中...' : '催办审批人' }}</text>
         </view>
         <view
@@ -176,7 +256,13 @@
           @cancel="approvalVisible = false"
       >
         <view class="modal-body">
-          <up-textarea v-model="approvalDiscuss" placeholder="请输入审批意见" count :maxlength="200" :customStyle="textareaStyle"/>
+          <up-textarea
+              v-model="approvalDiscuss"
+              placeholder="请输入审批意见"
+              count
+              :maxlength="200"
+              :customStyle="textareaStyle"
+          />
         </view>
       </up-modal>
 

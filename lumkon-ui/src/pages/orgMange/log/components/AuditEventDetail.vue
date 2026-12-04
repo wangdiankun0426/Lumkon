@@ -9,7 +9,10 @@
       <template v-if="eventData">
         <section class="detail-section">
           <h3>基础信息</h3>
-          <el-descriptions :column="2" border>
+          <el-descriptions
+              :column="2"
+              border
+          >
             <el-descriptions-item label="事件">{{ eventData.actionName }}</el-descriptions-item>
             <el-descriptions-item label="结果">
               <el-tag :type="resultTagType">{{ eventData.resultName }}</el-tag>
@@ -22,8 +25,14 @@
             <el-descriptions-item label="来源IP">{{ eventData.sourceIp || '未记录' }}</el-descriptions-item>
             <el-descriptions-item label="来源地区">{{ eventData.ipRegion || '未记录' }}</el-descriptions-item>
             <el-descriptions-item label="链路标识">{{ eventData.traceId || '未记录' }}</el-descriptions-item>
-            <el-descriptions-item label="失败原因" :span="2">{{ eventData.failReason || '无' }}</el-descriptions-item>
-            <el-descriptions-item label="事件标识" :span="2">{{ eventData.eventId }}</el-descriptions-item>
+            <el-descriptions-item
+                label="失败原因"
+                :span="2"
+            >{{ eventData.failReason || '无' }}</el-descriptions-item>
+            <el-descriptions-item
+                label="事件标识"
+                :span="2"
+            >{{ eventData.eventId }}</el-descriptions-item>
           </el-descriptions>
         </section>
       </template>

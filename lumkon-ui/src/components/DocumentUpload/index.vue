@@ -7,7 +7,10 @@
     :before-close="handleClose"
     :close-on-click-modal="false"
   >
-    <el-form :model="form" label-width="auto">
+    <el-form
+        :model="form"
+        label-width="auto"
+    >
       <el-form-item label="选择文件">
         <el-upload
           class="document-uploader"
@@ -27,7 +30,10 @@
         </el-upload>
       </el-form-item>
 
-      <el-form-item v-if="uploadProgress.visible" label="上传进度">
+      <el-form-item
+          v-if="uploadProgress.visible"
+          label="上传进度"
+      >
         <div class="upload-progress-container">
           <el-progress
             :percentage="uploadProgress.percentage"
@@ -45,7 +51,12 @@
     <form-tip :tips="tipList"/>
     <template #footer>
       <div class="dialog-footer">
-        <el-button v-if="canResume" type="warning" @click="handleResume" :disabled="uploading">
+        <el-button
+            v-if="canResume"
+            type="warning"
+            @click="handleResume"
+            :disabled="uploading"
+        >
           继续上传
         </el-button>
         <el-button @click="handleClose">关闭</el-button>

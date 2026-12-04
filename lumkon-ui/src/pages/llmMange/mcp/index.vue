@@ -16,7 +16,11 @@
             :prefix-icon="Search"
             style="width: 300px"
         />
-        <el-button v-hasPermi="['llm:mcp:create']" type="primary" @click="handleOpenCreate">
+        <el-button
+            v-hasPermi="['llm:mcp:create']"
+            type="primary"
+            @click="handleOpenCreate"
+        >
           <el-icon><Plus /></el-icon>新增MCP服务
         </el-button>
       </div>
@@ -24,7 +28,7 @@
 
     <!-- MCP 卡片网格 -->
     <div
-        class="mcp-grid"
+        class="mcp-grid info-card-grid"
         v-if="mcpList.length"
     >
       <info-card
@@ -72,7 +76,10 @@
           :rules="formRules"
           label-width="100px"
       >
-        <el-form-item label="名称" prop="name">
+        <el-form-item
+            label="名称"
+            prop="name"
+        >
           <el-input
               v-model="mcpForm.name"
               placeholder="请输入名称"
@@ -80,12 +87,25 @@
               show-word-limit
           />
         </el-form-item>
-        <el-form-item label="传输类型" prop="transport">
-          <el-select v-model="mcpForm.transport" style="width: 100%">
-            <el-option label="HTTP" :value="2" />
+        <el-form-item
+            label="传输类型"
+            prop="transport"
+        >
+          <el-select
+              v-model="mcpForm.transport"
+              style="width: 100%"
+          >
+            <el-option
+                label="HTTP"
+                :value="2"
+            />
           </el-select>
         </el-form-item>
-        <el-form-item label="独立密钥" prop="secretKey" :required="!mcpForm.id">
+        <el-form-item
+            label="独立密钥"
+            prop="secretKey"
+            :required="!mcpForm.id"
+        >
           <el-input
               v-model="mcpForm.secretKey"
               type="password"
@@ -95,14 +115,20 @@
               show-password
           />
         </el-form-item>
-        <el-form-item label="URL" prop="url">
+        <el-form-item
+            label="URL"
+            prop="url"
+        >
           <el-input
               v-model="mcpForm.url"
               placeholder="如：http://127.0.0.1:8080/mcp"
               maxlength="200"
           />
         </el-form-item>
-        <el-form-item label="超时(秒)" prop="timeout">
+        <el-form-item
+            label="超时(秒)"
+            prop="timeout"
+        >
           <el-input-number
               v-model="mcpForm.timeout"
               :min="1"
@@ -110,7 +136,10 @@
               :step="1"
           />
         </el-form-item>
-        <el-form-item label="状态" prop="status">
+        <el-form-item
+            label="状态"
+            prop="status"
+        >
           <el-switch
               v-model="mcpForm.status"
               :active-value="1"
@@ -143,7 +172,10 @@
       />
       <template #footer>
         <div class="drawer-footer">
-          <el-button type="primary" @click="handleSubmit">保存</el-button>
+          <el-button
+              type="primary"
+              @click="handleSubmit"
+          >保存</el-button>
           <el-button @click="handleCloseForm">取消</el-button>
         </div>
       </template>

@@ -1,9 +1,18 @@
 <template>
-  <view class="contact-container safe-area-page" :class="themeClass">
-    <view class="contact-header" :style="navHeaderStyle()">
+  <view
+      class="contact-container safe-area-page"
+      :class="themeClass"
+  >
+    <view
+        class="contact-header"
+        :style="navHeaderStyle()"
+    >
       <text class="header-title">通讯录</text>
       <view class="header-sub">
-        <text v-if="isEmpty" class="sub-text">还没有联系人</text>
+        <text
+            v-if="isEmpty"
+            class="sub-text"
+        >还没有联系人</text>
         <template v-else-if="loaded && !keyword.trim()">
           <text class="sub-text">共</text>
           <text class="sub-num">{{ totalUser }}</text>
@@ -17,8 +26,15 @@
     </view>
 
     <view class="contact-search">
-      <view class="search-field" :class="{ 'is-active': searchFocused }">
-        <up-icon name="search" size="16" :color="searchIconColor"/>
+      <view
+          class="search-field"
+          :class="{ 'is-active': searchFocused }"
+      >
+        <up-icon
+            name="search"
+            size="16"
+            :color="searchIconColor"
+        />
         <input
             v-model="keyword"
             class="search-input"
@@ -28,8 +44,16 @@
             @focus="searchFocused = true"
             @blur="searchFocused = false"
         />
-        <view v-if="keyword" class="search-clear" @click="clearKeyword">
-          <up-icon name="close-circle-fill" size="16" :color="clearIconColor"></up-icon>
+        <view
+            v-if="keyword"
+            class="search-clear"
+            @click="clearKeyword"
+        >
+          <up-icon
+              name="close-circle-fill"
+              size="16"
+              :color="clearIconColor"
+          ></up-icon>
         </view>
       </view>
     </view>
@@ -39,16 +63,28 @@
         class="contact-list"
         @scrolltolower="loadUserList"
     >
-      <view v-if="!loaded || (loading && userList.length === 0)" class="loading-box">
+      <view
+          v-if="!loaded || (loading && userList.length === 0)"
+          class="loading-box"
+      >
         <up-loading-icon text="加载中..."/>
       </view>
 
-      <view v-else-if="userList.length === 0" class="empty-box">
-        <up-empty :text="keyword ? '没有匹配的联系人' : '还没有联系人'" icon="man-add-fill"/>
+      <view
+          v-else-if="userList.length === 0"
+          class="empty-box"
+      >
+        <up-empty
+            :text="keyword ? '没有匹配的联系人' : '还没有联系人'"
+            icon="man-add-fill"
+        />
       </view>
 
       <template v-else>
-        <view v-if="recentList.length > 0" class="section-block">
+        <view
+            v-if="recentList.length > 0"
+            class="section-block"
+        >
           <view class="section-head">
             <SectionTitle>最近联系</SectionTitle>
             <view class="section-more">
@@ -71,7 +107,10 @@
                     :name="item.name"
                     :size="48"
                 />
-                <view v-if="item.noReadCount > 0" class="avatar-badge badge-page">
+                <view
+                    v-if="item.noReadCount > 0"
+                    class="avatar-badge badge-page"
+                >
                   <text class="badge-text">{{ item.noReadCount > 99 ? '99+' : item.noReadCount }}</text>
                 </view>
               </view>
@@ -89,8 +128,14 @@
           </view>
 
           <view class="list-card">
-            <template v-for="(item, index) in userList" :key="item.id">
-              <view class="user-row" @click="handleUserClick(item)">
+            <template
+                v-for="(item, index) in userList"
+                :key="item.id"
+            >
+              <view
+                  class="user-row"
+                  @click="handleUserClick(item)"
+              >
                 <view class="row-avatar">
                   <user-avatar
                       type="user"
@@ -99,19 +144,32 @@
                       :name="item.name"
                       :size="44"
                   />
-                  <view v-if="item.noReadCount > 0" class="avatar-badge badge-card">
+                  <view
+                      v-if="item.noReadCount > 0"
+                      class="avatar-badge badge-card"
+                  >
                     <text class="badge-text">{{ item.noReadCount > 99 ? '99+' : item.noReadCount }}</text>
                   </view>
                 </view>
                 <view class="user-main">
                   <text class="user-name">{{ item.name }}</text>
-                  <text v-if="item.deptPath || item.deptName" class="user-dept">
+                  <text
+                      v-if="item.deptPath || item.deptName"
+                      class="user-dept"
+                  >
                     {{ item.deptPath || item.deptName }}
                   </text>
                 </view>
-                <up-icon name="arrow-right" size="13" :color="chevronColor"></up-icon>
+                <up-icon
+                    name="arrow-right"
+                    size="13"
+                    :color="chevronColor"
+                ></up-icon>
               </view>
-              <view v-if="index < userList.length - 1" class="row-divider"></view>
+              <view
+                  v-if="index < userList.length - 1"
+                  class="row-divider"
+              ></view>
             </template>
           </view>
         </view>
@@ -120,7 +178,10 @@
       </template>
     </scroll-view>
 
-    <AppTabbar :value="active" @change="handleOnTabChange"/>
+    <AppTabbar
+        :value="active"
+        @change="handleOnTabChange"
+    />
   </view>
 </template>
 

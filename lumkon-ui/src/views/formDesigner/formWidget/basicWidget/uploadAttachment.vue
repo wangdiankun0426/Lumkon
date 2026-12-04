@@ -23,10 +23,23 @@
         上传
       </el-button>
     </el-upload>
-    <div v-if="uploading || canResume" class="upload-progress">
-      <el-progress :percentage="uploadPercent" :stroke-width="6" :status="uploadFailed ? 'exception' : ''" />
+    <div
+        v-if="uploading || canResume"
+        class="upload-progress"
+    >
+      <el-progress
+          :percentage="uploadPercent"
+          :stroke-width="6"
+          :status="uploadFailed ? 'exception' : ''"
+      />
       <div class="upload-progress-status">{{ uploadStatusText }}</div>
-      <el-button v-if="canResume" type="warning" size="small" @click="handleResume" :disabled="uploading">
+      <el-button
+          v-if="canResume"
+          type="warning"
+          size="small"
+          @click="handleResume"
+          :disabled="uploading"
+      >
         继续上传
       </el-button>
     </div>
@@ -35,7 +48,12 @@
         :data="fileList"
         size="small"
     >
-      <el-table-column prop="name" label="名称" min-width="160" show-overflow-tooltip>
+      <el-table-column
+          prop="name"
+          label="名称"
+          min-width="160"
+          show-overflow-tooltip
+      >
         <template #default="{ row }">
           <el-link
               type="primary"
@@ -44,10 +62,30 @@
           >{{ row.name }}</el-link>
         </template>
       </el-table-column>
-      <el-table-column prop="sizeStr" label="大小" width="90" align="center" />
-      <el-table-column prop="ownerName" label="上传人" width="110" align="center"  />
-      <el-table-column prop="createdDt" label="上传时间" width="140" align="center" />
-      <el-table-column label="操作" width="150" fixed="right" align="center" >
+      <el-table-column
+          prop="sizeStr"
+          label="大小"
+          width="90"
+          align="center"
+      />
+      <el-table-column
+          prop="ownerName"
+          label="上传人"
+          width="110"
+          align="center"
+      />
+      <el-table-column
+          prop="createdDt"
+          label="上传时间"
+          width="140"
+          align="center"
+      />
+      <el-table-column
+          label="操作"
+          width="150"
+          fixed="right"
+          align="center"
+      >
         <template #default="{ row, $index }">
           <el-button
               v-if="props.widget.config.downloadable"

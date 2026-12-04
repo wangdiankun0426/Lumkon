@@ -8,7 +8,12 @@
               <el-icon><Histogram /></el-icon>
               <span>部门架构</span>
             </div>
-            <el-button type="primary" link size="small" @click="getDeptTree">
+            <el-button
+                type="primary"
+                link
+                size="small"
+                @click="getDeptTree"
+            >
               <el-icon><Refresh /></el-icon>
               <span>刷新</span>
             </el-button>
@@ -31,31 +36,74 @@
     <div class="user-list-box">
       <el-card class="query-filter">
         <!--查询条件-->
-        <el-form :model="userQuery" label-width="auto">
+        <el-form
+            :model="userQuery"
+            label-width="auto"
+        >
           <el-row :gutter="16">
-            <el-col :xs="24" :sm="12" :md="8">
+            <el-col
+                :xs="24"
+                :sm="12"
+                :md="8"
+            >
               <el-form-item label="用户名">
-                <el-input v-model="userQuery.name" clearable placeholder="选择输入用户名"/>
+                <el-input
+                    v-model="userQuery.name"
+                    clearable
+                    placeholder="选择输入用户名"
+                />
               </el-form-item>
             </el-col>
-            <el-col :xs="24" :sm="12" :md="8">
+            <el-col
+                :xs="24"
+                :sm="12"
+                :md="8"
+            >
               <el-form-item label="登录名">
-                <el-input v-model="userQuery.loginName" clearable placeholder="选择输入登录名"/>
+                <el-input
+                    v-model="userQuery.loginName"
+                    clearable
+                    placeholder="选择输入登录名"
+                />
               </el-form-item>
             </el-col>
-            <el-col :xs="24" :sm="12" :md="8">
+            <el-col
+                :xs="24"
+                :sm="12"
+                :md="8"
+            >
               <el-form-item label="手机号">
-                <el-input v-model="userQuery.phone" clearable placeholder="选择输入手机号"/>
+                <el-input
+                    v-model="userQuery.phone"
+                    clearable
+                    placeholder="选择输入手机号"
+                />
               </el-form-item>
             </el-col>
-            <el-col :xs="24" :sm="12" :md="8">
+            <el-col
+                :xs="24"
+                :sm="12"
+                :md="8"
+            >
               <el-form-item label="邮箱">
-                <el-input v-model="userQuery.email" clearable placeholder="选择输入邮箱"/>
+                <el-input
+                    v-model="userQuery.email"
+                    clearable
+                    placeholder="选择输入邮箱"
+                />
               </el-form-item>
             </el-col>
-            <el-col :xs="24" :sm="12" :md="8">
+            <el-col
+                :xs="24"
+                :sm="12"
+                :md="8"
+            >
               <el-form-item label="性别">
-                <el-select v-model="userQuery.sex" clearable placeholder="选择性别">
+                <el-select
+                    v-model="userQuery.sex"
+                    clearable
+                    placeholder="选择性别"
+                >
                   <el-option
 
                       v-for="item in sexOptions"
@@ -66,9 +114,17 @@
                 </el-select>
               </el-form-item>
             </el-col>
-            <el-col :xs="24" :sm="12" :md="8">
+            <el-col
+                :xs="24"
+                :sm="12"
+                :md="8"
+            >
               <el-form-item label="状态">
-                <el-select v-model="userQuery.status" clearable placeholder="选择状态">
+                <el-select
+                    v-model="userQuery.status"
+                    clearable
+                    placeholder="选择状态"
+                >
                   <el-option
                       v-for="item in statusOptions"
                       :key="item.value"
@@ -118,22 +174,82 @@
           highlight-current-row
           height="calc(100vh - 294px)"
       >
-        <el-table-column label="" width="60" align="center">
+        <el-table-column
+            label=""
+            width="60"
+            align="center"
+        >
           <template #default="scope">
-            <user-avatar :user-id="scope.row.id" :size="36" />
+            <user-avatar
+                :user-id="scope.row.id"
+                :size="36"
+            />
           </template>
         </el-table-column>
-        <el-table-column prop="name" label="用户名" width="120" align="center"/>
-        <el-table-column prop="loginName" label="登录名" width="120" align="center"/>
-        <el-table-column prop="sexName" label="性别" align="center"/>
-        <el-table-column prop="statusName" label="状态" align="center"/>
-        <el-table-column prop="phone" label="手机号" width="180" align="center"/>
-        <el-table-column prop="email" label="邮箱" width="200" align="center"/>
-        <el-table-column prop="createdByName" label="创建人" width="120" align="center"/>
-        <el-table-column prop="createdDt" label="创建时间" width="180" align="center"/>
-        <el-table-column prop="updatedByName" label="修改人" width="120" align="center"/>
-        <el-table-column prop="updatedDt" label="修改时间" width="180" align="center"/>
-        <el-table-column fixed="right" label="操作" width="140" align="center">
+        <el-table-column
+            prop="name"
+            label="用户名"
+            width="120"
+            align="center"
+        />
+        <el-table-column
+            prop="loginName"
+            label="登录名"
+            width="120"
+            align="center"
+        />
+        <el-table-column
+            prop="sexName"
+            label="性别"
+            align="center"
+        />
+        <el-table-column
+            prop="statusName"
+            label="状态"
+            align="center"
+        />
+        <el-table-column
+            prop="phone"
+            label="手机号"
+            width="180"
+            align="center"
+        />
+        <el-table-column
+            prop="email"
+            label="邮箱"
+            width="200"
+            align="center"
+        />
+        <el-table-column
+            prop="createdByName"
+            label="创建人"
+            width="120"
+            align="center"
+        />
+        <el-table-column
+            prop="createdDt"
+            label="创建时间"
+            width="180"
+            align="center"
+        />
+        <el-table-column
+            prop="updatedByName"
+            label="修改人"
+            width="120"
+            align="center"
+        />
+        <el-table-column
+            prop="updatedDt"
+            label="修改时间"
+            width="180"
+            align="center"
+        />
+        <el-table-column
+            fixed="right"
+            label="操作"
+            width="140"
+            align="center"
+        >
           <template #default="scope">
             <el-button
                 type="success"
@@ -185,14 +301,34 @@
       :before-close="closeUserForm"
       :close-on-click-modal="false"
   >
-    <el-form :model="userForm" label-width="auto" :rules="userFormRules" ref="userFormRef">
-      <el-form-item label="用户名" prop="name">
-        <el-input v-model="userForm.name" placeholder="请输入用户名"/>
+    <el-form
+        :model="userForm"
+        label-width="auto"
+        :rules="userFormRules"
+        ref="userFormRef"
+    >
+      <el-form-item
+          label="用户名"
+          prop="name"
+      >
+        <el-input
+            v-model="userForm.name"
+            placeholder="请输入用户名"
+        />
       </el-form-item>
-      <el-form-item label="登录名" prop="loginName">
-        <el-input v-model="userForm.loginName" placeholder="请输入登录名"/>
+      <el-form-item
+          label="登录名"
+          prop="loginName"
+      >
+        <el-input
+            v-model="userForm.loginName"
+            placeholder="请输入登录名"
+        />
       </el-form-item>
-      <el-form-item label="用户部门" prop="deptId">
+      <el-form-item
+          label="用户部门"
+          prop="deptId"
+      >
         <el-tree-select
             v-model="userForm.deptId"
             :data="deptTree"
@@ -204,7 +340,11 @@
         />
       </el-form-item>
       <el-form-item label="用户角色">
-        <el-select v-model="userForm.roleIds" placeholder="选择用户角色" multiple>
+        <el-select
+            v-model="userForm.roleIds"
+            placeholder="选择用户角色"
+            multiple
+        >
           <el-option
               v-for="item in roleList"
               :key="item.id"
@@ -216,13 +356,28 @@
           </el-option>
         </el-select>
       </el-form-item>
-      <el-form-item label="手机号" prop="phone">
-        <el-input v-model="userForm.phone" placeholder="请输入手机号"/>
+      <el-form-item
+          label="手机号"
+          prop="phone"
+      >
+        <el-input
+            v-model="userForm.phone"
+            placeholder="请输入手机号"
+        />
       </el-form-item>
-      <el-form-item label="邮箱" prop="email">
-        <el-input v-model="userForm.email" placeholder="请输入邮箱"/>
+      <el-form-item
+          label="邮箱"
+          prop="email"
+      >
+        <el-input
+            v-model="userForm.email"
+            placeholder="请输入邮箱"
+        />
       </el-form-item>
-      <el-form-item label="性别" prop="sex">
+      <el-form-item
+          label="性别"
+          prop="sex"
+      >
         <el-radio-group v-model="userForm.sex">
           <el-radio
               v-for="item in sexOptions"
@@ -233,7 +388,10 @@
           </el-radio>
         </el-radio-group>
       </el-form-item>
-      <el-form-item label="状态" prop="status">
+      <el-form-item
+          label="状态"
+          prop="status"
+      >
         <el-switch
             v-model="userForm.status"
             :active-value="1"
@@ -255,7 +413,10 @@
     </el-form>
     <template #footer>
       <div class="drawer-footer">
-        <el-button type="primary" @click="submitUserForm">保存</el-button>
+        <el-button
+            type="primary"
+            @click="submitUserForm"
+        >保存</el-button>
         <el-button @click="closeUserForm">取消</el-button>
       </div>
     </template>

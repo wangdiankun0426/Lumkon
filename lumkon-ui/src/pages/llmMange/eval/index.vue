@@ -25,7 +25,7 @@
     </div>
     <!-- 评测集卡片网格 -->
     <div
-        class="eval-grid"
+        class="eval-grid info-card-grid"
         v-if="evalSetList.length"
     >
       <info-card
@@ -33,7 +33,7 @@
           :key="item.id"
           :icon="DataAnalysis"
           :title="item.name"
-          :description="cardDescription(item)"
+          :description="item.description"
           :tag="cardTag(item)"
           :actions="cardActions(item)"
       />
@@ -74,7 +74,10 @@
           :rules="formRules"
           ref="formRef"
       >
-        <el-form-item label="名称" prop="name">
+        <el-form-item
+            label="名称"
+            prop="name"
+        >
           <el-input
               v-model="form.name"
               placeholder="请输入名称"
@@ -82,7 +85,10 @@
               show-word-limit
           />
         </el-form-item>
-        <el-form-item label="知识库" prop="kbId">
+        <el-form-item
+            label="知识库"
+            prop="kbId"
+        >
           <el-select
               v-model="form.kbId"
               placeholder="请选择知识库"
@@ -98,7 +104,10 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="描述" prop="description">
+        <el-form-item
+            label="描述"
+            prop="description"
+        >
           <el-input
               v-model="form.description"
               type="textarea"
@@ -119,12 +128,18 @@
       />
       <template #footer>
         <div class="drawer-footer">
-          <el-button type="primary" @click="handleSubmitForm">保存</el-button>
+          <el-button
+              type="primary"
+              @click="handleSubmitForm"
+          >保存</el-button>
           <el-button @click="handleCloseForm">取消</el-button>
         </div>
       </template>
     </el-drawer>
-    <eval-items-drawer ref="itemsDrawerRef" @saved="loadEvalSetList" />
+    <eval-items-drawer
+        ref="itemsDrawerRef"
+        @saved="loadEvalSetList"
+    />
     <eval-runs-drawer ref="runsDrawerRef" />
   </div>
 </template>
@@ -315,15 +330,6 @@ function loadEvalSetList(): void {
     evalSetList.value = res.data.rows || []
     total.value = res.data.total || 0
   })
-}
-
-/**
- * 卡片描述，题数前置便于扫读
- * @param item 评测集行数据
- */
-function cardDescription(item: KbEvalSetRow): string {
-  const desc = item.description || '暂无描述'
-  return `共 ${item.itemCount || 0} 题 · ${desc}`
 }
 
 /**

@@ -1,6 +1,12 @@
 <template>
-  <view class="message-container safe-area-page" :class="themeClass">
-    <PageHeader title="消息" @back="handleBack"/>
+  <view
+      class="message-container safe-area-page"
+      :class="themeClass"
+  >
+    <PageHeader
+        title="消息"
+        @back="handleBack"
+    />
 
     <!-- 筛选标签：只看已读/未读，数量与列表都由接口按同一条 SQL 条件返回 -->
     <view class="msg-filter">
@@ -12,7 +18,10 @@
           @click="handleFilterChange(chip.key)"
       >
         <text class="filter-chip__text">{{ chip.label }}</text>
-        <text v-if="chip.count > 0" class="filter-chip__count">{{ chip.count }}</text>
+        <text
+            v-if="chip.count > 0"
+            class="filter-chip__count"
+        >{{ chip.count }}</text>
       </view>
     </view>
 
@@ -23,13 +32,22 @@
         @scrolltolower="loadMoreMessages"
     >
       <!-- 加载中 -->
-      <view v-if="loading && messageList.length === 0" class="loading-box">
+      <view
+          v-if="loading && messageList.length === 0"
+          class="loading-box"
+      >
         <up-loading-icon text="加载中..."/>
       </view>
 
       <!-- 空状态 -->
-      <view v-else-if="messageList.length === 0" class="empty-box">
-        <up-empty :text="emptyText" icon="chat-fill"/>
+      <view
+          v-else-if="messageList.length === 0"
+          class="empty-box"
+      >
+        <up-empty
+            :text="emptyText"
+            icon="chat-fill"
+        />
       </view>
 
       <!-- 消息卡片 -->
@@ -42,7 +60,10 @@
             @click="handleMsgClick(item)"
         >
           <view class="card-top">
-            <view class="type-pill" :class="'pill-' + pillKey(item.type)">
+            <view
+                class="type-pill"
+                :class="'pill-' + pillKey(item.type)"
+            >
               <view class="pill-dot"></view>
               <text class="pill-text">{{ typeText(item.type) }}</text>
             </view>
@@ -50,12 +71,22 @@
             <text class="card-time">{{ shortTime(item.createdDt) }}</text>
           </view>
           <text class="card-content">{{ item.content }}</text>
-          <view v-if="isFlowMessage(item)" class="card-foot">
+          <view
+              v-if="isFlowMessage(item)"
+              class="card-foot"
+          >
             <text class="link-text">详情</text>
-            <up-icon name="arrow-right" size="11" :color="linkColor"/>
+            <up-icon
+                name="arrow-right"
+                size="11"
+                :color="linkColor"
+            />
           </view>
         </view>
-        <up-loadmore :status="loadStatus" class="list-loadmore"/>
+        <up-loadmore
+            :status="loadStatus"
+            class="list-loadmore"
+        />
       </template>
     </scroll-view>
   </view>

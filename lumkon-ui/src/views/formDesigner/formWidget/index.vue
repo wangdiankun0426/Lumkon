@@ -7,7 +7,10 @@
       @dragleave="handleDragLeave"
       @drop.prevent="handleDropWidget"
   >
-    <center v-if="props.designer.widgetList.length === 0" class="form-empty"> 请从左侧组件库中选择一个组件 </center>
+    <center
+        v-if="props.designer.widgetList.length === 0"
+        class="form-empty"
+    > 请从左侧组件库中选择一个组件 </center>
     <el-form
         v-else
         :label-position="props.designer.formConfig.position"

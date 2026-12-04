@@ -1,5 +1,8 @@
 <template>
-  <div v-if="references && references.length" class="chat-references">
+  <div
+      v-if="references && references.length"
+      class="chat-references"
+  >
     <div class="chat-references-title">
       <span>参考文档</span>
     </div>
@@ -11,7 +14,10 @@
           :title="ref.objName"
           @click="handlePreview(ref)"
       >
-        <DocumentIcon class="chat-references-icon" :ext="getExt(ref.objName)" />
+        <DocumentIcon
+            class="chat-references-icon"
+            :ext="getExt(ref.objName)"
+        />
         <span class="chat-references-name">{{ ref.objName }}</span>
       </li>
     </ul>

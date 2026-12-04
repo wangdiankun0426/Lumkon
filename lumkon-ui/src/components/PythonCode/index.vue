@@ -1,32 +1,62 @@
 <template>
-  <div class="py-code" :class="{ 'is-edit': !readonly }">
+  <div
+      class="py-code"
+      :class="{ 'is-edit': !readonly }"
+  >
     <div class="py-code__bar">
       <span class="py-code__dot"></span>
       <span class="py-code__lang">Python</span>
       <span class="py-code__file">main.py</span>
       <span class="py-code__bar-right">
-        <span v-if="!readonly" class="py-code__stat">行 {{ cursor.ln }}，列 {{ cursor.col }}</span>
+        <span
+            v-if="!readonly"
+            class="py-code__stat"
+        >行 {{ cursor.ln }}，列 {{ cursor.col }}</span>
         <span class="py-code__stat">{{ lineCount }} 行</span>
         <slot name="actions" />
       </span>
     </div>
 
-    <div v-if="readonly" class="py-code__view">
+    <div
+        v-if="readonly"
+        class="py-code__view"
+    >
       <template v-if="modelValue">
         <div class="py-code__gutter">
-          <span v-for="n in lineCount" :key="n" class="py-code__ln">{{ n }}</span>
+          <span
+              v-for="n in lineCount"
+              :key="n"
+              class="py-code__ln"
+          >{{ n }}</span>
         </div>
         <pre class="py-code__pre"><code v-html="viewHtml"></code></pre>
       </template>
-      <div v-else class="py-code__empty">暂无脚本，点击「编辑」编写 main(params) 函数</div>
+      <div
+          v-else
+          class="py-code__empty"
+      >暂无脚本，点击「编辑」编写 main(params) 函数</div>
     </div>
 
-    <div v-else class="py-code__edit">
-      <div ref="gutterRef" class="py-code__gutter">
-        <span v-for="n in lineCount" :key="n" class="py-code__ln">{{ n }}</span>
+    <div
+        v-else
+        class="py-code__edit"
+    >
+      <div
+          ref="gutterRef"
+          class="py-code__gutter"
+      >
+        <span
+            v-for="n in lineCount"
+            :key="n"
+            class="py-code__ln"
+        >{{ n }}</span>
       </div>
       <div class="py-code__area">
-        <pre ref="preRef" class="py-code__pre" aria-hidden="true"><code v-html="editHtml"></code></pre>
+        <pre
+            ref="preRef"
+            class="py-code__pre"
+            aria-hidden="true"
+        ><code v-html="editHtml"></code></pre>
         <textarea
             ref="taRef"
             class="py-code__ta"

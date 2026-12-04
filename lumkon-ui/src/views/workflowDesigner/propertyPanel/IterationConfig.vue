@@ -10,7 +10,12 @@
           clearable
           @change="emit('update')"
       >
-        <el-option v-for="w in workflowList" :key="w.id" :label="w.name" :value="w.id" />
+        <el-option
+            v-for="w in workflowList"
+            :key="w.id"
+            :label="w.name"
+            :value="w.id"
+        />
       </el-select>
     </el-form-item>
     <el-form-item label="迭代数组">
@@ -33,7 +38,10 @@
       />
     </el-form-item>
     <el-form-item label="单项失败时">
-      <el-radio-group v-model="form.config.failStrategy" @change="emit('update')">
+      <el-radio-group
+          v-model="form.config.failStrategy"
+          @change="emit('update')"
+      >
         <el-radio value="abort">终止迭代</el-radio>
         <el-radio value="skip">跳过继续</el-radio>
       </el-radio-group>
@@ -53,7 +61,11 @@
         class="var-row"
     >
       <span class="var-label">{{ b.label }}</span>
-      <code class="var-code" :title="b.value" v-text="b.value"></code>
+      <code
+          class="var-code"
+          :title="b.value"
+          v-text="b.value"
+      ></code>
     </div>
   </div>
 </template>

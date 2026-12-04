@@ -1,7 +1,13 @@
 <template>
-  <div class="my-box safe-area-page" :class="themeClass">
+  <div
+      class="my-box safe-area-page"
+      :class="themeClass"
+  >
     <!-- 头部：渐变个人卡 -->
-    <div class="my-header" :style="headerStyle">
+    <div
+        class="my-header"
+        :style="headerStyle"
+    >
       <div class="my-avatar-row">
         <view class="my-avatar-ring">
           <UserAvatar
@@ -16,7 +22,11 @@
           <text class="my-name-text">{{userInfo.name}}</text>
           <text class="my-dept-text">{{userInfo.deptPath}}</text>
           <view class="my-tenant-chip">
-            <up-icon name="home-fill" size="10" :color="getOnFillColor(isDark)"/>
+            <up-icon
+                name="home-fill"
+                size="10"
+                :color="getOnFillColor(isDark)"
+            />
             <text class="my-tenant-text">{{userInfo.tenantName || '未分配租户'}}</text>
           </view>
         </div>
@@ -24,8 +34,15 @@
     </div>
 
     <!-- 中部：分组列表卡，小程序普通 view 不支持滚动容器，必须用 scroll-view -->
-    <scroll-view class="my-content" scroll-y>
-      <view class="section-card" v-for="section in funcSections" :key="section.key">
+    <scroll-view
+        class="my-content"
+        scroll-y
+    >
+      <view
+          class="section-card"
+          v-for="section in funcSections"
+          :key="section.key"
+      >
         <view class="section-head">
           <SectionTitle>{{ section.title }}</SectionTitle>
         </view>
@@ -36,19 +53,30 @@
             :key="item.url || item.key"
             @click="goFunc(item)"
         >
-          <view class="row-icon" :style="{backgroundColor: item.bgColor}">
+          <view
+              class="row-icon"
+              :style="{backgroundColor: item.bgColor}"
+          >
             <ThemeGlyph
                 v-if="item.glyph"
                 :dark="isDark"
                 size="small"
                 :style="{color: item.color}"
             />
-            <up-icon v-else :name="item.icon" size="17" :color="item.color"></up-icon>
+            <up-icon
+                v-else
+                :name="item.icon"
+                size="17"
+                :color="item.color"
+            ></up-icon>
           </view>
           <text class="row-title">{{ item.label }}</text>
 
           <!-- 当前租户在标题右侧显示租户名 -->
-          <text v-if="item.action === 'tenant'" class="row-value">{{ userInfo.tenantName || '未分配' }}</text>
+          <text
+              v-if="item.action === 'tenant'"
+              class="row-value"
+          >{{ userInfo.tenantName || '未分配' }}</text>
 
           <!-- 主题入口用开关表达当前状态，点击整行同样生效 -->
           <up-switch
@@ -58,14 +86,22 @@
               :active-color="switchColor"
               :inactive-color="switchOffColor"
           />
-          <up-icon v-else name="arrow-right" size="12" :color="chevronColor"/>
+          <up-icon
+              v-else
+              name="arrow-right"
+              size="12"
+              :color="chevronColor"
+          />
         </view>
       </view>
     </scroll-view>
 
     <!-- 底部：退出登录 + 版本号，内边距避让上探约 26px 的 AI 圆钮 -->
     <div class="my-footer">
-      <view class="logout-btn" @click="modalVisible = true">
+      <view
+          class="logout-btn"
+          @click="modalVisible = true"
+      >
         <text class="logout-text">退出登录</text>
       </view>
       <text class="version-text">v{{ appVersion }}</text>
@@ -90,7 +126,10 @@
       />
     </view>
 
-    <AppTabbar :value="active" @change="handleOnTabChange"/>
+    <AppTabbar
+        :value="active"
+        @change="handleOnTabChange"
+    />
   </div>
 </template>
 <script setup lang="ts">

@@ -1,5 +1,8 @@
 <template>
-  <div class="start-node" :class="{ selected }">
+  <div
+      class="start-node"
+      :class="{ selected }"
+  >
     <span class="node-ico">
       <el-icon :size="16"><VideoPlay /></el-icon>
     </span>

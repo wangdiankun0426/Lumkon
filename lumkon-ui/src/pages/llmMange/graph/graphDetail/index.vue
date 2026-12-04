@@ -3,7 +3,10 @@
     <!-- 顶部 header -->
     <div class="detail-header">
       <div class="detail-header-left">
-        <el-button text @click="handleBack">
+        <el-button
+            text
+            @click="handleBack"
+        >
           <el-icon><ArrowLeft /></el-icon>返回
         </el-button>
         <el-divider direction="vertical" />
@@ -13,10 +16,24 @@
         </div>
       </div>
       <div class="detail-header-right">
-        <el-tag size="small" effect="light">实体 {{ entityTotal }}</el-tag>
-        <el-tag size="small" effect="light">关系 {{ relationList.length }}</el-tag>
-        <el-tag size="small" effect="light" v-if="graphStats.typeDistribution">类型 {{ Object.keys(graphStats.typeDistribution).length }}种</el-tag>
-        <el-tag size="small" effect="light" v-if="graphStats.componentCount >= 0">连通分量 {{ graphStats.componentCount }}</el-tag>
+        <el-tag
+            size="small"
+            effect="light"
+        >实体 {{ entityTotal }}</el-tag>
+        <el-tag
+            size="small"
+            effect="light"
+        >关系 {{ relationList.length }}</el-tag>
+        <el-tag
+            size="small"
+            effect="light"
+            v-if="graphStats.typeDistribution"
+        >类型 {{ Object.keys(graphStats.typeDistribution).length }}种</el-tag>
+        <el-tag
+            size="small"
+            effect="light"
+            v-if="graphStats.componentCount >= 0"
+        >连通分量 {{ graphStats.componentCount }}</el-tag>
       </div>
     </div>
 
@@ -24,22 +41,55 @@
     <div class="detail-body">
       <!-- 左侧面板 -->
       <div class="entity-panel">
-        <el-tabs v-model="leftTab" class="panel-tabs">
-          <el-tab-pane label="实体" name="entity">
+        <el-tabs
+            v-model="leftTab"
+            class="panel-tabs"
+        >
+          <el-tab-pane
+              label="实体"
+              name="entity"
+          >
             <div class="panel-tab-header">
-              <el-input v-model="keyword" placeholder="搜索实体名称" clearable :prefix-icon="Search" size="small" />
+              <el-input
+                  v-model="keyword"
+                  placeholder="搜索实体名称"
+                  clearable
+                  :prefix-icon="Search"
+                  size="small"
+              />
             </div>
             <!-- 类型筛选 -->
-            <div class="type-filter" v-if="typeOptions.length > 1">
-              <el-checkbox v-model="typeAll" @change="handleTypeAllChange">全选</el-checkbox>
-              <el-checkbox-group v-model="selectedTypes" @change="handleTypeFilterChange" class="type-checkbox-group">
-                <el-checkbox v-for="t in typeOptions" :key="t" :value="t">
-                  <span class="type-dot" :style="{ backgroundColor: getTypeColor(t) }"></span>
+            <div
+                class="type-filter"
+                v-if="typeOptions.length > 1"
+            >
+              <el-checkbox
+                  v-model="typeAll"
+                  @change="handleTypeAllChange"
+              >全选</el-checkbox>
+              <el-checkbox-group
+                  v-model="selectedTypes"
+                  @change="handleTypeFilterChange"
+                  class="type-checkbox-group"
+              >
+                <el-checkbox
+                    v-for="t in typeOptions"
+                    :key="t"
+                    :value="t"
+                >
+                  <span
+                      class="type-dot"
+                      :style="{ backgroundColor: getTypeColor(t) }"
+                  ></span>
                   {{ t }}
                 </el-checkbox>
               </el-checkbox-group>
             </div>
-            <div ref="entityListRef" class="entity-list" @scroll="handleEntityScroll">
+            <div
+                ref="entityListRef"
+                class="entity-list"
+                @scroll="handleEntityScroll"
+            >
               <div
                   v-for="item in filteredEntityList"
                   :key="item.id"
@@ -48,21 +98,47 @@
                   @click="handleLocateEntity(item)"
                   @dblclick="handleOpenDetail(item)"
               >
-                <span class="entity-type-dot" :style="{ backgroundColor: getTypeColor(item.type) }"></span>
-                <span class="entity-item-name" :title="item.name">{{ item.name }}</span>
-                <span class="entity-item-type" :style="{ color: getTypeColor(item.type), backgroundColor: getTypeColor(item.type) + '1f' }">
+                <span
+                    class="entity-type-dot"
+                    :style="{ backgroundColor: getTypeColor(item.type) }"
+                ></span>
+                <span
+                    class="entity-item-name"
+                    :title="item.name"
+                >{{ item.name }}</span>
+                <span
+                    class="entity-item-type"
+                    :style="{ color: getTypeColor(item.type), backgroundColor: getTypeColor(item.type) + '1f' }"
+                >
                   {{ item.type || '未分类' }}
                 </span>
               </div>
-              <el-empty v-if="!filteredEntityList.length && !entityLoading" :image-size="60" description="暂无实体" />
-              <div v-if="entityLoading" class="entity-load-tip">加载中...</div>
-              <div v-else-if="entityFinished && entityList.length" class="entity-load-tip">没有更多了</div>
+              <el-empty
+                  v-if="!filteredEntityList.length && !entityLoading"
+                  :image-size="60"
+                  description="暂无实体"
+              />
+              <div
+                  v-if="entityLoading"
+                  class="entity-load-tip"
+              >加载中...</div>
+              <div
+                  v-else-if="entityFinished && entityList.length"
+                  class="entity-load-tip"
+              >没有更多了</div>
             </div>
           </el-tab-pane>
-          <el-tab-pane label="社区报告" name="community" v-if="graphId">
+          <el-tab-pane
+              label="社区报告"
+              name="community"
+              v-if="graphId"
+          >
             <div class="community-panel">
               <div class="community-header">
-                <el-tag size="small" :type="communityStatusTag.type">{{ communityStatusTag.label }}</el-tag>
+                <el-tag
+                    size="small"
+                    :type="communityStatusTag.type"
+                >{{ communityStatusTag.label }}</el-tag>
                 <el-button
                     v-hasPermi="['kg:community:generate']"
                     size="small"
@@ -71,19 +147,35 @@
                     @click="handleGenerateCommunity"
                 >{{ graph.communityStatus === 3 ? '重新生成' : '生成报告' }}</el-button>
               </div>
-              <div class="community-tip" v-if="graph.communityStatus === 2">报告生成中，完成后自动刷新</div>
-              <div class="community-list" v-hasPermi="['kg:community:query']">
+              <div
+                  class="community-tip"
+                  v-if="graph.communityStatus === 2"
+              >报告生成中，完成后自动刷新</div>
+              <div
+                  class="community-list"
+                  v-hasPermi="['kg:community:query']"
+              >
                 <div
                     v-for="item in communityList"
                     :key="item.id"
                     class="community-item"
                     @click="handleOpenCommunity(item)"
                 >
-                  <div class="community-item-title" :title="item.title">{{ item.title }}</div>
+                  <div
+                      class="community-item-title"
+                      :title="item.title"
+                  >{{ item.title }}</div>
                   <div class="community-item-meta">实体 {{ item.entityCount }} · {{ formatDate(item.createdDt) }}</div>
                 </div>
-                <el-empty v-if="!communityList.length && !communityLoading" :image-size="60" description="暂无社区报告" />
-                <div v-if="communityLoading" class="entity-load-tip">加载中...</div>
+                <el-empty
+                    v-if="!communityList.length && !communityLoading"
+                    :image-size="60"
+                    description="暂无社区报告"
+                />
+                <div
+                    v-if="communityLoading"
+                    class="entity-load-tip"
+                >加载中...</div>
               </div>
             </div>
           </el-tab-pane>
@@ -97,21 +189,49 @@
               style="width: 200px"
               @change="handleLayoutChange"
           >
-            <el-option label="力导向" value="force" />
-            <el-option label="圆形" value="circular" />
-            <el-option label="层次" value="dagre" />
+            <el-option
+                label="力导向"
+                value="force"
+            />
+            <el-option
+                label="圆形"
+                value="circular"
+            />
+            <el-option
+                label="层次"
+                value="dagre"
+            />
           </el-select>
-          <el-button size="small" @click="handleFitView">适配</el-button>
-          <el-button size="small" @click="handleResetExpand" v-if="expandedNodeIds.size > 0">重置展开</el-button>
-          <span class="toolbar-tip" v-if="entityTotal > MAX_GRAPH_NODES">已显示前 {{ MAX_GRAPH_NODES }} 个节点，共 {{ entityTotal }} 个实体</span>
+          <el-button
+              size="small"
+              @click="handleFitView"
+          >适配</el-button>
+          <el-button
+              size="small"
+              @click="handleResetExpand"
+              v-if="expandedNodeIds.size > 0"
+          >重置展开</el-button>
+          <span
+              class="toolbar-tip"
+              v-if="entityTotal > MAX_GRAPH_NODES"
+          >已显示前 {{ MAX_GRAPH_NODES }} 个节点，共 {{ entityTotal }} 个实体</span>
         </div>
-        <div class="graph-canvas" ref="canvasRef"></div>
+        <div
+            class="graph-canvas"
+            ref="canvasRef"
+        ></div>
       </div>
       <!-- 右侧详情面板 -->
-      <div class="detail-panel" v-if="detailVisible">
+      <div
+          class="detail-panel"
+          v-if="detailVisible"
+      >
         <div class="detail-panel-header">
           <span class="detail-panel-title">实体详情</span>
-          <el-icon class="detail-panel-close" @click="detailVisible = false"><Close /></el-icon>
+          <el-icon
+              class="detail-panel-close"
+              @click="detailVisible = false"
+          ><Close /></el-icon>
         </div>
         <div class="detail-panel-body">
           <div class="detail-row">
@@ -127,17 +247,36 @@
             <span class="detail-value">{{ detailEntity.description || '-' }}</span>
           </div>
           <div class="detail-sub-title">关联实体 ({{ detailNeighbors.length }})</div>
-          <div class="detail-neighbor" v-for="n in detailNeighbors" :key="n.id" @click="handleLocateEntity(n)">
-            <span class="neighbor-dot" :style="{ backgroundColor: getTypeColor(n.type) }"></span>
+          <div
+              class="detail-neighbor"
+              v-for="n in detailNeighbors"
+              :key="n.id"
+              @click="handleLocateEntity(n)"
+          >
+            <span
+                class="neighbor-dot"
+                :style="{ backgroundColor: getTypeColor(n.type) }"
+            ></span>
             <span class="neighbor-name">{{ n.name }}</span>
           </div>
-          <el-empty v-if="!detailNeighbors.length" :image-size="40" description="暂无关联" />
+          <el-empty
+              v-if="!detailNeighbors.length"
+              :image-size="40"
+              description="暂无关联"
+          />
         </div>
       </div>
     </div>
 
-    <el-drawer v-model="communityDetailVisible" title="社区报告详情" size="480px">
-      <div class="community-detail" v-if="communityDetail.id">
+    <el-drawer
+        v-model="communityDetailVisible"
+        title="社区报告详情"
+        size="480px"
+    >
+      <div
+          class="community-detail"
+          v-if="communityDetail.id"
+      >
         <div class="community-detail-title">{{ communityDetail.title }}</div>
         <div class="community-detail-meta">实体 {{ communityDetail.entityCount }} · {{ formatDate(communityDetail.createdDt) }}</div>
         <div class="community-detail-report">{{ communityDetail.report }}</div>

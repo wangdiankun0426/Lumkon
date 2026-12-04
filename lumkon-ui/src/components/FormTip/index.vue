@@ -1,5 +1,10 @@
 <template>
-  <el-alert v-if="tipLines.length" type="info" :closable="false" show-icon>
+  <el-alert
+      v-if="tipLines.length"
+      type="info"
+      :closable="false"
+      show-icon
+  >
     <template #title>
       <div class="form-tip">
         <div

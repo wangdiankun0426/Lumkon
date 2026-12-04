@@ -7,29 +7,64 @@
     />
 
     <div class="monitor-stat-row">
-      <StatCard label="总请求数" :value="summary?.totalCount ?? 0" unit="次" />
-      <StatCard label="平均 QPS" :value="avgQps" unit="/s" />
-      <StatCard label="平均响应耗时" :value="summary?.avgCost ?? 0" unit="ms" />
-      <StatCard label="错误率" :value="errorRate" unit="%" :type="Number(errorRate) > 5 ? 'danger' : 'primary'" />
+      <StatCard
+          label="总请求数"
+          :value="summary?.totalCount ?? 0"
+          unit="次"
+      />
+      <StatCard
+          label="平均 QPS"
+          :value="avgQps"
+          unit="/s"
+      />
+      <StatCard
+          label="平均响应耗时"
+          :value="summary?.avgCost ?? 0"
+          unit="ms"
+      />
+      <StatCard
+          label="错误率"
+          :value="errorRate"
+          unit="%"
+          :type="Number(errorRate) > 5 ? 'danger' : 'primary'"
+      />
     </div>
 
-    <el-row :gutter="16" class="monitor-chart-row">
+    <el-row
+        :gutter="16"
+        class="monitor-chart-row"
+    >
       <el-col :span="16">
-        <el-card shadow="never" class="monitor-card">
+        <el-card
+            shadow="never"
+            class="monitor-card"
+        >
           <template #header><div class="monitor-card__title"><el-icon><DataLine /></el-icon>QPS / 平均响应耗时</div></template>
-          <div ref="trendElRef" class="monitor-chart"></div>
+          <div
+              ref="trendElRef"
+              class="monitor-chart"
+          ></div>
         </el-card>
       </el-col>
       <el-col :span="8">
-        <el-card shadow="never" class="monitor-card">
+        <el-card
+            shadow="never"
+            class="monitor-card"
+        >
           <template #header><div class="monitor-card__title"><el-icon><PieChart /></el-icon>状态码分布</div></template>
-          <div ref="codeElRef" class="monitor-chart"></div>
+          <div
+              ref="codeElRef"
+              class="monitor-chart"
+          ></div>
         </el-card>
       </el-col>
     </el-row>
 
     <div class="monitor-stack">
-      <el-card shadow="never" class="monitor-card is-fill">
+      <el-card
+          shadow="never"
+          class="monitor-card is-fill"
+      >
         <template #header>
           <div class="monitor-card__header">
             <span class="monitor-card__title"><el-icon><Histogram /></el-icon>接口调用统计</span>
@@ -37,18 +72,58 @@
         </template>
         <div class="table-fill uri-table-fill">
           <div class="uri-table-wrap">
-            <el-table :data="uriStats" size="small" height="100%">
-              <el-table-column prop="uri" label="URI" min-width="260" show-overflow-tooltip />
-              <el-table-column prop="method" label="方法" width="90" align="center" />
-              <el-table-column prop="totalCount" label="调用次数" width="100" align="center" sortable />
-              <el-table-column prop="avgCost" label="平均耗时" width="110" align="center" sortable>
+            <el-table
+                :data="uriStats"
+                size="small"
+                height="100%"
+            >
+              <el-table-column
+                  prop="uri"
+                  label="URI"
+                  min-width="260"
+                  show-overflow-tooltip
+              />
+              <el-table-column
+                  prop="method"
+                  label="方法"
+                  width="90"
+                  align="center"
+              />
+              <el-table-column
+                  prop="totalCount"
+                  label="调用次数"
+                  width="100"
+                  align="center"
+                  sortable
+              />
+              <el-table-column
+                  prop="avgCost"
+                  label="平均耗时"
+                  width="110"
+                  align="center"
+                  sortable
+              >
                 <template #default="scope">{{ formatMs(scope.row.avgCost) }}</template>
               </el-table-column>
-              <el-table-column prop="maxCost" label="最大耗时" width="110" align="center" sortable>
+              <el-table-column
+                  prop="maxCost"
+                  label="最大耗时"
+                  width="110"
+                  align="center"
+                  sortable
+              >
                 <template #default="scope">{{ formatMs(scope.row.maxCost) }}</template>
               </el-table-column>
-              <el-table-column prop="errorCount" label="错误次数" width="100" align="center" />
-              <el-table-column label="错误率" min-width="150">
+              <el-table-column
+                  prop="errorCount"
+                  label="错误次数"
+                  width="100"
+                  align="center"
+              />
+              <el-table-column
+                  label="错误率"
+                  min-width="150"
+              >
                 <template #default="scope">
                   <el-progress
                     :percentage="Number(scope.row.errorRate) || 0"
@@ -71,7 +146,10 @@
         </div>
       </el-card>
 
-      <el-card shadow="never" class="monitor-card api-slow-card">
+      <el-card
+          shadow="never"
+          class="monitor-card api-slow-card"
+      >
         <template #header>
           <div class="monitor-card__header">
             <span class="monitor-card__title"><el-icon><Timer /></el-icon>慢 SQL</span>
@@ -79,15 +157,48 @@
         </template>
         <div class="table-fill slow-table-fill">
           <div class="slow-table-wrap">
-            <el-table :data="slowSqlPage" size="small" height="240">
-              <el-table-column prop="nodeKey" label="节点" width="120" align="center" show-overflow-tooltip />
-              <el-table-column prop="dataSource" label="数据源" width="120" align="center" />
-              <el-table-column prop="sql" label="SQL" min-width="320" show-overflow-tooltip />
-              <el-table-column prop="executeCount" label="执行次数" width="100" align="center" />
-              <el-table-column label="总耗时" width="110" align="center">
+            <el-table
+                :data="slowSqlPage"
+                size="small"
+                height="240"
+            >
+              <el-table-column
+                  prop="nodeKey"
+                  label="节点"
+                  width="120"
+                  align="center"
+                  show-overflow-tooltip
+              />
+              <el-table-column
+                  prop="dataSource"
+                  label="数据源"
+                  width="120"
+                  align="center"
+              />
+              <el-table-column
+                  prop="sql"
+                  label="SQL"
+                  min-width="320"
+                  show-overflow-tooltip
+              />
+              <el-table-column
+                  prop="executeCount"
+                  label="执行次数"
+                  width="100"
+                  align="center"
+              />
+              <el-table-column
+                  label="总耗时"
+                  width="110"
+                  align="center"
+              >
                 <template #default="scope">{{ formatMs(scope.row.totalTime) }}</template>
               </el-table-column>
-              <el-table-column label="最大耗时" width="110" align="center">
+              <el-table-column
+                  label="最大耗时"
+                  width="110"
+                  align="center"
+              >
                 <template #default="scope">
                   <span :class="{ 'is-danger-text': scope.row.maxTime >= 1000 }">{{ formatMs(scope.row.maxTime) }}</span>
                 </template>

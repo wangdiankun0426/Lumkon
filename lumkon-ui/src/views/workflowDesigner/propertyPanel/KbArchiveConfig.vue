@@ -17,7 +17,10 @@
         />
       </el-select>
     </el-form-item>
-    <el-form-item v-if="hasKbSelected" label="归档分类">
+    <el-form-item
+        v-if="hasKbSelected"
+        label="归档分类"
+    >
       <el-tree-select
           v-model="categoryId"
           :data="categoryTree"
@@ -46,7 +49,11 @@
         class="var-row"
     >
       <span class="var-label">{{ b.label }}</span>
-      <code class="var-code" :title="b.value" v-text="b.value"></code>
+      <code
+          class="var-code"
+          :title="b.value"
+          v-text="b.value"
+      ></code>
     </div>
   </div>
 </template>

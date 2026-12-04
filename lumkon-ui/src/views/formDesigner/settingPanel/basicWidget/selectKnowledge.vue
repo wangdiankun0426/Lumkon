@@ -1,7 +1,10 @@
 <template>
   <el-form label-width="auto">
     <el-form-item label="字段名">
-      <el-input v-model="props.config.code" readonly/>
+      <el-input
+          v-model="props.config.code"
+          readonly
+      />
     </el-form-item>
     <el-form-item label="标题">
       <el-input

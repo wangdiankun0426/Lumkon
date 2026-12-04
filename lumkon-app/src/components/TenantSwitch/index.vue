@@ -9,21 +9,36 @@
     <view class="tenant-switch-popup">
       <view class="tenant-popup-header">
         <text class="tenant-popup-title">切换租户</text>
-        <up-icon name="close" size="18" :color="closeColor" @click="handleClose"/>
+        <up-icon
+            name="close"
+            size="18"
+            :color="closeColor"
+            @click="handleClose"
+        />
       </view>
 
       <!-- 加载中 -->
-      <view v-if="tenantLoading && tenantList.length === 0" class="tenant-popup-tip">
+      <view
+          v-if="tenantLoading && tenantList.length === 0"
+          class="tenant-popup-tip"
+      >
         <up-loading-icon text="加载中..."/>
       </view>
 
       <!-- 空状态 -->
-      <view v-else-if="tenantList.length === 0" class="tenant-popup-tip">
+      <view
+          v-else-if="tenantList.length === 0"
+          class="tenant-popup-tip"
+      >
         <up-empty text="暂无可切换的租户"/>
       </view>
 
       <!-- 租户列表 -->
-      <scroll-view v-else class="tenant-popup-list" scroll-y>
+      <scroll-view
+          v-else
+          class="tenant-popup-list"
+          scroll-y
+      >
         <view
             v-for="item in tenantList"
             :key="item.id"
@@ -35,12 +50,31 @@
             <text class="tenant-name">{{ item.name }}</text>
             <text class="tenant-meta">截止时间：{{ item.deadline || '不限' }}</text>
           </view>
-          <view v-if="isCurrentTenant(item.id)" class="tenant-state">
-            <up-tag type="primary" size="mini" plain>当前租户</up-tag>
+          <view
+              v-if="isCurrentTenant(item.id)"
+              class="tenant-state"
+          >
+            <up-tag
+                type="primary"
+                size="mini"
+                plain
+            >当前租户</up-tag>
           </view>
-          <view v-else class="tenant-state">
-            <up-loading-icon v-if="switchingTenantId === item.id" size="16" :color="activeColor"/>
-            <up-icon v-else name="arrow-right" size="16" :color="activeColor"/>
+          <view
+              v-else
+              class="tenant-state"
+          >
+            <up-loading-icon
+                v-if="switchingTenantId === item.id"
+                size="16"
+                :color="activeColor"
+            />
+            <up-icon
+                v-else
+                name="arrow-right"
+                size="16"
+                :color="activeColor"
+            />
           </view>
         </view>
       </scroll-view>

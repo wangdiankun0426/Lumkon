@@ -15,14 +15,18 @@
             style="width: 300px"
             @input="handleGetFormList"
         />
-        <el-button v-hasPermi="['form:form:create']" type="primary" @click="handleOpenCreateFormForm">
+        <el-button
+            v-hasPermi="['form:form:create']"
+            type="primary"
+            @click="handleOpenCreateFormForm"
+        >
           <el-icon><Plus /></el-icon>新建表单模板
         </el-button>
       </div>
     </div>
     <!--表单模板卡片网格-->
     <div
-        class="form-template-grid"
+        class="form-template-grid info-card-grid"
         v-if="formList.length"
     >
       <info-card
@@ -72,10 +76,19 @@
       >
         <el-row :gutter="24">
           <el-col :span="24">
-            <el-form-item label="名称" prop="name">
-              <el-input v-model="formForm.name" placeholder="请输入名称" />
+            <el-form-item
+                label="名称"
+                prop="name"
+            >
+              <el-input
+                  v-model="formForm.name"
+                  placeholder="请输入名称"
+              />
             </el-form-item>
-            <el-form-item label="备注" prop="remark">
+            <el-form-item
+                label="备注"
+                prop="remark"
+            >
               <el-input
                   v-model="formForm.remark"
                   type="textarea"
@@ -85,7 +98,10 @@
                   show-word-limit
               />
             </el-form-item>
-            <el-form-item label="排序号" prop="orderNum">
+            <el-form-item
+                label="排序号"
+                prop="orderNum"
+            >
               <el-input-number
                   v-model="formForm.orderNum"
                   :min="0"
@@ -99,7 +115,10 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="handleSubmitFormForm">保存</el-button>
+          <el-button
+              type="primary"
+              @click="handleSubmitFormForm"
+          >保存</el-button>
           <el-button @click="handleCloseFormForm">取消</el-button>
         </div>
       </template>
@@ -119,10 +138,28 @@
             ref="tableFormVersionRef"
             :data="formVersionList"
         >
-          <el-table-column prop="id" label="编号" align="center"/>
-          <el-table-column prop="revNum" label="版本号" align="center"/>
-          <el-table-column prop="createdDt" label="创建时间" align="center" width="160"/>
-          <el-table-column fixed="right" label="操作" width="100" align="center">
+          <el-table-column
+              prop="id"
+              label="编号"
+              align="center"
+          />
+          <el-table-column
+              prop="revNum"
+              label="版本号"
+              align="center"
+          />
+          <el-table-column
+              prop="createdDt"
+              label="创建时间"
+              align="center"
+              width="160"
+          />
+          <el-table-column
+              fixed="right"
+              label="操作"
+              width="100"
+              align="center"
+          >
             <template #default="scope">
               <el-button
                   v-hasPermi="['form:form:saveJson']"

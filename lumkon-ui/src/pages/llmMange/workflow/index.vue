@@ -16,10 +16,17 @@
             :prefix-icon="Search"
             style="width: 300px"
         />
-        <el-button v-hasPermi="['workflow:def:create']" type="primary" @click="handleOpenCreateForm">
+        <el-button
+            v-hasPermi="['workflow:def:create']"
+            type="primary"
+            @click="handleOpenCreateForm"
+        >
           <el-icon><Plus /></el-icon>新增工作流
         </el-button>
-        <el-button v-hasPermi="['workflow:def:create']" @click="handleTriggerImport">
+        <el-button
+            v-hasPermi="['workflow:def:create']"
+            @click="handleTriggerImport"
+        >
           <el-icon><Upload /></el-icon>导入工作流
         </el-button>
         <input
@@ -34,7 +41,7 @@
 
     <!--卡片网格-->
     <div
-        class="wf-grid"
+        class="wf-grid info-card-grid"
         v-if="workflowList.length"
     >
       <info-card
@@ -73,19 +80,55 @@
         :before-close="handleCloseForm"
         :close-on-click-modal="false"
     >
-      <el-form :model="form" label-width="auto" :rules="formRules" ref="formRef">
-        <el-form-item label="名称" prop="name">
-          <el-input v-model="form.name" placeholder="请输入工作流名称" />
+      <el-form
+          :model="form"
+          label-width="auto"
+          :rules="formRules"
+          ref="formRef"
+      >
+        <el-form-item
+            label="名称"
+            prop="name"
+        >
+          <el-input
+              v-model="form.name"
+              placeholder="请输入工作流名称"
+          />
         </el-form-item>
-        <el-form-item label="描述" prop="description">
-          <el-input v-model="form.description" type="textarea" :rows="3" placeholder="请输入描述" />
+        <el-form-item
+            label="描述"
+            prop="description"
+        >
+          <el-input
+              v-model="form.description"
+              type="textarea"
+              :rows="3"
+              placeholder="请输入描述"
+          />
         </el-form-item>
-        <el-form-item label="输入表单" prop="formId">
-          <el-select v-model="form.formId" placeholder="请选择输入表单" clearable filterable style="width:100%">
-            <el-option v-for="item in formOptions" :key="item.id" :label="item.name" :value="item.id" />
+        <el-form-item
+            label="输入表单"
+            prop="formId"
+        >
+          <el-select
+              v-model="form.formId"
+              placeholder="请选择输入表单"
+              clearable
+              filterable
+              style="width:100%"
+          >
+            <el-option
+                v-for="item in formOptions"
+                :key="item.id"
+                :label="item.name"
+                :value="item.id"
+            />
           </el-select>
         </el-form-item>
-        <el-form-item label="状态" prop="status">
+        <el-form-item
+            label="状态"
+            prop="status"
+        >
           <el-switch
               v-model="form.status"
               :active-value="1"
@@ -107,7 +150,10 @@
       />
       <template #footer>
         <div class="drawer-footer">
-          <el-button type="primary" @click="handleSubmitForm">保存</el-button>
+          <el-button
+              type="primary"
+              @click="handleSubmitForm"
+          >保存</el-button>
           <el-button @click="handleCloseForm">取消</el-button>
         </div>
       </template>

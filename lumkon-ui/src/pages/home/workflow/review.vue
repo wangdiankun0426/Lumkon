@@ -27,11 +27,36 @@
           empty-text="暂无待审核实例"
           @row-click="handleRowOpen"
       >
-        <el-table-column prop="templateName" label="工作流" align="center" show-overflow-tooltip/>
-        <el-table-column prop="prompt" label="审核提示" align="center" show-overflow-tooltip/>
-        <el-table-column prop="revNum" label="版本" align="center" width="120px"/>
-        <el-table-column prop="createdByName" label="提交人" align="center" width="180px"/>
-        <el-table-column prop="createdDt" label="提交时间" align="center" width="220px"/>
+        <el-table-column
+            prop="templateName"
+            label="工作流"
+            align="center"
+            show-overflow-tooltip
+        />
+        <el-table-column
+            prop="prompt"
+            label="审核提示"
+            align="center"
+            show-overflow-tooltip
+        />
+        <el-table-column
+            prop="revNum"
+            label="版本"
+            align="center"
+            width="120px"
+        />
+        <el-table-column
+            prop="createdByName"
+            label="提交人"
+            align="center"
+            width="180px"
+        />
+        <el-table-column
+            prop="createdDt"
+            label="提交时间"
+            align="center"
+            width="220px"
+        />
       </el-table>
     </div>
     <!--分页组件-->

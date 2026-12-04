@@ -9,15 +9,41 @@
         :show-arrow="false"
     >
       <template #reference>
-        <div class="var-select" :class="{ 'is-active': visible }">
-          <el-tag v-if="singleLabel" class="var-select__tag" size="small" effect="light">{{ singleLabel }}</el-tag>
-          <span v-else-if="modelValue" class="var-select__text">{{ modelValue }}</span>
-          <span v-else class="var-select__placeholder">{{ placeholder || '请选择变量' }}</span>
-          <el-icon v-if="modelValue && clearable" class="var-select__clear" @click.stop="clearValue"><CircleClose /></el-icon>
-          <el-icon v-else class="var-select__arrow"><ArrowDown /></el-icon>
+        <div
+            class="var-select"
+            :class="{ 'is-active': visible }"
+        >
+          <el-tag
+              v-if="singleLabel"
+              class="var-select__tag"
+              size="small"
+              effect="light"
+          >{{ singleLabel }}</el-tag>
+          <span
+              v-else-if="modelValue"
+              class="var-select__text"
+          >{{ modelValue }}</span>
+          <span
+              v-else
+              class="var-select__placeholder"
+          >{{ placeholder || '请选择变量' }}</span>
+          <el-icon
+              v-if="modelValue && clearable"
+              class="var-select__clear"
+              @click.stop="clearValue"
+          ><CircleClose /></el-icon>
+          <el-icon
+              v-else
+              class="var-select__arrow"
+          ><ArrowDown /></el-icon>
         </div>
       </template>
-      <var-picker-panel v-if="visible" :groups="groups" :selected="selectedValues" @select="selectSingle" />
+      <var-picker-panel
+          v-if="visible"
+          :groups="groups"
+          :selected="selectedValues"
+          @select="selectSingle"
+      />
     </el-popover>
 
     <template v-else>
@@ -46,7 +72,12 @@
               <span class="var-field__glyph">{x}</span> 插入变量
             </span>
           </template>
-          <var-picker-panel v-if="visible" :groups="groups" :selected="selectedValues" @select="insertVar" />
+          <var-picker-panel
+              v-if="visible"
+              :groups="groups"
+              :selected="selectedValues"
+              @select="insertVar"
+          />
         </el-popover>
       </div>
     </template>

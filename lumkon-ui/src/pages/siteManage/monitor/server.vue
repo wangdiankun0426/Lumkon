@@ -6,8 +6,14 @@
       :node-list="nodeList"
     />
 
-    <el-card shadow="never" class="node-banner">
-      <div v-if="hostInfo" class="node-banner__inner">
+    <el-card
+        shadow="never"
+        class="node-banner"
+    >
+      <div
+          v-if="hostInfo"
+          class="node-banner__inner"
+      >
         <div class="node-banner__main">
           <div class="node-banner__logo">
             <el-icon><Platform /></el-icon>
@@ -15,7 +21,10 @@
           <div class="node-banner__title">
             <div class="node-banner__name">
               {{ hostInfo.hostName }}
-              <span class="node-banner__status" :class="nodeOnline ? 'is-online' : 'is-offline'">
+              <span
+                  class="node-banner__status"
+                  :class="nodeOnline ? 'is-online' : 'is-offline'"
+              >
                 <i class="node-banner__dot"></i>{{ nodeOnline ? '在线' : '离线' }}
               </span>
             </div>
@@ -44,40 +53,93 @@
           </div>
         </div>
       </div>
-      <el-empty v-else description="该节点暂无监控数据" :image-size="60" />
+      <el-empty
+          v-else
+          description="该节点暂无监控数据"
+          :image-size="60"
+      />
     </el-card>
 
     <div class="monitor-stat-row">
-      <StatCard label="CPU 使用率" :value="latest?.cpuUsage ?? '--'" unit="%" :type="rateType(latest?.cpuUsage)" />
-      <StatCard label="内存使用率" :value="latest?.memUsage ?? '--'" unit="%" :type="rateType(latest?.memUsage)" :sub="memSub" />
-      <StatCard label="Swap 使用率" :value="latest?.swapUsage ?? '--'" unit="%" :type="rateType(latest?.swapUsage)" />
-      <StatCard label="JVM 堆使用率" :value="latest?.heapUsage ?? '--'" unit="%" :type="rateType(latest?.heapUsage)" :sub="heapSub" />
+      <StatCard
+          label="CPU 使用率"
+          :value="latest?.cpuUsage ?? '--'"
+          unit="%"
+          :type="rateType(latest?.cpuUsage)"
+      />
+      <StatCard
+          label="内存使用率"
+          :value="latest?.memUsage ?? '--'"
+          unit="%"
+          :type="rateType(latest?.memUsage)"
+          :sub="memSub"
+      />
+      <StatCard
+          label="Swap 使用率"
+          :value="latest?.swapUsage ?? '--'"
+          unit="%"
+          :type="rateType(latest?.swapUsage)"
+      />
+      <StatCard
+          label="JVM 堆使用率"
+          :value="latest?.heapUsage ?? '--'"
+          unit="%"
+          :type="rateType(latest?.heapUsage)"
+          :sub="heapSub"
+      />
     </div>
 
-    <el-row :gutter="16" class="monitor-chart-row">
+    <el-row
+        :gutter="16"
+        class="monitor-chart-row"
+    >
       <el-col :span="8">
-        <el-card shadow="never" class="monitor-card">
+        <el-card
+            shadow="never"
+            class="monitor-card"
+        >
             <template #header><div class="monitor-card__title"><el-icon><Cpu /></el-icon>CPU 使用率（%）</div></template>
-            <div ref="cpuElRef" class="monitor-chart"></div>
+            <div
+                ref="cpuElRef"
+                class="monitor-chart"
+            ></div>
         </el-card>
       </el-col>
       <el-col :span="8">
-        <el-card shadow="never" class="monitor-card">
+        <el-card
+            shadow="never"
+            class="monitor-card"
+        >
             <template #header><div class="monitor-card__title"><el-icon><Coin /></el-icon>内存 / JVM 堆（GB）</div></template>
-            <div ref="memElRef" class="monitor-chart"></div>
+            <div
+                ref="memElRef"
+                class="monitor-chart"
+            ></div>
         </el-card>
       </el-col>
       <el-col :span="8">
-        <el-card shadow="never" class="monitor-card">
+        <el-card
+            shadow="never"
+            class="monitor-card"
+        >
             <template #header><div class="monitor-card__title"><el-icon><Connection /></el-icon>网络速率（KB/s）</div></template>
-            <div ref="netElRef" class="monitor-chart"></div>
+            <div
+                ref="netElRef"
+                class="monitor-chart"
+            ></div>
         </el-card>
       </el-col>
     </el-row>
 
-    <el-row :gutter="16" class="monitor-row-fill">
+    <el-row
+        :gutter="16"
+        class="monitor-row-fill"
+    >
       <el-col :span="14">
-        <el-card shadow="never" class="monitor-card">
+        <el-card
+            shadow="never"
+            class="monitor-card"
+        >
           <template #header>
             <div class="monitor-card__header">
               <span class="monitor-card__title"><el-icon><Files /></el-icon>磁盘分区</span>
@@ -85,17 +147,48 @@
             </div>
           </template>
           <div class="table-fill">
-            <el-table :data="diskList" size="small" height="100%">
-              <el-table-column prop="mount" label="挂载点" min-width="120" show-overflow-tooltip />
-              <el-table-column prop="name" label="驱动器" width="110" align="center" show-overflow-tooltip />
-              <el-table-column prop="type" label="类型" width="90" align="center" />
-              <el-table-column label="总量" width="90" align="center">
+            <el-table
+                :data="diskList"
+                size="small"
+                height="100%"
+            >
+              <el-table-column
+                  prop="mount"
+                  label="挂载点"
+                  min-width="120"
+                  show-overflow-tooltip
+              />
+              <el-table-column
+                  prop="name"
+                  label="驱动器"
+                  width="110"
+                  align="center"
+                  show-overflow-tooltip
+              />
+              <el-table-column
+                  prop="type"
+                  label="类型"
+                  width="90"
+                  align="center"
+              />
+              <el-table-column
+                  label="总量"
+                  width="90"
+                  align="center"
+              >
                 <template #default="scope">{{ formatBytes(scope.row.total) }}</template>
               </el-table-column>
-              <el-table-column label="已用" width="90" align="center">
+              <el-table-column
+                  label="已用"
+                  width="90"
+                  align="center"
+              >
                 <template #default="scope">{{ formatBytes(scope.row.used) }}</template>
               </el-table-column>
-              <el-table-column label="使用率" min-width="150">
+              <el-table-column
+                  label="使用率"
+                  min-width="150"
+              >
                 <template #default="scope">
                   <el-progress
                     :percentage="Number(scope.row.usage) || 0"
@@ -108,9 +201,15 @@
         </el-card>
       </el-col>
       <el-col :span="10">
-        <el-card shadow="never" class="monitor-card">
+        <el-card
+            shadow="never"
+            class="monitor-card"
+        >
           <template #header><div class="monitor-card__title"><el-icon><Coffee /></el-icon>JVM 运行状态</div></template>
-          <div class="jvm-grid" v-if="latest">
+          <div
+              class="jvm-grid"
+              v-if="latest"
+          >
             <div class="jvm-grid__item">
               <label>Young GC</label>
               <span>{{ latest.youngGcCount }}<em>次</em></span>
@@ -146,7 +245,12 @@
               <span class="jvm-grid__time">{{ latest.snapshotDt }}</span>
             </div>
           </div>
-          <el-empty v-else description="暂无数据" :image-size="60" class="jvm-empty" />
+          <el-empty
+              v-else
+              description="暂无数据"
+              :image-size="60"
+              class="jvm-empty"
+          />
         </el-card>
       </el-col>
     </el-row>

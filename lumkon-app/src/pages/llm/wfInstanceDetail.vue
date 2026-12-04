@@ -1,6 +1,12 @@
 <template>
-  <view class="wf-instance-detail safe-area-page" :class="themeClass">
-    <PageHeader title="运行详情" @back="goBack"/>
+  <view
+      class="wf-instance-detail safe-area-page"
+      :class="themeClass"
+  >
+    <PageHeader
+        title="运行详情"
+        @back="goBack"
+    />
 
     <!-- 分类页签：与 PC 端详情弹窗同口径分两页 -->
     <view class="detail-tabs">
@@ -18,9 +24,15 @@
     </view>
 
     <!-- 内容区 -->
-    <scroll-view class="detail-content" scroll-y>
+    <scroll-view
+        class="detail-content"
+        scroll-y
+    >
       <!-- 加载中 -->
-      <view v-if="loading" class="loading-box">
+      <view
+          v-if="loading"
+          class="loading-box"
+      >
         <up-loading-icon text="加载中..."/>
       </view>
 
@@ -42,7 +54,10 @@
           </view>
           <view class="detail-item">
             <text class="detail-label">状态</text>
-            <text class="detail-value status-text" :class="'status-' + instance.status">{{ instance.statusName }}</text>
+            <text
+                class="detail-value status-text"
+                :class="'status-' + instance.status"
+            >{{ instance.statusName }}</text>
           </view>
           <view class="detail-item">
             <text class="detail-label">耗时</text>
@@ -60,18 +75,32 @@
       </view>
 
       <!-- 表单信息：与流程详情表单信息同款行式布局 -->
-      <view class="detail-section" v-if="formFields.length > 0">
+      <view
+          class="detail-section"
+          v-if="formFields.length > 0"
+      >
         <view class="section-head">
           <SectionTitle>表单信息</SectionTitle>
         </view>
-        <view class="kv-row" v-for="(item, index) in formFields" :key="index">
+        <view
+            class="kv-row"
+            v-for="(item, index) in formFields"
+            :key="index"
+        >
           <text class="kv-key">{{ item.label }}</text>
           <view class="kv-value">
-            <form-field-value :type="item.type" :value="item.value" :showValue="item.showValue"/>
+            <form-field-value
+                :type="item.type"
+                :value="item.value"
+                :showValue="item.showValue"
+            />
           </view>
         </view>
       </view>
-      <view class="detail-section" v-else-if="formLoaded">
+      <view
+          class="detail-section"
+          v-else-if="formLoaded"
+      >
         <view class="section-head">
           <SectionTitle>表单信息</SectionTitle>
         </view>
@@ -84,7 +113,10 @@
 
       <template v-else>
       <!-- 错误信息 -->
-      <view class="detail-section error-section" v-if="instance.errorMsg">
+      <view
+          class="detail-section error-section"
+          v-if="instance.errorMsg"
+      >
         <view class="section-head">
           <SectionTitle danger>错误信息</SectionTitle>
         </view>
@@ -98,17 +130,36 @@
         <view class="section-head">
           <SectionTitle>执行日志</SectionTitle>
         </view>
-        <view v-if="nodesLoading" class="nodes-loading">
+        <view
+            v-if="nodesLoading"
+            class="nodes-loading"
+        >
           <up-loading-icon text="加载节点..."/>
         </view>
-        <view v-else-if="nodes.length === 0" class="nodes-empty">
+        <view
+            v-else-if="nodes.length === 0"
+            class="nodes-empty"
+        >
           <text>无节点记录</text>
         </view>
-        <view v-else class="nodes-list">
-          <view class="node-item" v-for="(node, index) in nodes" :key="index">
-            <view class="node-header" @click="toggleNodeExpand(node)">
+        <view
+            v-else
+            class="nodes-list"
+        >
+          <view
+              class="node-item"
+              v-for="(node, index) in nodes"
+              :key="index"
+          >
+            <view
+                class="node-header"
+                @click="toggleNodeExpand(node)"
+            >
               <view class="node-left">
-                <view class="node-dot" :class="'node-status-' + node.status"></view>
+                <view
+                    class="node-dot"
+                    :class="'node-status-' + node.status"
+                ></view>
                 <view class="node-info">
                   <text class="node-name">{{ node.nodeName || '节点 ' + (index + 1) }}</text>
                   <view class="node-meta">
@@ -125,7 +176,10 @@
             </view>
 
             <!-- 节点入参出参 -->
-            <view class="node-params" v-if="node._expanded">
+            <view
+                class="node-params"
+                v-if="node._expanded"
+            >
               <!-- 入参 -->
               <view class="param-block">
                 <text class="param-title">输入数据</text>
@@ -141,7 +195,10 @@
                 </view>
               </view>
               <!-- 错误信息 -->
-              <view class="param-block error-block" v-if="node.errorMsg">
+              <view
+                  class="param-block error-block"
+                  v-if="node.errorMsg"
+              >
                 <text class="param-title">错误信息</text>
                 <view class="param-content">
                   <text class="param-json error-text">{{ node.errorMsg }}</text>
@@ -155,16 +212,31 @@
       </view>
 
       <!-- 空状态 -->
-      <view v-else class="empty-box">
-        <up-empty text="未找到实例详情" icon="list"/>
+      <view
+          v-else
+          class="empty-box"
+      >
+        <up-empty
+            text="未找到实例详情"
+            icon="list"
+        />
       </view>
     </scroll-view>
 
     <!-- 底部审核操作栏：实例挂起且当前人在审核人列表时显示 -->
-    <view class="detail-footer" v-if="canReview">
+    <view
+        class="detail-footer"
+        v-if="canReview"
+    >
       <view class="footer-actions">
-        <view class="action-btn action-btn--ghost" @click="openReviewDialog(false)">驳回</view>
-        <view class="action-btn action-btn--primary" @click="openReviewDialog(true)">通过</view>
+        <view
+            class="action-btn action-btn--ghost"
+            @click="openReviewDialog(false)"
+        >驳回</view>
+        <view
+            class="action-btn action-btn--primary"
+            @click="openReviewDialog(true)"
+        >通过</view>
       </view>
     </view>
 
@@ -179,7 +251,13 @@
           @cancel="reviewVisible = false"
       >
         <view class="modal-body">
-          <up-textarea v-model="reviewComment" placeholder="请输入审核意见，选填" count :maxlength="200" :customStyle="textareaStyle"/>
+          <up-textarea
+              v-model="reviewComment"
+              placeholder="请输入审核意见，选填"
+              count
+              :maxlength="200"
+              :customStyle="textareaStyle"
+          />
         </view>
       </up-modal>
     </view>

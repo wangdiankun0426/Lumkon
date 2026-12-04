@@ -22,16 +22,66 @@
         highlight-current-row
         height="calc(100vh - 120px)"
     >
-      <el-table-column prop="name" label="部门名称" min-width="240" align="left"/>
-      <el-table-column prop="headerName" label="部门主管" width="140" align="center"/>
-      <el-table-column prop="deptNum" label="部门编码" width="160" align="center"/>
-      <el-table-column prop="statusName" label="状态" width="100" align="center"/>
-      <el-table-column prop="orderNum" label="排序号" width="100" align="center"/>
-      <el-table-column prop="createdByName" label="创建人" width="120" align="center"/>
-      <el-table-column prop="createdDt" label="创建时间" width="170" align="center"/>
-      <el-table-column prop="updatedByName" label="修改人" width="120" align="center"/>
-      <el-table-column prop="updatedDt" label="修改时间" width="170" align="center"/>
-      <el-table-column fixed="right" label="操作" width="250" align="center">
+      <el-table-column
+          prop="name"
+          label="部门名称"
+          min-width="240"
+          align="left"
+      />
+      <el-table-column
+          prop="headerName"
+          label="部门主管"
+          width="140"
+          align="center"
+      />
+      <el-table-column
+          prop="deptNum"
+          label="部门编码"
+          width="160"
+          align="center"
+      />
+      <el-table-column
+          prop="statusName"
+          label="状态"
+          width="100"
+          align="center"
+      />
+      <el-table-column
+          prop="orderNum"
+          label="排序号"
+          width="100"
+          align="center"
+      />
+      <el-table-column
+          prop="createdByName"
+          label="创建人"
+          width="120"
+          align="center"
+      />
+      <el-table-column
+          prop="createdDt"
+          label="创建时间"
+          width="170"
+          align="center"
+      />
+      <el-table-column
+          prop="updatedByName"
+          label="修改人"
+          width="120"
+          align="center"
+      />
+      <el-table-column
+          prop="updatedDt"
+          label="修改时间"
+          width="170"
+          align="center"
+      />
+      <el-table-column
+          fixed="right"
+          label="操作"
+          width="250"
+          align="center"
+      >
         <template #default="scope">
           <el-button
               type="primary"
@@ -80,9 +130,20 @@
       :before-close="closeDeptForm"
       :close-on-click-modal="false"
   >
-    <el-form :model="deptForm" :rules="deptFormRules" ref="deptFormRef" label-width="auto">
-      <el-form-item label="部门名称" prop="name">
-        <el-input v-model="deptForm.name" placeholder="请输入部门名称"/>
+    <el-form
+        :model="deptForm"
+        :rules="deptFormRules"
+        ref="deptFormRef"
+        label-width="auto"
+    >
+      <el-form-item
+          label="部门名称"
+          prop="name"
+      >
+        <el-input
+            v-model="deptForm.name"
+            placeholder="请输入部门名称"
+        />
       </el-form-item>
       <el-form-item label="部门主管">
         <el-select
@@ -99,7 +160,10 @@
         </el-select>
       </el-form-item>
       <el-form-item label="部门编码">
-        <el-input v-model="deptForm.deptNum" placeholder="请输入部门编码"/>
+        <el-input
+            v-model="deptForm.deptNum"
+            placeholder="请输入部门编码"
+        />
       </el-form-item>
       <el-form-item label="状态">
         <el-switch
@@ -112,7 +176,11 @@
         />
       </el-form-item>
       <el-form-item label="排序号">
-        <el-input-number v-model="deptForm.orderNum" :min="0" controls-position="right"/>
+        <el-input-number
+            v-model="deptForm.orderNum"
+            :min="0"
+            controls-position="right"
+        />
       </el-form-item>
       <form-tip
           :tips="[
@@ -126,7 +194,10 @@
     </el-form>
     <template #footer>
       <div class="drawer-footer">
-        <el-button type="primary" @click="submitDeptForm">保存</el-button>
+        <el-button
+            type="primary"
+            @click="submitDeptForm"
+        >保存</el-button>
         <el-button @click="closeDeptForm">取消</el-button>
       </div>
     </template>

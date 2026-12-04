@@ -2,7 +2,10 @@
   <div class="flow-list-header">
     <div class="flow-list-header-left">
       <div class="flow-list-header-title">{{ props.title }}</div>
-      <div v-if="props.subtitle" class="flow-list-header-subtitle">{{ props.subtitle }}</div>
+      <div
+          v-if="props.subtitle"
+          class="flow-list-header-subtitle"
+      >{{ props.subtitle }}</div>
     </div>
     <div class="flow-list-header-right">
       <el-input

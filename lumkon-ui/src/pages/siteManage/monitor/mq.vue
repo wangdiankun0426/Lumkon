@@ -1,21 +1,51 @@
 <template>
   <div class="app-container monitor-page">
-    <MonitorToolbar v-model:range="range" :show-node="false" />
+    <MonitorToolbar
+        v-model:range="range"
+        :show-node="false"
+    />
 
     <div class="monitor-stat-row">
-      <StatCard label="监控队列" :value="latestList.length" unit="个" />
-      <StatCard label="在线消费者" :value="totalConsumers" unit="个" />
-      <StatCard label="积压消息" :value="totalMessages" unit="条" :type="totalMessages > 0 ? 'warning' : 'primary'" />
-      <StatCard label="无消费者队列" :value="abnormalCount" unit="个" :type="abnormalCount > 0 ? 'danger' : 'primary'" />
+      <StatCard
+          label="监控队列"
+          :value="latestList.length"
+          unit="个"
+      />
+      <StatCard
+          label="在线消费者"
+          :value="totalConsumers"
+          unit="个"
+      />
+      <StatCard
+          label="积压消息"
+          :value="totalMessages"
+          unit="条"
+          :type="totalMessages > 0 ? 'warning' : 'primary'"
+      />
+      <StatCard
+          label="无消费者队列"
+          :value="abnormalCount"
+          unit="个"
+          :type="abnormalCount > 0 ? 'danger' : 'primary'"
+      />
     </div>
 
-    <el-card shadow="never" class="monitor-card mq-trend-card">
+    <el-card
+        shadow="never"
+        class="monitor-card mq-trend-card"
+    >
       <template #header><div class="monitor-card__title"><el-icon><TrendCharts /></el-icon>队列积压趋势（条）</div></template>
-      <div ref="trendElRef" class="monitor-chart monitor-chart--tall"></div>
+      <div
+          ref="trendElRef"
+          class="monitor-chart monitor-chart--tall"
+      ></div>
     </el-card>
 
     <div class="monitor-stack">
-      <el-card shadow="never" class="monitor-card is-fill">
+      <el-card
+          shadow="never"
+          class="monitor-card is-fill"
+      >
         <template #header>
           <div class="monitor-card__header">
             <span class="monitor-card__title"><el-icon><List /></el-icon>队列明细</span>
@@ -23,15 +53,49 @@
           </div>
         </template>
         <div class="table-fill">
-          <el-table :data="latestList" size="small" height="100%">
-            <el-table-column prop="queueLabel" label="队列" min-width="140" />
-            <el-table-column prop="queueName" label="队列名" min-width="140" />
-            <el-table-column prop="messageCount" label="消息总数" width="120" align="center" />
-            <el-table-column prop="consumerCount" label="消费者数" width="100" align="center" />
-            <el-table-column prop="snapshotDt" label="最近采集时间" width="180" align="center" />
-            <el-table-column label="状态" min-width="180" align="center">
+          <el-table
+              :data="latestList"
+              size="small"
+              height="100%"
+          >
+            <el-table-column
+                prop="queueLabel"
+                label="队列"
+                min-width="140"
+            />
+            <el-table-column
+                prop="queueName"
+                label="队列名"
+                min-width="140"
+            />
+            <el-table-column
+                prop="messageCount"
+                label="消息总数"
+                width="120"
+                align="center"
+            />
+            <el-table-column
+                prop="consumerCount"
+                label="消费者数"
+                width="100"
+                align="center"
+            />
+            <el-table-column
+                prop="snapshotDt"
+                label="最近采集时间"
+                width="180"
+                align="center"
+            />
+            <el-table-column
+                label="状态"
+                min-width="180"
+                align="center"
+            >
               <template #default="scope">
-                <el-tag :type="statusOf(scope.row).type" size="small">{{ statusOf(scope.row).text }}</el-tag>
+                <el-tag
+                    :type="statusOf(scope.row).type"
+                    size="small"
+                >{{ statusOf(scope.row).text }}</el-tag>
               </template>
             </el-table-column>
           </el-table>

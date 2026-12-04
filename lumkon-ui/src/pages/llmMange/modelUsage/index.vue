@@ -71,7 +71,10 @@
           <div class="panel__head">
             <div class="panel__title"><el-icon><Histogram/></el-icon><span>用量趋势</span></div>
           </div>
-          <div ref="chartRef" class="usage-chart"></div>
+          <div
+              ref="chartRef"
+              class="usage-chart"
+          ></div>
         </div>
         <div class="usage-stat-aside">
           <stat-card
@@ -150,29 +153,93 @@
               size="small"
               height="100%"
           >
-            <el-table-column prop="createdDt" label="时间" min-width="150" align="center"/>
-            <el-table-column prop="modelName" label="模型" min-width="160" align="center" show-overflow-tooltip/>
-            <el-table-column label="类型" min-width="90" align="center">
+            <el-table-column
+                prop="createdDt"
+                label="时间"
+                min-width="150"
+                align="center"
+            />
+            <el-table-column
+                prop="modelName"
+                label="模型"
+                min-width="160"
+                align="center"
+                show-overflow-tooltip
+            />
+            <el-table-column
+                label="类型"
+                min-width="90"
+                align="center"
+            >
               <template #default="scope">
-                <el-tag :type="tagType(scope.row.type)" size="small">{{ scope.row.typeName }}</el-tag>
+                <el-tag
+                    :type="tagType(scope.row.type)"
+                    size="small"
+                >{{ scope.row.typeName }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="sceneName" label="场景" min-width="120" align="center" show-overflow-tooltip/>
-            <el-table-column prop="userName" label="使用人" min-width="100" align="center" show-overflow-tooltip/>
-            <el-table-column prop="inputTokens" label="输入Token" min-width="100" align="center"/>
-            <el-table-column prop="outputTokens" label="输出Token" min-width="100" align="center"/>
-            <el-table-column prop="totalTokens" label="总Token" min-width="100" align="center"/>
-            <el-table-column prop="retryCount" label="重试次数" min-width="90" align="center"/>
-            <el-table-column label="是否降级" min-width="100" align="center">
+            <el-table-column
+                prop="sceneName"
+                label="场景"
+                min-width="120"
+                align="center"
+                show-overflow-tooltip
+            />
+            <el-table-column
+                prop="userName"
+                label="使用人"
+                min-width="100"
+                align="center"
+                show-overflow-tooltip
+            />
+            <el-table-column
+                prop="inputTokens"
+                label="输入Token"
+                min-width="100"
+                align="center"
+            />
+            <el-table-column
+                prop="outputTokens"
+                label="输出Token"
+                min-width="100"
+                align="center"
+            />
+            <el-table-column
+                prop="totalTokens"
+                label="总Token"
+                min-width="100"
+                align="center"
+            />
+            <el-table-column
+                prop="retryCount"
+                label="重试次数"
+                min-width="90"
+                align="center"
+            />
+            <el-table-column
+                label="是否降级"
+                min-width="100"
+                align="center"
+            >
               <template #default="scope">
-                <el-tag :type="scope.row.fallbackFlag === 1 ? 'danger' : 'info'" size="small">
+                <el-tag
+                    :type="scope.row.fallbackFlag === 1 ? 'danger' : 'info'"
+                    size="small"
+                >
                   {{ scope.row.fallbackFlag === 1 ? '已降级' : '未降级' }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="是否限流" min-width="100" align="center">
+            <el-table-column
+                label="是否限流"
+                min-width="100"
+                align="center"
+            >
               <template #default="scope">
-                <el-tag :type="scope.row.rateLimitFlag === 1 ? 'danger' : 'info'" size="small">
+                <el-tag
+                    :type="scope.row.rateLimitFlag === 1 ? 'danger' : 'info'"
+                    size="small"
+                >
                   {{ scope.row.rateLimitFlag === 1 ? '已限流' : '未限流' }}
                 </el-tag>
               </template>

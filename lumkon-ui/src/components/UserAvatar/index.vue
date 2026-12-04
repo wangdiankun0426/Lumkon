@@ -1,5 +1,9 @@
 <template>
-  <el-avatar :shape="shape" :size="size" :src="avatarUrl">
+  <el-avatar
+      :shape="shape"
+      :size="size"
+      :src="avatarUrl"
+  >
     <slot>
       <el-icon><UserFilled /></el-icon>
     </slot>

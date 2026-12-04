@@ -57,29 +57,100 @@
               size="small"
               height="100%"
           >
-            <el-table-column prop="startDt" label="时间" min-width="170" align="center"/>
-            <el-table-column prop="traceId" label="链路追踪id" min-width="240" align="left" show-overflow-tooltip/>
-            <el-table-column prop="userName" label="使用人" min-width="100" align="center" show-overflow-tooltip/>
-            <el-table-column prop="sceneName" label="场景" min-width="140" align="center" show-overflow-tooltip/>
-            <el-table-column prop="spanCount" label="span数" min-width="80" align="center"/>
-            <el-table-column prop="modelCount" label="模型" min-width="70" align="center"/>
-            <el-table-column prop="toolCount" label="工具" min-width="70" align="center"/>
-            <el-table-column prop="retrieveCount" label="检索" min-width="70" align="center"/>
-            <el-table-column label="失败" min-width="70" align="center">
+            <el-table-column
+                prop="startDt"
+                label="时间"
+                min-width="170"
+                align="center"
+            />
+            <el-table-column
+                prop="traceId"
+                label="链路追踪id"
+                min-width="240"
+                align="left"
+                show-overflow-tooltip
+            />
+            <el-table-column
+                prop="userName"
+                label="使用人"
+                min-width="100"
+                align="center"
+                show-overflow-tooltip
+            />
+            <el-table-column
+                prop="sceneName"
+                label="场景"
+                min-width="140"
+                align="center"
+                show-overflow-tooltip
+            />
+            <el-table-column
+                prop="spanCount"
+                label="span数"
+                min-width="80"
+                align="center"
+            />
+            <el-table-column
+                prop="modelCount"
+                label="模型"
+                min-width="70"
+                align="center"
+            />
+            <el-table-column
+                prop="toolCount"
+                label="工具"
+                min-width="70"
+                align="center"
+            />
+            <el-table-column
+                prop="retrieveCount"
+                label="检索"
+                min-width="70"
+                align="center"
+            />
+            <el-table-column
+                label="失败"
+                min-width="70"
+                align="center"
+            >
               <template #default="scope">
                 <span :class="{ 'trace-error-count': scope.row.errorCount > 0 }">{{ scope.row.errorCount }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="总耗时" min-width="100" align="center">
+            <el-table-column
+                label="总耗时"
+                min-width="100"
+                align="center"
+            >
               <template #default="scope">
                 {{ scope.row.totalLatencyMs }} ms
               </template>
             </el-table-column>
-            <el-table-column prop="inputTokens" label="输入Token" min-width="95" align="center"/>
-            <el-table-column prop="outputTokens" label="输出Token" min-width="95" align="center"/>
-            <el-table-column fixed="right" label="操作" width="90" align="center">
+            <el-table-column
+                prop="inputTokens"
+                label="输入Token"
+                min-width="95"
+                align="center"
+            />
+            <el-table-column
+                prop="outputTokens"
+                label="输出Token"
+                min-width="95"
+                align="center"
+            />
+            <el-table-column
+                fixed="right"
+                label="操作"
+                width="90"
+                align="center"
+            >
               <template #default="scope">
-                <el-button v-hasPermi="['llm:trace:query']" type="primary" text @click="openDetail(scope.row)">详情</el-button>
+                <el-button
+                    v-hasPermi="['llm:trace:query']"
+                    type="primary"
+                    text
+                    @click="openDetail(scope.row)"
+                >详情</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -98,7 +169,10 @@
       </div>
     </div>
 
-    <trace-detail-drawer v-model="detailVisible" :trace-id="activeTraceId"/>
+    <trace-detail-drawer
+        v-model="detailVisible"
+        :trace-id="activeTraceId"
+    />
   </div>
 </template>
 

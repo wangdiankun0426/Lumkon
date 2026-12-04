@@ -1,8 +1,17 @@
 <template>
-  <view class="info-page safe-area-page" :class="themeClass">
-    <PageHeader title="个人信息" @back="onClickLeft"/>
+  <view
+      class="info-page safe-area-page"
+      :class="themeClass"
+  >
+    <PageHeader
+        title="个人信息"
+        @back="onClickLeft"
+    />
 
-    <scroll-view class="info-body" scroll-y>
+    <scroll-view
+        class="info-body"
+        scroll-y
+    >
       <!-- 基础信息：标签在左、值在右，长文本自动换行 -->
       <view class="section-card">
         <view class="section-head">

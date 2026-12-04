@@ -1,12 +1,25 @@
 <template>
-  <div class="app-nav" data-tauri-drag-region>
-    <div class="app-nav__brand" @click="goHome">
-      <img class="app-nav__logo" :src="brandLogo" alt="Lumkon"/>
+  <div
+      class="app-nav"
+      data-tauri-drag-region
+  >
+    <div
+        class="app-nav__brand"
+        @click="goHome"
+    >
+      <img
+          class="app-nav__logo"
+          :src="brandLogo"
+          alt="Lumkon"
+      />
       <span class="app-nav__name">LUMKON</span>
       <span class="app-nav__version">v{{ appVersion }}</span>
     </div>
 
-    <nav v-if="hasModuleMenu" class="app-nav__dock">
+    <nav
+        v-if="hasModuleMenu"
+        class="app-nav__dock"
+    >
       <div
           v-for="mod in dockModules"
           :key="mod.code"
@@ -22,19 +35,44 @@
     <div class="app-nav__spacer"></div>
 
     <div class="app-nav__actions">
-      <el-tooltip content="消息通知" placement="bottom" :show-after="300">
-        <div class="app-tool" @click="messageVisible = true">
+      <el-tooltip
+          content="消息通知"
+          placement="bottom"
+          :show-after="300"
+      >
+        <div
+            class="app-tool"
+            @click="messageVisible = true"
+        >
           <el-icon><Bell/></el-icon>
-          <span v-if="unreadTotal > 0" class="app-tool__badge">{{ unreadTotal > 99 ? '99+' : unreadTotal }}</span>
+          <span
+              v-if="unreadTotal > 0"
+              class="app-tool__badge"
+          >{{ unreadTotal > 99 ? '99+' : unreadTotal }}</span>
         </div>
       </el-tooltip>
-      <el-tooltip content="切换租户" placement="bottom" :show-after="300">
-        <div class="app-tool" @click="tenantSwitchVisible = true">
+      <el-tooltip
+          content="切换租户"
+          placement="bottom"
+          :show-after="300"
+      >
+        <div
+            class="app-tool"
+            @click="tenantSwitchVisible = true"
+        >
           <el-icon><OfficeBuilding/></el-icon>
         </div>
       </el-tooltip>
-      <el-tooltip v-if="checkPermi('llm:mcpKey:query')" content="MCP 令牌" placement="bottom" :show-after="300">
-        <div class="app-tool" @click="mcpTokenVisible = true">
+      <el-tooltip
+          v-if="checkPermi('llm:mcpKey:query')"
+          content="MCP 令牌"
+          placement="bottom"
+          :show-after="300"
+      >
+        <div
+            class="app-tool"
+            @click="mcpTokenVisible = true"
+        >
           <el-icon><Key/></el-icon>
         </div>
       </el-tooltip>
@@ -53,15 +91,28 @@
       <span class="knob"><el-icon><Moon v-if="currentTheme === 'light'"/><Sunny v-else/></el-icon></span>
     </div>
 
-    <el-tooltip content="退出登录" placement="bottom" :show-after="300">
-      <div class="app-tool app-tool--danger" @click="handleLogout">
+    <el-tooltip
+        content="退出登录"
+        placement="bottom"
+        :show-after="300"
+    >
+      <div
+          class="app-tool app-tool--danger"
+          @click="handleLogout"
+      >
         <el-icon><SwitchButton/></el-icon>
       </div>
     </el-tooltip>
 
-    <div class="app-nav__user" @click="userInfoVisible = true">
+    <div
+        class="app-nav__user"
+        @click="userInfoVisible = true"
+    >
       <span class="app-nav__avatar-wrap">
-        <user-avatar :user-id="userInfo.id" :size="32"/>
+        <user-avatar
+            :user-id="userInfo.id"
+            :size="32"
+        />
         <span class="app-nav__online"></span>
       </span>
       <span class="app-nav__uinfo">
@@ -71,11 +122,20 @@
     </div>
   </div>
 
-  <user-profile v-model="userInfoVisible" @logout="handleLogout" />
-  <tenant-switch v-model="tenantSwitchVisible" :current-tenant-id="userInfo.currentTenantId" />
+  <user-profile
+      v-model="userInfoVisible"
+      @logout="handleLogout"
+  />
+  <tenant-switch
+      v-model="tenantSwitchVisible"
+      :current-tenant-id="userInfo.currentTenantId"
+  />
   <mcp-token v-model="mcpTokenVisible" />
   <!-- 消息中心与桌面客户端共用同一份实现，避免两端各自维护列表与跳转逻辑 -->
-  <message-center v-model="messageVisible" @read="loadMessageCount" />
+  <message-center
+      v-model="messageVisible"
+      @read="loadMessageCount"
+  />
 </template>
 
 <script setup lang="ts">

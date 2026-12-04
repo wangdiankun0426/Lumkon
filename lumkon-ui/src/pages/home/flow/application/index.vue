@@ -21,7 +21,7 @@
 
     <!-- 流程模板卡片网格 -->
     <div
-        class="flow-grid"
+        class="flow-grid info-card-grid"
         v-if="templateList.length"
     >
       <info-card
@@ -54,7 +54,10 @@
     />
 
     <!-- 流程发起抽屉 -->
-    <flow-apply-drawer v-model="applyVisible" :template-id="applyTemplateId"/>
+    <flow-apply-drawer
+        v-model="applyVisible"
+        :template-id="applyTemplateId"
+    />
   </div>
 </template>
 

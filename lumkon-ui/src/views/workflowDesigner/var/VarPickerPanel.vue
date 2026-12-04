@@ -28,8 +28,14 @@
             :key="g.type + (g.nodeId || '') + g.title"
             class="var-group"
         >
-          <div v-if="g.type === 'node'" class="var-group__head">
-            <span class="var-group__dot" :style="{ background: g.color }"></span>
+          <div
+              v-if="g.type === 'node'"
+              class="var-group__head"
+          >
+            <span
+                class="var-group__dot"
+                :style="{ background: g.color }"
+            ></span>
             <span class="var-group__title">{{ g.title }}</span>
           </div>
           <div
@@ -41,13 +47,22 @@
           >
             <div class="var-item__main">
               <span class="var-item__label">{{ item.label }}</span>
-              <code class="var-item__value" v-text="item.value"></code>
+              <code
+                  class="var-item__value"
+                  v-text="item.value"
+              ></code>
             </div>
-            <el-icon v-if="isSelected(item)" class="var-item__check"><Check /></el-icon>
+            <el-icon
+                v-if="isSelected(item)"
+                class="var-item__check"
+            ><Check /></el-icon>
           </div>
         </div>
       </template>
-      <div v-else class="var-picker__empty">
+      <div
+          v-else
+          class="var-picker__empty"
+      >
         {{ hasAnyVar ? '没有匹配的变量' : '暂无可引用变量，添加节点或绑定表单后可引用' }}
       </div>
     </div>

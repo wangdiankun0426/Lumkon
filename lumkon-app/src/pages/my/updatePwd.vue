@@ -1,6 +1,12 @@
 <template>
-  <view class="safe-area-page" :class="themeClass">
-    <PageHeader title="修改密码" @back="onClickLeft"/>
+  <view
+      class="safe-area-page"
+      :class="themeClass"
+  >
+    <PageHeader
+        title="修改密码"
+        @back="onClickLeft"
+    />
 
     <view class="update-password-form">
     <up-form>
@@ -8,19 +14,31 @@
           label-width="100px"
           label="原密码"
       >
-        <up-input v-model="passwordForm.oldPassword" placeholder="请输入原密码" border="bottom"/>
+        <up-input
+            v-model="passwordForm.oldPassword"
+            placeholder="请输入原密码"
+            border="bottom"
+        />
       </up-form-item>
       <up-form-item
           label-width="100px"
           label="新密码"
       >
-        <up-input v-model="passwordForm.newPassword" placeholder="请输入新密码" border="bottom"/>
+        <up-input
+            v-model="passwordForm.newPassword"
+            placeholder="请输入新密码"
+            border="bottom"
+        />
       </up-form-item>
       <up-form-item
           label-width="100px"
           label="确认密码"
       >
-        <up-input v-model="passwordForm.verifyPassword" placeholder="请填写确认密码" border="bottom"/>
+        <up-input
+            v-model="passwordForm.verifyPassword"
+            placeholder="请填写确认密码"
+            border="bottom"
+        />
       </up-form-item>
       <view>
         <up-button

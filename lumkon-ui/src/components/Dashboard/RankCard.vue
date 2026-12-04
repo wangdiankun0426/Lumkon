@@ -7,17 +7,35 @@
       </div>
       <slot name="extra"/>
     </div>
-    <div v-if="list.length" class="rank-card__body">
-      <div v-for="(item, index) in list" :key="`${item.hotType}-${item.id}-${index}`" class="rank-row">
+    <div
+        v-if="list.length"
+        class="rank-card__body"
+    >
+      <div
+          v-for="(item, index) in list"
+          :key="`${item.hotType}-${item.id}-${index}`"
+          class="rank-row"
+      >
         <span class="rank-row__no">{{ index + 1 }}</span>
         <div class="rank-row__info">
-          <div class="rank-row__name" :title="item.name">{{ item.name }}</div>
-          <div v-if="showTypeTag" class="rank-row__sub">{{ typeText(item.hotType) }}</div>
+          <div
+              class="rank-row__name"
+              :title="item.name"
+          >{{ item.name }}</div>
+          <div
+              v-if="showTypeTag"
+              class="rank-row__sub"
+          >{{ typeText(item.hotType) }}</div>
         </div>
         <span class="rank-row__count">{{ item.count }}<em v-if="unit">{{ unit }}</em></span>
       </div>
     </div>
-    <el-empty v-else :image-size="72" description="暂无数据" class="rank-card__empty"/>
+    <el-empty
+        v-else
+        :image-size="72"
+        description="暂无数据"
+        class="rank-card__empty"
+    />
   </div>
 </template>
 

@@ -7,12 +7,22 @@
           <ChatDotRound />
         </el-icon>
         <span v-if="target && target.id">{{ target.name }}</span>
-        <span v-else class="chat-panel-header-tip">请选择聊天对象</span>
+        <span
+            v-else
+            class="chat-panel-header-tip"
+        >请选择聊天对象</span>
       </slot>
       <div class="chat-panel-header-right">
         <slot name="header-right"></slot>
-        <el-tooltip v-if="activeSpaceId" content="聊天记录" placement="bottom">
-          <span class="toolbar-btn" @click="openChatMessage">
+        <el-tooltip
+            v-if="activeSpaceId"
+            content="聊天记录"
+            placement="bottom"
+        >
+          <span
+              class="toolbar-btn"
+              @click="openChatMessage"
+          >
             <el-icon><MoreFilled /></el-icon>
           </span>
         </el-tooltip>
@@ -26,8 +36,14 @@
         always
         @scroll="onScroll"
     >
-      <div v-if="historyLoading" class="chat-tip chat-history-loading">正在加载历史消息...</div>
-      <slot v-if="!chatMessageList.length" name="empty">
+      <div
+          v-if="historyLoading"
+          class="chat-tip chat-history-loading"
+      >正在加载历史消息...</div>
+      <slot
+          v-if="!chatMessageList.length"
+          name="empty"
+      >
         <el-divider border-style="dashed">
           <span class="chat-tip">暂无最新消息</span>
         </el-divider>
@@ -72,9 +88,18 @@
             class="chat-bubble-wrap"
         >
           <!-- 悬浮工具条 -->
-          <div v-if="!parseSticker(chatMsg.message)" class="chat-bubble-toolbar">
-            <el-tooltip content="复制" placement="top">
-              <span class="toolbar-btn" @click="copyMessage(chatMsg.message)">
+          <div
+              v-if="!parseSticker(chatMsg.message)"
+              class="chat-bubble-toolbar"
+          >
+            <el-tooltip
+                content="复制"
+                placement="top"
+            >
+              <span
+                  class="toolbar-btn"
+                  @click="copyMessage(chatMsg.message)"
+              >
                 <el-icon><CopyDocument /></el-icon>
               </span>
             </el-tooltip>
@@ -83,8 +108,14 @@
               class="chat-bubble chat-bubble-user"
               :class="{ 'chat-bubble-sticker': parseSticker(chatMsg.message) }"
           >
-            <div v-if="chatMsg.images && chatMsg.images.length" class="chat-images">
-              <template v-for="img in chatMsg.images" :key="img.objId">
+            <div
+                v-if="chatMsg.images && chatMsg.images.length"
+                class="chat-images"
+            >
+              <template
+                  v-for="img in chatMsg.images"
+                  :key="img.objId"
+              >
                 <img
                     v-if="resolveImageUrl(img)"
                     class="chat-image"
@@ -93,8 +124,15 @@
                 />
               </template>
             </div>
-            <span v-if="parseSticker(chatMsg.message)" class="chat-sticker">{{ parseSticker(chatMsg.message) }}</span>
-            <v-md-preview v-else class="chat-msg" :text="chatMsg.message" />
+            <span
+                v-if="parseSticker(chatMsg.message)"
+                class="chat-sticker"
+            >{{ parseSticker(chatMsg.message) }}</span>
+            <v-md-preview
+                v-else
+                class="chat-msg"
+                :text="chatMsg.message"
+            />
           </div>
         </div>
         <!-- 对方消息内容 -->
@@ -103,14 +141,31 @@
             class="chat-bubble-wrap"
         >
           <!-- 悬浮工具条 -->
-          <div v-if="chatMsg.message && !parseSticker(chatMsg.message)" class="chat-bubble-toolbar">
-            <el-tooltip content="复制" placement="top">
-              <span class="toolbar-btn" @click="copyMessage(chatMsg.message)">
+          <div
+              v-if="chatMsg.message && !parseSticker(chatMsg.message)"
+              class="chat-bubble-toolbar"
+          >
+            <el-tooltip
+                content="复制"
+                placement="top"
+            >
+              <span
+                  class="toolbar-btn"
+                  @click="copyMessage(chatMsg.message)"
+              >
                 <el-icon><CopyDocument /></el-icon>
               </span>
             </el-tooltip>
-            <el-tooltip v-if="aiChat && chatMsg.traceId" content="查看链路" placement="top">
-              <span v-hasPermi="['llm:trace:query']" class="toolbar-btn" @click="openTraceDetail(chatMsg)">
+            <el-tooltip
+                v-if="aiChat && chatMsg.traceId"
+                content="查看链路"
+                placement="top"
+            >
+              <span
+                  v-hasPermi="['llm:trace:query']"
+                  class="toolbar-btn"
+                  @click="openTraceDetail(chatMsg)"
+              >
                 <el-icon><Connection /></el-icon>
               </span>
             </el-tooltip>
@@ -126,7 +181,10 @@
                   :class="{ 'thinking-toggle': chatMsg.thinkingContent }"
                   @click="toggleThinking(chatMsg)"
               >
-                <el-icon v-if="!chatMsg.thinkingDone" class="thinking-loading"><Loading /></el-icon>
+                <el-icon
+                    v-if="!chatMsg.thinkingDone"
+                    class="thinking-loading"
+                ><Loading /></el-icon>
                 <span class="thinking-label">{{ thinkingLabel(chatMsg) }}</span>
                 <el-icon
                     v-if="chatMsg.thinkingContent"
@@ -141,9 +199,19 @@
             </template>
             <!-- 正式内容：统一走Markdown，贴纸消息渲染为大表情 -->
             <template v-if="chatMsg.message">
-              <div v-if="chatMsg.thinkingContent" class="thinking-divider"></div>
-              <span v-if="parseSticker(chatMsg.message)" class="chat-sticker">{{ parseSticker(chatMsg.message) }}</span>
-              <v-md-preview v-else class="chat-msg" :text="chatMsg.message" />
+              <div
+                  v-if="chatMsg.thinkingContent"
+                  class="thinking-divider"
+              ></div>
+              <span
+                  v-if="parseSticker(chatMsg.message)"
+                  class="chat-sticker"
+              >{{ parseSticker(chatMsg.message) }}</span>
+              <v-md-preview
+                  v-else
+                  class="chat-msg"
+                  :text="chatMsg.message"
+              />
             </template>
             <!-- 引用 -->
             <llm-references
@@ -155,8 +223,14 @@
                 :instances="chatMsg.workflowInstances"
             />
             <!-- 失败重试 -->
-            <div v-if="canRetry(chatMsg)" class="chat-error-actions">
-              <span class="chat-retry-btn" @click="handleRetry(chatMsg)">
+            <div
+                v-if="canRetry(chatMsg)"
+                class="chat-error-actions"
+            >
+              <span
+                  class="chat-retry-btn"
+                  @click="handleRetry(chatMsg)"
+              >
                 <el-icon><RefreshRight /></el-icon>
                 <span>重试</span>
               </span>
@@ -168,10 +242,23 @@
 
     <!-- 输入区：回车发送、Shift + 回车换行 -->
     <div class="chat-footer">
-      <div v-if="selectedImages.length" class="chat-image-strip">
-        <div v-for="img in selectedImages" :key="img.objId" class="chat-image-thumb">
-          <img :src="img.url" alt="已选图片"/>
-          <span class="chat-image-remove" @click="removeSelectedImage(img)">
+      <div
+          v-if="selectedImages.length"
+          class="chat-image-strip"
+      >
+        <div
+            v-for="img in selectedImages"
+            :key="img.objId"
+            class="chat-image-thumb"
+        >
+          <img
+              :src="img.url"
+              alt="已选图片"
+          />
+          <span
+              class="chat-image-remove"
+              @click="removeSelectedImage(img)"
+          >
             <el-icon><Close /></el-icon>
           </span>
         </div>
@@ -199,7 +286,10 @@
             :disabled="inputDisabled"
             @keydown.enter="handleEnter"
         />
-        <div v-if="enableEmoji || aiChat" class="chat-input-toolbar">
+        <div
+            v-if="enableEmoji || aiChat"
+            class="chat-input-toolbar"
+        >
           <el-popover
               v-if="enableEmoji"
               v-model:visible="emojiVisible"
@@ -208,13 +298,23 @@
               :width="352"
           >
             <template #reference>
-              <span class="toolbar-btn chat-emoji-btn" :class="{ 'toolbar-btn-disabled': inputDisabled }">
+              <span
+                  class="toolbar-btn chat-emoji-btn"
+                  :class="{ 'toolbar-btn-disabled': inputDisabled }"
+              >
                 <el-icon><EmojiIcon /></el-icon>
               </span>
             </template>
-            <emoji-picker @select="insertEmoji" @sticker="sendSticker" />
+            <emoji-picker
+                @select="insertEmoji"
+                @sticker="sendSticker"
+            />
           </el-popover>
-          <el-tooltip v-if="aiChat" content="发送图片" placement="top">
+          <el-tooltip
+              v-if="aiChat"
+              content="发送图片"
+              placement="top"
+          >
             <span
                 class="toolbar-btn chat-emoji-btn"
                 :class="{ 'toolbar-btn-disabled': inputDisabled || imageUploading }"
@@ -236,7 +336,10 @@
     />
 
     <!-- 调用链路明细 -->
-    <trace-detail-drawer v-model="traceDrawerVisible" :trace-id="activeTraceId"/>
+    <trace-detail-drawer
+        v-model="traceDrawerVisible"
+        :trace-id="activeTraceId"
+    />
   </div>
 </template>
 

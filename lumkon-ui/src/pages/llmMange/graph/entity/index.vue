@@ -3,7 +3,10 @@
     <!-- 顶部头部 -->
     <div class="page-header">
       <div class="page-header-left">
-        <el-button text @click="handleBack">
+        <el-button
+            text
+            @click="handleBack"
+        >
           <el-icon><ArrowLeft /></el-icon>返回
         </el-button>
         <el-divider direction="vertical" />
@@ -16,7 +19,11 @@
         </div>
       </div>
       <div class="page-header-right">
-        <el-button v-hasPermi="['kg:entity:create']" type="primary" @click="handleOpenCreateForm">
+        <el-button
+            v-hasPermi="['kg:entity:create']"
+            type="primary"
+            @click="handleOpenCreateForm"
+        >
           <el-icon><Plus /></el-icon>新建实体
         </el-button>
       </div>
@@ -30,55 +37,126 @@
           @sort-change="handleSortChange"
           :header-cell-style="handleHeaderCellClass"
       >
-        <el-table-column prop="id" label="编号" width="80" align="center"/>
-        <el-table-column prop="name" label="名称" min-width="180" align="left">
+        <el-table-column
+            prop="id"
+            label="编号"
+            width="80"
+            align="center"
+        />
+        <el-table-column
+            prop="name"
+            label="名称"
+            min-width="180"
+            align="left"
+        >
           <template #header>
             名称
-            <el-popover :visible="searchFlag.name" placement="bottom" :width="220" trigger="click">
+            <el-popover
+                :visible="searchFlag.name"
+                placement="bottom"
+                :width="220"
+                trigger="click"
+            >
               <template #reference>
                 <el-button :type="searchFlag.name ? 'primary' : 'info'" link :icon="Search"
                     @click.stop="searchFlag.name = !searchFlag.name" />
               </template>
               <div>
-                <el-input v-model="query.name" clearable placeholder="请输入名称" @change="handleFilterChange" />
+                <el-input
+                    v-model="query.name"
+                    clearable
+                    placeholder="请输入名称"
+                    @change="handleFilterChange"
+                />
               </div>
             </el-popover>
           </template>
         </el-table-column>
-        <el-table-column prop="type" label="实体类型" min-width="140" align="center">
+        <el-table-column
+            prop="type"
+            label="实体类型"
+            min-width="140"
+            align="center"
+        >
           <template #header>
             实体类型
-            <el-popover :visible="searchFlag.type" placement="bottom" :width="220" trigger="click">
+            <el-popover
+                :visible="searchFlag.type"
+                placement="bottom"
+                :width="220"
+                trigger="click"
+            >
               <template #reference>
                 <el-button :type="searchFlag.type ? 'primary' : 'info'" link :icon="Search"
                     @click.stop="searchFlag.type = !searchFlag.type" />
               </template>
               <div>
-                <el-input v-model="query.type" clearable placeholder="请输入实体类型" @change="handleFilterChange" />
+                <el-input
+                    v-model="query.type"
+                    clearable
+                    placeholder="请输入实体类型"
+                    @change="handleFilterChange"
+                />
               </div>
             </el-popover>
           </template>
         </el-table-column>
-        <el-table-column prop="statusName" label="状态" width="100" align="center">
+        <el-table-column
+            prop="statusName"
+            label="状态"
+            width="100"
+            align="center"
+        >
           <template #header>
             状态
-            <el-popover :visible="searchFlag.status" placement="bottom" :width="200" trigger="click">
+            <el-popover
+                :visible="searchFlag.status"
+                placement="bottom"
+                :width="200"
+                trigger="click"
+            >
               <template #reference>
                 <el-button :type="searchFlag.status ? 'primary' : 'info'" link :icon="Search"
                     @click.stop="searchFlag.status = !searchFlag.status" />
               </template>
               <div>
-                <el-select v-model="query.status" clearable placeholder="全部状态" @change="handleFilterChange">
-                  <el-option label="有效" :value="1"/>
-                  <el-option label="无效" :value="0"/>
+                <el-select
+                    v-model="query.status"
+                    clearable
+                    placeholder="全部状态"
+                    @change="handleFilterChange"
+                >
+                  <el-option
+                      label="有效"
+                      :value="1"
+                  />
+                  <el-option
+                      label="无效"
+                      :value="0"
+                  />
                 </el-select>
               </div>
             </el-popover>
           </template>
         </el-table-column>
-        <el-table-column prop="createdByName" label="创建人" width="110" align="center"/>
-        <el-table-column prop="createdDt" label="创建时间" width="160" align="center"/>
-        <el-table-column fixed="right" label="操作" width="150" align="center">
+        <el-table-column
+            prop="createdByName"
+            label="创建人"
+            width="110"
+            align="center"
+        />
+        <el-table-column
+            prop="createdDt"
+            label="创建时间"
+            width="160"
+            align="center"
+        />
+        <el-table-column
+            fixed="right"
+            label="操作"
+            width="150"
+            align="center"
+        >
           <template #default="scope">
             <el-button
                 v-hasPermi="['kg:entity:update']"
@@ -131,7 +209,10 @@
           :rules="formRules"
           ref="formRef"
       >
-        <el-form-item label="名称" prop="name">
+        <el-form-item
+            label="名称"
+            prop="name"
+        >
           <el-input
               v-model="form.name"
               placeholder="请输入名称"
@@ -139,7 +220,10 @@
               show-word-limit
           />
         </el-form-item>
-        <el-form-item label="实体类型" prop="type">
+        <el-form-item
+            label="实体类型"
+            prop="type"
+        >
           <el-select
               v-model="form.type"
               placeholder="请选择实体类型"
@@ -154,7 +238,10 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="状态" prop="status">
+        <el-form-item
+            label="状态"
+            prop="status"
+        >
           <el-switch
               v-model="form.status"
               :active-value="1"
@@ -164,7 +251,10 @@
               inline-prompt
           />
         </el-form-item>
-        <el-form-item label="描述" prop="description">
+        <el-form-item
+            label="描述"
+            prop="description"
+        >
           <el-input
               v-model="form.description"
               type="textarea"
@@ -177,7 +267,10 @@
       </el-form>
       <template #footer>
         <div class="drawer-footer">
-          <el-button type="primary" @click="handleSubmitForm">保存</el-button>
+          <el-button
+              type="primary"
+              @click="handleSubmitForm"
+          >保存</el-button>
           <el-button @click="handleCloseForm">取消</el-button>
         </div>
       </template>

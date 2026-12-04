@@ -1,5 +1,8 @@
 <template>
-  <div class="gateway-node" :class="{ selected }">
+  <div
+      class="gateway-node"
+      :class="{ selected }"
+  >
     <span class="node-ico">
       <el-icon :size="16"><Share /></el-icon>
     </span>

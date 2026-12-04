@@ -12,29 +12,78 @@
         :data="versionList"
         height="calc(100vh - 145px)"
     >
-      <el-table-column label="版本" width="90" align="center">
+      <el-table-column
+          label="版本"
+          width="90"
+          align="center"
+      >
         <template #default="scope">
           <el-tag :type="scope.row.currentFlag ? 'success' : 'info'">
             V{{ scope.row.versionNo }}{{ scope.row.currentFlag ? ' 当前' : '' }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="name" label="名称" min-width="180" align="left" show-overflow-tooltip>
+      <el-table-column
+          prop="name"
+          label="名称"
+          min-width="180"
+          align="left"
+          show-overflow-tooltip
+      >
         <template #default="scope">
-          <el-link type="primary" underline="never" @click="handlePreview(scope.row)">
+          <el-link
+              type="primary"
+              underline="never"
+              @click="handlePreview(scope.row)"
+          >
             {{ scope.row.name }}
           </el-link>
         </template>
       </el-table-column>
-      <el-table-column prop="sizeStr" label="大小" width="90" align="center" />
-      <el-table-column prop="createdByName" label="上传人" width="100" align="center" />
-      <el-table-column prop="createdDt" label="时间" width="160" align="center" />
-      <el-table-column fixed="right" label="操作" width="170" align="center">
+      <el-table-column
+          prop="sizeStr"
+          label="大小"
+          width="90"
+          align="center"
+      />
+      <el-table-column
+          prop="createdByName"
+          label="上传人"
+          width="100"
+          align="center"
+      />
+      <el-table-column
+          prop="createdDt"
+          label="时间"
+          width="160"
+          align="center"
+      />
+      <el-table-column
+          fixed="right"
+          label="操作"
+          width="170"
+          align="center"
+      >
         <template #default="scope">
-          <el-button v-hasPermi="['dms:version:download', 'dms:document:download']" type="primary" text @click="handleDownload(scope.row)">下载</el-button>
+          <el-button
+              v-hasPermi="['dms:version:download', 'dms:document:download']"
+              type="primary"
+              text
+              @click="handleDownload(scope.row)"
+          >下载</el-button>
           <template v-if="!scope.row.currentFlag">
-            <el-button v-hasPermi="['dms:version:rollback']" type="warning" text @click="handleRollback(scope.row)">回滚</el-button>
-            <el-button v-hasPermi="['dms:version:delete']" type="danger" text @click="handleDelete(scope.row)">删除</el-button>
+            <el-button
+                v-hasPermi="['dms:version:rollback']"
+                type="warning"
+                text
+                @click="handleRollback(scope.row)"
+            >回滚</el-button>
+            <el-button
+                v-hasPermi="['dms:version:delete']"
+                type="danger"
+                text
+                @click="handleDelete(scope.row)"
+            >删除</el-button>
           </template>
         </template>
       </el-table-column>

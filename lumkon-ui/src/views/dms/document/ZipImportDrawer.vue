@@ -28,23 +28,43 @@
           </template>
         </el-upload>
       </el-form-item>
-      <el-form-item v-if="importing" label="导入状态">
+      <el-form-item
+          v-if="importing"
+          label="导入状态"
+      >
         <el-text>正在解析压缩包并建档，请勿关闭抽屉…</el-text>
       </el-form-item>
     </el-form>
 
-    <div v-if="result" class="kd-zip-result">
+    <div
+        v-if="result"
+        class="kd-zip-result"
+    >
       <div class="kd-zip-result-summary">
         <span>成功导入 <b>{{ result.createdCount ?? 0 }}</b> 个文档</span>
         <span>新建 <b>{{ result.createdCategoryCount ?? 0 }}</b> 个分类</span>
       </div>
-      <div v-if="result.skippedFiles && result.skippedFiles.length > 0" class="kd-zip-result-list">
+      <div
+          v-if="result.skippedFiles && result.skippedFiles.length > 0"
+          class="kd-zip-result-list"
+      >
         <div class="kd-zip-result-list-title">已跳过（后缀不支持）：</div>
-        <div v-for="item in result.skippedFiles" :key="item" class="kd-zip-result-item">{{ item }}</div>
+        <div
+            v-for="item in result.skippedFiles"
+            :key="item"
+            class="kd-zip-result-item"
+        >{{ item }}</div>
       </div>
-      <div v-if="result.failedFiles && result.failedFiles.length > 0" class="kd-zip-result-list">
+      <div
+          v-if="result.failedFiles && result.failedFiles.length > 0"
+          class="kd-zip-result-list"
+      >
         <div class="kd-zip-result-list-title">导入失败：</div>
-        <div v-for="item in result.failedFiles" :key="item" class="kd-zip-result-item">{{ item }}</div>
+        <div
+            v-for="item in result.failedFiles"
+            :key="item"
+            class="kd-zip-result-item"
+        >{{ item }}</div>
       </div>
     </div>
 
@@ -57,7 +77,12 @@
     />
     <template #footer>
       <div class="drawer-footer">
-        <el-button type="primary" :loading="importing" :disabled="selectedFile === null" @click="handleImport">开始导入</el-button>
+        <el-button
+            type="primary"
+            :loading="importing"
+            :disabled="selectedFile === null"
+            @click="handleImport"
+        >开始导入</el-button>
         <el-button @click="handleClose">关闭</el-button>
       </div>
     </template>

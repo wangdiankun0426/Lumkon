@@ -11,7 +11,12 @@
           clearable
           size="default"
       >
-        <el-option v-for="kb in kbList" :key="kb.id" :label="kb.name" :value="kb.id" />
+        <el-option
+            v-for="kb in kbList"
+            :key="kb.id"
+            :label="kb.name"
+            :value="kb.id"
+        />
       </el-select>
     </el-form-item>
     <el-form-item label="检索问题">
@@ -41,7 +46,11 @@
         class="var-row"
     >
       <span class="var-label">{{ b.label }}</span>
-      <code class="var-code" :title="b.value" v-text="b.value"></code>
+      <code
+          class="var-code"
+          :title="b.value"
+          v-text="b.value"
+      ></code>
     </div>
   </div>
 </template>

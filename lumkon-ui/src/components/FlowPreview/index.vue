@@ -1,8 +1,18 @@
 <template>
-  <div class="flow-preview" ref="wrapRef">
+  <div
+      class="flow-preview"
+      ref="wrapRef"
+  >
     <!-- 画布：只读纯展示，可拖动平移，节点不可点选 -->
-    <div class="fp-stage" @mousedown.capture="onPanStart" @wheel.prevent="onWheel">
-      <div class="fp-content" :style="contentStyle">
+    <div
+        class="fp-stage"
+        @mousedown.capture="onPanStart"
+        @wheel.prevent="onWheel"
+    >
+      <div
+          class="fp-content"
+          :style="contentStyle"
+      >
         <canvas-index
             :nodes="viewNodes"
             :sequences="viewSequences"
@@ -21,12 +31,32 @@
     </div>
 
     <!-- 缩放条 -->
-    <div class="fp-tools" @mousedown.stop>
-      <button type="button" title="缩小" @click="zoomBy(-0.1)">−</button>
-      <button type="button" class="fp-pct" title="恢复 100%" @click="resetZoom">{{ percent }}</button>
-      <button type="button" title="放大" @click="zoomBy(0.1)">＋</button>
+    <div
+        class="fp-tools"
+        @mousedown.stop
+    >
+      <button
+          type="button"
+          title="缩小"
+          @click="zoomBy(-0.1)"
+      >−</button>
+      <button
+          type="button"
+          class="fp-pct"
+          title="恢复 100%"
+          @click="resetZoom"
+      >{{ percent }}</button>
+      <button
+          type="button"
+          title="放大"
+          @click="zoomBy(0.1)"
+      >＋</button>
       <span class="fp-sep"></span>
-      <button type="button" class="fp-fit" @click="fitView">适应</button>
+      <button
+          type="button"
+          class="fp-fit"
+          @click="fitView"
+      >适应</button>
     </div>
   </div>
 </template>

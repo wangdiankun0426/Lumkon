@@ -8,7 +8,11 @@
       destroy-on-close
   >
     <div class="items-toolbar">
-      <el-button type="primary" size="small" @click="handleAddRow">
+      <el-button
+          type="primary"
+          size="small"
+          @click="handleAddRow"
+      >
         <el-icon><Plus /></el-icon>添加题目
       </el-button>
     </div>
@@ -67,7 +71,11 @@
     />
     <template #footer>
       <div class="drawer-footer">
-        <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
+        <el-button
+            type="primary"
+            :loading="saving"
+            @click="handleSave"
+        >保存</el-button>
         <el-button @click="visible = false">取消</el-button>
       </div>
     </template>

@@ -24,10 +24,17 @@
           <el-icon><Search /></el-icon>
         </template>
       </el-input>
-      <el-button type="success" @click="toggleExpandAll">
+      <el-button
+          type="success"
+          @click="toggleExpandAll"
+      >
         <el-icon><Sort /></el-icon>{{ isAllExpanded ? '折叠' : '展开' }}
       </el-button>
-      <el-button type="primary" class="menu-create-btn" @click="openCreateForm()">
+      <el-button
+          type="primary"
+          class="menu-create-btn"
+          @click="openCreateForm()"
+      >
         <el-icon><Plus /></el-icon>新建模块
       </el-button>
     </div>
@@ -41,41 +48,99 @@
         default-expand-all
         height="calc(100vh - 120px)"
     >
-      <el-table-column prop="name" label="菜单名称" min-width="200" align="left">
+      <el-table-column
+          prop="name"
+          label="菜单名称"
+          min-width="200"
+          align="left"
+      >
         <template #default="scope">
-          <el-icon v-if="scope.row.type !== 4" class="menu-name-icon">
+          <el-icon
+              v-if="scope.row.type !== 4"
+              class="menu-name-icon"
+          >
             <component :is="resolveIcon(scope.row.icon)"/>
           </el-icon>
           <span>{{ scope.row.name }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="类型" width="80" align="center">
+      <el-table-column
+          label="类型"
+          width="80"
+          align="center"
+      >
         <template #default="scope">
-          <el-tag :type="typeTagType(scope.row.type)" size="small">{{ typeName(scope.row.type) }}</el-tag>
+          <el-tag
+              :type="typeTagType(scope.row.type)"
+              size="small"
+          >{{ typeName(scope.row.type) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="code" label="标识码" min-width="180" align="left" show-overflow-tooltip/>
-      <el-table-column prop="perms" label="权限串" min-width="160" align="left" show-overflow-tooltip/>
-      <el-table-column prop="path" label="路由地址" min-width="140" align="left" show-overflow-tooltip/>
-      <el-table-column prop="orderNum" label="排序" width="70" align="center"/>
-      <el-table-column label="显示" width="70" align="center">
+      <el-table-column
+          prop="code"
+          label="标识码"
+          min-width="180"
+          align="left"
+          show-overflow-tooltip
+      />
+      <el-table-column
+          prop="perms"
+          label="权限串"
+          min-width="160"
+          align="left"
+          show-overflow-tooltip
+      />
+      <el-table-column
+          prop="path"
+          label="路由地址"
+          min-width="140"
+          align="left"
+          show-overflow-tooltip
+      />
+      <el-table-column
+          prop="orderNum"
+          label="排序"
+          width="70"
+          align="center"
+      />
+      <el-table-column
+          label="显示"
+          width="70"
+          align="center"
+      >
         <template #default="scope">
           <span>{{ scope.row.visible === 1 ? '显示' : '隐藏' }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="状态" width="70" align="center">
+      <el-table-column
+          label="状态"
+          width="70"
+          align="center"
+      >
         <template #default="scope">
-          <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'" size="small">
+          <el-tag
+              :type="scope.row.status === 1 ? 'success' : 'danger'"
+              size="small"
+          >
             {{ scope.row.status === 1 ? '正常' : '停用' }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="平台" width="70" align="center">
+      <el-table-column
+          label="平台"
+          width="70"
+          align="center"
+      >
         <template #default="scope">
           <span>{{ platformName(scope.row.platform) }}</span>
         </template>
       </el-table-column>
-      <el-table-column fixed="right" label="操作" width="220" align="center">
+      <el-table-column
+          fixed="right"
+          label="操作"
+          width="220"
+          align="center"
+      >
         <template #default="scope">
           <el-button
               v-if="scope.row.type !== 4"
@@ -86,11 +151,19 @@
             <el-icon><Plus /></el-icon>
             <span style="font-size: 14px; font-weight: 500">新增</span>
           </el-button>
-          <el-button type="success" text @click="openUpdateForm(scope.row)">
+          <el-button
+              type="success"
+              text
+              @click="openUpdateForm(scope.row)"
+          >
             <el-icon><Edit /></el-icon>
             <span style="font-size: 14px; font-weight: 500">修改</span>
           </el-button>
-          <el-button type="danger" text @click="deleteRow(scope.row)">
+          <el-button
+              type="danger"
+              text
+              @click="deleteRow(scope.row)"
+          >
             <el-icon><Delete /></el-icon>
             <span style="font-size: 14px; font-weight: 500">删除</span>
           </el-button>
@@ -106,9 +179,17 @@
         size="40%"
         :close-on-click-modal="false"
     >
-      <el-form :model="form" :rules="formRules" ref="formRef" label-width="90px">
+      <el-form
+          :model="form"
+          :rules="formRules"
+          ref="formRef"
+          label-width="90px"
+      >
         <!-- 创建时上级由入口决定不可选，仅编辑可换上级 -->
-        <el-form-item v-if="form.id" label="上级菜单">
+        <el-form-item
+            v-if="form.id"
+            label="上级菜单"
+        >
           <el-tree-select
               v-model="form.parentCode"
               :data="parentOptions"
@@ -121,40 +202,99 @@
               style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="菜单类型" prop="type">
+        <el-form-item
+            label="菜单类型"
+            prop="type"
+        >
           <el-radio-group v-model="form.type">
-            <el-radio v-for="item in formTypeOptions" :key="item.value" :value="item.value">
+            <el-radio
+                v-for="item in formTypeOptions"
+                :key="item.value"
+                :value="item.value"
+            >
               {{ item.label }}
             </el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="菜单名称" prop="name">
-          <el-input v-model="form.name" placeholder="请输入菜单名称" maxlength="100"/>
+        <el-form-item
+            label="菜单名称"
+            prop="name"
+        >
+          <el-input
+              v-model="form.name"
+              placeholder="请输入菜单名称"
+              maxlength="100"
+          />
         </el-form-item>
-        <el-form-item label="标识码" prop="code">
-          <el-input v-model="form.code" placeholder="如 menu.llm.agent" maxlength="100"/>
+        <el-form-item
+            label="标识码"
+            prop="code"
+        >
+          <el-input
+              v-model="form.code"
+              placeholder="如 menu.llm.agent"
+              maxlength="100"
+          />
         </el-form-item>
-        <el-form-item v-if="form.type === 4" label="权限串" prop="perms">
-          <el-input v-model="form.perms" placeholder="如 llm:agent:create" maxlength="100"/>
+        <el-form-item
+            v-if="form.type === 4"
+            label="权限串"
+            prop="perms"
+        >
+          <el-input
+              v-model="form.perms"
+              placeholder="如 llm:agent:create"
+              maxlength="100"
+          />
         </el-form-item>
-        <el-form-item v-if="form.type === 1 || form.type === 3" label="路由地址" prop="path">
-          <el-input v-model="form.path" placeholder="如 /llm/agent" maxlength="200"/>
+        <el-form-item
+            v-if="form.type === 1 || form.type === 3"
+            label="路由地址"
+            prop="path"
+        >
+          <el-input
+              v-model="form.path"
+              placeholder="如 /llm/agent"
+              maxlength="200"
+          />
         </el-form-item>
-        <el-form-item v-if="form.type === 1 || form.type === 3" label="组件路径" prop="component">
-          <el-input v-model="form.component" placeholder="相对 src 无后缀，如 pages/llmMange/agent/index" maxlength="255"/>
+        <el-form-item
+            v-if="form.type === 1 || form.type === 3"
+            label="组件路径"
+            prop="component"
+        >
+          <el-input
+              v-model="form.component"
+              placeholder="相对 src 无后缀，如 pages/llmMange/agent/index"
+              maxlength="255"
+          />
         </el-form-item>
-        <el-form-item v-if="form.type !== 4" label="图标">
+        <el-form-item
+            v-if="form.type !== 4"
+            label="图标"
+        >
           <div class="icon-field">
-            <el-input v-model="form.icon" placeholder="图标名，如 Menu 或自定义图标名" maxlength="100"/>
+            <el-input
+                v-model="form.icon"
+                placeholder="图标名，如 Menu 或自定义图标名"
+                maxlength="100"
+            />
             <el-icon class="icon-preview">
               <component :is="resolveIcon(form.icon)"/>
             </el-icon>
           </div>
         </el-form-item>
         <el-form-item label="排序号">
-          <el-input-number v-model="form.orderNum" :min="0" :max="9999"/>
+          <el-input-number
+              v-model="form.orderNum"
+              :min="0"
+              :max="9999"
+          />
         </el-form-item>
-        <el-form-item v-if="form.type !== 4" label="显示状态">
+        <el-form-item
+            v-if="form.type !== 4"
+            label="显示状态"
+        >
           <el-switch
               v-model="form.visible"
               :active-value="1"
@@ -174,14 +314,28 @@
               inline-prompt
           />
         </el-form-item>
-        <el-form-item label="平台归属" prop="platform">
-          <el-select v-model="form.platform" placeholder="选择平台归属">
-            <el-option v-for="item in platformOptions" :key="item.value" :label="item.label" :value="item.value"/>
+        <el-form-item
+            label="平台归属"
+            prop="platform"
+        >
+          <el-select
+              v-model="form.platform"
+              placeholder="选择平台归属"
+          >
+            <el-option
+                v-for="item in platformOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+            />
           </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button type="primary" @click="submitForm">保存</el-button>
+        <el-button
+            type="primary"
+            @click="submitForm"
+        >保存</el-button>
         <el-button @click="closeForm">取消</el-button>
       </template>
     </el-drawer>

@@ -8,33 +8,88 @@
   >
     <div class="mcp-token-body">
       <div class="mcp-token-toolbar">
-        <el-button v-hasPermi="['llm:mcpKey:create']" type="primary" @click="openCreateForm">
+        <el-button
+            v-hasPermi="['llm:mcpKey:create']"
+            type="primary"
+            @click="openCreateForm"
+        >
           <el-icon><Plus /></el-icon>新增 MCP 令牌
         </el-button>
       </div>
-      <el-table :data="pagedMcpKeyList" v-loading="loading" height="372">
-        <el-table-column prop="name" label="名称" min-width="120" align="left"/>
-        <el-table-column prop="keyValue" label="密钥" min-width="220" align="left">
+      <el-table
+          :data="pagedMcpKeyList"
+          v-loading="loading"
+          height="372"
+      >
+        <el-table-column
+            prop="name"
+            label="名称"
+            min-width="120"
+            align="left"
+        />
+        <el-table-column
+            prop="keyValue"
+            label="密钥"
+            min-width="220"
+            align="left"
+        >
           <template #default="scope">
             <span class="key-value">{{ scope.row.keyValue }}</span>
-            <el-button type="primary" text @click="copyText(scope.row.keyValue)">复制</el-button>
+            <el-button
+                type="primary"
+                text
+                @click="copyText(scope.row.keyValue)"
+            >复制</el-button>
           </template>
         </el-table-column>
-        <el-table-column prop="statusName" label="状态" width="80" align="center"/>
-        <el-table-column prop="createdDt" label="创建时间" width="160" align="center"/>
-        <el-table-column label="最近使用" width="160" align="center">
+        <el-table-column
+            prop="statusName"
+            label="状态"
+            width="80"
+            align="center"
+        />
+        <el-table-column
+            prop="createdDt"
+            label="创建时间"
+            width="160"
+            align="center"
+        />
+        <el-table-column
+            label="最近使用"
+            width="160"
+            align="center"
+        >
           <template #default="scope">
             {{ scope.row.lastUsedDt || '暂无' }}
           </template>
         </el-table-column>
-        <el-table-column prop="useCount" label="使用次数" width="90" align="center"/>
-        <el-table-column fixed="right" label="操作" width="200" align="center">
+        <el-table-column
+            prop="useCount"
+            label="使用次数"
+            width="90"
+            align="center"
+        />
+        <el-table-column
+            fixed="right"
+            label="操作"
+            width="200"
+            align="center"
+        >
           <template #default="scope">
-            <el-button type="primary" text @click="openDetail(scope.row)">
+            <el-button
+                type="primary"
+                text
+                @click="openDetail(scope.row)"
+            >
               <el-icon><View /></el-icon>
               <span style="font-size: 12px; font-weight: 500">详情</span>
             </el-button>
-            <el-button v-hasPermi="['llm:mcpKey:delete']" type="danger" text @click="handleDelete(scope.row)">
+            <el-button
+                v-hasPermi="['llm:mcpKey:delete']"
+                type="danger"
+                text
+                @click="handleDelete(scope.row)"
+            >
               <el-icon><Delete /></el-icon>
               <span style="font-size: 12px; font-weight: 500">删除</span>
             </el-button>
@@ -69,7 +124,10 @@
           :rules="formRules"
           label-width="90px"
       >
-        <el-form-item label="名称" prop="name">
+        <el-form-item
+            label="名称"
+            prop="name"
+        >
           <el-input
               v-model="mcpKeyForm.name"
               placeholder="请输入名称"
@@ -88,7 +146,10 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button type="primary" @click="submitForm">保存</el-button>
+        <el-button
+            type="primary"
+            @click="submitForm"
+        >保存</el-button>
         <el-button @click="formVisible = false">取消</el-button>
       </template>
     </el-drawer>
@@ -102,10 +163,18 @@
       :close-on-click-modal="false"
     >
       <div class="detail-key">密钥：<span class="key-value">{{ currentRow.keyValue }}</span></div>
-      <div v-for="platform in agentPlatforms" :key="platform.key" class="platform-block">
+      <div
+          v-for="platform in agentPlatforms"
+          :key="platform.key"
+          class="platform-block"
+      >
         <div class="platform-head">
           <span class="platform-name">{{ platform.name }}</span>
-          <el-button type="primary" text @click="copyText(platform.build(currentRow))">复制配置</el-button>
+          <el-button
+              type="primary"
+              text
+              @click="copyText(platform.build(currentRow))"
+          >复制配置</el-button>
         </div>
         <pre class="platform-config">{{ platform.build(currentRow) }}</pre>
       </div>

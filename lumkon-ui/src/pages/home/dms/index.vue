@@ -4,7 +4,11 @@
     <div class="kd-header">
       <div class="kd-header-row">
         <div class="kd-header-left">
-          <div class="kd-library-switch" role="tablist" aria-label="资料库类型切换">
+          <div
+              class="kd-library-switch"
+              role="tablist"
+              aria-label="资料库类型切换"
+          >
             <button
                 type="button"
                 role="tab"

@@ -1,7 +1,10 @@
 <template>
   <div class="permission-config">
     <el-form-item label="节点权限">
-      <el-checkbox-group :model-value="selectedPermissions" @change="handleChange">
+      <el-checkbox-group
+          :model-value="selectedPermissions"
+          @change="handleChange"
+      >
         <el-checkbox
             v-for="item in permissionOptions"
             :key="item.value"

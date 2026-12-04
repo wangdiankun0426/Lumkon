@@ -1,8 +1,19 @@
 <template>
-  <div ref="wrapRef" class="workflow-preview" :style="{ height: heightStyle }">
+  <div
+      ref="wrapRef"
+      class="workflow-preview"
+      :style="{ height: heightStyle }"
+  >
     <!--只读画布：节点/连线/分支条件全展示，不可点选，支持拖拽平移与缩放-->
-    <div class="wp-stage" @mousedown.capture="onPanStart" @wheel.prevent="onWheel">
-      <div class="wp-content" :style="contentStyle">
+    <div
+        class="wp-stage"
+        @mousedown.capture="onPanStart"
+        @wheel.prevent="onWheel"
+    >
+      <div
+          class="wp-content"
+          :style="contentStyle"
+      >
         <div
             v-for="node in layoutNodes"
             :key="node.id"
@@ -12,7 +23,11 @@
           <node-card :node="node" />
         </div>
 
-        <svg class="wp-lines" :width="content.w" :height="content.h">
+        <svg
+            class="wp-lines"
+            :width="content.w"
+            :height="content.h"
+        >
           <defs>
             <marker
                 :id="markerId"
@@ -23,7 +38,10 @@
                 orient="auto"
                 markerUnits="userSpaceOnUse"
             >
-              <path d="M0 0 L6 3 L0 6 z" class="wp-arrow" />
+              <path
+                  d="M0 0 L6 3 L0 6 z"
+                  class="wp-arrow"
+              />
             </marker>
           </defs>
 
@@ -82,17 +100,40 @@
     </div>
 
     <!--空态-->
-    <div v-if="!layoutNodes.length" class="wp-empty">
+    <div
+        v-if="!layoutNodes.length"
+        class="wp-empty"
+    >
       <p>{{ emptyText }}</p>
     </div>
 
     <!--缩放工具条-->
-    <div class="wp-tools" @mousedown.stop>
-      <button type="button" title="缩小" @click="zoomBy(-0.1)">−</button>
-      <button type="button" class="wp-pct" title="恢复 100%" @click="resetZoom">{{ percent }}</button>
-      <button type="button" title="放大" @click="zoomBy(0.1)">＋</button>
+    <div
+        class="wp-tools"
+        @mousedown.stop
+    >
+      <button
+          type="button"
+          title="缩小"
+          @click="zoomBy(-0.1)"
+      >−</button>
+      <button
+          type="button"
+          class="wp-pct"
+          title="恢复 100%"
+          @click="resetZoom"
+      >{{ percent }}</button>
+      <button
+          type="button"
+          title="放大"
+          @click="zoomBy(0.1)"
+      >＋</button>
       <span class="wp-sep"></span>
-      <button type="button" class="wp-fit" @click="fitView">适应</button>
+      <button
+          type="button"
+          class="wp-fit"
+          @click="fitView"
+      >适应</button>
     </div>
   </div>
 </template>

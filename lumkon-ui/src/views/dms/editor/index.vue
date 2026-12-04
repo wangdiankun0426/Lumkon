@@ -3,12 +3,18 @@
     <!--编辑主体-->
     <div class="document-editor-page__body">
       <!--加载中-->
-      <div v-if="loading" class="document-editor-page__placeholder">
+      <div
+          v-if="loading"
+          class="document-editor-page__placeholder"
+      >
         <el-icon class="is-loading"><Loading /></el-icon>
         <span>加载中...</span>
       </div>
       <!--加载失败-->
-      <div v-else-if="loadError" class="document-editor-page__placeholder">
+      <div
+          v-else-if="loadError"
+          class="document-editor-page__placeholder"
+      >
         <el-icon><WarningFilled /></el-icon>
         <span>{{ loadError }}</span>
       </div>
@@ -21,8 +27,14 @@
         @save="handleSave"
       />
       <!--office 文档：OnlyOffice 编辑器-->
-      <div v-else-if="editMode === 'onlyoffice'" class="document-editor-page__onlyoffice">
-        <div id="onlyoffice-editor" class="document-editor-page__onlyoffice-container"></div>
+      <div
+          v-else-if="editMode === 'onlyoffice'"
+          class="document-editor-page__onlyoffice"
+      >
+        <div
+            id="onlyoffice-editor"
+            class="document-editor-page__onlyoffice-container"
+        ></div>
       </div>
     </div>
   </div>

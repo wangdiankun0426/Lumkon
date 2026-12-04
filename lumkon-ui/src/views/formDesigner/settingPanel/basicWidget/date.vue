@@ -1,7 +1,10 @@
 <template>
   <el-form label-width="auto">
     <el-form-item label="字段名">
-      <el-input v-model="props.config.code" readonly/>
+      <el-input
+          v-model="props.config.code"
+          readonly
+      />
     </el-form-item>
     <el-form-item label="标题">
       <el-input
@@ -19,9 +22,18 @@
       />
     </el-form-item>
     <el-form-item label="日期类型">
-      <el-select v-model="props.config.dateType" style="width:100%">
-        <el-option label="日期" value="date" />
-        <el-option label="日期时间" value="datetime" />
+      <el-select
+          v-model="props.config.dateType"
+          style="width:100%"
+      >
+        <el-option
+            label="日期"
+            value="date"
+        />
+        <el-option
+            label="日期时间"
+            value="datetime"
+        />
       </el-select>
     </el-form-item>
     <el-form-item label="占位内容">

@@ -3,8 +3,18 @@
     <el-divider>输出声明</el-divider>
     <el-form-item label="输出结果">
       <div class="map-list">
-        <el-button type="primary" link size="small" class="map-add" @click="addOutput">添加输出</el-button>
-        <div v-for="(item, index) in form.config.outputs" :key="index" class="map-row">
+        <el-button
+            type="primary"
+            link
+            size="small"
+            class="map-add"
+            @click="addOutput"
+        >添加输出</el-button>
+        <div
+            v-for="(item, index) in form.config.outputs"
+            :key="index"
+            class="map-row"
+        >
           <el-input
               v-model="item.key"
               class="map-name"
@@ -19,7 +29,12 @@
               clearable
               @change="emit('update')"
           />
-          <el-button type="danger" link size="small" @click="removeOutput(index)">删除</el-button>
+          <el-button
+              type="danger"
+              link
+              size="small"
+              @click="removeOutput(index)"
+          >删除</el-button>
         </div>
       </div>
     </el-form-item>
@@ -30,7 +45,11 @@
         class="var-row"
     >
       <span class="var-label">{{ b.label }}</span>
-      <code class="var-code" :title="b.value" v-text="b.value"></code>
+      <code
+          class="var-code"
+          :title="b.value"
+          v-text="b.value"
+      ></code>
     </div>
   </div>
 </template>

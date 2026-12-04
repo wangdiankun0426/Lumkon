@@ -1,7 +1,11 @@
 <template>
   <div class="emoji-picker">
     <!-- 两个面板常驻 DOM，v-show 切换避免反复销毁重建 -->
-    <el-scrollbar class="emoji-picker-body" height="280px" always>
+    <el-scrollbar
+        class="emoji-picker-body"
+        height="280px"
+        always
+    >
       <div v-show="activeTab === 'emoji'">
         <div
             v-for="(chunk, idx) in emojiChunks"
@@ -16,7 +20,10 @@
           >{{ emoji }}</span>
         </div>
       </div>
-      <div v-show="activeTab === 'sticker'" class="sticker-grid">
+      <div
+          v-show="activeTab === 'sticker'"
+          class="sticker-grid"
+      >
         <span
             v-for="sticker in stickerList"
             :key="sticker"

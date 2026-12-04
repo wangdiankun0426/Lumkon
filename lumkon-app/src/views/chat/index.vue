@@ -1,5 +1,8 @@
 <template>
-  <view class="chat-container safe-area-page" :class="themeClass">
+  <view
+      class="chat-container safe-area-page"
+      :class="themeClass"
+  >
     <!-- 标题栏，更多按钮与胶囊挤位走 below 模式 -->
     <PageHeader
         :title="target && target.id ? (target.name ?? '') : '请选择聊天对象'"
@@ -13,7 +16,11 @@
             v-if="target && target.chatSpaceId"
             @click="openChatDetail"
         >
-          <up-icon name="more-dot-fill" size="20" :color="headerIconColor"></up-icon>
+          <up-icon
+              name="more-dot-fill"
+              size="20"
+              :color="headerIconColor"
+          ></up-icon>
         </view>
       </template>
     </PageHeader>
@@ -26,8 +33,14 @@
         :scroll-into-view="scrollIntoView"
         @scroll="onScroll"
     >
-      <view v-if="historyLoading" class="chat-tip chat-history-loading">正在加载历史消息...</view>
-      <view v-if="!chatMessageList.length" class="chat-divider">
+      <view
+          v-if="historyLoading"
+          class="chat-tip chat-history-loading"
+      >正在加载历史消息...</view>
+      <view
+          v-if="!chatMessageList.length"
+          class="chat-divider"
+      >
         <text class="chat-tip">暂无最新消息</text>
       </view>
 
@@ -39,7 +52,10 @@
           :class="{ 'chat-item-self': chatMsg.senderId === userInfo.id }"
       >
         <!-- 未读消息起点，向上加载的历史在该分隔线上方 -->
-        <view v-if="chatMsg.unreadStart" class="chat-divider chat-unread-divider">
+        <view
+            v-if="chatMsg.unreadStart"
+            class="chat-divider chat-unread-divider"
+        >
           <text class="chat-tip">以下是最新消息</text>
         </view>
         <!-- 消息行：头像在气泡外侧，时间与气泡放同一列 -->
@@ -62,7 +78,13 @@
                   :name="target.name"
                   :size="32"
               />
-              <user-avatar v-else :type="targetType" shape="rounded" show-icon :size="32"/>
+              <user-avatar
+                  v-else
+                  :type="targetType"
+                  shape="rounded"
+                  show-icon
+                  :size="32"
+              />
             </template>
           </view>
 
@@ -75,8 +97,14 @@
                   class="chat-bubble chat-bubble-user"
                   :class="parseSticker(chatMsg.message) ? 'chat-bubble-sticker' : 'markdown-body'"
               >
-                <view v-if="chatMsg.images && chatMsg.images.length" class="chat-images">
-                  <template v-for="img in chatMsg.images" :key="img.objId">
+                <view
+                    v-if="chatMsg.images && chatMsg.images.length"
+                    class="chat-images"
+                >
+                  <template
+                      v-for="img in chatMsg.images"
+                      :key="img.objId"
+                  >
                     <image
                         v-if="resolveImageUrl(img)"
                         :src="resolveImageUrl(img)"
@@ -86,7 +114,10 @@
                     />
                   </template>
                 </view>
-                <text v-if="parseSticker(chatMsg.message)" class="chat-sticker">{{ parseSticker(chatMsg.message) }}</text>
+                <text
+                    v-if="parseSticker(chatMsg.message)"
+                    class="chat-sticker"
+                >{{ parseSticker(chatMsg.message) }}</text>
                 <up-parse
                     v-else
                     :content="renderMarkdown(chatMsg.message)"
@@ -102,9 +133,19 @@
               >
                 <!-- 思考内容：占位期间只有状态，服务端推送思考过程后展示在状态下方，思考结束自动折叠 -->
                 <template v-if="chatMsg.thinkingContent || chatMsg.thinkingPending">
-                  <view class="thinking-header" @click="toggleThinking(chatMsg)">
-                    <view v-if="!chatMsg.thinkingDone" class="thinking-loading">
-                      <up-icon name="reload" size="14" :color="thinkingLoadingColor"></up-icon>
+                  <view
+                      class="thinking-header"
+                      @click="toggleThinking(chatMsg)"
+                  >
+                    <view
+                        v-if="!chatMsg.thinkingDone"
+                        class="thinking-loading"
+                    >
+                      <up-icon
+                          name="reload"
+                          size="14"
+                          :color="thinkingLoadingColor"
+                      ></up-icon>
                     </view>
                     <text class="thinking-label">{{ thinkingLabel(chatMsg) }}</text>
                     <up-icon
@@ -122,9 +163,18 @@
                 </template>
                 <!-- 正式内容：统一走Markdown，贴纸消息渲染为大表情 -->
                 <template v-if="chatMsg.message">
-                  <view v-if="chatMsg.thinkingContent" class="thinking-divider"></view>
-                  <text v-if="parseSticker(chatMsg.message)" class="chat-sticker">{{ parseSticker(chatMsg.message) }}</text>
-                  <view v-else class="markdown-body">
+                  <view
+                      v-if="chatMsg.thinkingContent"
+                      class="thinking-divider"
+                  ></view>
+                  <text
+                      v-if="parseSticker(chatMsg.message)"
+                      class="chat-sticker"
+                  >{{ parseSticker(chatMsg.message) }}</text>
+                  <view
+                      v-else
+                      class="markdown-body"
+                  >
                     <up-parse
                         :content="renderMarkdown(chatMsg.message)"
                         :tag-style="mdTagStyle"
@@ -136,8 +186,16 @@
                     :instances="chatMsg.workflowInstances"
                 />
                 <!-- 失败重试 -->
-                <view v-if="canRetry(chatMsg)" class="chat-error-actions" @click="handleRetry(chatMsg)">
-                  <up-icon name="reload" size="14" :color="retryIconColor"></up-icon>
+                <view
+                    v-if="canRetry(chatMsg)"
+                    class="chat-error-actions"
+                    @click="handleRetry(chatMsg)"
+                >
+                  <up-icon
+                      name="reload"
+                      size="14"
+                      :color="retryIconColor"
+                  ></up-icon>
                   <text class="chat-retry-text">重试</text>
                 </view>
               </view>
@@ -151,11 +209,29 @@
 
     <!-- 输入区：胶囊输入框 + 右侧圆形发送键 -->
     <view class="chat-footer">
-      <view v-if="selectedImages.length" class="chat-image-strip">
-        <view v-for="(img, idx) in selectedImages" :key="img.objId" class="chat-image-thumb">
-          <image :src="img.url" mode="aspectFill" class="chat-image-thumb-img"/>
-          <view class="chat-image-remove" @click="removeSelectedImage(idx)">
-            <up-icon name="close-circle-fill" size="16" :color="imageRemoveColor"></up-icon>
+      <view
+          v-if="selectedImages.length"
+          class="chat-image-strip"
+      >
+        <view
+            v-for="(img, idx) in selectedImages"
+            :key="img.objId"
+            class="chat-image-thumb"
+        >
+          <image
+              :src="img.url"
+              mode="aspectFill"
+              class="chat-image-thumb-img"
+          />
+          <view
+              class="chat-image-remove"
+              @click="removeSelectedImage(idx)"
+          >
+            <up-icon
+                name="close-circle-fill"
+                size="16"
+                :color="imageRemoveColor"
+            ></up-icon>
           </view>
         </view>
       </view>
@@ -192,12 +268,24 @@
             :class="{ 'image-btn-disabled': inputDisabled || imageUploading }"
             @click="pickImages"
         >
-          <up-icon name="photo" size="19" :color="imageBtnColor"></up-icon>
+          <up-icon
+              name="photo"
+              size="19"
+              :color="imageBtnColor"
+          ></up-icon>
         </view>
         </view>
 
-        <view class="send-btn" :class="{ 'is-off': !canSend }" @click="sendMessage">
-          <up-icon name="arrow-upward" size="19" :color="sendIconColor"/>
+        <view
+            class="send-btn"
+            :class="{ 'is-off': !canSend }"
+            @click="sendMessage"
+        >
+          <up-icon
+              name="arrow-upward"
+              size="19"
+              :color="sendIconColor"
+          />
         </view>
       </view>
 

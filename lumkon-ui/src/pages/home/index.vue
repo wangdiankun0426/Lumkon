@@ -1,9 +1,16 @@
 <template>
   <div>
     <el-container>
-      <el-aside :width="railMini ? railWidthMini : railWidth" class="app-sidebar" :class="{ 'app-sidebar--mini': railMini }">
+      <el-aside
+          :width="railMini ? railWidthMini : railWidth"
+          class="app-sidebar"
+          :class="{ 'app-sidebar--mini': railMini }"
+      >
         <rail-toggle/>
-        <sidebar-menu :items="sidebarItems" :collapse="railMini"/>
+        <sidebar-menu
+            :items="sidebarItems"
+            :collapse="railMini"
+        />
       </el-aside>
 
       <el-main class="affix-container">

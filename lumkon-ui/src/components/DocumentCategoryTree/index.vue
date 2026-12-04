@@ -2,7 +2,12 @@
   <div class="kd-category-pane">
     <div class="kd-category-pane-title-row">
       <div class="kd-category-pane-title">文档分类</div>
-      <el-button v-if="canCreate" type="primary" size="small" @click="startCategoryCreate(0)">
+      <el-button
+          v-if="canCreate"
+          type="primary"
+          size="small"
+          @click="startCategoryCreate(0)"
+      >
         <el-icon><Plus /></el-icon>新增分类
       </el-button>
     </div>
@@ -29,7 +34,11 @@
         <template #default="{ data }">
           <div class="kd-category-node">
             <el-icon class="kd-category-node-icon kd-category-folder-icon"><FolderOpened /></el-icon>
-            <div v-if="data.id === editingNodeId" class="kd-category-inline-edit" @click.stop>
+            <div
+                v-if="data.id === editingNodeId"
+                class="kd-category-inline-edit"
+                @click.stop
+            >
               <el-input
                   ref="inlineInputRef"
                   v-model="editingName"
@@ -39,14 +48,25 @@
                   @keyup.enter="submitCategoryRename"
                   @keyup.esc="cancelCategoryRename"
               />
-              <el-button link type="primary" @click="submitCategoryRename">
+              <el-button
+                  link
+                  type="primary"
+                  @click="submitCategoryRename"
+              >
                 <el-icon><Check /></el-icon>
               </el-button>
-              <el-button link @click="cancelCategoryRename">
+              <el-button
+                  link
+                  @click="cancelCategoryRename"
+              >
                 <el-icon><Close /></el-icon>
               </el-button>
             </div>
-            <div v-else-if="data.id === NEW_CATEGORY_NODE_ID" class="kd-category-inline-edit" @click.stop>
+            <div
+                v-else-if="data.id === NEW_CATEGORY_NODE_ID"
+                class="kd-category-inline-edit"
+                @click.stop
+            >
               <el-input
                   ref="inlineInputRef"
                   v-model="creatingName"
@@ -56,31 +76,53 @@
                   @keyup.enter="submitCategoryCreate"
                   @keyup.esc="cancelCategoryCreate"
               />
-              <el-button link type="primary" @click="submitCategoryCreate">
+              <el-button
+                  link
+                  type="primary"
+                  @click="submitCategoryCreate"
+              >
                 <el-icon><Check /></el-icon>
               </el-button>
-              <el-button link @click="cancelCategoryCreate">
+              <el-button
+                  link
+                  @click="cancelCategoryCreate"
+              >
                 <el-icon><Close /></el-icon>
               </el-button>
             </div>
-            <span v-else class="kd-category-node-label">{{ data.name }}</span>
+            <span
+                v-else
+                class="kd-category-node-label"
+            >{{ data.name }}</span>
             <el-dropdown
                 v-if="hasCategoryOps && data.id !== NEW_CATEGORY_NODE_ID && data.id !== editingNodeId"
                 trigger="hover"
                 @command="(command: string) => handleCategoryCommand(command, data)"
             >
-              <span class="kd-category-node-more" @click.stop>
+              <span
+                  class="kd-category-node-more"
+                  @click.stop
+              >
                 <el-icon><MoreFilled /></el-icon>
               </span>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item v-if="canCreate" command="child">
+                  <el-dropdown-item
+                      v-if="canCreate"
+                      command="child"
+                  >
                     <el-icon><FolderAdd /></el-icon>新增分类
                   </el-dropdown-item>
-                  <el-dropdown-item v-if="canUpdate" command="edit">
+                  <el-dropdown-item
+                      v-if="canUpdate"
+                      command="edit"
+                  >
                     <el-icon><Edit /></el-icon>重命名
                   </el-dropdown-item>
-                  <el-dropdown-item v-if="canDelete" command="delete">
+                  <el-dropdown-item
+                      v-if="canDelete"
+                      command="delete"
+                  >
                     <el-icon><Delete /></el-icon>删除
                   </el-dropdown-item>
                 </el-dropdown-menu>

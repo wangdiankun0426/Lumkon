@@ -34,7 +34,10 @@
       </el-main>
     </el-container>
     <!-- 右侧-->
-    <el-aside class="right-setting-panel" v-if="designer.widgetList.length > 0">
+    <el-aside
+        class="right-setting-panel"
+        v-if="designer.widgetList.length > 0"
+    >
       <settingPanel :designer="designer" />
     </el-aside>
   </el-container>
@@ -44,7 +47,10 @@
       title="表单预览"
   >
     <!-- 每次预览重建滚动容器，组件动作重新执行且滚动位置回到顶部 -->
-    <div class="form-preview-box" :key="formKey">
+    <div
+        class="form-preview-box"
+        :key="formKey"
+    >
       <form-view :form="previewForm" />
     </div>
   </el-dialog>
@@ -64,8 +70,14 @@
       />
     </div>
     <template #footer>
-      <el-button plain @click="handleCopyJson"><el-icon><CopyDocument /></el-icon>复制当前</el-button>
-      <el-button type="primary" @click="handleApplyJson"><el-icon><Check /></el-icon>应用</el-button>
+      <el-button
+          plain
+          @click="handleCopyJson"
+      ><el-icon><CopyDocument /></el-icon>复制当前</el-button>
+      <el-button
+          type="primary"
+          @click="handleApplyJson"
+      ><el-icon><Check /></el-icon>应用</el-button>
     </template>
   </el-drawer>
 </template>

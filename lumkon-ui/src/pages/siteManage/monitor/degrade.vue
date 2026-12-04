@@ -7,36 +7,89 @@
     />
 
     <div class="monitor-stat-row degrade-stat-row">
-      <StatCard label="降级总次数" :value="totalDegrade" unit="次" />
-      <StatCard label="样本总数" :value="totalSample" unit="次" />
-      <StatCard label="整体触发率" :value="overallRate" unit="%" />
+      <StatCard
+          label="降级总次数"
+          :value="totalDegrade"
+          unit="次"
+      />
+      <StatCard
+          label="样本总数"
+          :value="totalSample"
+          unit="次"
+      />
+      <StatCard
+          label="整体触发率"
+          :value="overallRate"
+          unit="%"
+      />
     </div>
 
-    <el-row :gutter="16" class="monitor-chart-row">
+    <el-row
+        :gutter="16"
+        class="monitor-chart-row"
+    >
       <el-col :span="24">
-        <el-card shadow="never" class="monitor-card">
+        <el-card
+            shadow="never"
+            class="monitor-card"
+        >
           <template #header><div class="monitor-card__title"><el-icon><TrendCharts /></el-icon>降级次数 / 触发率</div></template>
-          <div ref="trendElRef" class="monitor-chart"></div>
+          <div
+              ref="trendElRef"
+              class="monitor-chart"
+          ></div>
         </el-card>
       </el-col>
     </el-row>
 
     <div class="monitor-stack degrade-stack">
-      <el-card shadow="never" class="monitor-card">
+      <el-card
+          shadow="never"
+          class="monitor-card"
+      >
         <template #header>
           <div class="monitor-card__header">
             <span class="monitor-card__title"><el-icon><Histogram /></el-icon>降级点位统计</span>
           </div>
         </template>
         <div class="table-fill">
-          <el-table :data="pagedPointStats" size="small" height="calc(100vh - 800px)">
-            <el-table-column prop="pointName" label="降级点" min-width="220" show-overflow-tooltip>
+          <el-table
+              :data="pagedPointStats"
+              size="small"
+              height="calc(100vh - 800px)"
+          >
+            <el-table-column
+                prop="pointName"
+                label="降级点"
+                min-width="220"
+                show-overflow-tooltip
+            >
               <template #default="scope">{{ scope.row.pointName || scope.row.point }}</template>
             </el-table-column>
-            <el-table-column prop="point" label="点位编码" min-width="180" show-overflow-tooltip />
-            <el-table-column prop="totalCount" label="样本数" width="110" align="center" sortable />
-            <el-table-column prop="degradeCount" label="降级次数" width="110" align="center" sortable />
-            <el-table-column label="触发率" min-width="180">
+            <el-table-column
+                prop="point"
+                label="点位编码"
+                min-width="180"
+                show-overflow-tooltip
+            />
+            <el-table-column
+                prop="totalCount"
+                label="样本数"
+                width="110"
+                align="center"
+                sortable
+            />
+            <el-table-column
+                prop="degradeCount"
+                label="降级次数"
+                width="110"
+                align="center"
+                sortable
+            />
+            <el-table-column
+                label="触发率"
+                min-width="180"
+            >
               <template #default="scope">
                 <el-progress
                   :percentage="Number(scope.row.degradeRate) || 0"

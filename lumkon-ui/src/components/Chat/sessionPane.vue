@@ -33,7 +33,10 @@
           :class="{ 'session-item-active': session.spaceId === activeSpaceId }"
           @click="emit('select', session)"
       >
-        <div class="session-item-icon" :class="'session-item-icon--' + theme">
+        <div
+            class="session-item-icon"
+            :class="'session-item-icon--' + theme"
+        >
           <el-icon><component :is="sessionIcon" /></el-icon>
         </div>
         <div class="session-item-info">
@@ -43,7 +46,10 @@
             <span v-if="session.createdDt">{{ formatChatTime(session.createdDt) }}</span>
           </div>
         </div>
-        <div class="session-item-actions" @click.stop>
+        <div
+            class="session-item-actions"
+            @click.stop
+        >
           <el-dropdown
               trigger="click"
               placement="bottom-end"
@@ -55,14 +61,23 @@
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item command="rename">重命名</el-dropdown-item>
-                <el-dropdown-item command="delete" divided>删除</el-dropdown-item>
+                <el-dropdown-item
+                    command="delete"
+                    divided
+                >删除</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
         </div>
       </div>
-      <div v-if="sessionLoading" class="session-tip">正在加载...</div>
-      <div v-else-if="!hasMore" class="session-tip">没有更多会话了</div>
+      <div
+          v-if="sessionLoading"
+          class="session-tip"
+      >正在加载...</div>
+      <div
+          v-else-if="!hasMore"
+          class="session-tip"
+      >没有更多会话了</div>
     </el-scrollbar>
     <el-empty
         v-else

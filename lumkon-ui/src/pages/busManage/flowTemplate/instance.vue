@@ -3,7 +3,10 @@
     <!-- 顶部头部 -->
     <div class="page-header">
       <div class="page-header-left">
-        <el-button text @click="handleBack">
+        <el-button
+            text
+            @click="handleBack"
+        >
           <el-icon><ArrowLeft /></el-icon>返回
         </el-button>
         <el-divider direction="vertical" />
@@ -31,30 +34,90 @@
         @sort-change="handleSortChange"
         :header-cell-style="handleHeaderCellClass"
     >
-      <el-table-column prop="name" label="流程标题" min-width="160" align="center"/>
-      <el-table-column prop="instanceNo" label="流程编号" width="160" align="center" />
-      <el-table-column prop="levelName" label="紧急程度" width="120" align="center" />
-      <el-table-column prop="revNum" label="版本" width="110" align="center" />
-      <el-table-column prop="statusName" label="状态" width="120" align="center">
+      <el-table-column
+          prop="name"
+          label="流程标题"
+          min-width="160"
+          align="center"
+      />
+      <el-table-column
+          prop="instanceNo"
+          label="流程编号"
+          width="160"
+          align="center"
+      />
+      <el-table-column
+          prop="levelName"
+          label="紧急程度"
+          width="120"
+          align="center"
+      />
+      <el-table-column
+          prop="revNum"
+          label="版本"
+          width="110"
+          align="center"
+      />
+      <el-table-column
+          prop="statusName"
+          label="状态"
+          width="120"
+          align="center"
+      >
         <template #header>
           状态
-          <el-popover :visible="searchFlag.status" placement="bottom" :width="200" trigger="click">
+          <el-popover
+              :visible="searchFlag.status"
+              placement="bottom"
+              :width="200"
+              trigger="click"
+          >
             <template #reference>
               <el-button :type="searchFlag.status ? 'primary' : 'info'" link :icon="Search"
                   @click.stop="searchFlag.status = !searchFlag.status" />
             </template>
             <div>
-              <el-select v-model="query.status" clearable placeholder="全部状态" @change="handleFilterChange">
-                <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+              <el-select
+                  v-model="query.status"
+                  clearable
+                  placeholder="全部状态"
+                  @change="handleFilterChange"
+              >
+                <el-option
+                    v-for="item in statusOptions"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                />
               </el-select>
             </div>
           </el-popover>
         </template>
       </el-table-column>
-      <el-table-column prop="createdByName" label="申请人" width="100" align="center" />
-      <el-table-column prop="deptName" label="申请部门" width="120" align="center" />
-      <el-table-column prop="createdDt" label="申请时间" width="160" align="center" />
-      <el-table-column label="操作" width="340" align="center" fixed="right">
+      <el-table-column
+          prop="createdByName"
+          label="申请人"
+          width="100"
+          align="center"
+      />
+      <el-table-column
+          prop="deptName"
+          label="申请部门"
+          width="120"
+          align="center"
+      />
+      <el-table-column
+          prop="createdDt"
+          label="申请时间"
+          width="160"
+          align="center"
+      />
+      <el-table-column
+          label="操作"
+          width="340"
+          align="center"
+          fixed="right"
+      >
         <template #default="{ row }">
           <el-button
               v-hasPermi="['flow:instance:detail']"
@@ -156,20 +219,64 @@
           highlight-current-row
           height="calc(100vh - 160px)"
       >
-        <el-table-column prop="id" label="编号" width="80" align="center" />
-        <el-table-column prop="taskTypeName" label="任务类型" width="140" align="center" />
-        <el-table-column prop="statusName" label="任务状态" width="100" align="center" />
-        <el-table-column prop="taskTime" label="下次执行时间" width="180" align="center" />
-        <el-table-column prop="intervalHours" label="重复间隔(小时)" width="120" align="center" />
-        <el-table-column prop="remark" label="备注" width="120"  align="center">
+        <el-table-column
+            prop="id"
+            label="编号"
+            width="80"
+            align="center"
+        />
+        <el-table-column
+            prop="taskTypeName"
+            label="任务类型"
+            width="140"
+            align="center"
+        />
+        <el-table-column
+            prop="statusName"
+            label="任务状态"
+            width="100"
+            align="center"
+        />
+        <el-table-column
+            prop="taskTime"
+            label="下次执行时间"
+            width="180"
+            align="center"
+        />
+        <el-table-column
+            prop="intervalHours"
+            label="重复间隔(小时)"
+            width="120"
+            align="center"
+        />
+        <el-table-column
+            prop="remark"
+            label="备注"
+            width="120"
+            align="center"
+        >
           <template #default="scope">
-            <el-tooltip :content="scope.row.remark" placement="bottom" effect="dark">
+            <el-tooltip
+                :content="scope.row.remark"
+                placement="bottom"
+                effect="dark"
+            >
               <span>{{ scope.row.remark }}</span>
             </el-tooltip>
           </template>
         </el-table-column>
-        <el-table-column prop="createdDt" label="创建时间" width="180" align="center" />
-        <el-table-column fixed="right" label="操作" width="80" align="center">
+        <el-table-column
+            prop="createdDt"
+            label="创建时间"
+            width="180"
+            align="center"
+        />
+        <el-table-column
+            fixed="right"
+            label="操作"
+            width="80"
+            align="center"
+        >
           <template #default="scope">
             <el-button
                 text
@@ -195,7 +302,10 @@
       />
     </el-drawer>
     <!--任务实例详情弹窗-->
-    <task-instance-detail v-model="taskDetailVisible" :task-id="taskDetailId" />
+    <task-instance-detail
+        v-model="taskDetailVisible"
+        :task-id="taskDetailId"
+    />
     <!--替换审批人弹窗-->
     <el-dialog
         v-model="replaceVisible"
@@ -203,33 +313,68 @@
         width="560px"
         :close-on-click-modal="false"
     >
-      <el-radio-group v-model="replaceMode" style="margin-bottom: 16px;">
+      <el-radio-group
+          v-model="replaceMode"
+          style="margin-bottom: 16px;"
+      >
         <el-radio value="oneToOne">一对一替换</el-radio>
         <el-radio value="batch">批量替换</el-radio>
       </el-radio-group>
-      <div v-loading="replaceLoading" style="min-height: 120px;">
+      <div
+          v-loading="replaceLoading"
+          style="min-height: 120px;"
+      >
         <el-table
             v-if="replaceMode === 'oneToOne'"
             :data="replaceList"
             max-height="320"
         >
-          <el-table-column prop="assigneeName" label="原审批人" width="110" align="center" />
-          <el-table-column prop="statusName" label="状态" width="90" align="center" />
-          <el-table-column label="替换为" align="center">
+          <el-table-column
+              prop="assigneeName"
+              label="原审批人"
+              width="110"
+              align="center"
+          />
+          <el-table-column
+              prop="statusName"
+              label="状态"
+              width="90"
+              align="center"
+          />
+          <el-table-column
+              label="替换为"
+              align="center"
+          >
             <template #default="{ row }">
-              <select-user v-model="row.targetUserId" placeholder="不替换" style="width: 100%" />
+              <select-user
+                  v-model="row.targetUserId"
+                  placeholder="不替换"
+                  style="width: 100%"
+              />
             </template>
           </el-table-column>
         </el-table>
-        <el-form v-else label-width="80px">
+        <el-form
+            v-else
+            label-width="80px"
+        >
           <el-form-item label="新审批人">
-            <select-user v-model="batchTargetIds" multiple clearable style="width: 100%" />
+            <select-user
+                v-model="batchTargetIds"
+                multiple
+                clearable
+                style="width: 100%"
+            />
           </el-form-item>
         </el-form>
       </div>
       <template #footer>
         <el-button @click="replaceVisible = false">取消</el-button>
-        <el-button type="primary" :loading="replacing" @click="confirmReplace">确定</el-button>
+        <el-button
+            type="primary"
+            :loading="replacing"
+            @click="confirmReplace"
+        >确定</el-button>
       </template>
     </el-dialog>
   </div>

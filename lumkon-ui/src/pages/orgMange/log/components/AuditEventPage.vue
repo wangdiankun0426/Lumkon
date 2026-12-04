@@ -1,9 +1,16 @@
 <template>
   <div class="app-container">
     <el-card class="query-filter">
-      <el-form :model="filters" label-width="auto">
+      <el-form
+          :model="filters"
+          label-width="auto"
+      >
         <el-row :gutter="16">
-          <el-col :xs="24" :sm="12" :md="8">
+          <el-col
+              :xs="24"
+              :sm="12"
+              :md="8"
+          >
             <el-form-item label="时间范围">
               <el-date-picker
                 v-model="timeRange"
@@ -14,47 +21,123 @@
               />
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12" :md="4">
+          <el-col
+              :xs="24"
+              :sm="12"
+              :md="4"
+          >
             <el-form-item label="事件动作">
-              <el-select v-model="filters.action" clearable filterable placeholder="全部动作">
-                <el-option v-for="item in actionOptions" :key="item.action" :label="item.actionName" :value="item.action" />
+              <el-select
+                  v-model="filters.action"
+                  clearable
+                  filterable
+                  placeholder="全部动作"
+              >
+                <el-option
+                    v-for="item in actionOptions"
+                    :key="item.action"
+                    :label="item.actionName"
+                    :value="item.action"
+                />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12" :md="4">
+          <el-col
+              :xs="24"
+              :sm="12"
+              :md="4"
+          >
             <el-form-item label="结果">
-              <el-select v-model="filters.result" clearable placeholder="全部结果">
-                <el-option label="成功" :value="1" />
-                <el-option label="失败" :value="2" />
-                <el-option label="已拒绝" :value="3" />
+              <el-select
+                  v-model="filters.result"
+                  clearable
+                  placeholder="全部结果"
+              >
+                <el-option
+                    label="成功"
+                    :value="1"
+                />
+                <el-option
+                    label="失败"
+                    :value="2"
+                />
+                <el-option
+                    label="已拒绝"
+                    :value="3"
+                />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12" :md="4">
+          <el-col
+              :xs="24"
+              :sm="12"
+              :md="4"
+          >
             <el-form-item label="操作者">
-              <select-user v-model="filters.actorId" placeholder="选择操作者" style="width: 100%" />
+              <select-user
+                  v-model="filters.actorId"
+                  placeholder="选择操作者"
+                  style="width: 100%"
+              />
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12" :md="4">
+          <el-col
+              :xs="24"
+              :sm="12"
+              :md="4"
+          >
             <el-form-item label="使用平台">
-              <el-select v-model="filters.loginPlatform" clearable placeholder="全部平台">
-                <el-option v-for="item in platformOptions" :key="item.value" :label="item.label" :value="item.value" />
+              <el-select
+                  v-model="filters.loginPlatform"
+                  clearable
+                  placeholder="全部平台"
+              >
+                <el-option
+                    v-for="item in platformOptions"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12" :md="4">
+          <el-col
+              :xs="24"
+              :sm="12"
+              :md="4"
+          >
             <el-form-item label="来源IP">
-              <el-input v-model="filters.sourceIp" clearable placeholder="输入来源IP" />
+              <el-input
+                  v-model="filters.sourceIp"
+                  clearable
+                  placeholder="输入来源IP"
+              />
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12" :md="4">
+          <el-col
+              :xs="24"
+              :sm="12"
+              :md="4"
+          >
             <el-form-item label="来源地区">
-              <el-input v-model="filters.ipRegion" clearable placeholder="输入地区关键词" />
+              <el-input
+                  v-model="filters.ipRegion"
+                  clearable
+                  placeholder="输入地区关键词"
+              />
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12" :md="4">
+          <el-col
+              :xs="24"
+              :sm="12"
+              :md="4"
+          >
             <el-form-item label="链路标识">
-              <el-input v-model="filters.traceId" clearable placeholder="输入traceId" />
+              <el-input
+                  v-model="filters.traceId"
+                  clearable
+                  placeholder="输入traceId"
+              />
             </el-form-item>
           </el-col>
         </el-row>
@@ -82,34 +165,93 @@
         </el-button>
       </div>
     </div>
-    <el-table v-loading="loading" :data="records" row-key="eventId" highlight-current-row height="calc(100vh - 294px)">
-      <el-table-column label="发生时间" width="180" align="center" fixed="left">
+    <el-table
+        v-loading="loading"
+        :data="records"
+        row-key="eventId"
+        highlight-current-row
+        height="calc(100vh - 294px)"
+    >
+      <el-table-column
+          label="发生时间"
+          width="180"
+          align="center"
+          fixed="left"
+      >
         <template #default="scope">{{ formatDate(scope.row.eventTime) }}</template>
       </el-table-column>
-      <el-table-column label="操作者" min-width="150" align="center">
+      <el-table-column
+          label="操作者"
+          min-width="150"
+          align="center"
+      >
         <template #default="scope">{{ scope.row.actorName || '系统' }}</template>
       </el-table-column>
-      <el-table-column label="使用平台" width="130" align="center">
+      <el-table-column
+          label="使用平台"
+          width="130"
+          align="center"
+      >
         <template #default="scope">{{ scope.row.loginPlatformName || '未记录' }}</template>
       </el-table-column>
-      <el-table-column prop="actionName" label="事件" min-width="180" align="center" />
-      <el-table-column v-if="!isAuth" label="资源" min-width="150" align="center">
+      <el-table-column
+          prop="actionName"
+          label="事件"
+          min-width="180"
+          align="center"
+      />
+      <el-table-column
+          v-if="!isAuth"
+          label="资源"
+          min-width="150"
+          align="center"
+      >
         <template #default="scope">{{ formatObject(scope.row) }}</template>
       </el-table-column>
-      <el-table-column v-if="!isAuth" prop="durationMs" label="耗时毫秒" width="110" align="center" />
-      <el-table-column label="结果" width="100" align="center">
+      <el-table-column
+          v-if="!isAuth"
+          prop="durationMs"
+          label="耗时毫秒"
+          width="110"
+          align="center"
+      />
+      <el-table-column
+          label="结果"
+          width="100"
+          align="center"
+      >
         <template #default="scope">
           <el-tag :type="resultTagType(scope.row.result)">{{ scope.row.resultName }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="sourceIp" label="来源IP" width="140" align="center" />
-      <el-table-column label="来源地区" min-width="160" align="center" show-overflow-tooltip>
+      <el-table-column
+          prop="sourceIp"
+          label="来源IP"
+          width="140"
+          align="center"
+      />
+      <el-table-column
+          label="来源地区"
+          min-width="160"
+          align="center"
+          show-overflow-tooltip
+      >
         <template #default="scope">{{ scope.row.ipRegion || '未记录' }}</template>
       </el-table-column>
-      <el-table-column label="链路标识" min-width="180" align="center" show-overflow-tooltip>
+      <el-table-column
+          label="链路标识"
+          min-width="180"
+          align="center"
+          show-overflow-tooltip
+      >
         <template #default="scope">{{ scope.row.traceId || '无' }}</template>
       </el-table-column>
-      <el-table-column fixed="right" label="操作" width="90" align="center">
+      <el-table-column
+          fixed="right"
+          label="操作"
+          width="90"
+          align="center"
+      >
         <template #default="scope"><el-button text type="primary" @click="openDetail(scope.row)">详情</el-button></template>
       </el-table-column>
     </el-table>
@@ -122,8 +264,15 @@
       @current-change="loadEvents"
       @size-change="changeSize"
     />
-    <audit-event-detail v-model="detailVisible" :event-data="detailData" :loading="detailLoading" />
-    <online-session-drawer v-if="isAuth" v-model="onlineVisible" />
+    <audit-event-detail
+        v-model="detailVisible"
+        :event-data="detailData"
+        :loading="detailLoading"
+    />
+    <online-session-drawer
+        v-if="isAuth"
+        v-model="onlineVisible"
+    />
   </div>
 </template>
 

@@ -1,34 +1,83 @@
 <template>
   <div class="kd-related-body">
     <div class="kd-related-card">
-      <el-table :data="recycleDocuments" size="small" height="calc(100vh - 320px)">
-        <el-table-column label="名称" min-width="260" align="left">
+      <el-table
+          :data="recycleDocuments"
+          size="small"
+          height="calc(100vh - 280px)"
+      >
+        <el-table-column
+            label="名称"
+            min-width="260"
+            align="left"
+        >
           <template #default="scope">
             <div class="document-name-cell">
               <DocumentIcon :ext="scope.row.ext" />
-              <span class="document-name-text" :title="scope.row.name">{{ scope.row.name }}</span>
-              <el-tag class="document-version-tag" size="small" type="info">V{{ scope.row.versionNo }}</el-tag>
+              <span
+                  class="document-name-text"
+                  :title="scope.row.name"
+              >{{ scope.row.name }}</span>
+              <el-tag
+                  class="document-version-tag"
+                  size="small"
+                  type="info"
+              >V{{ scope.row.versionNo }}</el-tag>
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="所属来源" width="100" align="center">
+        <el-table-column
+            label="所属来源"
+            width="100"
+            align="center"
+        >
           <template #default="scope">{{ followSourceLabel(scope.row.baseType) }}</template>
         </el-table-column>
-        <el-table-column prop="ownerName" label="所有者" width="120" align="center"/>
-        <el-table-column prop="sizeStr" label="大小" width="100" align="center"/>
-        <el-table-column label="上传时间" width="160" align="center">
+        <el-table-column
+            prop="ownerName"
+            label="所有者"
+            width="120"
+            align="center"
+        />
+        <el-table-column
+            prop="sizeStr"
+            label="大小"
+            width="100"
+            align="center"
+        />
+        <el-table-column
+            label="上传时间"
+            width="160"
+            align="center"
+        >
           <template #default="scope">{{ formatDateTime(scope.row.uploadDt) }}</template>
         </el-table-column>
-        <el-table-column label="删除时间" width="160" align="center">
+        <el-table-column
+            label="删除时间"
+            width="160"
+            align="center"
+        >
           <template #default="scope">{{ formatDateTime(scope.row.createdDt) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="200" align="center">
+        <el-table-column
+            label="操作"
+            width="200"
+            align="center"
+        >
           <template #default="scope">
-            <el-button type="primary" text @click.stop="handleRestore(scope.row)">
+            <el-button
+                type="primary"
+                text
+                @click.stop="handleRestore(scope.row)"
+            >
               <el-icon><RefreshLeft /></el-icon>
               <span style="font-size: 12px; font-weight: 400">还原</span>
             </el-button>
-            <el-button type="danger" text @click.stop="handlePurge(scope.row)">
+            <el-button
+                type="danger"
+                text
+                @click.stop="handlePurge(scope.row)"
+            >
               <el-icon><Delete /></el-icon>
               <span style="font-size: 12px; font-weight: 400">彻底删除</span>
             </el-button>

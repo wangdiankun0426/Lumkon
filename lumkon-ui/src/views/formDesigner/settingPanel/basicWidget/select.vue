@@ -1,7 +1,10 @@
 <template>
   <el-form label-width="auto">
     <el-form-item label="字段名">
-      <el-input v-model="props.config.code" readonly/>
+      <el-input
+          v-model="props.config.code"
+          readonly
+      />
     </el-form-item>
     <el-form-item label="标题">
       <el-input
@@ -34,9 +37,17 @@
       选项
     </el-divider>
     <div v-for="(option, index) in props.config.options">
-      <el-input v-model="option.value" placeholder="选项值" style="width: 70px; margin-right: 10px"/>
+      <el-input
+          v-model="option.value"
+          placeholder="选项值"
+          style="width: 70px; margin-right: 10px"
+      />
       <span style="font-size: 20px">:</span>
-      <el-input v-model="option.label" placeholder="选项标签" style="width: 150px; margin-left: 10px; margin-right: 10px"/>
+      <el-input
+          v-model="option.label"
+          placeholder="选项标签"
+          style="width: 150px; margin-left: 10px; margin-right: 10px"
+      />
       <el-button
           text
           @click="handleDeleteOption(index)">

@@ -1,20 +1,40 @@
 <template>
-  <view class="chat-detail-container safe-area-page" :class="themeClass">
-    <PageHeader title="聊天详情" @back="goBack"/>
+  <view
+      class="chat-detail-container safe-area-page"
+      :class="themeClass"
+  >
+    <PageHeader
+        title="聊天详情"
+        @back="goBack"
+    />
 
-    <scroll-view class="detail-body" scroll-y>
+    <scroll-view
+        class="detail-body"
+        scroll-y
+    >
       <!-- 操作卡：沿用设置页的行样式 -->
       <view class="section-card">
         <view class="section-head">
           <SectionTitle>会话设置</SectionTitle>
         </view>
-        <view class="link-row" @click="openChatRecord">
+        <view
+            class="link-row"
+            @click="openChatRecord"
+        >
           <view class="row-icon">
-            <up-icon name="chat-fill" size="15" :color="rowIconColor"/>
+            <up-icon
+                name="chat-fill"
+                size="15"
+                :color="rowIconColor"
+            />
           </view>
           <text class="row-title">查看聊天内容</text>
           <text class="row-value">历史记录</text>
-          <up-icon name="arrow-right" size="13" :color="chevronColor"></up-icon>
+          <up-icon
+              name="arrow-right"
+              size="13"
+              :color="chevronColor"
+          ></up-icon>
         </view>
       </view>
     </scroll-view>

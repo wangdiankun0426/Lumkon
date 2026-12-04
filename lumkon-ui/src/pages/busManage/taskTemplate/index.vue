@@ -17,13 +17,17 @@
                 style="width: 220px"
                 @input="handleGetTemplateList"
             />
-            <el-button v-hasPermi="['task:template:create']" type="primary" @click="handleOpenCreateTemplate">
+            <el-button
+                v-hasPermi="['task:template:create']"
+                type="primary"
+                @click="handleOpenCreateTemplate"
+            >
               <el-icon><Plus /></el-icon>新建任务模板
             </el-button>
           </div>
         </div>
         <div
-            class="template-grid"
+            class="template-grid info-card-grid"
             v-if="templateList.length"
         >
           <div
@@ -83,10 +87,27 @@
           :data="paramList"
           v-loading="paramLoading"
       >
-        <el-table-column prop="name" label="参数名称" align="center" />
-        <el-table-column prop="code" label="参数编码" align="center" />
-        <el-table-column prop="typeName" label="参数类型" align="center" />
-        <el-table-column fixed="right" label="操作" width="150" align="center">
+        <el-table-column
+            prop="name"
+            label="参数名称"
+            align="center"
+        />
+        <el-table-column
+            prop="code"
+            label="参数编码"
+            align="center"
+        />
+        <el-table-column
+            prop="typeName"
+            label="参数类型"
+            align="center"
+        />
+        <el-table-column
+            fixed="right"
+            label="操作"
+            width="150"
+            align="center"
+        >
           <template #default="scope">
             <el-button
                 v-hasPermi="['task:templateParam:update']"
@@ -124,20 +145,49 @@
           ref="templateFormRef"
           label-width="auto"
       >
-        <el-form-item label="任务名称" prop="name">
-          <el-input v-model="templateForm.name" placeholder="请输入任务名称" />
+        <el-form-item
+            label="任务名称"
+            prop="name"
+        >
+          <el-input
+              v-model="templateForm.name"
+              placeholder="请输入任务名称"
+          />
         </el-form-item>
-        <el-form-item label="任务类型" prop="taskType">
-          <el-select v-model="templateForm.taskType" placeholder="请选择任务类型" style="width: 100%">
-            <el-option v-for="item in taskTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
+        <el-form-item
+            label="任务类型"
+            prop="taskType"
+        >
+          <el-select
+              v-model="templateForm.taskType"
+              placeholder="请选择任务类型"
+              style="width: 100%"
+          >
+            <el-option
+                v-for="item in taskTypeOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+            />
           </el-select>
         </el-form-item>
-        <el-form-item label="备注" prop="remark">
-          <el-input v-model="templateForm.remark" type="textarea" :rows="3" placeholder="请输入备注" />
+        <el-form-item
+            label="备注"
+            prop="remark"
+        >
+          <el-input
+              v-model="templateForm.remark"
+              type="textarea"
+              :rows="3"
+              placeholder="请输入备注"
+          />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button type="primary" @click="handleSubmitTemplateForm">保存</el-button>
+        <el-button
+            type="primary"
+            @click="handleSubmitTemplateForm"
+        >保存</el-button>
         <el-button @click="handleCloseTemplateForm">取消</el-button>
       </template>
     </el-dialog>
@@ -155,20 +205,47 @@
           ref="paramFormRef"
           label-width="auto"
       >
-        <el-form-item label="参数名称" prop="name">
-          <el-input v-model="paramForm.name" placeholder="请输入参数名称" />
+        <el-form-item
+            label="参数名称"
+            prop="name"
+        >
+          <el-input
+              v-model="paramForm.name"
+              placeholder="请输入参数名称"
+          />
         </el-form-item>
-        <el-form-item label="参数编码" prop="code">
-          <el-input v-model="paramForm.code" placeholder="请输入参数编码" />
+        <el-form-item
+            label="参数编码"
+            prop="code"
+        >
+          <el-input
+              v-model="paramForm.code"
+              placeholder="请输入参数编码"
+          />
         </el-form-item>
-        <el-form-item label="参数类型" prop="type">
-          <el-select v-model="paramForm.type" placeholder="请选择参数类型" style="width: 100%">
-            <el-option v-for="item in paramTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
+        <el-form-item
+            label="参数类型"
+            prop="type"
+        >
+          <el-select
+              v-model="paramForm.type"
+              placeholder="请选择参数类型"
+              style="width: 100%"
+          >
+            <el-option
+                v-for="item in paramTypeOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+            />
           </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button type="primary" @click="handleSubmitParamForm">保存</el-button>
+        <el-button
+            type="primary"
+            @click="handleSubmitParamForm"
+        >保存</el-button>
         <el-button @click="handleCloseParamForm">取消</el-button>
       </template>
     </el-dialog>

@@ -18,7 +18,12 @@
         <el-button @click="handleOpenJson">
           <el-icon><Document /></el-icon>JSON 数据
         </el-button>
-        <el-button v-hasPermi="['workflow:version:save']" type="primary" :loading="saving" @click="handleSaveVersion()">
+        <el-button
+            v-hasPermi="['workflow:version:save']"
+            type="primary"
+            :loading="saving"
+            @click="handleSaveVersion()"
+        >
           <el-icon><DocumentChecked /></el-icon>保存流程
         </el-button>
       </div>
@@ -90,8 +95,14 @@
         />
       </div>
       <template #footer>
-        <el-button plain @click="handleCopyJson"><el-icon><CopyDocument /></el-icon>复制当前</el-button>
-        <el-button type="primary" @click="handleApplyJson"><el-icon><Check /></el-icon>应用</el-button>
+        <el-button
+            plain
+            @click="handleCopyJson"
+        ><el-icon><CopyDocument /></el-icon>复制当前</el-button>
+        <el-button
+            type="primary"
+            @click="handleApplyJson"
+        ><el-icon><Check /></el-icon>应用</el-button>
       </template>
     </el-drawer>
 
@@ -114,11 +125,19 @@
     </el-dialog>
 
     <!--清空确认对话框-->
-    <el-dialog title="确认清空" v-model="showClearConfirm" width="30%" :show-close="false">
+    <el-dialog
+        title="确认清空"
+        v-model="showClearConfirm"
+        width="30%"
+        :show-close="false"
+    >
       <p>确定要清空整个流程图吗？此操作不可撤销。</p>
       <template #footer>
         <el-button @click="showClearConfirm = false">取消</el-button>
-        <el-button type="primary" @click="confirmClear">确定</el-button>
+        <el-button
+            type="primary"
+            @click="confirmClear"
+        >确定</el-button>
       </template>
     </el-dialog>
   </div>

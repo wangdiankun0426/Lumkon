@@ -1,6 +1,12 @@
 <template>
-  <view class="record-container safe-area-page" :class="themeClass">
-    <PageHeader :title="title" @back="goBack"/>
+  <view
+      class="record-container safe-area-page"
+      :class="themeClass"
+  >
+    <PageHeader
+        :title="title"
+        @back="goBack"
+    />
 
     <!-- 时间范围：快捷胶囊 + 自定义日历入口 -->
     <view class="record-search">
@@ -13,8 +19,16 @@
       >
         <text class="range-chip__text">{{ range.label }}</text>
       </view>
-      <view class="range-chip range-chip--custom" :class="{ 'is-on': activeRange === 'custom' }" @click="calendarShow = true">
-        <up-icon name="calendar" size="13" :color="activeRange === 'custom' ? customIconOn : customIconOff"/>
+      <view
+          class="range-chip range-chip--custom"
+          :class="{ 'is-on': activeRange === 'custom' }"
+          @click="calendarShow = true"
+      >
+        <up-icon
+            name="calendar"
+            size="13"
+            :color="activeRange === 'custom' ? customIconOn : customIconOff"
+        />
         <text class="range-chip__text">{{ activeRange === 'custom' ? dateRangeText : '自定义' }}</text>
       </view>
     </view>
@@ -27,8 +41,14 @@
         :scroll-into-view="scrollIntoView"
         @scroll="onScroll"
     >
-      <view v-if="historyLoading" class="record-tip">正在加载历史消息...</view>
-      <view v-if="!chatHisMsgs.length && !historyLoading" class="record-tip">暂无聊天记录</view>
+      <view
+          v-if="historyLoading"
+          class="record-tip"
+      >正在加载历史消息...</view>
+      <view
+          v-if="!chatHisMsgs.length && !historyLoading"
+          class="record-tip"
+      >暂无聊天记录</view>
 
       <view
           v-for="(item, idx) in displayItems"
@@ -37,12 +57,19 @@
           :class="{ 'record-item-self': item.self }"
       >
         <!-- 日期分隔：同一天只出现一次，消息上只留 HH:mm -->
-        <view v-if="item.divider" class="record-day">
+        <view
+            v-if="item.divider"
+            class="record-day"
+        >
           <text class="record-day__text">{{ item.label }}</text>
         </view>
 
         <!-- 消息行：头像在外侧，时间与气泡同一列 -->
-        <view v-else class="record-row" :id="item.msg && item.msg.id !== undefined ? 'msg-' + item.msg.id : ''">
+        <view
+            v-else
+            class="record-row"
+            :id="item.msg && item.msg.id !== undefined ? 'msg-' + item.msg.id : ''"
+        >
           <view class="record-avatar">
             <user-avatar
                 v-if="item.msg.senderId === userInfo.id"
@@ -61,7 +88,13 @@
                   :name="targetName"
                   :size="32"
               />
-              <user-avatar v-else :type="targetType" shape="rounded" show-icon :size="32"/>
+              <user-avatar
+                  v-else
+                  :type="targetType"
+                  shape="rounded"
+                  show-icon
+                  :size="32"
+              />
             </template>
           </view>
 
@@ -72,7 +105,10 @@
                 class="record-bubble"
                 :class="parseSticker(item.msg.message) ? 'record-bubble-sticker' : 'markdown-body'"
             >
-              <text v-if="parseSticker(item.msg.message)" class="record-sticker">{{ parseSticker(item.msg.message) }}</text>
+              <text
+                  v-if="parseSticker(item.msg.message)"
+                  class="record-sticker"
+              >{{ parseSticker(item.msg.message) }}</text>
               <up-parse
                   v-else
                   :content="renderMarkdown(item.msg.message)"

@@ -1,5 +1,8 @@
 <template>
-  <div class="end-node" :class="{ selected }">
+  <div
+      class="end-node"
+      :class="{ selected }"
+  >
     <span class="node-ico">
       <el-icon :size="16"><CircleClose /></el-icon>
     </span>

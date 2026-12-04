@@ -5,7 +5,10 @@
       width="60%"
       :close-on-click-modal="false"
   >
-    <el-tabs v-model="activeTab" type="border-card">
+    <el-tabs
+        v-model="activeTab"
+        type="border-card"
+    >
       <el-tab-pane
           v-for="item in config"
           :key="item.type"

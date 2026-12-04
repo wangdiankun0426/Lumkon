@@ -16,7 +16,10 @@
           class="nc-item"
           @click="$emit('pick', item.type)"
       >
-        <span class="nc-ico" :style="{ background: item.bgColor, color: item.color }">
+        <span
+            class="nc-ico"
+            :style="{ background: item.bgColor, color: item.color }"
+        >
           <el-icon><component :is="item.icon" /></el-icon>
         </span>
         <span class="nc-label">{{ item.name }}</span>

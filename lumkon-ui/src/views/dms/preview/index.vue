@@ -3,30 +3,49 @@
     <!--预览主体-->
     <div class="document-preview-page__body">
       <!--详情加载中-->
-      <div v-if="detailLoading" class="document-preview-page__placeholder">
+      <div
+          v-if="detailLoading"
+          class="document-preview-page__placeholder"
+      >
         <el-icon class="is-loading"><Loading /></el-icon>
         <span>加载中...</span>
       </div>
       <!--详情加载失败-->
-      <div v-else-if="detailError" class="document-preview-page__placeholder">
+      <div
+          v-else-if="detailError"
+          class="document-preview-page__placeholder"
+      >
         <el-icon><WarningFilled /></el-icon>
         <span>{{ detailError }}</span>
       </div>
       <template v-else>
         <!--文件加载中-->
-        <div v-if="fileLoading" class="document-preview-page__placeholder">
+        <div
+            v-if="fileLoading"
+            class="document-preview-page__placeholder"
+        >
           <el-icon class="is-loading"><Loading /></el-icon>
           <span>加载中...</span>
         </div>
         <!--文件加载失败-->
-        <div v-else-if="fileError" class="document-preview-page__placeholder">
+        <div
+            v-else-if="fileError"
+            class="document-preview-page__placeholder"
+        >
           <el-icon><WarningFilled /></el-icon>
           <span>{{ fileError }}</span>
         </div>
         <!--预览主体-->
-        <div v-else class="file-preview">
+        <div
+            v-else
+            class="file-preview"
+        >
           <!--office 文档：OnlyOffice 只读预览-->
-          <div v-if="previewType === 'office'" id="dms-onlyoffice-preview" class="file-preview__office" />
+          <div
+              v-if="previewType === 'office'"
+              id="dms-onlyoffice-preview"
+              class="file-preview__office"
+          />
           <!--图片-->
           <img
             v-else-if="previewType === 'image'"
@@ -54,7 +73,10 @@
             class="file-preview__markdown"
           />
           <!--不支持的类型-->
-          <div v-else class="document-preview-page__placeholder">
+          <div
+              v-else
+              class="document-preview-page__placeholder"
+          >
             <el-icon><QuestionFilled /></el-icon>
             <span>该文件类型暂不支持预览</span>
           </div>

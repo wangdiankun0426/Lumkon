@@ -6,13 +6,26 @@
         文档分块<span v-if="documentName"> - {{ documentName }}</span>
       </span>
       <div class="document-chunk-page__actions">
-        <el-tag v-if="chunkStats.chunkStrategy" type="info" size="large">
+        <el-tag
+            v-if="chunkStats.chunkStrategy"
+            type="info"
+            size="large"
+        >
           策略: {{ getStrategyName(chunkStats.chunkStrategy) }}
         </el-tag>
-        <el-tag v-if="chunkStats.chunkCount !== undefined" type="success" size="large">
+        <el-tag
+            v-if="chunkStats.chunkCount !== undefined"
+            type="success"
+            size="large"
+        >
           分块数: {{ chunkStats.chunkCount }}
         </el-tag>
-        <el-button v-hasPermi="['dms:chunk:rechunk']" type="primary" @click="handleRechunk" :loading="rechunkLoading">
+        <el-button
+            v-hasPermi="['dms:chunk:rechunk']"
+            type="primary"
+            @click="handleRechunk"
+            :loading="rechunkLoading"
+        >
           <el-icon><RefreshRight /></el-icon>
           重新分块
         </el-button>
@@ -27,11 +40,17 @@
           <span class="chunk-pane__count">共 {{ chunkTotal }} 条</span>
         </div>
         <div class="chunk-pane__list">
-          <div v-if="chunkLoading" class="chunk-pane__placeholder">
+          <div
+              v-if="chunkLoading"
+              class="chunk-pane__placeholder"
+          >
             <el-icon class="is-loading"><Loading /></el-icon>
             <span>加载中...</span>
           </div>
-          <el-empty v-else-if="chunkList.length === 0" description="暂无分片数据"/>
+          <el-empty
+              v-else-if="chunkList.length === 0"
+              description="暂无分片数据"
+          />
           <template v-else>
             <div
                 v-for="item in chunkList"
@@ -43,7 +62,13 @@
               <div class="chunk-card__head">
                 <el-tag>#{{ item.chunkIndex }}</el-tag>
                 <span class="chunk-card__hint">点击查看 QA</span>
-                <el-button v-hasPermi="['dms:chunk:update']" type="primary" link size="small" @click.stop="handleEditChunk(item)">编辑</el-button>
+                <el-button
+                    v-hasPermi="['dms:chunk:update']"
+                    type="primary"
+                    link
+                    size="small"
+                    @click.stop="handleEditChunk(item)"
+                >编辑</el-button>
               </div>
               <div class="chunk-card__content">{{ item.content }}</div>
             </div>
@@ -67,18 +92,30 @@
       <div class="chunk-pane chunk-pane--right">
         <div class="chunk-pane__header">
           <span class="chunk-pane__title">分片 QA</span>
-          <span v-if="selectedChunk" class="chunk-pane__count">分片 #{{ selectedChunk.chunkIndex }}</span>
+          <span
+              v-if="selectedChunk"
+              class="chunk-pane__count"
+          >分片 #{{ selectedChunk.chunkIndex }}</span>
         </div>
         <div class="chunk-pane__list">
-          <div v-if="!selectedChunkIndex" class="chunk-pane__placeholder">
+          <div
+              v-if="!selectedChunkIndex"
+              class="chunk-pane__placeholder"
+          >
             <el-icon><InfoFilled /></el-icon>
             <span>请先在左侧选择一个分片</span>
           </div>
-          <div v-else-if="chunkQALoading" class="chunk-pane__placeholder">
+          <div
+              v-else-if="chunkQALoading"
+              class="chunk-pane__placeholder"
+          >
             <el-icon class="is-loading"><Loading /></el-icon>
             <span>加载中...</span>
           </div>
-          <el-empty v-else-if="chunkQAList.length === 0" description="暂无分片 QA 数据"/>
+          <el-empty
+              v-else-if="chunkQAList.length === 0"
+              description="暂无分片 QA 数据"
+          />
           <template v-else>
             <div
                 v-for="(item, index) in chunkQAList"
@@ -96,7 +133,10 @@
             </div>
           </template>
         </div>
-        <div v-if="selectedChunkIndex" class="chunk-pane__pager">
+        <div
+            v-if="selectedChunkIndex"
+            class="chunk-pane__pager"
+        >
           <el-pagination
               size="small"
               :current-page="chunkQAQuery.pageNo"
@@ -135,7 +175,11 @@
       </el-form>
       <template #footer>
         <el-button @click="editDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="editLoading" @click="handleSaveChunk">保存</el-button>
+        <el-button
+            type="primary"
+            :loading="editLoading"
+            @click="handleSaveChunk"
+        >保存</el-button>
       </template>
     </el-drawer>
   </div>

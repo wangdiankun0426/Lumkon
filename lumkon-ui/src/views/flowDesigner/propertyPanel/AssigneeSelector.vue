@@ -1,7 +1,10 @@
 <template>
   <div class="assignee-selector">
     <el-form-item label="审批类型">
-      <el-select v-model="node.approveType" placeholder="请选择审批类型">
+      <el-select
+          v-model="node.approveType"
+          placeholder="请选择审批类型"
+      >
         <el-option
             v-for="item in approveTypeOptions"
             :key="item.value"
@@ -12,7 +15,11 @@
     </el-form-item>
 
     <el-form-item label="审批人类型">
-      <el-select v-model="node.assigneeType" placeholder="请选择审批人类型" @change="handleTypeChange">
+      <el-select
+          v-model="node.assigneeType"
+          placeholder="请选择审批人类型"
+          @change="handleTypeChange"
+      >
         <el-option
             v-for="item in assigneeTypeOptions"
             :key="item.value"
@@ -23,7 +30,10 @@
     </el-form-item>
 
     <!-- 指定用户 -->
-    <el-form-item label="指定用户" v-if="node.assigneeType === '3'">
+    <el-form-item
+        label="指定用户"
+        v-if="node.assigneeType === '3'"
+    >
       <select-user
           v-model="assigneeArray"
           multiple
@@ -33,7 +43,10 @@
     </el-form-item>
 
     <!-- 指定部门 -->
-    <el-form-item label="指定部门" v-if="node.assigneeType === '4'">
+    <el-form-item
+        label="指定部门"
+        v-if="node.assigneeType === '4'"
+    >
       <select-dept
           v-model="assigneeArray"
           multiple
@@ -43,7 +56,10 @@
     </el-form-item>
 
     <!-- 指定角色 -->
-    <el-form-item label="指定角色" v-if="node.assigneeType === '5'">
+    <el-form-item
+        label="指定角色"
+        v-if="node.assigneeType === '5'"
+    >
       <select-role
           v-model="assigneeArray"
           multiple
@@ -53,7 +69,10 @@
     </el-form-item>
 
     <!-- 表单数据（选择表单中的用户/部门/角色字段） -->
-    <el-form-item label="表单字段" v-if="node.assigneeType === '6'">
+    <el-form-item
+        label="表单字段"
+        v-if="node.assigneeType === '6'"
+    >
       <el-select
           v-model="node.assignee"
           placeholder="请选择表单字段"

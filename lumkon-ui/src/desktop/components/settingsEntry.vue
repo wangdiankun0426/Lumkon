@@ -1,11 +1,20 @@
 <!-- 帮助/设置入口由浮层控制条与客户端顶栏共用，保证两处行为与弹窗只有一份实现 -->
 <template>
   <div class="dsk-settings-entry">
-    <el-popover v-model:visible="helpVisible" placement="bottom-end" :width="126" trigger="click">
+    <el-popover
+        v-model:visible="helpVisible"
+        placement="bottom-end"
+        :width="126"
+        trigger="click"
+    >
       <template #reference>
         <!-- popover 绑外层 cell、tooltip 绑内层按钮，避免两个组件争抢同一个元素的 trigger 事件 -->
         <div class="dsk-settings-entry__cell">
-          <el-tooltip content="帮助" placement="bottom" :show-after="300">
+          <el-tooltip
+              content="帮助"
+              placement="bottom"
+              :show-after="300"
+          >
             <div class="dsk-settings-entry__btn">
               <el-icon><Question/></el-icon>
             </div>
@@ -13,21 +22,36 @@
         </div>
       </template>
       <div class="dsk-settings-entry__panel">
-        <div class="dsk-settings-entry__item" @click="openAgreement('service')">
+        <div
+            class="dsk-settings-entry__item"
+            @click="openAgreement('service')"
+        >
           <el-icon><Document/></el-icon>
           <span>用户服务协议</span>
         </div>
-        <div class="dsk-settings-entry__item" @click="openAgreement('privacy')">
+        <div
+            class="dsk-settings-entry__item"
+            @click="openAgreement('privacy')"
+        >
           <el-icon><Lock/></el-icon>
           <span>隐私政策</span>
         </div>
       </div>
     </el-popover>
 
-    <el-popover v-model:visible="settingsVisible" placement="bottom-end" :width="132" trigger="click">
+    <el-popover
+        v-model:visible="settingsVisible"
+        placement="bottom-end"
+        :width="132"
+        trigger="click"
+    >
       <template #reference>
         <div class="dsk-settings-entry__cell">
-          <el-tooltip content="设置" placement="bottom" :show-after="300">
+          <el-tooltip
+              content="设置"
+              placement="bottom"
+              :show-after="300"
+          >
             <div class="dsk-settings-entry__btn">
               <el-icon><Setting/></el-icon>
             </div>
@@ -35,19 +59,34 @@
         </div>
       </template>
       <div class="dsk-settings-entry__panel">
-        <div class="dsk-settings-entry__item" @click="changeDir">
+        <div
+            class="dsk-settings-entry__item"
+            @click="changeDir"
+        >
           <el-icon><FolderOpened/></el-icon>
           <span>修改存储路径</span>
         </div>
-        <div class="dsk-settings-entry__item" @click="checkUpdate">
+        <div
+            class="dsk-settings-entry__item"
+            @click="checkUpdate"
+        >
           <el-icon><Refresh/></el-icon>
           <span>系统更新</span>
         </div>
       </div>
     </el-popover>
 
-    <el-dialog v-model="dirDialogVisible" title="修改存储路径" width="520px" append-to-body>
-      <el-input v-model="downloadDir" readonly placeholder="点击右侧选择文件夹">
+    <el-dialog
+        v-model="dirDialogVisible"
+        title="修改存储路径"
+        width="520px"
+        append-to-body
+    >
+      <el-input
+          v-model="downloadDir"
+          readonly
+          placeholder="点击右侧选择文件夹"
+      >
         <template #append>
           <el-button @click="chooseDir">选择文件夹</el-button>
         </template>
@@ -58,7 +97,10 @@
       />
       <template #footer>
         <el-button @click="dirDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="confirmDir">保存</el-button>
+        <el-button
+            type="primary"
+            @click="confirmDir"
+        >保存</el-button>
       </template>
     </el-dialog>
   </div>

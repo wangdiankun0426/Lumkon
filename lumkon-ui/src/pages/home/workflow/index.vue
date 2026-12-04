@@ -8,7 +8,11 @@
           <div class="session-pane-title">工作流</div>
           <span class="session-pane-count">{{ workflowList.length }} 个</span>
         </div>
-        <el-scrollbar v-if="workflowList.length" class="session-list" always>
+        <el-scrollbar
+            v-if="workflowList.length"
+            class="session-list"
+            always
+        >
           <div
               v-for="item in workflowList"
               :key="item.id"
@@ -28,7 +32,12 @@
             </div>
           </div>
         </el-scrollbar>
-        <el-empty v-else class="session-empty" description="暂无可用工作流" :image-size="90" />
+        <el-empty
+            v-else
+            class="session-empty"
+            description="暂无可用工作流"
+            :image-size="90"
+        />
       </div>
 
       <!-- 右侧：输入表单 + 开始运行 -->
@@ -37,9 +46,16 @@
           <div class="wf-pane-header">
             <el-icon class="wf-pane-icon"><Connection /></el-icon>
             <span class="wf-pane-title">{{ currentWorkflow.name }}</span>
-            <span v-if="currentWorkflow.revNum" class="wf-pane-version">v{{ currentWorkflow.revNum }}</span>
+            <span
+                v-if="currentWorkflow.revNum"
+                class="wf-pane-version"
+            >v{{ currentWorkflow.revNum }}</span>
             <div class="wf-pane-actions">
-              <el-tooltip content="查看流程图" placement="top" :show-after="200">
+              <el-tooltip
+                  content="查看流程图"
+                  placement="top"
+                  :show-after="200"
+              >
                 <el-button
                     v-hasPermi="['workflow:version:detail']"
                     class="wf-icon-btn"
@@ -50,8 +66,17 @@
                   <el-icon v-if="!previewLoading"><View /></el-icon>
                 </el-button>
               </el-tooltip>
-              <el-tooltip content="运行实例" placement="top" :show-after="200">
-                <el-button v-hasPermi="['workflow:instance:query']" class="wf-icon-btn" text @click="handleOpenInstances">
+              <el-tooltip
+                  content="运行实例"
+                  placement="top"
+                  :show-after="200"
+              >
+                <el-button
+                    v-hasPermi="['workflow:instance:query']"
+                    class="wf-icon-btn"
+                    text
+                    @click="handleOpenInstances"
+                >
                   <el-icon><List /></el-icon>
                 </el-button>
               </el-tooltip>
@@ -83,7 +108,12 @@
             </el-button>
           </div>
         </template>
-        <el-empty v-else class="wf-empty" description="请选择工作流" :image-size="90" />
+        <el-empty
+            v-else
+            class="wf-empty"
+            description="请选择工作流"
+            :image-size="90"
+        />
       </div>
     </div>
 

@@ -3,13 +3,19 @@
     <!-- 顶部头部 -->
     <div class="config-header">
       <div class="config-header-left">
-        <el-button text @click="goBack">
+        <el-button
+            text
+            @click="goBack"
+        >
           <el-icon><ArrowLeft /></el-icon>返回
         </el-button>
         <span class="config-title">{{ tenantName ? tenantName + ' 的配置' : '租户配置' }}</span>
       </div>
       <div class="config-header-right">
-        <el-button type="primary" @click="openCreateForm">
+        <el-button
+            type="primary"
+            @click="openCreateForm"
+        >
           <el-icon><Plus /></el-icon>新建配置
         </el-button>
       </div>
@@ -19,12 +25,45 @@
         v-loading="loading"
         height="calc(100vh - 200px)"
     >
-      <el-table-column prop="name" label="配置名称" min-width="160" align="center" show-overflow-tooltip/>
-      <el-table-column prop="key" label="配置key" min-width="200" align="center" show-overflow-tooltip/>
-      <el-table-column prop="value" label="配置值" min-width="200" align="center" show-overflow-tooltip/>
-      <el-table-column prop="createdByName" label="创建人" width="120" align="center"/>
-      <el-table-column prop="createdDt" label="创建时间" width="170" align="center"/>
-      <el-table-column fixed="right" label="操作" width="150" align="center">
+      <el-table-column
+          prop="name"
+          label="配置名称"
+          min-width="160"
+          align="center"
+          show-overflow-tooltip
+      />
+      <el-table-column
+          prop="key"
+          label="配置key"
+          min-width="200"
+          align="center"
+          show-overflow-tooltip
+      />
+      <el-table-column
+          prop="value"
+          label="配置值"
+          min-width="200"
+          align="center"
+          show-overflow-tooltip
+      />
+      <el-table-column
+          prop="createdByName"
+          label="创建人"
+          width="120"
+          align="center"
+      />
+      <el-table-column
+          prop="createdDt"
+          label="创建时间"
+          width="170"
+          align="center"
+      />
+      <el-table-column
+          fixed="right"
+          label="操作"
+          width="150"
+          align="center"
+      >
         <template #default="scope">
           <el-button
               type="success"
@@ -68,19 +107,49 @@
         size="40%"
         :close-on-click-modal="false"
     >
-      <el-form :model="form" :rules="formRules" ref="formRef" label-width="90px">
-        <el-form-item label="配置名称" prop="name">
-          <el-input v-model="form.name" placeholder="请输入配置名称" maxlength="100"/>
+      <el-form
+          :model="form"
+          :rules="formRules"
+          ref="formRef"
+          label-width="90px"
+      >
+        <el-form-item
+            label="配置名称"
+            prop="name"
+        >
+          <el-input
+              v-model="form.name"
+              placeholder="请输入配置名称"
+              maxlength="100"
+          />
         </el-form-item>
-        <el-form-item label="配置key" prop="key">
-          <el-input v-model="form.key" placeholder="请输入配置key" maxlength="100" :disabled="form.id != null"/>
+        <el-form-item
+            label="配置key"
+            prop="key"
+        >
+          <el-input
+              v-model="form.key"
+              placeholder="请输入配置key"
+              maxlength="100"
+              :disabled="form.id != null"
+          />
         </el-form-item>
-        <el-form-item label="配置值" prop="value">
-          <el-input v-model="form.value" placeholder="请输入配置值" maxlength="100"/>
+        <el-form-item
+            label="配置值"
+            prop="value"
+        >
+          <el-input
+              v-model="form.value"
+              placeholder="请输入配置值"
+              maxlength="100"
+          />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button type="primary" @click="submitForm">保存</el-button>
+        <el-button
+            type="primary"
+            @click="submitForm"
+        >保存</el-button>
         <el-button @click="closeForm">取消</el-button>
       </template>
     </el-drawer>

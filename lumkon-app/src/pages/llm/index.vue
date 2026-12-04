@@ -1,10 +1,22 @@
 <template>
-  <view class="llm-container safe-area-page" :class="themeClass">
+  <view
+      class="llm-container safe-area-page"
+      :class="themeClass"
+  >
     <!-- 顶部标题栏 -->
-    <view class="llm-header" :style="navHeaderStyle()">
+    <view
+        class="llm-header"
+        :style="navHeaderStyle()"
+    >
       <text class="header-title">AI应用</text>
-      <view v-if="headTail" class="header-sub">
-        <text v-if="headCount !== null" class="sub-num">{{ headCount }}</text>
+      <view
+          v-if="headTail"
+          class="header-sub"
+      >
+        <text
+            v-if="headCount !== null"
+            class="sub-num"
+        >{{ headCount }}</text>
         <text class="sub-text">{{ headTail }}</text>
       </view>
     </view>
@@ -31,11 +43,17 @@
         scroll-y
         @scrolltolower="loadMoreAgents"
     >
-      <view v-if="agentLoading && agentList.length === 0" class="state-box">
+      <view
+          v-if="agentLoading && agentList.length === 0"
+          class="state-box"
+      >
         <up-loading-icon text="加载中..."/>
       </view>
 
-      <view v-else-if="agentList.length === 0" class="state-box state-box--empty">
+      <view
+          v-else-if="agentList.length === 0"
+          class="state-box state-box--empty"
+      >
         <EmptyState
             icon="star-fill"
             :title="emptyMeta.title"
@@ -52,22 +70,38 @@
         </view>
 
         <view class="list-card">
-          <template v-for="(item, index) in agentList" :key="item.id">
-            <view class="row" @click="handleAgentClick(item)">
+          <template
+              v-for="(item, index) in agentList"
+              :key="item.id"
+          >
+            <view
+                class="row"
+                @click="handleAgentClick(item)"
+            >
               <view class="row-icon">
                 <AgentIcon :size="26"/>
               </view>
               <view class="row-main">
                 <text class="row-name">{{ item.name }}</text>
-                <text class="row-desc" :class="{ 'is-mute': !item.description }">
+                <text
+                    class="row-desc"
+                    :class="{ 'is-mute': !item.description }"
+                >
                   {{ item.description || '暂无描述' }}
                 </text>
               </view>
               <view class="row-chev">
-                <up-icon name="arrow-right" size="9" :color="chevronColor"/>
+                <up-icon
+                    name="arrow-right"
+                    size="9"
+                    :color="chevronColor"
+                />
               </view>
             </view>
-            <view v-if="index < agentList.length - 1" class="row-divider"></view>
+            <view
+                v-if="index < agentList.length - 1"
+                class="row-divider"
+            ></view>
           </template>
         </view>
 
@@ -82,11 +116,17 @@
         scroll-y
         @scrolltolower="loadMoreInstances"
     >
-      <view v-if="instanceLoading && instanceList.length === 0" class="state-box">
+      <view
+          v-if="instanceLoading && instanceList.length === 0"
+          class="state-box"
+      >
         <up-loading-icon text="加载中..."/>
       </view>
 
-      <view v-else-if="instanceList.length === 0" class="state-box state-box--empty">
+      <view
+          v-else-if="instanceList.length === 0"
+          class="state-box state-box--empty"
+      >
         <EmptyState
             icon="list-dot"
             :title="emptyMeta.title"
@@ -103,8 +143,14 @@
         </view>
 
         <view class="list-card">
-          <template v-for="(item, index) in instanceList" :key="item.id">
-            <view class="row" @click="showInstanceDetail(item)">
+          <template
+              v-for="(item, index) in instanceList"
+              :key="item.id"
+          >
+            <view
+                class="row"
+                @click="showInstanceDetail(item)"
+            >
               <view class="row-icon">
                 <WorkflowIcon :size="26"/>
               </view>
@@ -112,9 +158,15 @@
                 <text class="row-name">{{ item.templateName || item.name || '未命名工作流' }}</text>
                 <text class="row-desc">{{ instanceMeta(item) }}</text>
               </view>
-              <text class="row-pill" :class="'pill-' + item.status">{{ item.statusName }}</text>
+              <text
+                  class="row-pill"
+                  :class="'pill-' + item.status"
+              >{{ item.statusName }}</text>
             </view>
-            <view v-if="index < instanceList.length - 1" class="row-divider"></view>
+            <view
+                v-if="index < instanceList.length - 1"
+                class="row-divider"
+            ></view>
           </template>
         </view>
 
@@ -129,11 +181,17 @@
         scroll-y
         @scrolltolower="loadMoreModels"
     >
-      <view v-if="modelLoading && modelList.length === 0" class="state-box">
+      <view
+          v-if="modelLoading && modelList.length === 0"
+          class="state-box"
+      >
         <up-loading-icon text="加载中..."/>
       </view>
 
-      <view v-else-if="modelList.length === 0" class="state-box state-box--empty">
+      <view
+          v-else-if="modelList.length === 0"
+          class="state-box state-box--empty"
+      >
         <EmptyState
             icon="chat"
             :title="emptyMeta.title"
@@ -150,8 +208,14 @@
         </view>
 
         <view class="list-card">
-          <template v-for="(model, index) in modelList" :key="model.id">
-            <view class="row" @click="handleSelectModel(model)">
+          <template
+              v-for="(model, index) in modelList"
+              :key="model.id"
+          >
+            <view
+                class="row"
+                @click="handleSelectModel(model)"
+            >
               <view class="row-icon">
                 <ModelIcon :size="26"/>
               </view>
@@ -160,11 +224,21 @@
                 <text class="row-desc">{{ model.providerName ? '厂商：' + model.providerName : '未知厂商' }}</text>
               </view>
               <view class="row-talk">
-                <text class="row-talk__text" :style="'color:' + brandColor">对话</text>
-                <up-icon name="arrow-right" size="8" :color="brandColor"/>
+                <text
+                    class="row-talk__text"
+                    :style="'color:' + brandColor"
+                >对话</text>
+                <up-icon
+                    name="arrow-right"
+                    size="8"
+                    :color="brandColor"
+                />
               </view>
             </view>
-            <view v-if="index < modelList.length - 1" class="row-divider"></view>
+            <view
+                v-if="index < modelList.length - 1"
+                class="row-divider"
+            ></view>
           </template>
         </view>
 
@@ -179,11 +253,17 @@
         scroll-y
         @scrolltolower="loadMoreReviews"
     >
-      <view v-if="reviewLoading && reviewList.length === 0" class="state-box">
+      <view
+          v-if="reviewLoading && reviewList.length === 0"
+          class="state-box"
+      >
         <up-loading-icon text="加载中..."/>
       </view>
 
-      <view v-else-if="reviewList.length === 0" class="state-box state-box--empty">
+      <view
+          v-else-if="reviewList.length === 0"
+          class="state-box state-box--empty"
+      >
         <EmptyState
             icon="list-dot"
             :title="emptyMeta.title"
@@ -200,8 +280,14 @@
         </view>
 
         <view class="list-card">
-          <template v-for="(item, index) in reviewList" :key="item.nodeRunId">
-            <view class="row" @click="showReviewDetail(item)">
+          <template
+              v-for="(item, index) in reviewList"
+              :key="item.nodeRunId"
+          >
+            <view
+                class="row"
+                @click="showReviewDetail(item)"
+            >
               <view class="row-icon">
                 <WorkflowIcon :size="26"/>
               </view>
@@ -209,9 +295,15 @@
                 <text class="row-name">{{ item.templateName || '未命名工作流' }}</text>
                 <text class="row-desc">{{ reviewMeta(item) }}</text>
               </view>
-              <text class="row-pill" :class="'pill-' + item.status">{{ item.statusName }}</text>
+              <text
+                  class="row-pill"
+                  :class="'pill-' + item.status"
+              >{{ item.statusName }}</text>
             </view>
-            <view v-if="index < reviewList.length - 1" class="row-divider"></view>
+            <view
+                v-if="index < reviewList.length - 1"
+                class="row-divider"
+            ></view>
           </template>
         </view>
 
@@ -220,8 +312,15 @@
     </scroll-view>
 
     <!-- 无任何页签权限时展示空态 -->
-    <view v-else class="state-box state-box--empty">
-      <EmptyState icon="grid-fill" :title="emptyMeta.title" :desc="emptyMeta.sub"/>
+    <view
+        v-else
+        class="state-box state-box--empty"
+    >
+      <EmptyState
+          icon="grid-fill"
+          :title="emptyMeta.title"
+          :desc="emptyMeta.sub"
+      />
     </view>
 
     <!-- 弹层宿主：小程序端 picker 内部 popup 的插槽内容会参与 flex 分配顶高底栏 -->
@@ -236,7 +335,10 @@
       />
     </view>
 
-    <AppTabbar :value="active" @change="handleOnTabChange"/>
+    <AppTabbar
+        :value="active"
+        @change="handleOnTabChange"
+    />
   </view>
 </template>
 

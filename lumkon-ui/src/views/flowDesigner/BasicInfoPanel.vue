@@ -1,10 +1,24 @@
 <template>
-  <aside class="basic-info" :class="{ 'is-collapsed': collapsed }">
+  <aside
+      class="basic-info"
+      :class="{ 'is-collapsed': collapsed }"
+  >
     <!-- 面板头：标题 + 折叠/展开按钮 -->
     <div class="bi-head">
-      <span v-if="!collapsed" class="bi-title">基础信息</span>
-      <el-tooltip :content="collapsed ? '展开基础信息' : '收起基础信息'" placement="right">
-        <el-button class="bi-toggle" text size="small" @click="collapsed = !collapsed">
+      <span
+          v-if="!collapsed"
+          class="bi-title"
+      >基础信息</span>
+      <el-tooltip
+          :content="collapsed ? '展开基础信息' : '收起基础信息'"
+          placement="right"
+      >
+        <el-button
+            class="bi-toggle"
+            text
+            size="small"
+            @click="collapsed = !collapsed"
+        >
           <el-icon>
             <DArrowRight v-if="collapsed" />
             <DArrowLeft v-else />
@@ -13,13 +27,35 @@
       </el-tooltip>
     </div>
 
-    <el-scrollbar v-show="!collapsed" class="bi-body">
-      <el-form :model="info" label-position="top" class="bi-form">
-        <el-form-item label="名称" required>
-          <el-input v-model="info.name" placeholder="请输入名称" maxlength="50" clearable />
+    <el-scrollbar
+        v-show="!collapsed"
+        class="bi-body"
+    >
+      <el-form
+          :model="info"
+          label-position="top"
+          class="bi-form"
+      >
+        <el-form-item
+            label="名称"
+            required
+        >
+          <el-input
+              v-model="info.name"
+              placeholder="请输入名称"
+              maxlength="50"
+              clearable
+          />
         </el-form-item>
-        <el-form-item label="表单" required>
-          <el-select v-model="info.formId" placeholder="请选择流程表单" style="width: 100%">
+        <el-form-item
+            label="表单"
+            required
+        >
+          <el-select
+              v-model="info.formId"
+              placeholder="请选择流程表单"
+              style="width: 100%"
+          >
             <el-option
                 v-for="item in formOptions"
                 :key="item.value"
@@ -28,8 +64,15 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="类型" required>
-          <el-select v-model="info.type" placeholder="请选择流程类型" style="width: 100%">
+        <el-form-item
+            label="类型"
+            required
+        >
+          <el-select
+              v-model="info.type"
+              placeholder="请选择流程类型"
+              style="width: 100%"
+          >
             <el-option
                 v-for="item in typeOptions"
                 :key="item.value"
@@ -38,7 +81,10 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="状态" required>
+        <el-form-item
+            label="状态"
+            required
+        >
           <el-switch
               v-model="info.status"
               :active-value="1"
@@ -62,7 +108,11 @@
     </el-scrollbar>
 
     <!-- 折叠态：只留竖排标题，点击可展开 -->
-    <div v-if="collapsed" class="bi-collapsed-label" @click="collapsed = false">流程模板基础信息</div>
+    <div
+        v-if="collapsed"
+        class="bi-collapsed-label"
+        @click="collapsed = false"
+    >流程模板基础信息</div>
   </aside>
 </template>
 

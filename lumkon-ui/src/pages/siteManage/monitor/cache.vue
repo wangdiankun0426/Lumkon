@@ -1,40 +1,91 @@
 <template>
   <div class="app-container monitor-page">
-    <MonitorToolbar v-model:range="range" :show-node="false" />
+    <MonitorToolbar
+        v-model:range="range"
+        :show-node="false"
+    />
 
     <div class="monitor-stat-row">
-      <StatCard label="连接客户端" :value="latest?.connectedClients ?? '--'" unit="个" />
-      <StatCard label="阻塞客户端" :value="latest?.blockedClients ?? '--'" unit="个" :type="Number(latest?.blockedClients) > 0 ? 'danger' : 'primary'" />
-      <StatCard label="每秒操作数" :value="latest?.opsPerSec ?? '--'" unit="ops/s" />
-      <StatCard label="缓存命中率" :value="latest?.hitRate ?? '--'" unit="%" :type="hitRateType" />
+      <StatCard
+          label="连接客户端"
+          :value="latest?.connectedClients ?? '--'"
+          unit="个"
+      />
+      <StatCard
+          label="阻塞客户端"
+          :value="latest?.blockedClients ?? '--'"
+          unit="个"
+          :type="Number(latest?.blockedClients) > 0 ? 'danger' : 'primary'"
+      />
+      <StatCard
+          label="每秒操作数"
+          :value="latest?.opsPerSec ?? '--'"
+          unit="ops/s"
+      />
+      <StatCard
+          label="缓存命中率"
+          :value="latest?.hitRate ?? '--'"
+          unit="%"
+          :type="hitRateType"
+      />
     </div>
 
-    <el-row :gutter="16" class="monitor-chart-row">
+    <el-row
+        :gutter="16"
+        class="monitor-chart-row"
+    >
       <el-col :span="8">
-        <el-card shadow="never" class="monitor-card">
+        <el-card
+            shadow="never"
+            class="monitor-card"
+        >
           <template #header><div class="monitor-card__title"><el-icon><Coin /></el-icon>内存使用（GB）</div></template>
-          <div ref="memElRef" class="monitor-chart"></div>
+          <div
+              ref="memElRef"
+              class="monitor-chart"
+          ></div>
         </el-card>
       </el-col>
       <el-col :span="8">
-        <el-card shadow="never" class="monitor-card">
+        <el-card
+            shadow="never"
+            class="monitor-card"
+        >
           <template #header><div class="monitor-card__title"><el-icon><Aim /></el-icon>命中率（%）</div></template>
-          <div ref="hitElRef" class="monitor-chart"></div>
+          <div
+              ref="hitElRef"
+              class="monitor-chart"
+          ></div>
         </el-card>
       </el-col>
       <el-col :span="8">
-        <el-card shadow="never" class="monitor-card">
+        <el-card
+            shadow="never"
+            class="monitor-card"
+        >
           <template #header><div class="monitor-card__title"><el-icon><Histogram /></el-icon>命令统计 Top10</div></template>
-          <div ref="cmdElRef" class="monitor-chart"></div>
+          <div
+              ref="cmdElRef"
+              class="monitor-chart"
+          ></div>
         </el-card>
       </el-col>
     </el-row>
 
-    <el-row :gutter="16" class="monitor-row-fill">
+    <el-row
+        :gutter="16"
+        class="monitor-row-fill"
+    >
       <el-col :span="12">
-        <el-card shadow="never" class="monitor-card">
+        <el-card
+            shadow="never"
+            class="monitor-card"
+        >
           <template #header><div class="monitor-card__title"><el-icon><InfoFilled /></el-icon>Redis 信息</div></template>
-          <div v-if="latest" class="metric-grid cache-metric">
+          <div
+              v-if="latest"
+              class="metric-grid cache-metric"
+          >
             <div class="metric-grid__cell"><label>版本</label><span>{{ latest.version || '--' }}</span></div>
             <div class="metric-grid__cell"><label>运行时长</label><span>{{ latest.uptimeDays }} 天</span></div>
             <div class="metric-grid__cell"><label>键总数</label><span>{{ latest.dbSize }}</span></div>
@@ -57,11 +108,19 @@
             <div class="metric-grid__cell"><label>AOF</label><span>{{ latest.aofEnabled === 1 ? '已开启' : '未开启' }}</span></div>
             <div class="metric-grid__cell metric-grid__cell--small"><label>快照时间</label><span>{{ latest.snapshotDt }}</span></div>
           </div>
-          <el-empty v-else description="暂无数据" :image-size="60" class="monitor-empty" />
+          <el-empty
+              v-else
+              description="暂无数据"
+              :image-size="60"
+              class="monitor-empty"
+          />
         </el-card>
       </el-col>
       <el-col :span="12">
-        <el-card shadow="never" class="monitor-card">
+        <el-card
+            shadow="never"
+            class="monitor-card"
+        >
           <template #header>
             <div class="monitor-card__header">
               <span class="monitor-card__title"><el-icon><Key /></el-icon>键空间（db）</span>
@@ -69,11 +128,35 @@
             </div>
           </template>
           <div class="table-fill">
-            <el-table :data="keyspaceList" size="small" height="100%">
-              <el-table-column prop="db" label="数据库" width="120" align="center" />
-              <el-table-column prop="keys" label="键数量" min-width="120" align="center" />
-              <el-table-column prop="expires" label="带过期键" min-width="120" align="center" />
-              <el-table-column prop="avgTtl" label="平均 TTL（ms）" min-width="140" align="center" />
+            <el-table
+                :data="keyspaceList"
+                size="small"
+                height="100%"
+            >
+              <el-table-column
+                  prop="db"
+                  label="数据库"
+                  width="120"
+                  align="center"
+              />
+              <el-table-column
+                  prop="keys"
+                  label="键数量"
+                  min-width="120"
+                  align="center"
+              />
+              <el-table-column
+                  prop="expires"
+                  label="带过期键"
+                  min-width="120"
+                  align="center"
+              />
+              <el-table-column
+                  prop="avgTtl"
+                  label="平均 TTL（ms）"
+                  min-width="140"
+                  align="center"
+              />
             </el-table>
           </div>
         </el-card>

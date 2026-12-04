@@ -1,24 +1,46 @@
 <template>
   <!--分支配置-->
-  <div class="attr-panel" v-if="branch">
+  <div
+      class="attr-panel"
+      v-if="branch"
+  >
     <div class="panel-header">
       <span class="panel-title">分支配置</span>
-      <el-button link @click="$emit('close')"><el-icon><Close /></el-icon></el-button>
+      <el-button
+          link
+          @click="$emit('close')"
+      ><el-icon><Close /></el-icon></el-button>
     </div>
     <div class="panel-body">
-      <el-form :model="branch.edge" label-width="auto">
+      <el-form
+          :model="branch.edge"
+          label-width="auto"
+      >
         <el-form-item label="所属分支">
-          <div class="readonly-field" :title="gatewayName">{{ gatewayName }}</div>
+          <div
+              class="readonly-field"
+              :title="gatewayName"
+          >{{ gatewayName }}</div>
         </el-form-item>
         <el-form-item label="汇合到">
-          <div class="readonly-field" :title="joinName">{{ joinName }}</div>
+          <div
+              class="readonly-field"
+              :title="joinName"
+          >{{ joinName }}</div>
         </el-form-item>
         <el-form-item label="分支名称">
-          <el-input v-model="branch.edge.name" placeholder="选填，用于在画布上标注该分支" />
+          <el-input
+              v-model="branch.edge.name"
+              placeholder="选填，用于在画布上标注该分支"
+          />
         </el-form-item>
         <el-form-item label="分支条件">
           <div class="condition-builder">
-            <div v-for="(cond, idx) in conditions" :key="idx" class="condition-row">
+            <div
+                v-for="(cond, idx) in conditions"
+                :key="idx"
+                class="condition-row"
+            >
               <div class="condition-row-header">
                 <el-select
                     size="small"
@@ -27,10 +49,19 @@
                     class="logic-select"
                     @change="syncCondition"
                 >
-                  <el-option label="且" value="&&" />
-                  <el-option label="或" value="||" />
+                  <el-option
+                      label="且"
+                      value="&&"
+                  />
+                  <el-option
+                      label="或"
+                      value="||"
+                  />
                 </el-select>
-                <span v-else class="logic-label">当</span>
+                <span
+                    v-else
+                    class="logic-label"
+                >当</span>
                 <el-button
                     v-if="conditions.length > 1"
                     link
@@ -42,7 +73,10 @@
                   v-model="cond.source"
                   placeholder="选择来源"
                   @change="syncCondition">
-                <el-option label="表单值" value="form" />
+                <el-option
+                    label="表单值"
+                    value="form"
+                />
               </el-select>
               <el-select
                   v-model="cond.field"
@@ -60,25 +94,56 @@
                   placeholder="选择关系"
                   @change="syncCondition"
               >
-                <el-option label="等于" value="==" />
-                <el-option label="不等于" value="!=" />
-                <el-option label="包含" value="contains" />
-                <el-option label="大于" value=">" />
-                <el-option label="大于等于" value=">=" />
-                <el-option label="小于" value="<" />
-                <el-option label="小于等于" value="<=" />
+                <el-option
+                    label="等于"
+                    value="=="
+                />
+                <el-option
+                    label="不等于"
+                    value="!="
+                />
+                <el-option
+                    label="包含"
+                    value="contains"
+                />
+                <el-option
+                    label="大于"
+                    value=">"
+                />
+                <el-option
+                    label="大于等于"
+                    value=">="
+                />
+                <el-option
+                    label="小于"
+                    value="<"
+                />
+                <el-option
+                    label="小于等于"
+                    value="<="
+                />
               </el-select>
-              <el-input v-model="cond.value" placeholder="条件值" @input="syncCondition" />
+              <el-input
+                  v-model="cond.value"
+                  placeholder="条件值"
+                  @input="syncCondition"
+              />
             </div>
             <el-button
                 type="primary"
                 @click="addCondition">
               <el-icon><Plus /></el-icon>添加条件
             </el-button>
-            <div v-if="parseFailed" class="condition-warning">
+            <div
+                v-if="parseFailed"
+                class="condition-warning"
+            >
               当前表达式为高级写法，无法可视化解析；修改条件后将覆盖原表达式
             </div>
-            <div v-if="branch.edge.conditionExpression" class="condition-preview">{{ branch.edge.conditionExpression }}</div>
+            <div
+                v-if="branch.edge.conditionExpression"
+                class="condition-preview"
+            >{{ branch.edge.conditionExpression }}</div>
           </div>
         </el-form-item>
       </el-form>
@@ -95,15 +160,27 @@
   </div>
 
   <!--节点配置-->
-  <div class="attr-panel" v-else-if="node">
+  <div
+      class="attr-panel"
+      v-else-if="node"
+  >
     <div class="panel-header">
       <span class="panel-title">节点配置</span>
-      <el-button link @click="$emit('close')"><el-icon><Close /></el-icon></el-button>
+      <el-button
+          link
+          @click="$emit('close')"
+      ><el-icon><Close /></el-icon></el-button>
     </div>
     <div class="panel-body">
-      <el-form :model="node" label-width="auto">
+      <el-form
+          :model="node"
+          label-width="auto"
+      >
         <el-form-item label="节点ID">
-          <div class="readonly-field readonly-field--code" :title="node.id">{{ node.id }}</div>
+          <div
+              class="readonly-field readonly-field--code"
+              :title="node.id"
+          >{{ node.id }}</div>
         </el-form-item>
         <el-form-item label="节点名称">
           <el-input v-model="node.name" />
@@ -129,7 +206,10 @@
       <form-tip :tips="configTips"/>
     </div>
     <!-- 开始/结束节点不可删除，连入口都不显示 -->
-    <div class="panel-footer" v-if="!isEndpoint">
+    <div
+        class="panel-footer"
+        v-if="!isEndpoint"
+    >
       <el-button
           type="danger"
           style="width:100%"

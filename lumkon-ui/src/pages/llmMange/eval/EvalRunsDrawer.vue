@@ -36,30 +36,74 @@
             v-loading="loading"
             @selection-change="handleSelectionChange"
         >
-          <el-table-column type="selection" width="40" :selectable="canSelectRun" />
-          <el-table-column label="状态" width="90" align="center">
+          <el-table-column
+              type="selection"
+              width="40"
+              :selectable="canSelectRun"
+          />
+          <el-table-column
+              label="状态"
+              width="90"
+              align="center"
+          >
             <template #default="{ row }">
-              <el-tag :type="statusTagType(row.status)" size="small">{{ row.statusName }}</el-tag>
+              <el-tag
+                  :type="statusTagType(row.status)"
+                  size="small"
+              >{{ row.statusName }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="命中率" width="90" align="center">
+          <el-table-column
+              label="命中率"
+              width="90"
+              align="center"
+          >
             <template #default="{ row }">{{ formatPercent(row.hitRate) }}</template>
           </el-table-column>
-          <el-table-column label="MRR" width="90" align="center">
+          <el-table-column
+              label="MRR"
+              width="90"
+              align="center"
+          >
             <template #default="{ row }">{{ formatMrr(row.mrr) }}</template>
           </el-table-column>
-          <el-table-column label="命中/题数" width="90" align="center">
+          <el-table-column
+              label="命中/题数"
+              width="90"
+              align="center"
+          >
             <template #default="{ row }">{{ row.hitCount }}/{{ row.totalCount }}</template>
           </el-table-column>
-          <el-table-column label="配置快照" min-width="150" show-overflow-tooltip>
+          <el-table-column
+              label="配置快照"
+              min-width="150"
+              show-overflow-tooltip
+          >
             <template #default="{ row }">TopK {{ row.topK }} · 相似度 {{ row.minSimilarity }}</template>
           </el-table-column>
-          <el-table-column prop="createdByName" label="触发人" width="110" show-overflow-tooltip />
-          <el-table-column label="耗时" width="90" align="center">
+          <el-table-column
+              prop="createdByName"
+              label="触发人"
+              width="110"
+              show-overflow-tooltip
+          />
+          <el-table-column
+              label="耗时"
+              width="90"
+              align="center"
+          >
             <template #default="{ row }">{{ formatDuration(row.durationMs) }}</template>
           </el-table-column>
-          <el-table-column prop="createdDt" label="运行时间" width="170" />
-          <el-table-column label="操作" width="70" fixed="right">
+          <el-table-column
+              prop="createdDt"
+              label="运行时间"
+              width="170"
+          />
+          <el-table-column
+              label="操作"
+              width="70"
+              fixed="right"
+          >
             <template #default="{ row }">
               <el-button
                   v-hasPermi="['kb:eval:query']"
@@ -72,7 +116,10 @@
             </template>
           </el-table-column>
           <template #empty>
-            <el-empty description="暂无运行记录" :image-size="100" />
+            <el-empty
+                description="暂无运行记录"
+                :image-size="100"
+            />
           </template>
         </el-table>
       </div>
@@ -96,7 +143,11 @@
         destroy-on-close
     >
       <div v-loading="detailLoading">
-        <el-descriptions :column="3" border size="small">
+        <el-descriptions
+            :column="3"
+            border
+            size="small"
+        >
           <el-descriptions-item label="状态">{{ detailRun.statusName }}</el-descriptions-item>
           <el-descriptions-item label="命中率">{{ formatPercent(detailRun.hitRate) }}</el-descriptions-item>
           <el-descriptions-item label="MRR">{{ formatMrr(detailRun.mrr) }}</el-descriptions-item>
@@ -109,33 +160,78 @@
           <el-descriptions-item label="向量模型">{{ detailRun.vectorModelName || '-' }}</el-descriptions-item>
           <el-descriptions-item label="排序模型">{{ detailRun.rerankModelName || '-' }}</el-descriptions-item>
           <el-descriptions-item label="知识库">{{ detailRun.kbId }}</el-descriptions-item>
-          <el-descriptions-item v-if="detailRun.errorMsg" label="错误信息" :span="3">{{ detailRun.errorMsg }}</el-descriptions-item>
+          <el-descriptions-item
+              v-if="detailRun.errorMsg"
+              label="错误信息"
+              :span="3"
+          >{{ detailRun.errorMsg }}</el-descriptions-item>
         </el-descriptions>
         <div class="detail-toolbar">
-          <el-button type="primary" size="small" @click="handleExportCsv">
+          <el-button
+              type="primary"
+              size="small"
+              @click="handleExportCsv"
+          >
             <el-icon><Download /></el-icon>导出报告
           </el-button>
         </div>
-        <el-table :data="detailRun.items || []" size="small" max-height="420">
-          <el-table-column prop="question" label="问题" min-width="180" show-overflow-tooltip />
-          <el-table-column label="期望文档" min-width="150" show-overflow-tooltip>
+        <el-table
+            :data="detailRun.items || []"
+            size="small"
+            max-height="420"
+        >
+          <el-table-column
+              prop="question"
+              label="问题"
+              min-width="180"
+              show-overflow-tooltip
+          />
+          <el-table-column
+              label="期望文档"
+              min-width="150"
+              show-overflow-tooltip
+          >
             <template #default="{ row }">{{ joinNames(row.expectDocNames) }}</template>
           </el-table-column>
-          <el-table-column label="召回文档排名" min-width="180" show-overflow-tooltip>
+          <el-table-column
+              label="召回文档排名"
+              min-width="180"
+              show-overflow-tooltip
+          >
             <template #default="{ row }">{{ joinNames(row.retrievedDocNames) }}</template>
           </el-table-column>
-          <el-table-column label="首命中排名" width="90" align="center">
+          <el-table-column
+              label="首命中排名"
+              width="90"
+              align="center"
+          >
             <template #default="{ row }">{{ row.firstHitRank ?? '-' }}</template>
           </el-table-column>
-          <el-table-column label="命中" width="70" align="center">
+          <el-table-column
+              label="命中"
+              width="70"
+              align="center"
+          >
             <template #default="{ row }">
-              <el-tag :type="row.hit === 1 ? 'success' : 'info'" size="small">{{ row.hit === 1 ? '命中' : '未中' }}</el-tag>
+              <el-tag
+                  :type="row.hit === 1 ? 'success' : 'info'"
+                  size="small"
+              >{{ row.hit === 1 ? '命中' : '未中' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="RR" width="80" align="center">
+          <el-table-column
+              label="RR"
+              width="80"
+              align="center"
+          >
             <template #default="{ row }">{{ formatMrr(row.rr) }}</template>
           </el-table-column>
-          <el-table-column prop="errorMsg" label="错误信息" min-width="120" show-overflow-tooltip />
+          <el-table-column
+              prop="errorMsg"
+              label="错误信息"
+              min-width="120"
+              show-overflow-tooltip
+          />
         </el-table>
       </div>
     </el-dialog>
@@ -148,20 +244,72 @@
         destroy-on-close
     >
       <div v-loading="compareLoading">
-        <el-table :data="compareMetricRows" size="small">
-          <el-table-column prop="name" label="指标" width="120" />
-          <el-table-column prop="base" label="基准运行" min-width="120" />
-          <el-table-column prop="current" label="当前运行" min-width="120" />
-          <el-table-column prop="delta" label="变化" min-width="120" />
+        <el-table
+            :data="compareMetricRows"
+            size="small"
+        >
+          <el-table-column
+              prop="name"
+              label="指标"
+              width="120"
+          />
+          <el-table-column
+              prop="base"
+              label="基准运行"
+              min-width="120"
+          />
+          <el-table-column
+              prop="current"
+              label="当前运行"
+              min-width="120"
+          />
+          <el-table-column
+              prop="delta"
+              label="变化"
+              min-width="120"
+          />
         </el-table>
         <div class="compare-subtitle">逐题变化</div>
-        <el-table :data="compareItemRows" size="small" max-height="380">
-          <el-table-column prop="question" label="问题" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="baseHit" label="基准命中" width="90" align="center" />
-          <el-table-column prop="currentHit" label="当前命中" width="90" align="center" />
-          <el-table-column prop="baseRank" label="基准排名" width="90" align="center" />
-          <el-table-column prop="currentRank" label="当前排名" width="90" align="center" />
-          <el-table-column prop="change" label="变化" min-width="130" />
+        <el-table
+            :data="compareItemRows"
+            size="small"
+            max-height="380"
+        >
+          <el-table-column
+              prop="question"
+              label="问题"
+              min-width="200"
+              show-overflow-tooltip
+          />
+          <el-table-column
+              prop="baseHit"
+              label="基准命中"
+              width="90"
+              align="center"
+          />
+          <el-table-column
+              prop="currentHit"
+              label="当前命中"
+              width="90"
+              align="center"
+          />
+          <el-table-column
+              prop="baseRank"
+              label="基准排名"
+              width="90"
+              align="center"
+          />
+          <el-table-column
+              prop="currentRank"
+              label="当前排名"
+              width="90"
+              align="center"
+          />
+          <el-table-column
+              prop="change"
+              label="变化"
+              min-width="130"
+          />
         </el-table>
       </div>
     </el-dialog>

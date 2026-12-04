@@ -11,8 +11,15 @@
             @keyup.enter="handleSearch"
             @clear="handleSearch"
         />
-        <el-button type="primary" @click="handleSearch">查询</el-button>
-        <el-button type="primary" class="tenant-create-btn" @click="openCreateForm">
+        <el-button
+            type="primary"
+            @click="handleSearch"
+        >查询</el-button>
+        <el-button
+            type="primary"
+            class="tenant-create-btn"
+            @click="openCreateForm"
+        >
           <el-icon><Plus /></el-icon>新建租户
         </el-button>
       </div>
@@ -25,11 +32,37 @@
           height="calc(100vh - 160px)"
           @current-change="selectTenantRow"
       >
-        <el-table-column prop="name" label="租户名称" min-width="140" align="left" show-overflow-tooltip/>
-        <el-table-column prop="statusName" label="状态" width="120" align="center"/>
-        <el-table-column prop="accountCount" label="账号数量" width="90" align="center"/>
-        <el-table-column prop="deadline" label="截止时间" width="170" align="center"/>
-        <el-table-column fixed="right" label="操作" width="360" align="center">
+        <el-table-column
+            prop="name"
+            label="租户名称"
+            min-width="140"
+            align="left"
+            show-overflow-tooltip
+        />
+        <el-table-column
+            prop="statusName"
+            label="状态"
+            width="120"
+            align="center"
+        />
+        <el-table-column
+            prop="accountCount"
+            label="账号数量"
+            width="90"
+            align="center"
+        />
+        <el-table-column
+            prop="deadline"
+            label="截止时间"
+            width="170"
+            align="center"
+        />
+        <el-table-column
+            fixed="right"
+            label="操作"
+            width="360"
+            align="center"
+        >
           <template #default="scope">
             <el-button
                 type="primary"
@@ -113,15 +146,42 @@
           v-loading="userLoading"
           height="calc(100vh - 160px)"
       >
-        <el-table-column label="" width="60" align="center">
+        <el-table-column
+            label=""
+            width="60"
+            align="center"
+        >
           <template #default="scope">
-            <user-avatar :user-id="scope.row.userId" :size="36" />
+            <user-avatar
+                :user-id="scope.row.userId"
+                :size="36"
+            />
           </template>
         </el-table-column>
-        <el-table-column prop="userName" label="用户名称" min-width="80" align="center"/>
-        <el-table-column prop="loginName" label="登录名" min-width="100" align="center"/>
-        <el-table-column prop="roleTypeName" label="用户角色" min-width="96" align="center"/>
-        <el-table-column fixed="right" label="操作" width="220" align="center">
+        <el-table-column
+            prop="userName"
+            label="用户名称"
+            min-width="80"
+            align="center"
+        />
+        <el-table-column
+            prop="loginName"
+            label="登录名"
+            min-width="100"
+            align="center"
+        />
+        <el-table-column
+            prop="roleTypeName"
+            label="用户角色"
+            min-width="96"
+            align="center"
+        />
+        <el-table-column
+            fixed="right"
+            label="操作"
+            width="220"
+            align="center"
+        >
           <template #default="scope">
             <el-button
                 v-if="!isOrgAdminRole(scope.row.roleType)"
@@ -176,12 +236,31 @@
         size="40%"
         :close-on-click-modal="false"
     >
-      <el-form :model="form" :rules="formRules" ref="formRef" label-width="90px">
-        <el-form-item label="租户名称" prop="name">
-          <el-input v-model="form.name" placeholder="请输入租户名称" maxlength="200"/>
+      <el-form
+          :model="form"
+          :rules="formRules"
+          ref="formRef"
+          label-width="90px"
+      >
+        <el-form-item
+            label="租户名称"
+            prop="name"
+        >
+          <el-input
+              v-model="form.name"
+              placeholder="请输入租户名称"
+              maxlength="200"
+          />
         </el-form-item>
-        <el-form-item label="账号数量" prop="accountCount">
-          <el-input-number v-model="form.accountCount" :min="1" :max="100000"/>
+        <el-form-item
+            label="账号数量"
+            prop="accountCount"
+        >
+          <el-input-number
+              v-model="form.accountCount"
+              :min="1"
+              :max="100000"
+          />
         </el-form-item>
         <el-form-item label="状态">
           <el-switch
@@ -204,7 +283,10 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button type="primary" @click="submitForm">保存</el-button>
+        <el-button
+            type="primary"
+            @click="submitForm"
+        >保存</el-button>
         <el-button @click="closeForm">取消</el-button>
       </template>
     </el-drawer>
@@ -217,20 +299,56 @@
         size="40%"
         :close-on-click-modal="false"
     >
-      <el-form :model="userForm" :rules="userFormRules" ref="userFormRef" label-width="90px">
-        <el-form-item label="用户名" prop="name">
-          <el-input v-model="userForm.name" placeholder="请输入用户名" maxlength="50"/>
+      <el-form
+          :model="userForm"
+          :rules="userFormRules"
+          ref="userFormRef"
+          label-width="90px"
+      >
+        <el-form-item
+            label="用户名"
+            prop="name"
+        >
+          <el-input
+              v-model="userForm.name"
+              placeholder="请输入用户名"
+              maxlength="50"
+          />
         </el-form-item>
-        <el-form-item label="登录名" prop="loginName">
-          <el-input v-model="userForm.loginName" placeholder="请输入登录名" maxlength="50"/>
+        <el-form-item
+            label="登录名"
+            prop="loginName"
+        >
+          <el-input
+              v-model="userForm.loginName"
+              placeholder="请输入登录名"
+              maxlength="50"
+          />
         </el-form-item>
-        <el-form-item label="手机号" prop="phone">
-          <el-input v-model="userForm.phone" placeholder="请输入手机号" maxlength="11"/>
+        <el-form-item
+            label="手机号"
+            prop="phone"
+        >
+          <el-input
+              v-model="userForm.phone"
+              placeholder="请输入手机号"
+              maxlength="11"
+          />
         </el-form-item>
-        <el-form-item label="邮箱" prop="email">
-          <el-input v-model="userForm.email" placeholder="请输入邮箱" maxlength="100"/>
+        <el-form-item
+            label="邮箱"
+            prop="email"
+        >
+          <el-input
+              v-model="userForm.email"
+              placeholder="请输入邮箱"
+              maxlength="100"
+          />
         </el-form-item>
-        <el-form-item label="性别" prop="sex">
+        <el-form-item
+            label="性别"
+            prop="sex"
+        >
           <el-radio-group v-model="userForm.sex">
             <el-radio
                 v-for="item in sexOptions"
@@ -241,7 +359,10 @@
             </el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="状态" prop="status">
+        <el-form-item
+            label="状态"
+            prop="status"
+        >
           <el-switch
               v-model="userForm.status"
               :active-value="1"
@@ -253,7 +374,10 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button type="primary" @click="submitUserForm">保存</el-button>
+        <el-button
+            type="primary"
+            @click="submitUserForm"
+        >保存</el-button>
         <el-button @click="closeUserForm">取消</el-button>
       </template>
     </el-drawer>
@@ -268,8 +392,18 @@
     >
       <div class="tenant-menu-box">
         <div class="tenant-menu-toolbar">
-          <el-button link type="primary" size="small" @click="checkAllTenantMenu(true)">全部勾选</el-button>
-          <el-button link type="info" size="small" @click="checkAllTenantMenu(false)">全部清空</el-button>
+          <el-button
+              link
+              type="primary"
+              size="small"
+              @click="checkAllTenantMenu(true)"
+          >全部勾选</el-button>
+          <el-button
+              link
+              type="info"
+              size="small"
+              @click="checkAllTenantMenu(false)"
+          >全部清空</el-button>
         </div>
         <div class="tenant-menu-tree">
           <el-tree
@@ -286,7 +420,10 @@
         </div>
       </div>
       <template #footer>
-        <el-button type="primary" @click="submitTenantMenuForm">保存</el-button>
+        <el-button
+            type="primary"
+            @click="submitTenantMenuForm"
+        >保存</el-button>
         <el-button @click="closeTenantMenuForm">取消</el-button>
       </template>
     </el-drawer>

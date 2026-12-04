@@ -10,21 +10,43 @@
         :data="records"
         height="calc(100vh - 150px)"
     >
-      <el-table-column label="用户" min-width="160">
+      <el-table-column
+          label="用户"
+          min-width="160"
+      >
         <template #default="scope">{{ scope.row.userName || `用户 ${scope.row.userId}` }}</template>
       </el-table-column>
-      <el-table-column label="客户端" width="130">
+      <el-table-column
+          label="客户端"
+          width="130"
+      >
         <template #default="scope">{{ platformName(scope.row.loginPlatform) }}</template>
       </el-table-column>
-      <el-table-column label="登录时间" width="180">
+      <el-table-column
+          label="登录时间"
+          width="180"
+      >
         <template #default="scope">{{ formatDate(scope.row.loginTime) }}</template>
       </el-table-column>
-      <el-table-column label="会话" min-width="140">
+      <el-table-column
+          label="会话"
+          min-width="140"
+      >
         <template #default="scope">{{ maskSession(scope.row.sessionId) }}</template>
       </el-table-column>
-      <el-table-column fixed="right" label="操作" width="110" align="center">
+      <el-table-column
+          fixed="right"
+          label="操作"
+          width="110"
+          align="center"
+      >
         <template #default="scope">
-          <el-button v-hasPermi="['log:login:forceLogout']" text type="danger" @click="forceLogout(scope.row)">强制退出</el-button>
+          <el-button
+              v-hasPermi="['log:login:forceLogout']"
+              text
+              type="danger"
+              @click="forceLogout(scope.row)"
+          >强制退出</el-button>
         </template>
       </el-table-column>
     </el-table>

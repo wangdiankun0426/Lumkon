@@ -11,8 +11,15 @@
         @click="handleChange(tab.name)"
     >
       <!-- 中间的 AI 应用：凸起圆钮，底栏唯一的视觉重心 -->
-      <view v-if="tab.center" class="center-btn">
-        <up-icon :name="tab.icon" size="24" :color="tab.name === value ? centerActiveColor : inactiveColor"/>
+      <view
+          v-if="tab.center"
+          class="center-btn"
+      >
+        <up-icon
+            :name="tab.icon"
+            size="24"
+            :color="tab.name === value ? centerActiveColor : inactiveColor"
+        />
       </view>
       <template v-else>
         <up-icon

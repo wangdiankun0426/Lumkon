@@ -1,8 +1,14 @@
 <template>
   <view class="emoji-picker">
     <!-- 两个面板常驻 DOM 切换，不用 v-show：小程序端 v-show 编译为 hidden 属性，会被面板自身的 display:flex 覆盖而失效 -->
-    <scroll-view scroll-y="true" class="emoji-picker-body">
-      <view class="emoji-grid" :class="{ 'emoji-panel-hidden': activeTab !== 'emoji' }">
+    <scroll-view
+        scroll-y="true"
+        class="emoji-picker-body"
+    >
+      <view
+          class="emoji-grid"
+          :class="{ 'emoji-panel-hidden': activeTab !== 'emoji' }"
+      >
         <text
             v-for="emoji in emojiList"
             :key="emoji"
@@ -10,7 +16,10 @@
             @click="selectEmoji(emoji)"
         >{{ emoji }}</text>
       </view>
-      <view class="sticker-grid" :class="{ 'emoji-panel-hidden': activeTab !== 'sticker' }">
+      <view
+          class="sticker-grid"
+          :class="{ 'emoji-panel-hidden': activeTab !== 'sticker' }"
+      >
         <text
             v-for="sticker in stickerList"
             :key="sticker"

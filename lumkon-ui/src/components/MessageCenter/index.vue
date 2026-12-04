@@ -25,10 +25,16 @@
             @click="switchMessageTab(tab.key)"
         >
           <span>{{ tab.label }}</span>
-          <span v-if="tab.count > 0" class="nav-message-tab__count">{{ tab.count }}</span>
+          <span
+              v-if="tab.count > 0"
+              class="nav-message-tab__count"
+          >{{ tab.count }}</span>
         </button>
       </div>
-      <div class="nav-message-body" ref="messageBodyRef">
+      <div
+          class="nav-message-body"
+          ref="messageBodyRef"
+      >
         <el-timeline v-if="messageList.length">
           <el-timeline-item
               v-for="(item, i) in messageList"
@@ -42,26 +48,52 @@
                 @click="handleMessageClick(item)"
             >
               <div class="nav-message-head">
-                <span v-if="item.readFlag === 0" class="nav-message-dot"></span>
-                <el-tag type="info" size="small">
+                <span
+                    v-if="item.readFlag === 0"
+                    class="nav-message-dot"
+                ></span>
+                <el-tag
+                    type="info"
+                    size="small"
+                >
                   {{ item.title }}
                 </el-tag>
-                <el-tooltip v-if="item.readFlag === 0" content="标为已读" placement="top" :show-after="200">
-                  <button type="button" class="nav-message-read-btn" aria-label="标为已读" @click.stop="handleReadMessage(item)">
-                    <el-icon v-if="readingId === item.id" class="is-loading"><Loading/></el-icon>
+                <el-tooltip
+                    v-if="item.readFlag === 0"
+                    content="标为已读"
+                    placement="top"
+                    :show-after="200"
+                >
+                  <button
+                      type="button"
+                      class="nav-message-read-btn"
+                      aria-label="标为已读"
+                      @click.stop="handleReadMessage(item)"
+                  >
+                    <el-icon
+                        v-if="readingId === item.id"
+                        class="is-loading"
+                    ><Loading/></el-icon>
                     <el-icon v-else><Select/></el-icon>
                   </button>
                 </el-tooltip>
               </div>
               <p class="nav-message-content">{{ item.content }}</p>
-              <div v-if="isClickableMessage(item.refId)" class="nav-message-detail">
+              <div
+                  v-if="isClickableMessage(item.refId)"
+                  class="nav-message-detail"
+              >
                 <span>详情</span>
                 <el-icon><Right /></el-icon>
               </div>
             </div>
           </el-timeline-item>
         </el-timeline>
-        <el-empty v-else :description="emptyMessageText" :image-size="60"/>
+        <el-empty
+            v-else
+            :description="emptyMessageText"
+            :image-size="60"
+        />
       </div>
     </div>
     <template #footer>

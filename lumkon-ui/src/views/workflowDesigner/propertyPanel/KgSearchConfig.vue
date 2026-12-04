@@ -11,7 +11,12 @@
           clearable
           size="default"
       >
-        <el-option v-for="g in graphList" :key="g.id" :label="g.name" :value="g.id" />
+        <el-option
+            v-for="g in graphList"
+            :key="g.id"
+            :label="g.name"
+            :value="g.id"
+        />
       </el-select>
     </el-form-item>
     <el-form-item label="查询内容">
@@ -31,7 +36,11 @@
         class="var-row"
     >
       <span class="var-label">{{ b.label }}</span>
-      <code class="var-code" :title="b.value" v-text="b.value"></code>
+      <code
+          class="var-code"
+          :title="b.value"
+          v-text="b.value"
+      ></code>
     </div>
   </div>
 </template>

@@ -3,7 +3,11 @@
   客户端外壳页的标题栏由 shell/topbar.vue 承担，登录、协议、独立预览等页面仍用这条浮层
 -->
 <template>
-  <div v-if="visible" class="dsk-titlebar" data-tauri-drag-region>
+  <div
+      v-if="visible"
+      class="dsk-titlebar"
+      data-tauri-drag-region
+  >
     <settings-entry/>
     <span class="dsk-titlebar__divider"></span>
     <window-controls/>

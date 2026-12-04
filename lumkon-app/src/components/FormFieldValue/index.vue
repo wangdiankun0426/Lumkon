@@ -1,9 +1,15 @@
 <template>
     <!-- 多行文本：保留原始换行 -->
-    <text v-if="isTextarea" class="field-value-text field-value-text--area">{{ fieldValueText }}</text>
+    <text
+        v-if="isTextarea"
+        class="field-value-text field-value-text--area"
+    >{{ fieldValueText }}</text>
 
     <!-- 其他字段：纯文本展示 -->
-    <text v-else class="field-value-text">{{ fieldValueText }}</text>
+    <text
+        v-else
+        class="field-value-text"
+    >{{ fieldValueText }}</text>
 </template>
 <script setup lang="ts">
 import {computed} from 'vue';

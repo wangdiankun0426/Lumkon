@@ -27,7 +27,7 @@
     </div>
     <!-- 知识库卡片网格 -->
     <div
-        class="knowledge-grid"
+        class="knowledge-grid info-card-grid"
         v-if="knowledgeList.length"
     >
       <info-card
@@ -76,7 +76,10 @@
           :rules="formRules"
           ref="formRef"
       >
-        <el-form-item label="名称" prop="name">
+        <el-form-item
+            label="名称"
+            prop="name"
+        >
           <el-input
               v-model="form.name"
               placeholder="请输入名称"
@@ -84,7 +87,10 @@
               show-word-limit
           />
         </el-form-item>
-        <el-form-item label="状态" prop="status">
+        <el-form-item
+            label="状态"
+            prop="status"
+        >
           <el-switch
               v-model="form.status"
               :active-value="1"
@@ -94,7 +100,10 @@
               inline-prompt
           />
         </el-form-item>
-        <el-form-item label="描述" prop="description">
+        <el-form-item
+            label="描述"
+            prop="description"
+        >
           <el-input
               v-model="form.description"
               type="textarea"
@@ -107,22 +116,43 @@
         <el-divider content-position="left">分块配置</el-divider>
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="分块策略" prop="chunkStrategy">
+            <el-form-item
+                label="分块策略"
+                prop="chunkStrategy"
+            >
               <el-select
                   v-model="form.chunkStrategy"
                   placeholder="请选择分块策略"
                   style="width: 100%"
               >
-                <el-option label="按段落分割" value="paragraph" />
-                <el-option label="按行分割" value="line" />
-                <el-option label="按句子分割" value="sentence" />
-                <el-option label="按单词分割" value="word" />
-                <el-option label="按字符分割" value="character" />
+                <el-option
+                    label="按段落分割"
+                    value="paragraph"
+                />
+                <el-option
+                    label="按行分割"
+                    value="line"
+                />
+                <el-option
+                    label="按句子分割"
+                    value="sentence"
+                />
+                <el-option
+                    label="按单词分割"
+                    value="word"
+                />
+                <el-option
+                    label="按字符分割"
+                    value="character"
+                />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="父块大小" prop="parentChunkSize">
+            <el-form-item
+                label="父块大小"
+                prop="parentChunkSize"
+            >
               <el-input-number
                   v-model="form.parentChunkSize"
                   :min="1"
@@ -133,7 +163,10 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="子块大小" prop="childChunkSize">
+            <el-form-item
+                label="子块大小"
+                prop="childChunkSize"
+            >
               <el-input-number
                   v-model="form.childChunkSize"
                   :min="1"
@@ -144,7 +177,10 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="父块重叠" prop="parentOverlap">
+            <el-form-item
+                label="父块重叠"
+                prop="parentOverlap"
+            >
               <el-input-number
                   v-model="form.parentOverlap"
                   :min="0"
@@ -155,7 +191,10 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="子块重叠" prop="childOverlap">
+            <el-form-item
+                label="子块重叠"
+                prop="childOverlap"
+            >
               <el-input-number
                   v-model="form.childOverlap"
                   :min="0"
@@ -169,7 +208,10 @@
         <el-divider content-position="left">召回配置</el-divider>
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="向量模型" prop="vectorModelId">
+            <el-form-item
+                label="向量模型"
+                prop="vectorModelId"
+            >
               <el-select
                   v-model="form.vectorModelId"
                   placeholder="请选择向量模型"
@@ -186,7 +228,10 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="排序模型" prop="rerankModelId">
+            <el-form-item
+                label="排序模型"
+                prop="rerankModelId"
+            >
               <el-select
                   v-model="form.rerankModelId"
                   placeholder="请选择排序模型"
@@ -206,7 +251,10 @@
         </el-row>
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="向量召回TopK" prop="retrieveTopK">
+            <el-form-item
+                label="向量召回TopK"
+                prop="retrieveTopK"
+            >
               <el-input-number
                   v-model="form.retrieveTopK"
                   :min="1"
@@ -216,7 +264,10 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="最小相似度" prop="minSimilarity">
+            <el-form-item
+                label="最小相似度"
+                prop="minSimilarity"
+            >
               <el-input-number
                   v-model="form.minSimilarity"
                   :min="0.01"
@@ -230,7 +281,10 @@
           </el-col>
         </el-row>
         <el-divider content-position="left">高级选项</el-divider>
-        <el-form-item label="生成QA" prop="enableQa">
+        <el-form-item
+            label="生成QA"
+            prop="enableQa"
+        >
           <el-switch
               v-model="form.enableQa"
               :active-value="1"

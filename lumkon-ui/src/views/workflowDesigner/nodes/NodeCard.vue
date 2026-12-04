@@ -11,7 +11,11 @@
       <b>{{ node.name || meta.name }}</b>
       <em>{{ summary }}</em>
     </span>
-    <el-icon v-if="node.disabled" class="node-disabled-mark" :size="13"><VideoPause /></el-icon>
+    <el-icon
+        v-if="node.disabled"
+        class="node-disabled-mark"
+        :size="13"
+    ><VideoPause /></el-icon>
   </div>
 </template>
 

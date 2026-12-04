@@ -1,16 +1,32 @@
 <template>
   <div class="stat-card">
-    <span v-if="badge" class="stat-card__badge">{{ badge }}</span>
-    <div v-if="$slots.icon" class="stat-card__icon" :class="`is-${type}`">
+    <span
+        v-if="badge"
+        class="stat-card__badge"
+    >{{ badge }}</span>
+    <div
+        v-if="$slots.icon"
+        class="stat-card__icon"
+        :class="`is-${type}`"
+    >
       <slot name="icon"/>
     </div>
     <div class="stat-card__main">
       <div class="stat-card__label">{{ label }}</div>
-      <div class="stat-card__value" :class="`is-${type}`">
+      <div
+          class="stat-card__value"
+          :class="`is-${type}`"
+      >
         {{ value }}
-        <span v-if="unit" class="stat-card__unit">{{ unit }}</span>
+        <span
+            v-if="unit"
+            class="stat-card__unit"
+        >{{ unit }}</span>
       </div>
-      <div v-if="sub" class="stat-card__sub">{{ sub }}</div>
+      <div
+          v-if="sub"
+          class="stat-card__sub"
+      >{{ sub }}</div>
     </div>
   </div>
 </template>

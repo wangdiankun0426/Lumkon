@@ -5,7 +5,11 @@
       width="700px"
       destroy-on-close
   >
-    <el-descriptions :column="2" border size="small">
+    <el-descriptions
+        :column="2"
+        border
+        size="small"
+    >
       <el-descriptions-item label="编号">{{ detail.id }}</el-descriptions-item>
       <el-descriptions-item label="任务类型">{{ detail.taskTypeName }}</el-descriptions-item>
       <el-descriptions-item label="任务状态">{{ detail.statusName }}</el-descriptions-item>
@@ -16,7 +20,10 @@
       <el-descriptions-item label="下次执行时间">{{ detail.taskTime }}</el-descriptions-item>
       <el-descriptions-item label="重复间隔(小时)">{{ detail.intervalHours }}</el-descriptions-item>
       <el-descriptions-item label="创建时间">{{ detail.createdDt }}</el-descriptions-item>
-      <el-descriptions-item label="备注" :span="2">{{ detail.remark }}</el-descriptions-item>
+      <el-descriptions-item
+          label="备注"
+          :span="2"
+      >{{ detail.remark }}</el-descriptions-item>
     </el-descriptions>
     <div class="section-title">任务入参</div>
     <pre class="json-block">{{ formatJson(detail.inputJson) }}</pre>

@@ -1,5 +1,8 @@
 <template>
-  <div class="login-box safe-area-page" :class="themeClass">
+  <div
+      class="login-box safe-area-page"
+      :class="themeClass"
+  >
     <!-- 背景装饰：顶部品牌蓝光晕 + 右上细圆环，纯 CSS 规避小程序不支持的 SVG / blur / mask -->
     <view class="login-bg">
       <view class="bg-glow"></view>
@@ -8,15 +11,27 @@
     </view>
 
     <!-- 主题切换：登录前也能选好皮肤，只放图标不放文案 -->
-    <view class="login-theme-btn" :style="themeToggleStyle" @click="toggleTheme">
-      <ThemeGlyph :dark="isDark" size="normal" :style="{color: themeGlyphColor}"/>
+    <view
+        class="login-theme-btn"
+        :style="themeToggleStyle"
+        @click="toggleTheme"
+    >
+      <ThemeGlyph
+          :dark="isDark"
+          size="normal"
+          :style="{color: themeGlyphColor}"
+      />
     </view>
 
     <!-- 品牌区：logo 磁贴 + 平台名，下面是问候语，两级层次 -->
     <view class="login-brand">
       <view class="brand-row">
         <view class="brand-logo">
-          <image class="brand-logo__img" :src="brandLogo" mode="aspectFit"/>
+          <image
+              class="brand-logo__img"
+              :src="brandLogo"
+              mode="aspectFit"
+          />
         </view>
         <view class="brand-name">
           <text class="brand-name__cn">LUMKON</text>
@@ -30,9 +45,16 @@
     <view class="login-form">
       <!--账号登录-->
       <block v-if="loginForm.loginType === 1">
-        <view class="field" :class="fieldClass('username')">
+        <view
+            class="field"
+            :class="fieldClass('username')"
+        >
           <view class="field-icon">
-            <up-icon name="account" size="19" :color="fieldIconColor"/>
+            <up-icon
+                name="account"
+                size="19"
+                :color="fieldIconColor"
+            />
           </view>
           <up-input
               v-model="loginForm.username"
@@ -46,11 +68,21 @@
               @blur="onFieldBlur('username')"
           />
         </view>
-        <view v-if="fieldErrors.username" class="field-err">{{ fieldErrors.username }}</view>
+        <view
+            v-if="fieldErrors.username"
+            class="field-err"
+        >{{ fieldErrors.username }}</view>
 
-        <view class="field" :class="fieldClass('password')">
+        <view
+            class="field"
+            :class="fieldClass('password')"
+        >
           <view class="field-icon">
-            <up-icon name="lock" size="19" :color="fieldIconColor"/>
+            <up-icon
+                name="lock"
+                size="19"
+                :color="fieldIconColor"
+            />
           </view>
           <up-input
               v-model="loginForm.password"
@@ -73,11 +105,21 @@
             </template>
           </up-input>
         </view>
-        <view v-if="fieldErrors.password" class="field-err">{{ fieldErrors.password }}</view>
+        <view
+            v-if="fieldErrors.password"
+            class="field-err"
+        >{{ fieldErrors.password }}</view>
 
-        <view class="field" :class="fieldClass('validateValue')">
+        <view
+            class="field"
+            :class="fieldClass('validateValue')"
+        >
           <view class="field-icon">
-            <up-icon name="integral" size="19" :color="fieldIconColor"/>
+            <up-icon
+                name="integral"
+                size="19"
+                :color="fieldIconColor"
+            />
           </view>
           <!-- #ifdef H5 -->
           <up-input
@@ -93,7 +135,12 @@
           >
             <template #suffix>
               <view @click="getValidateImg">
-                <img :src="validateImg" width="96" height="40" class="validate-img-h5"/>
+                <img
+                    :src="validateImg"
+                    width="96"
+                    height="40"
+                    class="validate-img-h5"
+                />
               </view>
             </template>
           </up-input>
@@ -112,18 +159,36 @@
                 @focus="onFieldFocus('validateValue')"
                 @blur="onFieldBlur('validateValue')"
             />
-            <image v-if="validateImg" :src="validateImg" class="validate-img" mode="scaleToFill" @click="getValidateImg" @error="onValidateImgError" @load="onValidateImgLoad"/>
+            <image
+                v-if="validateImg"
+                :src="validateImg"
+                class="validate-img"
+                mode="scaleToFill"
+                @click="getValidateImg"
+                @error="onValidateImgError"
+                @load="onValidateImgLoad"
+            />
           </view>
           <!-- #endif -->
         </view>
-        <view v-if="fieldErrors.validateValue && loginForm.loginType === 1" class="field-err">{{ fieldErrors.validateValue }}</view>
+        <view
+            v-if="fieldErrors.validateValue && loginForm.loginType === 1"
+            class="field-err"
+        >{{ fieldErrors.validateValue }}</view>
       </block>
 
       <!-- 手机号登录 -->
       <block v-if="loginForm.loginType === 2">
-        <view class="field" :class="fieldClass('phone')">
+        <view
+            class="field"
+            :class="fieldClass('phone')"
+        >
           <view class="field-icon">
-            <up-icon name="phone" size="19" :color="fieldIconColor"/>
+            <up-icon
+                name="phone"
+                size="19"
+                :color="fieldIconColor"
+            />
           </view>
           <up-input
               v-model="loginForm.phone"
@@ -139,11 +204,21 @@
               @blur="onFieldBlur('phone')"
           />
         </view>
-        <view v-if="fieldErrors.phone" class="field-err">{{ fieldErrors.phone }}</view>
+        <view
+            v-if="fieldErrors.phone"
+            class="field-err"
+        >{{ fieldErrors.phone }}</view>
 
-        <view class="field" :class="fieldClass('validateValue')">
+        <view
+            class="field"
+            :class="fieldClass('validateValue')"
+        >
           <view class="field-icon">
-            <up-icon name="integral" size="19" :color="fieldIconColor"/>
+            <up-icon
+                name="integral"
+                size="19"
+                :color="fieldIconColor"
+            />
           </view>
           <up-input
               v-model="loginForm.validateValue"
@@ -157,21 +232,35 @@
               @blur="onFieldBlur('validateValue')"
           >
             <template #suffix>
-              <view class="sms-btn" :class="count > 0 ? 'is-wait' : ''" @click="getSmsCode">
+              <view
+                  class="sms-btn"
+                  :class="count > 0 ? 'is-wait' : ''"
+                  @click="getSmsCode"
+              >
                 <text v-if="count === 0">获取验证码</text>
                 <text v-else>{{ count }}s 后重发</text>
               </view>
             </template>
           </up-input>
         </view>
-        <view v-if="fieldErrors.validateValue && loginForm.loginType === 2" class="field-err">{{ fieldErrors.validateValue }}</view>
+        <view
+            v-if="fieldErrors.validateValue && loginForm.loginType === 2"
+            class="field-err"
+        >{{ fieldErrors.validateValue }}</view>
       </block>
 
       <!--邮箱登录-->
       <block v-if="loginForm.loginType === 3">
-        <view class="field" :class="fieldClass('email')">
+        <view
+            class="field"
+            :class="fieldClass('email')"
+        >
           <view class="field-icon">
-            <up-icon name="email" size="19" :color="fieldIconColor"/>
+            <up-icon
+                name="email"
+                size="19"
+                :color="fieldIconColor"
+            />
           </view>
           <up-input
               v-model="loginForm.email"
@@ -185,11 +274,21 @@
               @blur="onFieldBlur('email')"
           />
         </view>
-        <view v-if="fieldErrors.email" class="field-err">{{ fieldErrors.email }}</view>
+        <view
+            v-if="fieldErrors.email"
+            class="field-err"
+        >{{ fieldErrors.email }}</view>
 
-        <view class="field" :class="fieldClass('validateValue')">
+        <view
+            class="field"
+            :class="fieldClass('validateValue')"
+        >
           <view class="field-icon">
-            <up-icon name="integral" size="19" :color="fieldIconColor"/>
+            <up-icon
+                name="integral"
+                size="19"
+                :color="fieldIconColor"
+            />
           </view>
           <up-input
               v-model="loginForm.validateValue"
@@ -203,14 +302,21 @@
               @blur="onFieldBlur('validateValue')"
           >
             <template #suffix>
-              <view class="sms-btn" :class="count > 0 ? 'is-wait' : ''" @click="getEmailCode">
+              <view
+                  class="sms-btn"
+                  :class="count > 0 ? 'is-wait' : ''"
+                  @click="getEmailCode"
+              >
                 <text v-if="count === 0">获取验证码</text>
                 <text v-else>{{ count }}s 后重发</text>
               </view>
             </template>
           </up-input>
         </view>
-        <view v-if="fieldErrors.validateValue && loginForm.loginType === 3" class="field-err">{{ fieldErrors.validateValue }}</view>
+        <view
+            v-if="fieldErrors.validateValue && loginForm.loginType === 3"
+            class="field-err"
+        >{{ fieldErrors.validateValue }}</view>
       </block>
 
       <up-button
@@ -227,42 +333,84 @@
 
     <!-- 其他方式登录 -->
     <view class="login-other">
-      <up-divider text="其他方式登录" :textColor="dividerTextColor" :lineColor="dividerLineColor"/>
+      <up-divider
+          text="其他方式登录"
+          :textColor="dividerTextColor"
+          :lineColor="dividerLineColor"
+      />
 
       <div class="login-type-icons">
-        <view class="login-type-icon-item" v-if="loginForm.loginType !== 1" @click="switchLoginType(1)">
+        <view
+            class="login-type-icon-item"
+            v-if="loginForm.loginType !== 1"
+            @click="switchLoginType(1)"
+        >
           <view class="icon-circle">
-            <up-icon name="lock" size="22" :color="primaryColor"></up-icon>
+            <up-icon
+                name="lock"
+                size="22"
+                :color="primaryColor"
+            ></up-icon>
           </view>
         </view>
-        <view class="login-type-icon-item" v-if="loginForm.loginType !== 2" @click="switchLoginType(2)">
+        <view
+            class="login-type-icon-item"
+            v-if="loginForm.loginType !== 2"
+            @click="switchLoginType(2)"
+        >
           <view class="icon-circle">
-            <up-icon name="phone" size="22" :color="primaryColor"></up-icon>
+            <up-icon
+                name="phone"
+                size="22"
+                :color="primaryColor"
+            ></up-icon>
           </view>
         </view>
-        <view class="login-type-icon-item" v-if="loginForm.loginType !== 3" @click="switchLoginType(3)">
+        <view
+            class="login-type-icon-item"
+            v-if="loginForm.loginType !== 3"
+            @click="switchLoginType(3)"
+        >
           <view class="icon-circle">
-            <up-icon name="email" size="22" :color="primaryColor"></up-icon>
+            <up-icon
+                name="email"
+                size="22"
+                :color="primaryColor"
+            ></up-icon>
           </view>
         </view>
         <!-- #ifdef MP-WEIXIN -->
-        <view class="login-type-icon-item" @click="wxQuickLogin">
+        <view
+            class="login-type-icon-item"
+            @click="wxQuickLogin"
+        >
           <view class="icon-circle">
-            <up-icon name="weixin-fill" size="22" color="#07c160"></up-icon>
+            <up-icon
+                name="weixin-fill"
+                size="22"
+                color="#07c160"
+            ></up-icon>
           </view>
         </view>
         <!-- #endif -->
       </div>
 
       <view class="login-secure">
-        <up-icon name="lock" size="12" :color="mutedColor"/>
+        <up-icon
+            name="lock"
+            size="12"
+            :color="mutedColor"
+        />
         <text class="secure-text">安全登录 · 数据全程加密传输</text>
       </view>
     </view>
 
     <!-- 协议与版权：同意声明放到页脚，勾选凭证逻辑保持不变 -->
     <view class="login-foot">
-      <view class="login-agreement" @click="toggleAgree">
+      <view
+          class="login-agreement"
+          @click="toggleAgree"
+      >
         <up-icon
             class="agree-icon"
             :name="agreed ? 'checkmark-circle-fill' : 'checkmark-circle'"
@@ -270,9 +418,15 @@
             :color="agreed ? primaryColor : mutedColor"
         ></up-icon>
         <text class="agreement-text">登录即代表同意</text>
-        <text class="agreement-link" @click.stop="openAgreement('service')">用户服务协议</text>
+        <text
+            class="agreement-link"
+            @click.stop="openAgreement('service')"
+        >用户服务协议</text>
         <text class="agreement-text">与</text>
-        <text class="agreement-link" @click.stop="openAgreement('privacy')">隐私政策</text>
+        <text
+            class="agreement-link"
+            @click.stop="openAgreement('privacy')"
+        >隐私政策</text>
       </view>
       <view class="login-copyright">
         <text class="copyright-text">Copyright © 2024-2026 evancloud.top All Rights Reserved.</text>

@@ -1,6 +1,9 @@
 <template>
   <!-- 分组小标题：品牌渐变竖条 + 14px 粗体，全站唯一定版规格，外层间距由页面 section-head 控制 -->
-  <text class="section-title" :class="{'is-danger': danger}"><slot/></text>
+  <text
+      class="section-title"
+      :class="{'is-danger': danger}"
+  ><slot/></text>
 </template>
 
 <script setup lang="ts">

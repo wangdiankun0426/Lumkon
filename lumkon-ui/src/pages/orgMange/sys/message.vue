@@ -2,9 +2,16 @@
   <div class="app-container">
     <!--查询条件-->
     <el-card class="query-filter">
-      <el-form :model="messageQuery" label-width="auto">
+      <el-form
+          :model="messageQuery"
+          label-width="auto"
+      >
         <el-row :gutter="16">
-          <el-col :xs="24" :sm="12" :md="6">
+          <el-col
+              :xs="24"
+              :sm="12"
+              :md="6"
+          >
             <el-form-item label="消息类型">
               <el-select
                   v-model="messageQuery.type"
@@ -20,9 +27,17 @@
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12" :md="8">
+          <el-col
+              :xs="24"
+              :sm="12"
+              :md="8"
+          >
             <el-form-item label="消息标题">
-              <el-input v-model="messageQuery.title" clearable placeholder="请输入消息标题" />
+              <el-input
+                  v-model="messageQuery.title"
+                  clearable
+                  placeholder="请输入消息标题"
+              />
             </el-form-item>
           </el-col>
         </el-row>
@@ -57,26 +72,70 @@
         :data="messageList"
         highlight-current-row
         height="calc(100vh - 240px)">
-      <el-table-column prop="id" label="编号" width="100" align="center"/>
-      <el-table-column prop="typeName" label="消息类型" width="140" align="center"/>
-      <el-table-column prop="title" label="消息标题" align="center">
+      <el-table-column
+          prop="id"
+          label="编号"
+          width="100"
+          align="center"
+      />
+      <el-table-column
+          prop="typeName"
+          label="消息类型"
+          width="140"
+          align="center"
+      />
+      <el-table-column
+          prop="title"
+          label="消息标题"
+          align="center"
+      >
         <template #default="scope">
-          <el-tooltip :content="scope.row.title" placement="bottom" effect="dark">
+          <el-tooltip
+              :content="scope.row.title"
+              placement="bottom"
+              effect="dark"
+          >
             <span>{{ scope.row.title }}</span>
           </el-tooltip>
         </template>
       </el-table-column>
-      <el-table-column prop="content" label="消息内容" align="center">
+      <el-table-column
+          prop="content"
+          label="消息内容"
+          align="center"
+      >
         <template #default="scope">
-          <el-tooltip :content="scope.row.content" placement="bottom" effect="dark">
+          <el-tooltip
+              :content="scope.row.content"
+              placement="bottom"
+              effect="dark"
+          >
             <span>{{ scope.row.content }}</span>
           </el-tooltip>
         </template>
       </el-table-column>
-      <el-table-column prop="userNames" label="接收人" width="220" align="center"/>
-      <el-table-column prop="createdByName" label="创建人" align="center"/>
-      <el-table-column prop="createdDt" label="创建时间" width="180" align="center"/>
-      <el-table-column fixed="right" label="操作" width="180">
+      <el-table-column
+          prop="userNames"
+          label="接收人"
+          width="220"
+          align="center"
+      />
+      <el-table-column
+          prop="createdByName"
+          label="创建人"
+          align="center"
+      />
+      <el-table-column
+          prop="createdDt"
+          label="创建时间"
+          width="180"
+          align="center"
+      />
+      <el-table-column
+          fixed="right"
+          label="操作"
+          width="180"
+      >
         <template #default="scope">
           <el-button
               text
@@ -125,17 +184,31 @@
       :before-close="handleCloseMessageForm"
       :close-on-click-modal="false"
   >
-    <el-form :model="messageForm" label-width="auto" :rules="messageFormRules" ref="messageFormRef">
+    <el-form
+        :model="messageForm"
+        label-width="auto"
+        :rules="messageFormRules"
+        ref="messageFormRef"
+    >
       <el-row :gutter="24">
         <el-col :span="24">
-          <el-form-item label="消息标题" prop="title">
-            <el-input v-model="messageForm.title" placeholder="请输入消息标题"/>
+          <el-form-item
+              label="消息标题"
+              prop="title"
+          >
+            <el-input
+                v-model="messageForm.title"
+                placeholder="请输入消息标题"
+            />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="24">
         <el-col :span="24">
-          <el-form-item label="消息内容" prop="content">
+          <el-form-item
+              label="消息内容"
+              prop="content"
+          >
             <el-input
                 v-model="messageForm.content"
                 type="textarea"
@@ -149,7 +222,10 @@
       </el-row>
       <el-row :gutter="24">
         <el-col :span="24">
-          <el-form-item label="接收人" prop="userIds">
+          <el-form-item
+              label="接收人"
+              prop="userIds"
+          >
             <select-user
                 v-model="messageForm.userIds"
                 multiple
@@ -168,7 +244,10 @@
     </el-form>
     <template #footer>
       <div class="drawer-footer">
-        <el-button type="primary" @click="handleSubmitMessageForm">发送</el-button>
+        <el-button
+            type="primary"
+            @click="handleSubmitMessageForm"
+        >发送</el-button>
         <el-button @click="handleCloseMessageForm">取消</el-button>
       </div>
     </template>
@@ -182,7 +261,10 @@
       size="40%"
       :close-on-click-modal="false"
   >
-    <el-descriptions :column="1" border>
+    <el-descriptions
+        :column="1"
+        border
+    >
       <el-descriptions-item label="编号">{{ messageDetail.id }}</el-descriptions-item>
       <el-descriptions-item label="消息类型">{{ messageDetail.typeName }}</el-descriptions-item>
       <el-descriptions-item label="消息标题">{{ messageDetail.title }}</el-descriptions-item>

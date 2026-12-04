@@ -28,7 +28,10 @@
         always
         @scroll="onScroll"
     >
-      <div v-if="historyLoading" class="record-loading">正在加载历史消息...</div>
+      <div
+          v-if="historyLoading"
+          class="record-loading"
+      >正在加载历史消息...</div>
       <div class="chat-list">
         <div
             v-for="chatMsg in chatHisMsgs"
@@ -61,8 +64,14 @@
               :class="[chatMsg.senderId === userInfo.id ? 'chat-bubble-user' : 'chat-bubble-agent',
                        { 'chat-bubble-sticker': parseSticker(chatMsg.message) }]"
           >
-            <div v-if="chatMsg.images && chatMsg.images.length" class="chat-images">
-              <template v-for="img in chatMsg.images" :key="img.objId">
+            <div
+                v-if="chatMsg.images && chatMsg.images.length"
+                class="chat-images"
+            >
+              <template
+                  v-for="img in chatMsg.images"
+                  :key="img.objId"
+              >
                 <img
                     v-if="resolveImageUrl(img)"
                     class="chat-image"
@@ -72,7 +81,10 @@
               </template>
             </div>
             <!-- 消息内容统一走Markdown，贴纸消息渲染为大表情 -->
-            <span v-if="parseSticker(chatMsg.message)" class="chat-sticker">{{ parseSticker(chatMsg.message) }}</span>
+            <span
+                v-if="parseSticker(chatMsg.message)"
+                class="chat-sticker"
+            >{{ parseSticker(chatMsg.message) }}</span>
             <v-md-preview
                 v-else
                 class="chat-msg"

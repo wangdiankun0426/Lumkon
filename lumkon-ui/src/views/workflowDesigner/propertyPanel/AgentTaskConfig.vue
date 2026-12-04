@@ -10,7 +10,12 @@
           clearable
           size="default"
       >
-        <el-option v-for="a in agentList" :key="a.id" :label="a.name" :value="a.id" />
+        <el-option
+            v-for="a in agentList"
+            :key="a.id"
+            :label="a.name"
+            :value="a.id"
+        />
       </el-select>
     </el-form-item>
     <el-form-item label="任务描述">
@@ -38,7 +43,11 @@
         class="var-row"
     >
       <span class="var-label">{{ b.label }}</span>
-      <code class="var-code" :title="b.value" v-text="b.value"></code>
+      <code
+          class="var-code"
+          :title="b.value"
+          v-text="b.value"
+      ></code>
     </div>
   </div>
 </template>

@@ -1,10 +1,23 @@
 <template>
   <!-- 二级页统一头部：返回 + 居中标题 + 右侧操作槽，导航适配与图标色内部收口 -->
-  <view class="page-header" :style="below ? navHeaderBelowStyle(belowGap) : navHeaderStyle()">
-    <view class="page-header-side" @click="emit('back')">
-      <up-icon name="arrow-left" size="20" :color="iconColor"></up-icon>
+  <view
+      class="page-header"
+      :style="below ? navHeaderBelowStyle(belowGap) : navHeaderStyle()"
+  >
+    <view
+        class="page-header-side"
+        @click="emit('back')"
+    >
+      <up-icon
+          name="arrow-left"
+          size="20"
+          :color="iconColor"
+      ></up-icon>
     </view>
-    <text class="page-header-title" :class="{'is-tip': tip}">{{ title }}</text>
+    <text
+        class="page-header-title"
+        :class="{'is-tip': tip}"
+    >{{ title }}</text>
     <view class="page-header-side">
       <slot name="extra"></slot>
     </view>

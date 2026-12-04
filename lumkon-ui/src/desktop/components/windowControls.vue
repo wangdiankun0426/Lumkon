@@ -1,18 +1,42 @@
 <!-- 窗口三键仅主窗口渲染，子窗口保留系统标题栏 -->
 <template>
-  <div v-if="isMainWindow" class="dsk-window-controls">
-    <el-tooltip content="最小化" placement="bottom" :show-after="300">
-      <div class="dsk-window-controls__btn" @click="minimize">
+  <div
+      v-if="isMainWindow"
+      class="dsk-window-controls"
+  >
+    <el-tooltip
+        content="最小化"
+        placement="bottom"
+        :show-after="300"
+    >
+      <div
+          class="dsk-window-controls__btn"
+          @click="minimize"
+      >
         <el-icon><Minus/></el-icon>
       </div>
     </el-tooltip>
-    <el-tooltip :content="isMaximized ? '向下还原' : '最大化'" placement="bottom" :show-after="300">
-      <div class="dsk-window-controls__btn" @click="toggleMaximize">
+    <el-tooltip
+        :content="isMaximized ? '向下还原' : '最大化'"
+        placement="bottom"
+        :show-after="300"
+    >
+      <div
+          class="dsk-window-controls__btn"
+          @click="toggleMaximize"
+      >
         <el-icon><CopyDocument v-if="isMaximized"/><FullScreen v-else/></el-icon>
       </div>
     </el-tooltip>
-    <el-tooltip content="关闭到托盘" placement="bottom-end" :show-after="300">
-      <div class="dsk-window-controls__btn dsk-window-controls__btn--close" @click="hideWindow">
+    <el-tooltip
+        content="关闭到托盘"
+        placement="bottom-end"
+        :show-after="300"
+    >
+      <div
+          class="dsk-window-controls__btn dsk-window-controls__btn--close"
+          @click="hideWindow"
+      >
         <el-icon><Close/></el-icon>
       </div>
     </el-tooltip>

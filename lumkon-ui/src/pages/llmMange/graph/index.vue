@@ -16,7 +16,11 @@
             :prefix-icon="Search"
             style="width: 300px"
         />
-        <el-button v-hasPermi="['kg:graph:create']" type="primary" @click="handleOpenCreateForm">
+        <el-button
+            v-hasPermi="['kg:graph:create']"
+            type="primary"
+            @click="handleOpenCreateForm"
+        >
           <el-icon><Plus /></el-icon>新增知识图谱
         </el-button>
       </div>
@@ -24,7 +28,7 @@
 
     <!-- 知识图谱卡片网格 -->
     <div
-        class="graph-grid"
+        class="graph-grid info-card-grid"
         v-if="graphList.length">
       <info-card
           v-for="item in graphList"
@@ -71,7 +75,10 @@
           :rules="formRules"
           ref="formRef"
       >
-        <el-form-item label="名称" prop="name">
+        <el-form-item
+            label="名称"
+            prop="name"
+        >
           <el-input
               v-model="form.name"
               placeholder="请输入名称"
@@ -79,7 +86,10 @@
               show-word-limit
           />
         </el-form-item>
-        <el-form-item label="状态" prop="status">
+        <el-form-item
+            label="状态"
+            prop="status"
+        >
           <el-switch
               v-model="form.status"
               :active-value="1"
@@ -89,7 +99,10 @@
               inline-prompt
           />
         </el-form-item>
-        <el-form-item label="抽取模型" prop="extractModelId">
+        <el-form-item
+            label="抽取模型"
+            prop="extractModelId"
+        >
           <el-select
               v-model="form.extractModelId"
               placeholder="请选择抽取模型"
@@ -104,7 +117,10 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="块大小" prop="chunkSize">
+        <el-form-item
+            label="块大小"
+            prop="chunkSize"
+        >
           <el-input-number
               v-model="form.chunkSize"
               :min="1"
@@ -114,7 +130,10 @@
               style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="块重叠" prop="overlap">
+        <el-form-item
+            label="块重叠"
+            prop="overlap"
+        >
           <el-input-number
               v-model="form.overlap"
               :min="0"
@@ -124,7 +143,10 @@
               style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="描述" prop="description">
+        <el-form-item
+            label="描述"
+            prop="description"
+        >
           <el-input
               v-model="form.description"
               type="textarea"
@@ -136,9 +158,21 @@
         </el-form-item>
         <el-divider content-position="left">实体类型 Schema</el-divider>
         <div class="schema-edit-wrapper">
-          <el-table :data="form.entityTypeList" border>
-            <el-table-column label="序号" type="index" width="60" align="center"/>
-            <el-table-column label="名称" min-width="140" align="center">
+          <el-table
+              :data="form.entityTypeList"
+              border
+          >
+            <el-table-column
+                label="序号"
+                type="index"
+                width="60"
+                align="center"
+            />
+            <el-table-column
+                label="名称"
+                min-width="140"
+                align="center"
+            >
               <template #default="{ row }">
                 <el-input
                     v-model="row.name"
@@ -147,7 +181,11 @@
                 />
               </template>
             </el-table-column>
-            <el-table-column label="识别描述" min-width="200" align="center">
+            <el-table-column
+                label="识别描述"
+                min-width="200"
+                align="center"
+            >
               <template #default="{ row }">
                 <el-input
                     v-model="row.description"
@@ -156,7 +194,11 @@
                 />
               </template>
             </el-table-column>
-            <el-table-column label="命名规范" min-width="160" align="center">
+            <el-table-column
+                label="命名规范"
+                min-width="160"
+                align="center"
+            >
               <template #default="{ row }">
                 <el-input
                     v-model="row.rule"
@@ -165,9 +207,17 @@
                 />
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="80" align="center">
+            <el-table-column
+                label="操作"
+                width="80"
+                align="center"
+            >
               <template #default="{ $index }">
-                <el-button type="danger" text @click="handleRemoveEntityType($index)">
+                <el-button
+                    type="danger"
+                    text
+                    @click="handleRemoveEntityType($index)"
+                >
                   <el-icon><Delete /></el-icon>
                 </el-button>
               </template>
@@ -185,9 +235,21 @@
         </div>
         <el-divider content-position="left">关系类型 Schema</el-divider>
         <div class="schema-edit-wrapper">
-          <el-table :data="form.relationTypeList" border>
-            <el-table-column label="序号" type="index" width="60" align="center"/>
-            <el-table-column label="名称" min-width="130" align="center">
+          <el-table
+              :data="form.relationTypeList"
+              border
+          >
+            <el-table-column
+                label="序号"
+                type="index"
+                width="60"
+                align="center"
+            />
+            <el-table-column
+                label="名称"
+                min-width="130"
+                align="center"
+            >
               <template #default="{ row }">
                 <el-input
                     v-model="row.name"
@@ -196,7 +258,11 @@
                 />
               </template>
             </el-table-column>
-            <el-table-column label="头实体类型" min-width="130" align="center">
+            <el-table-column
+                label="头实体类型"
+                min-width="130"
+                align="center"
+            >
               <template #default="{ row }">
                 <el-select
                     v-model="row.headType"
@@ -214,7 +280,11 @@
                 </el-select>
               </template>
             </el-table-column>
-            <el-table-column label="尾实体类型" min-width="130" align="center">
+            <el-table-column
+                label="尾实体类型"
+                min-width="130"
+                align="center"
+            >
               <template #default="{ row }">
                 <el-select
                     v-model="row.tailType"
@@ -232,7 +302,11 @@
                 </el-select>
               </template>
             </el-table-column>
-            <el-table-column label="识别描述" min-width="180" align="center">
+            <el-table-column
+                label="识别描述"
+                min-width="180"
+                align="center"
+            >
               <template #default="{ row }">
                 <el-input
                     v-model="row.description"
@@ -241,7 +315,11 @@
                 />
               </template>
             </el-table-column>
-            <el-table-column label="命名规范" min-width="150" align="center">
+            <el-table-column
+                label="命名规范"
+                min-width="150"
+                align="center"
+            >
               <template #default="{ row }">
                 <el-input
                     v-model="row.rule"
@@ -250,9 +328,17 @@
                 />
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="80" align="center">
+            <el-table-column
+                label="操作"
+                width="80"
+                align="center"
+            >
               <template #default="{ $index }">
-                <el-button type="danger" text @click="handleRemoveRelationType($index)">
+                <el-button
+                    type="danger"
+                    text
+                    @click="handleRemoveRelationType($index)"
+                >
                   <el-icon><Delete /></el-icon>
                 </el-button>
               </template>
@@ -286,7 +372,10 @@
       />
       <template #footer>
         <div class="drawer-footer">
-          <el-button type="primary" @click="handleSubmitForm">保存</el-button>
+          <el-button
+              type="primary"
+              @click="handleSubmitForm"
+          >保存</el-button>
           <el-button @click="handleCloseForm">取消</el-button>
         </div>
       </template>

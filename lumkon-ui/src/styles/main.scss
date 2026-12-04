@@ -172,3 +172,8 @@ html.dark {
     background-color: $app-border-light;
   }
 }
+
+// 卡片网格固定三行布局，每行高度为可用高度的三分之一
+.info-card-grid {
+  grid-auto-rows: max(175px, calc((100% - #{$spacing-lg * 2}) / 3));
+}

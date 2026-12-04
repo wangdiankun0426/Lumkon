@@ -45,13 +45,19 @@
             </template>
           </div>
         </div>
-        <div class="fd-close" @click="handleClose">
+        <div
+            class="fd-close"
+            @click="handleClose"
+        >
           <el-icon><Close /></el-icon>
         </div>
       </div>
     </template>
 
-    <el-tabs v-model="tabActive" class="fd-tabs">
+    <el-tabs
+        v-model="tabActive"
+        class="fd-tabs"
+    >
       <!-- 表单详情 -->
       <el-tab-pane name="form">
         <template #label>
@@ -59,39 +65,86 @@
         </template>
         <div class="fd-pane">
           <!-- 发起流程：仅保留需要录入的实例信息（申请人/部门已在头部） -->
-          <div v-if="type === 1" class="fd-instance">
-            <el-form ref="titleFormRef" :model="formModel" label-width="86px">
-              <el-form-item label="流程标题" prop="name" :rules="titleRules">
-                <el-input v-model="instanceName" placeholder="请输入流程标题" clearable />
+          <div
+              v-if="type === 1"
+              class="fd-instance"
+          >
+            <el-form
+                ref="titleFormRef"
+                :model="formModel"
+                label-width="86px"
+            >
+              <el-form-item
+                  label="流程标题"
+                  prop="name"
+                  :rules="titleRules"
+              >
+                <el-input
+                    v-model="instanceName"
+                    placeholder="请输入流程标题"
+                    clearable
+                />
               </el-form-item>
               <el-row :gutter="24">
                 <el-col :span="8">
-                  <el-form-item label="紧急程度" prop="level" :rules="levelRules">
+                  <el-form-item
+                      label="紧急程度"
+                      prop="level"
+                      :rules="levelRules"
+                  >
                     <el-radio-group v-model="instanceLevel">
-                      <el-radio v-for="item in levelOptions" :key="item.value" :value="item.value">{{ item.label }}</el-radio>
+                      <el-radio
+                          v-for="item in levelOptions"
+                          :key="item.value"
+                          :value="item.value"
+                      >{{ item.label }}</el-radio>
                     </el-radio-group>
                   </el-form-item>
                 </el-col>
               </el-row>
               <el-form-item label="备注">
-                <el-input v-model="instanceDescription" type="textarea" :rows="2" placeholder="请输入备注" clearable />
+                <el-input
+                    v-model="instanceDescription"
+                    type="textarea"
+                    :rows="2"
+                    placeholder="请输入备注"
+                    clearable
+                />
               </el-form-item>
             </el-form>
           </div>
 
           <!-- 自定义表单内容 -->
-          <div v-if="hasCustomForm" class="fd-form" :class="{ 'is-readonly': type !== 1 }">
+          <div
+              v-if="hasCustomForm"
+              class="fd-form"
+              :class="{ 'is-readonly': type !== 1 }"
+          >
             <div class="fd-cap">
               <b>表单内容</b>
             </div>
-            <form-view :disabled="type !== 1" :form="formJson" v-if="visible && tabActive === 'form'" />
+            <form-view
+                :disabled="type !== 1"
+                :form="formJson"
+                v-if="visible && tabActive === 'form'"
+            />
           </div>
-          <el-empty v-else-if="type !== 1" description="暂无表单内容" :image-size="60" />
+          <el-empty
+              v-else-if="type !== 1"
+              description="暂无表单内容"
+              :image-size="60"
+          />
 
           <!-- 流程备注：非发起场景固定在底部，展示申请人填写的备注 -->
-          <div v-if="type !== 1" class="fd-remark">
+          <div
+              v-if="type !== 1"
+              class="fd-remark"
+          >
             <div class="fd-cap"><b>备注</b></div>
-            <div class="fd-remark-text" :class="{ 'is-empty': !description }">{{ description || '暂无备注' }}</div>
+            <div
+                class="fd-remark-text"
+                :class="{ 'is-empty': !description }"
+            >{{ description || '暂无备注' }}</div>
           </div>
         </div>
       </el-tab-pane>
@@ -101,11 +154,17 @@
         <template #label>
           <span class="fd-tab-label">
             <el-icon><Share /></el-icon>流程图
-            <span class="fd-tab-n" v-if="nodes.length">{{ nodes.length }}</span>
+            <span
+                class="fd-tab-n"
+                v-if="nodes.length"
+            >{{ nodes.length }}</span>
           </span>
         </template>
         <div class="fd-flow">
-          <div class="fd-timeline" v-if="nodes.length > 0">
+          <div
+              class="fd-timeline"
+              v-if="nodes.length > 0"
+          >
             <div class="fd-cap"><b>审批记录</b><span>共 {{ nodes.length }} 个环节</span></div>
             <div class="fd-tl-scroll">
               <el-timeline>
@@ -119,18 +178,35 @@
                   <div class="node-item">
                     <div class="node-item-header">
                       <span class="node-name">{{ node.name }}</span>
-                      <el-tag v-if="node.type === 'userTask'" :type="getStatusTagType(node.status)" size="small">
+                      <el-tag
+                          v-if="node.type === 'userTask'"
+                          :type="getStatusTagType(node.status)"
+                          size="small"
+                      >
                         {{ node.statusName }}
                       </el-tag>
                     </div>
-                    <div v-if="node.status === 2" class="node-item-row">待审批人：{{ node.unAssigneeName || '-' }}</div>
-                    <div v-for="discuss in node.discusses" :key="discuss.id || discuss.createdDt" class="discuss-item">
+                    <div
+                        v-if="node.status === 2"
+                        class="node-item-row"
+                    >待审批人：{{ node.unAssigneeName || '-' }}</div>
+                    <div
+                        v-for="discuss in node.discusses"
+                        :key="discuss.id || discuss.createdDt"
+                        class="discuss-item"
+                    >
                       <div class="discuss-header">
                         <span class="discuss-name">{{ discuss.assigneeName }}</span>
-                        <span class="discuss-status" :class="'discuss-status--' + discuss.status">{{ discuss.statusName }}</span>
+                        <span
+                            class="discuss-status"
+                            :class="'discuss-status--' + discuss.status"
+                        >{{ discuss.statusName }}</span>
                         <span class="discuss-time">{{ discuss.createdDt }}</span>
                       </div>
-                      <div v-if="discuss.discuss" class="discuss-content">{{ discuss.discuss }}</div>
+                      <div
+                          v-if="discuss.discuss"
+                          class="discuss-content"
+                      >{{ discuss.discuss }}</div>
                     </div>
                   </div>
                 </el-timeline-item>
@@ -138,7 +214,11 @@
             </div>
           </div>
           <div class="fd-canvas">
-            <flow-preview :bpm-json="bpmJson" :field-options="fieldOptions" v-if="visible && tabActive === 'flow'" />
+            <flow-preview
+                :bpm-json="bpmJson"
+                :field-options="fieldOptions"
+                v-if="visible && tabActive === 'flow'"
+            />
           </div>
         </div>
       </el-tab-pane>

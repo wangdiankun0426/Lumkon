@@ -1,5 +1,8 @@
 <template>
-  <div v-if="instances && instances.length" class="workflow-instance-list">
+  <div
+      v-if="instances && instances.length"
+      class="workflow-instance-list"
+  >
     <div
         v-for="item in instances"
         :key="item.objId"

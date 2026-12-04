@@ -27,7 +27,7 @@
 
     <!-- 技能卡片网格 -->
     <div
-        class="skill-grid"
+        class="skill-grid info-card-grid"
         v-if="skills.length"
     >
       <info-card
@@ -74,7 +74,10 @@
           :rules="formRules"
           ref="formRef"
       >
-        <el-form-item label="名称" prop="name">
+        <el-form-item
+            label="名称"
+            prop="name"
+        >
           <el-input
               v-model="form.name"
               placeholder="请输入技能名称，如：SQL编写规范"
@@ -82,7 +85,10 @@
               show-word-limit
           />
         </el-form-item>
-        <el-form-item label="描述" prop="description">
+        <el-form-item
+            label="描述"
+            prop="description"
+        >
           <el-input
               v-model="form.description"
               placeholder="请输入一句话描述，用于装配目录供模型判断是否命中该技能"
@@ -92,7 +98,10 @@
               show-word-limit
           />
         </el-form-item>
-        <el-form-item label="技能文件" prop="content">
+        <el-form-item
+            label="技能文件"
+            prop="content"
+        >
           <div class="skill-file-layout">
             <div class="skill-file-panel">
               <div
@@ -133,7 +142,10 @@
             />
           </div>
         </el-form-item>
-        <el-form-item label="状态" prop="status">
+        <el-form-item
+            label="状态"
+            prop="status"
+        >
           <el-switch
               v-model="form.status"
               :active-value="1"
@@ -156,7 +168,10 @@
       />
       <template #footer>
         <div class="drawer-footer">
-          <el-button type="primary" @click="handleSubmitForm">保存</el-button>
+          <el-button
+              type="primary"
+              @click="handleSubmitForm"
+          >保存</el-button>
           <el-button @click="handleCloseForm">取消</el-button>
         </div>
       </template>
@@ -177,14 +192,20 @@
           :rules="fileFormRules"
           ref="fileFormRef"
       >
-        <el-form-item label="文件路径" prop="filePath">
+        <el-form-item
+            label="文件路径"
+            prop="filePath"
+        >
           <el-input
               v-model="fileForm.filePath"
               placeholder="如 references/api.md、scripts/query.sql"
               maxlength="255"
           />
         </el-form-item>
-        <el-form-item label="用途描述" prop="description">
+        <el-form-item
+            label="用途描述"
+            prop="description"
+        >
           <el-input
               v-model="fileForm.description"
               placeholder="说明该文件的用途，供模型判断何时读取"
@@ -196,7 +217,10 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button type="primary" @click="handleConfirmAddFile">确定</el-button>
+        <el-button
+            type="primary"
+            @click="handleConfirmAddFile"
+        >确定</el-button>
         <el-button @click="fileDialogVisible = false">取消</el-button>
       </template>
     </el-drawer>

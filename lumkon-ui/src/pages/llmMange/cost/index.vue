@@ -45,7 +45,10 @@
           <div class="panel__head">
             <div class="panel__title"><el-icon><Histogram/></el-icon><span>日成本趋势</span></div>
           </div>
-          <div ref="chartRef" class="cost-chart"></div>
+          <div
+              ref="chartRef"
+              class="cost-chart"
+          ></div>
         </div>
         <div class="cost-stat-aside">
           <stat-card
@@ -90,7 +93,10 @@
         <div class="panel__head">
           <div class="panel__title"><el-icon><Document/></el-icon><span>维度账单</span></div>
           <div class="cost-table-actions">
-            <el-radio-group v-model="groupBy" @change="loadStats">
+            <el-radio-group
+                v-model="groupBy"
+                @change="loadStats"
+            >
               <el-radio-button
                   v-for="item in dimensionOptions"
                   :key="item.value"
@@ -115,22 +121,69 @@
               size="small"
               height="100%"
           >
-            <el-table-column prop="dimensionName" :label="dimensionLabel" min-width="160" align="center" show-overflow-tooltip/>
-            <el-table-column prop="callCount" label="调用次数" min-width="100" align="center"/>
-            <el-table-column prop="inputTokens" label="输入Token" min-width="110" align="center"/>
-            <el-table-column prop="outputTokens" label="输出Token" min-width="110" align="center"/>
-            <el-table-column prop="totalTokens" label="总Token" min-width="110" align="center"/>
-            <el-table-column prop="cachedTokens" label="缓存Token" min-width="110" align="center"/>
-            <el-table-column label="输入成本（元）" min-width="120" align="center">
+            <el-table-column
+                prop="dimensionName"
+                :label="dimensionLabel"
+                min-width="160"
+                align="center"
+                show-overflow-tooltip
+            />
+            <el-table-column
+                prop="callCount"
+                label="调用次数"
+                min-width="100"
+                align="center"
+            />
+            <el-table-column
+                prop="inputTokens"
+                label="输入Token"
+                min-width="110"
+                align="center"
+            />
+            <el-table-column
+                prop="outputTokens"
+                label="输出Token"
+                min-width="110"
+                align="center"
+            />
+            <el-table-column
+                prop="totalTokens"
+                label="总Token"
+                min-width="110"
+                align="center"
+            />
+            <el-table-column
+                prop="cachedTokens"
+                label="缓存Token"
+                min-width="110"
+                align="center"
+            />
+            <el-table-column
+                label="输入成本（元）"
+                min-width="120"
+                align="center"
+            >
               <template #default="scope">{{ formatMoney(scope.row.inputCost) }}</template>
             </el-table-column>
-            <el-table-column label="输出成本（元）" min-width="120" align="center">
+            <el-table-column
+                label="输出成本（元）"
+                min-width="120"
+                align="center"
+            >
               <template #default="scope">{{ formatMoney(scope.row.outputCost) }}</template>
             </el-table-column>
-            <el-table-column label="总成本（元）" min-width="120" align="center">
+            <el-table-column
+                label="总成本（元）"
+                min-width="120"
+                align="center"
+            >
               <template #default="scope">{{ formatMoney(scope.row.totalCost) }}</template>
             </el-table-column>
-            <el-table-column label="缓存节省（元）" min-width="120" align="center">
+            <el-table-column
+                label="缓存节省（元）"
+                min-width="120"
+                align="center"
+            >
               <template #default="scope">{{ formatMoney(scope.row.cacheSavedCost) }}</template>
             </el-table-column>
           </el-table>

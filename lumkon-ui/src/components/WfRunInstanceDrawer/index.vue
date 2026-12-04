@@ -22,15 +22,27 @@
 
       <!--运行按钮和结果-->
       <div style="margin-top:16px">
-        <el-button type="primary" @click="handleRun" :loading="running" style="width:100%">
+        <el-button
+            type="primary"
+            @click="handleRun"
+            :loading="running"
+            style="width:100%"
+        >
           <el-icon><VideoPlay /></el-icon>{{ running ? '运行中...' : '开始运行' }}
         </el-button>
       </div>
 
       <!--运行结果及详情-->
-      <div v-if="runDetail" style="margin-top:16px">
+      <div
+          v-if="runDetail"
+          style="margin-top:16px"
+      >
         <el-divider />
-        <el-alert :type="runStatus === 2 ? 'success' : runStatus === 6 ? 'warning' : 'error'" :closable="false" show-icon>
+        <el-alert
+            :type="runStatus === 2 ? 'success' : runStatus === 6 ? 'warning' : 'error'"
+            :closable="false"
+            show-icon
+        >
           <template #title>
             <span v-if="runStatus === 2">运行成功 (耗时 {{ runDetail.durationMs != null ? runDetail.durationMs + 'ms' : '-' }})</span>
             <span v-else-if="runStatus === 6">已暂停：等待人工审核，可在「待审核」页处理</span>
@@ -50,7 +62,10 @@
           <el-descriptions-item label="版本">{{ runDetail.revNum }}</el-descriptions-item>
           <el-descriptions-item label="状态">{{ runDetail.statusName }}</el-descriptions-item>
           <el-descriptions-item label="耗时">{{ runDetail.durationMs != null ? runDetail.durationMs + 'ms' : '-' }}</el-descriptions-item>
-          <el-descriptions-item v-if="runDetail.createdByName" label="触发人">{{ runDetail.createdByName }}</el-descriptions-item>
+          <el-descriptions-item
+              v-if="runDetail.createdByName"
+              label="触发人"
+          >{{ runDetail.createdByName }}</el-descriptions-item>
           <el-descriptions-item label="触发时间">{{ runDetail.createdDt }}</el-descriptions-item>
         </el-descriptions>
 
@@ -86,7 +101,11 @@
             </div>
           </el-timeline-item>
         </el-timeline>
-        <el-empty v-else description="无节点记录" :image-size="40" />
+        <el-empty
+            v-else
+            description="无节点记录"
+            :image-size="40"
+        />
       </div>
     </div>
   </el-drawer>

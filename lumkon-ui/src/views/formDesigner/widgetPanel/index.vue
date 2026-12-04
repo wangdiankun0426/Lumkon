@@ -8,7 +8,10 @@
         clearable
         :prefix-icon="Search"
     />
-    <div class="lib-group" v-if="filteredBasic.length">
+    <div
+        class="lib-group"
+        v-if="filteredBasic.length"
+    >
       <div class="lib-group-title">基础组件</div>
       <div class="component-grid">
         <el-button
@@ -26,7 +29,10 @@
         </el-button>
       </div>
     </div>
-    <div class="lib-group" v-if="filteredSys.length">
+    <div
+        class="lib-group"
+        v-if="filteredSys.length"
+    >
       <div class="lib-group-title">系统组件</div>
       <div class="component-grid">
         <el-button
@@ -44,7 +50,10 @@
         </el-button>
       </div>
     </div>
-    <div class="lib-empty" v-if="!filteredBasic.length && !filteredSys.length">未找到匹配的组件</div>
+    <div
+        class="lib-empty"
+        v-if="!filteredBasic.length && !filteredSys.length"
+    >未找到匹配的组件</div>
   </div>
 </template>
 <script setup lang="ts">

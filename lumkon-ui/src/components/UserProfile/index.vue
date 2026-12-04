@@ -12,7 +12,11 @@
     <template #header>
       <div class="up-head">
         <div class="up-avatar">
-          <user-avatar :user-id="userInfo.id" :size="76" shape="square">{{ avatarChar }}</user-avatar>
+          <user-avatar
+              :user-id="userInfo.id"
+              :size="76"
+              shape="square"
+          >{{ avatarChar }}</user-avatar>
         </div>
         <div class="up-head-txt">
           <div class="up-name-row">
@@ -24,15 +28,24 @@
             {{ userInfo.tenantName || '未分配租户' }} · {{ userInfo.deptPath || '未分配部门' }}
           </div>
         </div>
-        <div class="up-close" @click="closeUserInfo">
+        <div
+            class="up-close"
+            @click="closeUserInfo"
+        >
           <el-icon><Close /></el-icon>
         </div>
       </div>
     </template>
 
-    <el-tabs v-model="activeTab" class="up-tabs">
+    <el-tabs
+        v-model="activeTab"
+        class="up-tabs"
+    >
       <!-- 个人资料 -->
-      <el-tab-pane label="个人资料" name="profile">
+      <el-tab-pane
+          label="个人资料"
+          name="profile"
+      >
         <div class="up-rows">
           <div class="up-row">
             <label>姓名</label>
@@ -62,27 +75,70 @@
       </el-tab-pane>
 
       <!-- 修改密码 -->
-      <el-tab-pane label="修改密码" name="password">
-        <el-form :model="passwordForm" label-width="80px" :rules="passwordFormRules" ref="passwordFormRef" class="up-form">
-          <el-form-item label="原密码" prop="oldPassword">
-            <el-input v-model="passwordForm.oldPassword" type="password" placeholder="请输入原密码" show-password/>
+      <el-tab-pane
+          label="修改密码"
+          name="password"
+      >
+        <el-form
+            :model="passwordForm"
+            label-width="80px"
+            :rules="passwordFormRules"
+            ref="passwordFormRef"
+            class="up-form"
+        >
+          <el-form-item
+              label="原密码"
+              prop="oldPassword"
+          >
+            <el-input
+                v-model="passwordForm.oldPassword"
+                type="password"
+                placeholder="请输入原密码"
+                show-password
+            />
           </el-form-item>
-          <el-form-item label="新密码" prop="newPassword">
-            <el-input v-model="passwordForm.newPassword" type="password" placeholder="请输入新密码" show-password/>
+          <el-form-item
+              label="新密码"
+              prop="newPassword"
+          >
+            <el-input
+                v-model="passwordForm.newPassword"
+                type="password"
+                placeholder="请输入新密码"
+                show-password
+            />
           </el-form-item>
-          <el-form-item label="确认密码" prop="verifyPassword">
-            <el-input v-model="passwordForm.verifyPassword" type="password" placeholder="请输入确认密码" show-password/>
+          <el-form-item
+              label="确认密码"
+              prop="verifyPassword"
+          >
+            <el-input
+                v-model="passwordForm.verifyPassword"
+                type="password"
+                placeholder="请输入确认密码"
+                show-password
+            />
           </el-form-item>
           <div class="up-form-actions">
-            <el-button type="primary" @click="submitPasswordForm">保存修改</el-button>
+            <el-button
+                type="primary"
+                @click="submitPasswordForm"
+            >保存修改</el-button>
           </div>
         </el-form>
       </el-tab-pane>
 
       <!-- 修改头像 -->
-      <el-tab-pane label="修改头像" name="avatar">
+      <el-tab-pane
+          label="修改头像"
+          name="avatar"
+      >
         <div class="up-avatar-edit">
-          <user-avatar :user-id="userInfo.id" :size="96" ref="avatarRef"/>
+          <user-avatar
+              :user-id="userInfo.id"
+              :size="96"
+              ref="avatarRef"
+          />
           <el-upload
             class="up-avatar-upload"
             :show-file-list="false"
@@ -90,7 +146,10 @@
             :before-upload="beforeAvatarUpload"
             accept="image/png, image/jpeg"
           >
-            <el-button type="primary" plain>上传新头像</el-button>
+            <el-button
+                type="primary"
+                plain
+            >上传新头像</el-button>
             <template #tip>
               <div class="el-upload__tip">请上传小于 500KB 的 JPG/PNG 文件</div>
             </template>

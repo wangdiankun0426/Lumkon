@@ -4,7 +4,10 @@
     <AuthBrandPanel/>
 
     <!-- 右侧：白色注册区 -->
-    <AuthPanel show-back @back="goLogin">
+    <AuthPanel
+        show-back
+        @back="goLogin"
+    >
       <h2 class="auth-title">创建账号</h2>
       <p class="auth-subtitle">注册加入Lumkon，开启智能工作之旅</p>
 
@@ -60,8 +63,14 @@
             <div class="gender-field">
               <el-icon class="gender-icon"><User /></el-icon>
               <div class="gender-seg">
-                <span :class="{ on: registerForm.sex === 1 }" @click="registerForm.sex = 1">男</span>
-                <span :class="{ on: registerForm.sex === 2 }" @click="registerForm.sex = 2">女</span>
+                <span
+                    :class="{ on: registerForm.sex === 1 }"
+                    @click="registerForm.sex = 1"
+                >男</span>
+                <span
+                    :class="{ on: registerForm.sex === 2 }"
+                    @click="registerForm.sex = 2"
+                >女</span>
               </div>
             </div>
           </el-form-item>
@@ -79,18 +88,38 @@
               </template>
             </el-input>
             <div class="auth-code">
-              <img :src="validateImg" class="auth-code-img" @click="getValidateImg" title="点击刷新验证码" alt=""/>
+              <img
+                  :src="validateImg"
+                  class="auth-code-img"
+                  @click="getValidateImg"
+                  title="点击刷新验证码"
+                  alt=""
+              />
             </div>
           </el-form-item>
         </div>
 
         <div class="auth-agreement">
-          <el-checkbox v-model="agreed" @change="onAgreeChange">我已阅读并同意</el-checkbox>
-          <el-button type="primary" link @click="openAgreement('service')">用户服务协议</el-button>
+          <el-checkbox
+              v-model="agreed"
+              @change="onAgreeChange"
+          >我已阅读并同意</el-checkbox>
+          <el-button
+              type="primary"
+              link
+              @click="openAgreement('service')"
+          >用户服务协议</el-button>
           <span class="agreement-and">和</span>
-          <el-button type="primary" link @click="openAgreement('privacy')">隐私政策</el-button>
+          <el-button
+              type="primary"
+              link
+              @click="openAgreement('privacy')"
+          >隐私政策</el-button>
         </div>
-        <div v-if="agreementError" class="auth-agreement-error">请先阅读并同意用户服务协议和隐私政策</div>
+        <div
+            v-if="agreementError"
+            class="auth-agreement-error"
+        >请先阅读并同意用户服务协议和隐私政策</div>
 
         <el-form-item class="auth-submit-item">
           <el-button
@@ -105,7 +134,11 @@
 
       <div class="auth-entry">
         <span class="auth-entry-tip">已有账号？</span>
-        <el-button type="primary" link @click="goLogin">立即登录</el-button>
+        <el-button
+            type="primary"
+            link
+            @click="goLogin"
+        >立即登录</el-button>
       </div>
     </AuthPanel>
   </div>

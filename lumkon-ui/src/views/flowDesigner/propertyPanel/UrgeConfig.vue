@@ -8,7 +8,10 @@
           @change="handleEnabledChange"
       />
     </el-form-item>
-    <el-form-item v-if="node.urgeEnabled === true" label="催办间隔">
+    <el-form-item
+        v-if="node.urgeEnabled === true"
+        label="催办间隔"
+    >
       <el-input-number
           :model-value="node.urgeInterval || 8"
           :min="1"

@@ -1,5 +1,8 @@
 <template>
-  <div class="dashboard" v-loading="loading">
+  <div
+      class="dashboard"
+      v-loading="loading"
+  >
     <!-- 顶部渐变横幅（通铺到顶、左右不留白） -->
     <div class="dash-hero">
       <div class="dash-hero__left">
@@ -14,7 +17,10 @@
         </div>
       </div>
       <div class="dash-hero__right">
-        <el-button class="dash-hero__ai" @click="goModel">
+        <el-button
+            class="dash-hero__ai"
+            @click="goModel"
+        >
           <el-icon><ChatDotRound/></el-icon>
           开始 AI 对话
         </el-button>
@@ -68,7 +74,10 @@
                     :class="{ 'is-active': trendMetric !== 'token' }"
                     @click="toggleTrendMetric('call')"
                 >
-                  <i class="trend-legend__dot" :style="{ background: chartPalette.blue }"></i>调用次数
+                  <i
+                      class="trend-legend__dot"
+                      :style="{ background: chartPalette.blue }"
+                  ></i>调用次数
                 </button>
                 <button
                     type="button"
@@ -76,19 +85,44 @@
                     :class="{ 'is-active': trendMetric !== 'call' }"
                     @click="toggleTrendMetric('token')"
                 >
-                  <i class="trend-legend__line" :style="{ borderColor: chartPalette.cyan }"></i>Token 消耗
+                  <i
+                      class="trend-legend__line"
+                      :style="{ borderColor: chartPalette.cyan }"
+                  ></i>Token 消耗
                 </button>
               </span>
             </div>
-            <el-select v-model="trendDays" size="small" class="range-select" @change="loadTrend">
-              <el-option :value="7" label="近一周" />
-              <el-option :value="30" label="近一月" />
-              <el-option :value="90" label="近三月" />
+            <el-select
+                v-model="trendDays"
+                size="small"
+                class="range-select"
+                @change="loadTrend"
+            >
+              <el-option
+                  :value="7"
+                  label="近一周"
+              />
+              <el-option
+                  :value="30"
+                  label="近一月"
+              />
+              <el-option
+                  :value="90"
+                  label="近三月"
+              />
             </el-select>
           </div>
-          <div ref="trendChartRef" class="trend-chart"/>
+          <div
+              ref="trendChartRef"
+              class="trend-chart"
+          />
         </div>
-        <RankCard title="智能推荐" :list="hotRecommend" unit="次" show-type-tag>
+        <RankCard
+            title="智能推荐"
+            :list="hotRecommend"
+            unit="次"
+            show-type-tag
+        >
           <template #icon><StarFilled/></template>
         </RankCard>
       </div>
@@ -101,13 +135,30 @@
               <span class="panel__icon panel__icon--blue"><el-icon><UploadFilled/></el-icon></span>
               <span>文档上传趋势</span>
             </div>
-            <el-select v-model="docTrendDays" size="small" class="range-select" @change="loadDocTrend">
-              <el-option :value="7" label="近一周" />
-              <el-option :value="30" label="近一月" />
-              <el-option :value="90" label="近三月" />
+            <el-select
+                v-model="docTrendDays"
+                size="small"
+                class="range-select"
+                @change="loadDocTrend"
+            >
+              <el-option
+                  :value="7"
+                  label="近一周"
+              />
+              <el-option
+                  :value="30"
+                  label="近一月"
+              />
+              <el-option
+                  :value="90"
+                  label="近三月"
+              />
             </el-select>
           </div>
-          <div ref="docTrendChartRef" class="doc-trend-chart"/>
+          <div
+              ref="docTrendChartRef"
+              class="doc-trend-chart"
+          />
         </div>
         <div class="panel follow-doc-panel">
           <div class="panel__head">
@@ -115,12 +166,31 @@
               <span class="panel__icon panel__icon--blue"><el-icon><StarFilled/></el-icon></span>
               <span>我关注的文档</span>
             </div>
-            <el-button text type="primary" @click="goFollowDocuments">全部</el-button>
+            <el-button
+                text
+                type="primary"
+                @click="goFollowDocuments"
+            >全部</el-button>
           </div>
-          <div v-if="followDocuments.length" class="follow-doc-list">
-            <div v-for="item in followDocuments" :key="item.docId" class="follow-doc-item" @click="handlePreviewFollowDocument(item)">
-              <span class="follow-doc-item__name" :title="item.name">{{ item.name }}</span>
-              <el-tag size="small" type="info" class="follow-doc-item__version">V{{ item.versionNo }}</el-tag>
+          <div
+              v-if="followDocuments.length"
+              class="follow-doc-list"
+          >
+            <div
+                v-for="item in followDocuments"
+                :key="item.docId"
+                class="follow-doc-item"
+                @click="handlePreviewFollowDocument(item)"
+            >
+              <span
+                  class="follow-doc-item__name"
+                  :title="item.name"
+              >{{ item.name }}</span>
+              <el-tag
+                  size="small"
+                  type="info"
+                  class="follow-doc-item__version"
+              >V{{ item.versionNo }}</el-tag>
               <el-button
                   type="warning"
                   link
@@ -134,7 +204,12 @@
               <span class="follow-doc-item__time">{{ formatFollowTime(item.followDt) }}</span>
             </div>
           </div>
-          <el-empty v-else :image-size="80" description="暂无关注文档" class="panel__empty"/>
+          <el-empty
+              v-else
+              :image-size="80"
+              description="暂无关注文档"
+              class="panel__empty"
+          />
         </div>
       </div>
 
@@ -146,10 +221,17 @@
               <span class="panel__icon panel__icon--blue"><el-icon><BellFilled/></el-icon></span>
               <span>与我相关</span>
             </div>
-            <el-button text type="primary" @click="goApply">全部</el-button>
+            <el-button
+                text
+                type="primary"
+                @click="goApply"
+            >全部</el-button>
           </div>
           <div class="flow-wrap">
-            <div ref="todoChartRef" class="todo-chart"/>
+            <div
+                ref="todoChartRef"
+                class="todo-chart"
+            />
             <div class="flow-legend">
               <button
                   v-for="item in flowLegend"
@@ -173,21 +255,48 @@
               <span class="panel__icon panel__icon--blue"><el-icon><StarFilled/></el-icon></span>
               <span>收藏的流程</span>
             </div>
-            <el-button text type="primary" @click="goApply">全部</el-button>
+            <el-button
+                text
+                type="primary"
+                @click="goApply"
+            >全部</el-button>
           </div>
-          <div v-if="favoriteTemplates.length" class="favorite-grid">
-            <button v-for="item in favoriteTemplates" :key="item.id" type="button" class="favorite-card" @click="handleOpenFavorite(item)">
+          <div
+              v-if="favoriteTemplates.length"
+              class="favorite-grid"
+          >
+            <button
+                v-for="item in favoriteTemplates"
+                :key="item.id"
+                type="button"
+                class="favorite-card"
+                @click="handleOpenFavorite(item)"
+            >
               <span class="favorite-card__icon"><el-icon><FlowApplication/></el-icon></span>
               <span class="favorite-card__main">
                 <span class="favorite-card__name-row">
-                  <span class="favorite-card__name" :title="item.name">{{ item.name }}</span>
-                  <span v-if="item.typeName" class="favorite-card__type">{{ item.typeName }}</span>
+                  <span
+                      class="favorite-card__name"
+                      :title="item.name"
+                  >{{ item.name }}</span>
+                  <span
+                      v-if="item.typeName"
+                      class="favorite-card__type"
+                  >{{ item.typeName }}</span>
                 </span>
-                <span class="favorite-card__desc" :title="item.remark">{{ item.remark || '暂无描述' }}</span>
+                <span
+                    class="favorite-card__desc"
+                    :title="item.remark"
+                >{{ item.remark || '暂无描述' }}</span>
               </span>
             </button>
           </div>
-          <el-empty v-else :image-size="80" description="暂无收藏流程" class="panel__empty"/>
+          <el-empty
+              v-else
+              :image-size="80"
+              description="暂无收藏流程"
+              class="panel__empty"
+          />
         </div>
 
         <div class="panel todo-panel">
@@ -196,22 +305,59 @@
               <span class="panel__icon panel__icon--blue"><el-icon><BellFilled/></el-icon></span>
               <span>我的待办</span>
             </div>
-            <el-button text type="primary" @click="goTodo">全部</el-button>
+            <el-button
+                text
+                type="primary"
+                @click="goTodo"
+            >全部</el-button>
           </div>
-          <div v-if="todoList.length" class="todo-list">
-            <div v-for="item in todoList" :key="item.id" class="todo-item" @click="goTodo">
+          <div
+              v-if="todoList.length"
+              class="todo-list"
+          >
+            <div
+                v-for="item in todoList"
+                :key="item.id"
+                class="todo-item"
+                @click="goTodo"
+            >
               <span class="todo-item__icon"><el-icon><Tickets/></el-icon></span>
-              <span class="todo-item__name" :title="item.name">{{ item.name }}</span>
-              <el-tag v-if="item.typeName" size="small" round :type="typeTagType(item.typeName)" class="todo-item__tag">{{ item.typeName }}</el-tag>
-              <el-tag size="small" :type="levelTagType(item.level)" effect="light" class="todo-item__tag">{{ item.levelName || '一般' }}</el-tag>
-              <span v-if="todoTime(item)" class="todo-item__time">{{ todoTime(item) }}</span>
+              <span
+                  class="todo-item__name"
+                  :title="item.name"
+              >{{ item.name }}</span>
+              <el-tag
+                  v-if="item.typeName"
+                  size="small"
+                  round
+                  :type="typeTagType(item.typeName)"
+                  class="todo-item__tag"
+              >{{ item.typeName }}</el-tag>
+              <el-tag
+                  size="small"
+                  :type="levelTagType(item.level)"
+                  effect="light"
+                  class="todo-item__tag"
+              >{{ item.levelName || '一般' }}</el-tag>
+              <span
+                  v-if="todoTime(item)"
+                  class="todo-item__time"
+              >{{ todoTime(item) }}</span>
             </div>
           </div>
-          <el-empty v-else :image-size="80" description="暂无待办" class="panel__empty"/>
+          <el-empty
+              v-else
+              :image-size="80"
+              description="暂无待办"
+              class="panel__empty"
+          />
         </div>
       </div>
     </div>
-    <flow-apply-drawer v-model="applyVisible" :template-id="applyTemplateId"/>
+    <flow-apply-drawer
+        v-model="applyVisible"
+        :template-id="applyTemplateId"
+    />
   </div>
 </template>
 

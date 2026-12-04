@@ -20,9 +20,21 @@
           @load="handleAvatarLoad"
         />
         <!-- 加载完成前覆盖显示文字头像，与设计稿的姓名首字一致 -->
-        <view v-if="!avatarLoaded" class="avatar-placeholder">
-          <text v-if="initial" class="avatar-initial" :style="{fontSize: initialSize + 'px'}">{{ initial }}</text>
-          <up-icon v-else name="account-fill" :size="iconSize" color="#ffffff"></up-icon>
+        <view
+            v-if="!avatarLoaded"
+            class="avatar-placeholder"
+        >
+          <text
+              v-if="initial"
+              class="avatar-initial"
+              :style="{fontSize: initialSize + 'px'}"
+          >{{ initial }}</text>
+          <up-icon
+              v-else
+              name="account-fill"
+              :size="iconSize"
+              color="#ffffff"
+          ></up-icon>
         </view>
       </view>
     </template>
@@ -35,7 +47,11 @@
       </template>
       <template v-else>
         <!-- 聊天中：品牌色方块 + 图标 -->
-        <up-icon name="grid-fill" :size="iconSize" color="#fff"></up-icon>
+        <up-icon
+            name="grid-fill"
+            :size="iconSize"
+            color="#fff"
+        ></up-icon>
       </template>
     </template>
 
@@ -46,7 +62,11 @@
       </template>
       <template v-else>
         <!-- 聊天中：青色方块 + 图标 -->
-        <up-icon name="grid-fill" :size="iconSize" color="#fff"></up-icon>
+        <up-icon
+            name="grid-fill"
+            :size="iconSize"
+            color="#fff"
+        ></up-icon>
       </template>
     </template>
 

@@ -1,6 +1,11 @@
 <template>
   <teleport to="body">
-    <div v-if="visible" class="node-picker" :style="pickerStyle" @mousedown.stop>
+    <div
+        v-if="visible"
+        class="node-picker"
+        :style="pickerStyle"
+        @mousedown.stop
+    >
       <div class="picker-search">
         <el-input
             ref="searchRef"
@@ -31,7 +36,10 @@
             @dragstart="onDragStart($event, type)"
             @click="pick(type)"
         >
-          <span class="picker-ico" :style="{ background: metaOf(type).bgColor, color: metaOf(type).color }">
+          <span
+              class="picker-ico"
+              :style="{ background: metaOf(type).bgColor, color: metaOf(type).color }"
+          >
             <el-icon :size="15"><component :is="metaOf(type).icon" /></el-icon>
           </span>
           <span class="picker-text">
@@ -39,7 +47,10 @@
             <em>{{ metaOf(type).desc }}</em>
           </span>
         </div>
-        <div v-if="!filteredTypes.length" class="picker-empty">没有匹配的节点</div>
+        <div
+            v-if="!filteredTypes.length"
+            class="picker-empty"
+        >没有匹配的节点</div>
       </div>
       <div class="picker-foot">↑↓ 选择 · Enter 插入 · Esc 关闭 · 可拖到画布任意位置</div>
     </div>

@@ -6,7 +6,10 @@
 
     <div class="stage-content">
       <div class="stage-brand">
-        <img :src="brandLogo" alt="Lumkon"/>
+        <img
+            :src="brandLogo"
+            alt="Lumkon"
+        />
         <span>LUMKON</span>
       </div>
 
@@ -16,12 +19,26 @@
       </p>
 
       <div class="cap-grid">
-        <div v-for="group in capGroups" :key="group.title" class="cap-col">
+        <div
+            v-for="group in capGroups"
+            :key="group.title"
+            class="cap-col"
+        >
           <div class="cap-hd">{{ group.title }}</div>
           <div class="cap-cards">
-            <article v-for="item in group.items" :key="item.name" class="cap-card">
-              <span class="cap-icon" :style="{ '--z': item.scale }">
-                <img :src="item.icon" alt=""/>
+            <article
+                v-for="item in group.items"
+                :key="item.name"
+                class="cap-card"
+            >
+              <span
+                  class="cap-icon"
+                  :style="{ '--z': item.scale }"
+              >
+                <img
+                    :src="item.icon"
+                    alt=""
+                />
               </span>
               <div class="cap-text">
                 <div class="cap-name">{{ item.name }}</div>
@@ -33,23 +50,39 @@
       </div>
 
       <div class="stage-metrics">
-        <div v-for="item in metrics" :key="item.label">
+        <div
+            v-for="item in metrics"
+            :key="item.label"
+        >
           <b>{{ item.value }}</b><span>{{ item.label }}</span>
         </div>
       </div>
     </div>
 
     <!-- 客户端下载入口 -->
-    <div v-if="!isDesktop" class="stage-downloads">
+    <div
+        v-if="!isDesktop"
+        class="stage-downloads"
+    >
       <span class="download-label">客户端下载</span>
       <div class="download-items">
-        <el-tooltip content="点击下载 Win10+ 安装包" placement="top">
-          <div class="download-item" @click="downloadWin">
+        <el-tooltip
+            content="点击下载 Win10+ 安装包"
+            placement="top"
+        >
+          <div
+              class="download-item"
+              @click="downloadWin"
+          >
             <el-icon><Monitor /></el-icon>
             <span>Win10+</span>
           </div>
         </el-tooltip>
-        <el-popover placement="top" :width="180" trigger="hover">
+        <el-popover
+            placement="top"
+            :width="180"
+            trigger="hover"
+        >
           <template #reference>
             <div class="download-item">
               <el-icon><Iphone /></el-icon>
@@ -57,12 +90,21 @@
             </div>
           </template>
           <div class="qr-popover">
-            <img v-if="h5QrImg" :src="h5QrImg" alt="移动端 H5 二维码" class="qr-popover__img"/>
+            <img
+                v-if="h5QrImg"
+                :src="h5QrImg"
+                alt="移动端 H5 二维码"
+                class="qr-popover__img"
+            />
             <div class="qr-popover__tip">扫码访问移动端 H5</div>
           </div>
         </el-popover>
 
-        <el-popover placement="top" :width="180" trigger="hover">
+        <el-popover
+            placement="top"
+            :width="180"
+            trigger="hover"
+        >
           <template #reference>
             <div class="download-item">
               <el-icon><ChatDotRound /></el-icon>
@@ -70,23 +112,46 @@
             </div>
           </template>
           <div class="qr-popover">
-            <img v-if="wechatImg" :src="wechatImg" alt="微信小程序 二维码" class="qr-popover__img"/>
+            <img
+                v-if="wechatImg"
+                :src="wechatImg"
+                alt="微信小程序 二维码"
+                class="qr-popover__img"
+            />
           </div>
         </el-popover>
-        <el-tooltip content="开发中，敬请期待" placement="top">
-          <div class="download-item download-item--soon" @click="comingSoon('Mac')">
+        <el-tooltip
+            content="开发中，敬请期待"
+            placement="top"
+        >
+          <div
+              class="download-item download-item--soon"
+              @click="comingSoon('Mac')"
+          >
             <el-icon><Platform /></el-icon>
             <span>Mac</span>
           </div>
         </el-tooltip>
-        <el-tooltip content="开发中，敬请期待" placement="top">
-          <div class="download-item download-item--soon" @click="comingSoon('Android')">
+        <el-tooltip
+            content="开发中，敬请期待"
+            placement="top"
+        >
+          <div
+              class="download-item download-item--soon"
+              @click="comingSoon('Android')"
+          >
             <el-icon><Cellphone /></el-icon>
             <span>Android</span>
           </div>
         </el-tooltip>
-        <el-tooltip content="开发中，敬请期待" placement="top">
-          <div class="download-item download-item--soon" @click="comingSoon('iOS')">
+        <el-tooltip
+            content="开发中，敬请期待"
+            placement="top"
+        >
+          <div
+              class="download-item download-item--soon"
+              @click="comingSoon('iOS')"
+          >
             <el-icon><Cellphone /></el-icon>
             <span>iOS</span>
           </div>

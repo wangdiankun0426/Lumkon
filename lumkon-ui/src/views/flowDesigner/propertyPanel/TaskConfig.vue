@@ -1,6 +1,9 @@
 <template>
   <div class="task-config">
-    <el-form-item label="节点任务" label-width="auto">
+    <el-form-item
+        label="节点任务"
+        label-width="auto"
+    >
       <el-button @click="addTask">
         <el-icon><Plus /></el-icon>添加任务
       </el-button>
@@ -18,19 +21,35 @@
     >
       <div class="task-item-header">
         <span class="task-item-title"><el-icon><Rank /></el-icon>任务 {{ index + 1 }}</span>
-        <el-button type="danger" text @click="removeTask(task)">
+        <el-button
+            type="danger"
+            text
+            @click="removeTask(task)"
+        >
           <el-icon>
             <Delete/>
           </el-icon>
         </el-button>
       </div>
-      <el-form-item label="执行时机" label-width="66px">
+      <el-form-item
+          label="执行时机"
+          label-width="66px"
+      >
         <el-select v-model="task.executeType">
-          <el-option label="节点开始执行" :value="1" />
-          <el-option label="节点结束执行" :value="2" />
+          <el-option
+              label="节点开始执行"
+              :value="1"
+          />
+          <el-option
+              label="节点结束执行"
+              :value="2"
+          />
         </el-select>
       </el-form-item>
-      <el-form-item label="任务模板" label-width="66px">
+      <el-form-item
+          label="任务模板"
+          label-width="66px"
+      >
         <el-select
             v-model="task.taskTemplateId"
             placeholder="请选择任务模板"

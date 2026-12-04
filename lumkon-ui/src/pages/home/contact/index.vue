@@ -34,17 +34,34 @@
                 :hidden="!user.noReadCount"
                 class="session-item-badge"
             >
-              <user-avatar :user-id="user.id" :size="32" />
+              <user-avatar
+                  :user-id="user.id"
+                  :size="32"
+              />
             </el-badge>
             <div class="session-item-info">
               <div class="session-item-title">{{ user.name }}</div>
-              <div v-if="user.deptName" class="session-item-dept">{{ user.deptName }}</div>
+              <div
+                  v-if="user.deptName"
+                  class="session-item-dept"
+              >{{ user.deptName }}</div>
             </div>
           </div>
-          <div v-if="loadingUsers" class="session-tip">正在加载...</div>
-          <div v-else-if="!hasMore" class="session-tip">没有更多联系人了</div>
+          <div
+              v-if="loadingUsers"
+              class="session-tip"
+          >正在加载...</div>
+          <div
+              v-else-if="!hasMore"
+              class="session-tip"
+          >没有更多联系人了</div>
         </el-scrollbar>
-        <el-empty v-else class="session-empty" description="暂无联系人" :image-size="90" />
+        <el-empty
+            v-else
+            class="session-empty"
+            description="暂无联系人"
+            :image-size="90"
+        />
       </div>
 
       <!-- 右侧聊天区 -->
@@ -58,8 +75,14 @@
         >
           <template #header-left>
             <el-icon class="chat-panel-title-icon"><ChatIcon /></el-icon>
-            <span v-if="chatUser.id" class="chat-panel-title">{{ chatUser.name }}</span>
-            <span v-else class="chat-panel-header-tip">请选择聊天对象</span>
+            <span
+                v-if="chatUser.id"
+                class="chat-panel-title"
+            >{{ chatUser.name }}</span>
+            <span
+                v-else
+                class="chat-panel-header-tip"
+            >请选择聊天对象</span>
           </template>
           <template #empty>
             <div class="chat-welcome">

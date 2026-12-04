@@ -9,7 +9,10 @@
         @dblclick="handleCanvasDblClick"
         @wheel.ctrl.prevent="handleWheelZoom"
     >
-      <div class="canvas-sizer" :style="{ width: sizerW + 'px', height: sizerH + 'px' }">
+      <div
+          class="canvas-sizer"
+          :style="{ width: sizerW + 'px', height: sizerH + 'px' }"
+      >
         <div
             class="canvas-content"
             :style="{ width: canvasW + 'px', height: canvasH + 'px', transform: 'scale(' + scale + ')' }"
@@ -25,10 +28,16 @@
               @click.stop="handleNodeClick(node, $event)"
               @dblclick.stop="handleNodeClick(node, $event)"
           >
-            <node-card :node="node" :selected="selectedNodeId === node.id" />
+            <node-card
+                :node="node"
+                :selected="selectedNodeId === node.id"
+            />
 
             <!-- 左右连接点：右侧悬停变 ＋，可拖拽连线 -->
-            <span v-if="node.type !== 'startEvent'" class="cn-port cn-port--left"></span>
+            <span
+                v-if="node.type !== 'startEvent'"
+                class="cn-port cn-port--left"
+            ></span>
             <span
                 v-if="node.type !== 'endEvent' && node.type !== 'placeholder'"
                 class="cn-port cn-port--right"
@@ -40,7 +49,11 @@
           </div>
 
           <!-- 连线 SVG -->
-          <svg class="cn-lines" :width="canvasW" :height="canvasH">
+          <svg
+              class="cn-lines"
+              :width="canvasW"
+              :height="canvasH"
+          >
             <defs>
               <marker
                   :id="markerId"
@@ -51,7 +64,10 @@
                   orient="auto"
                   markerUnits="userSpaceOnUse"
               >
-                <path d="M0 0 L6 3 L0 6 z" class="cn-arrow" />
+                <path
+                    d="M0 0 L6 3 L0 6 z"
+                    class="cn-arrow"
+                />
               </marker>
               <marker
                   :id="markerId + '-active'"
@@ -62,7 +78,10 @@
                   orient="auto"
                   markerUnits="userSpaceOnUse"
               >
-                <path d="M0 0 L6 3 L0 6 z" class="cn-arrow-active" />
+                <path
+                    d="M0 0 L6 3 L0 6 z"
+                    class="cn-arrow-active"
+                />
               </marker>
             </defs>
 
@@ -91,8 +110,15 @@
                   class="cn-edge-plus"
                   @click.stop="openPickerOnEdge(edge, $event)"
               >
-                <circle :cx="edgeMidpoint(edge).x" :cy="edgeMidpoint(edge).y" r="11" />
-                <text :x="edgeMidpoint(edge).x" :y="edgeMidpoint(edge).y + 4">＋</text>
+                <circle
+                    :cx="edgeMidpoint(edge).x"
+                    :cy="edgeMidpoint(edge).y"
+                    r="11"
+                />
+                <text
+                    :x="edgeMidpoint(edge).x"
+                    :y="edgeMidpoint(edge).y + 4"
+                >＋</text>
               </g>
             </g>
 
@@ -107,7 +133,10 @@
             />
 
             <!-- 连线名称标签：分支名称已并入条件标签，这里只标普通连线 -->
-            <template v-for="edge in sequences" :key="'text-' + edge.id">
+            <template
+                v-for="edge in sequences"
+                :key="'text-' + edge.id"
+            >
               <text
                   v-if="edge.name && !hasChip(edge)"
                   :x="edgeMidpoint(edge).x"
@@ -119,7 +148,10 @@
             </template>
 
             <!-- 分支条件标签：多条件逐行完整展示；点击进入分支配置 -->
-            <template v-for="chip in conditionChips" :key="'chip-' + chip.edgeId">
+            <template
+                v-for="chip in conditionChips"
+                :key="'chip-' + chip.edgeId"
+            >
               <g
                   class="cn-chip"
                   :class="{ 'cn-chip--multi': chip.multi, 'cn-chip--blank': chip.blank, 'cn-chip--fail': chip.kind === 'fail' }"
@@ -156,16 +188,31 @@
     </div>
 
     <!-- 浮层：空状态提示 -->
-    <div v-if="!nodes.length" class="canvas-empty">
+    <div
+        v-if="!nodes.length"
+        class="canvas-empty"
+    >
       <p>双击画布放置第一个节点</p>
       <span>从「开始」节点开始，向右编排流程</span>
     </div>
 
     <!-- 浮层：缩放条 -->
-    <div class="canvas-zoombar" @mousedown.stop>
-      <span class="zoom-btn" @click="zoomOut"><el-icon><Minus /></el-icon></span>
-      <span class="zoom-value" @click="resetZoom">{{ Math.round(scale * 100) }}%</span>
-      <span class="zoom-btn" @click="zoomIn"><el-icon><Plus /></el-icon></span>
+    <div
+        class="canvas-zoombar"
+        @mousedown.stop
+    >
+      <span
+          class="zoom-btn"
+          @click="zoomOut"
+      ><el-icon><Minus /></el-icon></span>
+      <span
+          class="zoom-value"
+          @click="resetZoom"
+      >{{ Math.round(scale * 100) }}%</span>
+      <span
+          class="zoom-btn"
+          @click="zoomIn"
+      ><el-icon><Plus /></el-icon></span>
     </div>
 
     <!-- 节点选择器 -->

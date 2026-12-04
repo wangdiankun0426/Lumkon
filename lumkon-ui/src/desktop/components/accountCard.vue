@@ -4,9 +4,15 @@
 -->
 <template>
   <div class="dsk-account-card">
-    <div class="dsk-account-card__id" @click="userInfoVisible = true">
+    <div
+        class="dsk-account-card__id"
+        @click="userInfoVisible = true"
+    >
       <span class="dsk-account-card__avatar">
-        <user-avatar :user-id="userInfo.id" :size="32"/>
+        <user-avatar
+            :user-id="userInfo.id"
+            :size="32"
+        />
         <span class="dsk-account-card__online"></span>
       </span>
       <span class="dsk-account-card__meta">
@@ -15,7 +21,10 @@
       </span>
     </div>
 
-    <user-profile v-model="userInfoVisible" @logout="handleLogout"/>
+    <user-profile
+        v-model="userInfoVisible"
+        @logout="handleLogout"
+    />
   </div>
 </template>
 

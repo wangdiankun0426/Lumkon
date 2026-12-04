@@ -16,59 +16,151 @@
           highlight-current-row
           @row-click="handleRowClick"
       >
-        <el-table-column prop="name" label="流程标题" align="center" min-width="240" show-overflow-tooltip/>
-        <el-table-column prop="instanceNo" label="流程编号" align="center" width="160px"/>
-        <el-table-column prop="typeName" label="流程类型" align="center" width="180px">
+        <el-table-column
+            prop="name"
+            label="流程标题"
+            align="center"
+            min-width="240"
+            show-overflow-tooltip
+        />
+        <el-table-column
+            prop="instanceNo"
+            label="流程编号"
+            align="center"
+            width="160px"
+        />
+        <el-table-column
+            prop="typeName"
+            label="流程类型"
+            align="center"
+            width="180px"
+        >
           <template #default="scope">
-            <el-tag v-if="scope.row.typeName" size="small" round :type="typeTagType(scope.row.typeName)">
+            <el-tag
+                v-if="scope.row.typeName"
+                size="small"
+                round
+                :type="typeTagType(scope.row.typeName)"
+            >
               {{ scope.row.typeName }}
             </el-tag>
             <span v-else>--</span>
           </template>
         </el-table-column>
-        <el-table-column prop="revNum" label="版本" align="center" width="120px"/>
-        <el-table-column prop="levelName" label="紧急程度" align="center" width="180px">
+        <el-table-column
+            prop="revNum"
+            label="版本"
+            align="center"
+            width="120px"
+        />
+        <el-table-column
+            prop="levelName"
+            label="紧急程度"
+            align="center"
+            width="180px"
+        >
           <template #header>
             紧急程度
-            <el-popover :visible="searchFlag.level" placement="bottom" :width="200" trigger="click">
+            <el-popover
+                :visible="searchFlag.level"
+                placement="bottom"
+                :width="200"
+                trigger="click"
+            >
               <template #reference>
                 <el-button :type="searchFlag.level ? 'primary':'info'" link :icon="Search"
                     @click.stop="searchFlag.level = !searchFlag.level" />
               </template>
               <div>
-                <el-select clearable v-model="query.level" @change="handleGetList" placeholder="请选择紧急程度">
-                  <el-option v-for="item in levelOptions" :key="item.value" :label="item.label" :value="item.value" />
+                <el-select
+                    clearable
+                    v-model="query.level"
+                    @change="handleGetList"
+                    placeholder="请选择紧急程度"
+                >
+                  <el-option
+                      v-for="item in levelOptions"
+                      :key="item.value"
+                      :label="item.label"
+                      :value="item.value"
+                  />
                 </el-select>
               </div>
             </el-popover>
           </template>
           <template #default="scope">
-            <el-tag v-if="scope.row.levelName" size="small" round :type="levelTagType(scope.row.levelName)">
+            <el-tag
+                v-if="scope.row.levelName"
+                size="small"
+                round
+                :type="levelTagType(scope.row.levelName)"
+            >
               {{ scope.row.levelName }}
             </el-tag>
             <span v-else>--</span>
           </template>
         </el-table-column>
-        <el-table-column prop="statusName" label="状态" align="center" width="180px">
+        <el-table-column
+            prop="statusName"
+            label="状态"
+            align="center"
+            width="180px"
+        >
           <template #header>
             状态
-            <el-popover :visible="searchFlag.status" placement="bottom" :width="200" trigger="click">
+            <el-popover
+                :visible="searchFlag.status"
+                placement="bottom"
+                :width="200"
+                trigger="click"
+            >
               <template #reference>
                 <el-button :type="searchFlag.status ? 'primary':'info'" link :icon="Search"
                     @click.stop="searchFlag.status = !searchFlag.status" />
               </template>
               <div>
-                <el-select clearable multiple v-model="query.statusList" @change="handleGetList" placeholder="请选择状态">
-                  <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+                <el-select
+                    clearable
+                    multiple
+                    v-model="query.statusList"
+                    @change="handleGetList"
+                    placeholder="请选择状态"
+                >
+                  <el-option
+                      v-for="item in statusOptions"
+                      :key="item.value"
+                      :label="item.label"
+                      :value="item.value"
+                  />
                 </el-select>
               </div>
             </el-popover>
           </template>
         </el-table-column>
-        <el-table-column prop="createdByName" label="抄送人" align="center" width="180px"/>
-        <el-table-column prop="appByName" label="申请人" align="center" width="180px"/>
-        <el-table-column prop="deptName" label="申请部门" align="center" width="180px"/>
-        <el-table-column prop="createdDt" label="抄送时间" align="center" width="220px"/>
+        <el-table-column
+            prop="createdByName"
+            label="抄送人"
+            align="center"
+            width="180px"
+        />
+        <el-table-column
+            prop="appByName"
+            label="申请人"
+            align="center"
+            width="180px"
+        />
+        <el-table-column
+            prop="deptName"
+            label="申请部门"
+            align="center"
+            width="180px"
+        />
+        <el-table-column
+            prop="createdDt"
+            label="抄送时间"
+            align="center"
+            width="220px"
+        />
       </el-table>
     </div>
     <!--分页组件-->

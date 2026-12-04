@@ -3,10 +3,21 @@
     <el-divider>代码执行配置</el-divider>
     <el-form-item label="Python脚本">
       <div class="code-field">
-        <python-code :model-value="form.config.code" readonly>
+        <python-code
+            :model-value="form.config.code"
+            readonly
+        >
           <template #actions>
-            <el-button type="primary" link @click="openEditor">编辑</el-button>
-            <el-button type="primary" link @click="copyCode">复制</el-button>
+            <el-button
+                type="primary"
+                link
+                @click="openEditor"
+            >编辑</el-button>
+            <el-button
+                type="primary"
+                link
+                @click="copyCode"
+            >复制</el-button>
           </template>
         </python-code>
         <div class="code-hint">脚本需定义 main(params) 函数，return 字典供下游引用</div>
@@ -15,8 +26,18 @@
 
     <el-form-item label="输入参数">
       <div class="map-list">
-        <el-button type="primary" link size="small" class="map-add" @click="addInput">添加参数</el-button>
-        <div v-for="(item, index) in form.config.inputs" :key="index" class="map-row">
+        <el-button
+            type="primary"
+            link
+            size="small"
+            class="map-add"
+            @click="addInput"
+        >添加参数</el-button>
+        <div
+            v-for="(item, index) in form.config.inputs"
+            :key="index"
+            class="map-row"
+        >
           <el-input
               v-model="item.name"
               class="map-name"
@@ -31,15 +52,30 @@
               clearable
               @change="emit('update')"
           />
-          <el-button type="danger" link size="small" @click="removeInput(index)">删除</el-button>
+          <el-button
+              type="danger"
+              link
+              size="small"
+              @click="removeInput(index)"
+          >删除</el-button>
         </div>
       </div>
     </el-form-item>
 
     <el-form-item label="输出声明">
       <div class="map-list">
-        <el-button type="primary" link size="small" class="map-add" @click="addOutput">添加输出</el-button>
-        <div v-for="(item, index) in form.config.outputs" :key="index" class="map-row">
+        <el-button
+            type="primary"
+            link
+            size="small"
+            class="map-add"
+            @click="addOutput"
+        >添加输出</el-button>
+        <div
+            v-for="(item, index) in form.config.outputs"
+            :key="index"
+            class="map-row"
+        >
           <el-input
               v-model="item.name"
               class="map-name"
@@ -54,7 +90,12 @@
               clearable
               @change="emit('update')"
           />
-          <el-button type="danger" link size="small" @click="removeOutput(index)">删除</el-button>
+          <el-button
+              type="danger"
+              link
+              size="small"
+              @click="removeOutput(index)"
+          >删除</el-button>
         </div>
       </div>
     </el-form-item>
@@ -66,7 +107,11 @@
         class="var-row"
     >
       <span class="var-label">{{ b.label }}</span>
-      <code class="var-code" :title="b.value" v-text="b.value"></code>
+      <code
+          class="var-code"
+          :title="b.value"
+          v-text="b.value"
+      ></code>
     </div>
 
     <el-dialog
@@ -78,15 +123,29 @@
         :close-on-click-modal="false"
         @opened="onEditorOpened"
     >
-      <python-code ref="editorRef" v-model="draft">
+      <python-code
+          ref="editorRef"
+          v-model="draft"
+      >
         <template #actions>
-          <el-button type="primary" link @click="resetDefault">重置默认</el-button>
-          <el-button type="primary" link @click="clearCode">清空</el-button>
+          <el-button
+              type="primary"
+              link
+              @click="resetDefault"
+          >重置默认</el-button>
+          <el-button
+              type="primary"
+              link
+              @click="clearCode"
+          >清空</el-button>
         </template>
       </python-code>
       <template #footer>
         <el-button @click="editorVisible = false">取消</el-button>
-        <el-button type="primary" @click="saveCode">保存</el-button>
+        <el-button
+            type="primary"
+            @click="saveCode"
+        >保存</el-button>
       </template>
     </el-dialog>
   </div>

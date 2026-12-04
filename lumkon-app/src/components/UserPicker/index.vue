@@ -18,15 +18,28 @@
       </view>
 
       <!-- 用户列表 -->
-      <scroll-view class="picker-list" scroll-y @scrolltolower="handleLoadMore">
+      <scroll-view
+          class="picker-list"
+          scroll-y
+          @scrolltolower="handleLoadMore"
+      >
         <!-- 加载中 -->
-        <view v-if="userLoading && userList.length === 0" class="picker-tip">
+        <view
+            v-if="userLoading && userList.length === 0"
+            class="picker-tip"
+        >
           <up-loading-icon text="加载中..."/>
         </view>
 
         <!-- 空状态 -->
-        <view v-else-if="userList.length === 0" class="picker-tip">
-          <up-empty text="暂无用户" icon="man-add-fill"/>
+        <view
+            v-else-if="userList.length === 0"
+            class="picker-tip"
+        >
+          <up-empty
+              text="暂无用户"
+              icon="man-add-fill"
+          />
         </view>
 
         <!-- 用户行 -->
@@ -39,16 +52,34 @@
               @click="handleToggleUser(user)"
           >
             <view class="picker-user">
-              <user-avatar type="user" :userId="user.id" :name="user.name" :size="36"/>
+              <user-avatar
+                  type="user"
+                  :userId="user.id"
+                  :name="user.name"
+                  :size="36"
+              />
               <text class="picker-name">{{ user.name }}</text>
             </view>
-            <up-icon v-if="selectedIds.includes(user.id)" name="checkmark" size="16" :color="checkColor"/>
+            <up-icon
+                v-if="selectedIds.includes(user.id)"
+                name="checkmark"
+                size="16"
+                :color="checkColor"
+            />
           </view>
-          <up-loadmore :status="loadStatus" class="picker-loadmore"/>
+          <up-loadmore
+              :status="loadStatus"
+              class="picker-loadmore"
+          />
         </template>
       </scroll-view>
 
-      <up-button type="primary" text="确定" :loading="loading" @click="handleConfirm"/>
+      <up-button
+          type="primary"
+          text="确定"
+          :loading="loading"
+          @click="handleConfirm"
+      />
     </view>
   </up-popup>
 </template>

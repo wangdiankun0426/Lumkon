@@ -23,7 +23,10 @@
     </div>
 
     <!-- 主体：左厂商 + 右模型 -->
-    <div class="market-body" v-loading="loading">
+    <div
+        class="market-body"
+        v-loading="loading"
+    >
       <!-- 左侧厂商列表 -->
       <div class="provider-pane">
         <div class="provider-pane-title-row">
@@ -70,7 +73,10 @@
                 </div>
               </template>
             </el-image>
-            <div v-else class="provider-item-icon provider-item-icon-fallback">
+            <div
+                v-else
+                class="provider-item-icon provider-item-icon-fallback"
+            >
               {{ provider.name?.charAt(0) }}
             </div>
             <div class="provider-item-info">
@@ -82,7 +88,10 @@
                     size="small"
                 >{{ provider.circuitStateName }}</el-tag>
               </div>
-              <div class="provider-item-count" v-if="provider.description">{{ provider.description }}</div>
+              <div
+                  class="provider-item-count"
+                  v-if="provider.description"
+              >{{ provider.description }}</div>
             </div>
             <div class="provider-item-actions">
               <el-dropdown
@@ -90,15 +99,24 @@
                   trigger="hover"
                   @command="(command: string) => handleProviderCommand(command, provider)"
               >
-                <span class="p-more" @click.stop>
+                <span
+                    class="p-more"
+                    @click.stop
+                >
                   <el-icon><MoreFilled /></el-icon>
                 </span>
                 <template #dropdown>
                   <el-dropdown-menu>
-                    <el-dropdown-item v-if="checkPermi('llm:providerKey:query')" command="key">
+                    <el-dropdown-item
+                        v-if="checkPermi('llm:providerKey:query')"
+                        command="key"
+                    >
                       <el-icon><Key /></el-icon>密钥
                     </el-dropdown-item>
-                    <el-dropdown-item v-if="checkPermi('llm:provider:update')" command="edit">
+                    <el-dropdown-item
+                        v-if="checkPermi('llm:provider:update')"
+                        command="edit"
+                    >
                       <el-icon><Edit /></el-icon>修改
                     </el-dropdown-item>
                     <el-dropdown-item
@@ -133,7 +151,10 @@
                 @click="handleOpenCreateModel">
               <el-icon><Plus /></el-icon>新增模型
             </el-button>
-            <el-radio-group v-model="modelTypeFilter" size="small">
+            <el-radio-group
+                v-model="modelTypeFilter"
+                size="small"
+            >
               <el-radio-button :value="0">全部</el-radio-button>
               <el-radio-button :value="1">
                 <el-icon class="model-type-icon">
@@ -158,7 +179,7 @@
         </div>
 
         <div
-            class="model-grid"
+            class="model-grid info-card-grid"
             v-if="modelList.length"
         >
           <info-card
@@ -207,7 +228,10 @@
           :rules="providerFormRules"
           ref="providerFormRef"
       >
-        <el-form-item label="厂商名称" prop="name">
+        <el-form-item
+            label="厂商名称"
+            prop="name"
+        >
           <el-input
               v-model="providerForm.name"
               placeholder="请输入厂商名称，如：DeepSeek"
@@ -215,7 +239,10 @@
               show-word-limit
           />
         </el-form-item>
-        <el-form-item label="厂商图标" prop="icon">
+        <el-form-item
+            label="厂商图标"
+            prop="icon"
+        >
           <el-input
               v-model="providerForm.icon"
               placeholder="请输入厂商图标 URL 或图标标识"
@@ -223,7 +250,10 @@
               show-word-limit
           />
         </el-form-item>
-        <el-form-item label="API地址" prop="apiUrl">
+        <el-form-item
+            label="API地址"
+            prop="apiUrl"
+        >
           <el-input
               v-model="providerForm.apiUrl"
               placeholder="请输入 API 地址，如：https://api.openai.com"
@@ -231,7 +261,11 @@
               show-word-limit
           />
         </el-form-item>
-        <el-form-item v-if="!providerForm.id" label="密钥" prop="secretKey">
+        <el-form-item
+            v-if="!providerForm.id"
+            label="密钥"
+            prop="secretKey"
+        >
           <el-input
               v-model="providerForm.secretKey"
               placeholder="请输入厂商密钥（API Key），如：sk-xxxxxxxx"
@@ -240,7 +274,10 @@
               maxlength="256"
           />
         </el-form-item>
-        <el-form-item label="厂商描述" prop="description">
+        <el-form-item
+            label="厂商描述"
+            prop="description"
+        >
           <el-input
               v-model="providerForm.description"
               type="textarea"
@@ -250,7 +287,10 @@
               show-word-limit
           />
         </el-form-item>
-        <el-form-item label="备注" prop="remark">
+        <el-form-item
+            label="备注"
+            prop="remark"
+        >
           <el-input
               v-model="providerForm.remark"
               type="textarea"
@@ -260,7 +300,10 @@
               show-word-limit
           />
         </el-form-item>
-        <el-form-item label="排序" prop="orderNum">
+        <el-form-item
+            label="排序"
+            prop="orderNum"
+        >
           <el-input-number
               v-model="providerForm.orderNum"
               :min="1"
@@ -280,7 +323,10 @@
       />
       <template #footer>
         <div class="drawer-footer">
-          <el-button type="primary" @click="handleSubmitProviderForm">保存</el-button>
+          <el-button
+              type="primary"
+              @click="handleSubmitProviderForm"
+          >保存</el-button>
           <el-button @click="handleCloseProviderForm">取消</el-button>
         </div>
       </template>
@@ -301,7 +347,10 @@
           :rules="modelFormRules"
           ref="modelFormRef"
       >
-        <el-form-item label="供应商" prop="providerId">
+        <el-form-item
+            label="供应商"
+            prop="providerId"
+        >
           <el-select
               v-model="modelForm.providerId"
               placeholder="请选择模型供应商，如：DeepSeek"
@@ -315,7 +364,10 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="模型类型" prop="type">
+        <el-form-item
+            label="模型类型"
+            prop="type"
+        >
           <el-select
               v-model="modelForm.type"
               placeholder="请选择模型类型"
@@ -330,7 +382,10 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="降级模型" prop="fallbackModelIds">
+        <el-form-item
+            label="降级模型"
+            prop="fallbackModelIds"
+        >
           <el-select
               v-model="modelForm.fallbackModelIds"
               multiple
@@ -348,7 +403,10 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="模型名称" prop="name">
+        <el-form-item
+            label="模型名称"
+            prop="name"
+        >
           <el-input
               v-model="modelForm.name"
               placeholder="请输入模型名称，如：gpt-4、claude-3-opus"
@@ -356,7 +414,11 @@
               show-word-limit
           />
         </el-form-item>
-        <el-form-item label="思考模式" prop="enableThinking" v-if="modelForm.type === 1">
+        <el-form-item
+            label="思考模式"
+            prop="enableThinking"
+            v-if="modelForm.type === 1"
+        >
           <el-switch
               v-model="modelForm.enableThinking"
               :active-value="1"
@@ -366,7 +428,11 @@
               inline-prompt
           />
         </el-form-item>
-        <el-form-item label="支持图片输入" prop="supportVision" v-if="modelForm.type === 1">
+        <el-form-item
+            label="支持图片输入"
+            prop="supportVision"
+            v-if="modelForm.type === 1"
+        >
           <el-switch
               v-model="modelForm.supportVision"
               :active-value="1"
@@ -376,7 +442,11 @@
               inline-prompt
           />
         </el-form-item>
-        <el-form-item label="温度参数" prop="temperature" v-if="modelForm.type === 1">
+        <el-form-item
+            label="温度参数"
+            prop="temperature"
+            v-if="modelForm.type === 1"
+        >
           <el-input-number
               v-model="modelForm.temperature"
               :min="0"
@@ -386,7 +456,10 @@
               style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="调用超时" prop="timeoutMs">
+        <el-form-item
+            label="调用超时"
+            prop="timeoutMs"
+        >
           <el-input-number
               v-model="modelForm.timeoutMs"
               :min="1000"
@@ -397,7 +470,10 @@
             <template #suffix>毫秒</template>
           </el-input-number>
         </el-form-item>
-        <el-form-item label="额外重试次数" prop="maxRetries">
+        <el-form-item
+            label="额外重试次数"
+            prop="maxRetries"
+        >
           <el-input-number
               v-model="modelForm.maxRetries"
               :min="0"
@@ -407,7 +483,10 @@
               style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="上下文窗口" prop="contextLength">
+        <el-form-item
+            label="上下文窗口"
+            prop="contextLength"
+        >
           <el-input-number
               v-model="modelForm.contextLength"
               :min="1"
@@ -419,7 +498,10 @@
             <template #suffix>Token</template>
           </el-input-number>
         </el-form-item>
-        <el-form-item label="输入单价" prop="inputPrice">
+        <el-form-item
+            label="输入单价"
+            prop="inputPrice"
+        >
           <el-input-number
               v-model="modelForm.inputPrice"
               :min="0"
@@ -431,7 +513,10 @@
             <template #suffix>元/百万Token</template>
           </el-input-number>
         </el-form-item>
-        <el-form-item label="输出单价" prop="outputPrice">
+        <el-form-item
+            label="输出单价"
+            prop="outputPrice"
+        >
           <el-input-number
               v-model="modelForm.outputPrice"
               :min="0"
@@ -443,7 +528,10 @@
             <template #suffix>元/百万Token</template>
           </el-input-number>
         </el-form-item>
-        <el-form-item label="缓存输入单价" prop="cacheInputPrice">
+        <el-form-item
+            label="缓存输入单价"
+            prop="cacheInputPrice"
+        >
           <el-input-number
               v-model="modelForm.cacheInputPrice"
               :min="0"
@@ -455,7 +543,10 @@
             <template #suffix>元/百万Token</template>
           </el-input-number>
         </el-form-item>
-        <el-form-item label="状态" prop="status">
+        <el-form-item
+            label="状态"
+            prop="status"
+        >
           <el-switch
               v-model="modelForm.status"
               :active-value="1"
@@ -465,7 +556,10 @@
               inline-prompt
           />
         </el-form-item>
-        <el-form-item label="默认权重" prop="weight">
+        <el-form-item
+            label="默认权重"
+            prop="weight"
+        >
           <el-input-number
               v-model="modelForm.weight"
               :min="0"
@@ -475,7 +569,10 @@
               style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="模型描述" prop="description">
+        <el-form-item
+            label="模型描述"
+            prop="description"
+        >
           <el-input
               v-model="modelForm.description"
               placeholder="请输入模型描述，简要说明模型能力与适用场景，最多 200 字"
@@ -485,7 +582,10 @@
               show-word-limit
           />
         </el-form-item>
-        <el-form-item label="备注" prop="remark">
+        <el-form-item
+            label="备注"
+            prop="remark"
+        >
           <el-input
               v-model="modelForm.remark"
               placeholder="请输入备注信息，记录其他需要说明的事项，最多 200 字"
@@ -514,7 +614,10 @@
       />
       <template #footer>
         <div class="drawer-footer">
-          <el-button type="primary" @click="handleSubmitModelForm">保存</el-button>
+          <el-button
+              type="primary"
+              @click="handleSubmitModelForm"
+          >保存</el-button>
           <el-button @click="handleCloseModelForm">取消</el-button>
         </div>
       </template>

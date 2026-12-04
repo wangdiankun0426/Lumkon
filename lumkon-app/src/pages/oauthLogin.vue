@@ -1,5 +1,8 @@
 <template>
-  <view class="oauth-login safe-area-page" :class="themeClass">
+  <view
+      class="oauth-login safe-area-page"
+      :class="themeClass"
+  >
     <view class="oauth-container">
       <view class="oauth-card">
         <text class="oauth-desc">{{ statusText }}</text>

@@ -1,6 +1,12 @@
 <template>
-  <view class="safe-area-page" :class="themeClass">
-    <PageHeader title="修改头像" @back="onClickLeft"/>
+  <view
+      class="safe-area-page"
+      :class="themeClass"
+  >
+    <PageHeader
+        title="修改头像"
+        @back="onClickLeft"
+    />
 
     <view class="update-avatar-form">
       <up-form>
@@ -8,7 +14,12 @@
             label-width="100px"
             label="头像"
         >
-          <UserAvatar type="user" :userId="userInfo.id" :name="userInfo.name" :size="80"></UserAvatar>
+          <UserAvatar
+              type="user"
+              :userId="userInfo.id"
+              :name="userInfo.name"
+              :size="80"
+          ></UserAvatar>
         </up-form-item>
         <up-form-item
             label-width="100px"

@@ -3,31 +3,69 @@
   客户端无模块切换需求故不渲染模块坞，用户信息条下沉到侧栏账号卡，帮助/设置与窗口三键为客户端专属
 -->
 <template>
-  <header class="dsk-topbar" data-tauri-drag-region>
-    <div class="dsk-topbar__brand" @click="goHome">
-      <img class="dsk-topbar__logo" :src="brandLogo" alt="Lumkon"/>
+  <header
+      class="dsk-topbar"
+      data-tauri-drag-region
+  >
+    <div
+        class="dsk-topbar__brand"
+        @click="goHome"
+    >
+      <img
+          class="dsk-topbar__logo"
+          :src="brandLogo"
+          alt="Lumkon"
+      />
       <span class="dsk-topbar__name">LUMKON</span>
       <span class="dsk-topbar__ver">v{{ appVersion }}</span>
     </div>
 
-    <div class="dsk-topbar__spacer" data-tauri-drag-region></div>
+    <div
+        class="dsk-topbar__spacer"
+        data-tauri-drag-region
+    ></div>
 
     <div class="dsk-topbar__tools">
-      <el-tooltip content="消息通知" placement="bottom" :show-after="300">
-        <div class="dsk-tool" @click="messageVisible = true">
+      <el-tooltip
+          content="消息通知"
+          placement="bottom"
+          :show-after="300"
+      >
+        <div
+            class="dsk-tool"
+            @click="messageVisible = true"
+        >
           <el-icon><Bell/></el-icon>
-          <span v-if="unreadTotal > 0" class="dsk-tool__badge">{{ unreadTotal > 99 ? '99+' : unreadTotal }}</span>
+          <span
+              v-if="unreadTotal > 0"
+              class="dsk-tool__badge"
+          >{{ unreadTotal > 99 ? '99+' : unreadTotal }}</span>
         </div>
       </el-tooltip>
 
-      <el-tooltip content="切换租户" placement="bottom" :show-after="300">
-        <div class="dsk-tool" @click="tenantSwitchVisible = true">
+      <el-tooltip
+          content="切换租户"
+          placement="bottom"
+          :show-after="300"
+      >
+        <div
+            class="dsk-tool"
+            @click="tenantSwitchVisible = true"
+        >
           <el-icon><OfficeBuilding/></el-icon>
         </div>
       </el-tooltip>
 
-      <el-tooltip v-if="checkPermi('llm:mcpKey:query')" content="MCP 令牌" placement="bottom" :show-after="300">
-        <div class="dsk-tool" @click="mcpTokenVisible = true">
+      <el-tooltip
+          v-if="checkPermi('llm:mcpKey:query')"
+          content="MCP 令牌"
+          placement="bottom"
+          :show-after="300"
+      >
+        <div
+            class="dsk-tool"
+            @click="mcpTokenVisible = true"
+        >
           <el-icon><Key/></el-icon>
         </div>
       </el-tooltip>
@@ -52,8 +90,15 @@
         </span>
       </div>
 
-      <el-tooltip content="退出登录" placement="bottom" :show-after="300">
-        <div class="dsk-tool dsk-tool--danger" @click="handleLogout">
+      <el-tooltip
+          content="退出登录"
+          placement="bottom"
+          :show-after="300"
+      >
+        <div
+            class="dsk-tool dsk-tool--danger"
+            @click="handleLogout"
+        >
           <el-icon><SwitchButton/></el-icon>
         </div>
       </el-tooltip>
@@ -67,8 +112,14 @@
       <window-controls/>
     </div>
 
-    <message-center v-model="messageVisible" @read="loadMessageCount"/>
-    <tenant-switch v-model="tenantSwitchVisible" :current-tenant-id="userInfo.currentTenantId"/>
+    <message-center
+        v-model="messageVisible"
+        @read="loadMessageCount"
+    />
+    <tenant-switch
+        v-model="tenantSwitchVisible"
+        :current-tenant-id="userInfo.currentTenantId"
+    />
     <mcp-token v-model="mcpTokenVisible"/>
   </header>
 </template>

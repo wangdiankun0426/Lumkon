@@ -19,10 +19,19 @@
         <!-- 文档上传入口 -->
         <div class="kd-library-toolbar">
           <div class="kd-library-toolbar-actions">
-            <el-button v-if="hasDmsPermi('dms:upload:create')" type="primary" @click="handleUploadDocument">
+            <el-button
+                v-if="hasDmsPermi('dms:upload:create')"
+                type="primary"
+                @click="handleUploadDocument"
+            >
               <el-icon style="margin-right: 4px"><DocumentAdd /></el-icon>上传文档
             </el-button>
-            <el-button v-if="hasDmsPermi('dms:upload:importZip')" type="primary" plain @click="handleOpenZipImport">
+            <el-button
+                v-if="hasDmsPermi('dms:upload:importZip')"
+                type="primary"
+                plain
+                @click="handleOpenZipImport"
+            >
               <el-icon style="margin-right: 4px"><FolderAdd /></el-icon>压缩包导入
             </el-button>
           </div>
@@ -33,12 +42,27 @@
             :header-cell-style="handleHeaderCellClass"
             @sort-change="handleSortChange"
         >
-          <el-table-column prop="name" label="名称" min-width="300px" align="left">
+          <el-table-column
+              prop="name"
+              label="名称"
+              min-width="300px"
+              align="left"
+          >
             <template #header>
               名称
-              <el-popover :visible="searchFlag" placement="bottom" :width="220" trigger="click">
+              <el-popover
+                  :visible="searchFlag"
+                  placement="bottom"
+                  :width="220"
+                  trigger="click"
+              >
                 <template #reference>
-                  <el-button :type="searchFlag ? 'primary' : 'info'" link :icon="Search" @click.stop="searchFlag = !searchFlag" />
+                  <el-button
+                      :type="searchFlag ? 'primary' : 'info'"
+                      link
+                      :icon="Search"
+                      @click.stop="searchFlag = !searchFlag"
+                  />
                 </template>
                 <el-input
                     v-model="documentQuery.name"
@@ -61,57 +85,125 @@
                 >
                   {{ scope.row.name }}
                 </el-link>
-                <el-tag class="document-version-tag" size="small" type="info">V{{ scope.row.versionNo }}</el-tag>
+                <el-tag
+                    class="document-version-tag"
+                    size="small"
+                    type="info"
+                >V{{ scope.row.versionNo }}</el-tag>
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="" :width="560" align="center">
+          <el-table-column
+              label=""
+              :width="560"
+              align="center"
+          >
             <template #default="scope">
               <div class="row-actions">
-                <el-button v-if="hasDmsPermi('dms:document:query')" :type="scope.row.follow ? 'warning' : 'info'" text @click="handleToggleFollow(scope.row)">
+                <el-button
+                    v-if="hasDmsPermi('dms:document:query')"
+                    :type="scope.row.follow ? 'warning' : 'info'"
+                    text
+                    @click="handleToggleFollow(scope.row)"
+                >
                   <el-icon><StarFilled v-if="scope.row.follow" /><Star v-else /></el-icon>
                   <span style="font-size: 12px; font-weight: 400">{{ scope.row.follow ? '取消关注' : '关注' }}</span>
                 </el-button>
-                <el-button v-if="hasDmsPermi('dms:event:detail')" type="success" text @click="handleDocumentEvent(scope.row.id)">
+                <el-button
+                    v-if="hasDmsPermi('dms:event:detail')"
+                    type="success"
+                    text
+                    @click="handleDocumentEvent(scope.row.id)"
+                >
                   <el-icon><HelpFilled /></el-icon>
                   <span style="font-size: 12px; font-weight: 400">事件</span>
                 </el-button>
-                <el-button v-if="hasDmsPermi('dms:version:query')" type="warning" text @click="handleDocumentVersion(scope.row.id)">
+                <el-button
+                    v-if="hasDmsPermi('dms:version:query')"
+                    type="warning"
+                    text
+                    @click="handleDocumentVersion(scope.row.id)"
+                >
                   <el-icon><Files /></el-icon>
                   <span style="font-size: 12px; font-weight: 400">版本</span>
                 </el-button>
-                <el-button v-if="hasDmsPermi('dms:chunk:query')" type="primary" text @click="handleOpenChunkPage(scope.row.id)">
+                <el-button
+                    v-if="hasDmsPermi('dms:chunk:query')"
+                    type="primary"
+                    text
+                    @click="handleOpenChunkPage(scope.row.id)"
+                >
                   <el-icon><Grid /></el-icon>
                   <span style="font-size: 12px; font-weight: 400">分块</span>
                 </el-button>
-                <el-button v-if="checkPermi('form:form:query')" type="info" text @click="handleDocumentMetadata(scope.row.id)">
+                <el-button
+                    v-if="checkPermi('form:form:query')"
+                    type="info"
+                    text
+                    @click="handleDocumentMetadata(scope.row.id)"
+                >
                   <el-icon><Tickets /></el-icon>
                   <span style="font-size: 12px; font-weight: 400">元数据</span>
                 </el-button>
-                <el-button v-if="hasDmsPermi('dms:upload:create')" type="primary" text @click="handleUploadNewVersion(scope.row)">
+                <el-button
+                    v-if="hasDmsPermi('dms:upload:create')"
+                    type="primary"
+                    text
+                    @click="handleUploadNewVersion(scope.row)"
+                >
                   <el-icon><Upload /></el-icon>
                   <span style="font-size: 12px; font-weight: 400">签入</span>
                 </el-button>
-                <el-button v-if="isEditableDocument(scope.row) && hasDmsPermi('dms:document:update')" type="warning" text @click="handleEditDocument(scope.row)">
+                <el-button
+                    v-if="isEditableDocument(scope.row) && hasDmsPermi('dms:document:update')"
+                    type="warning"
+                    text
+                    @click="handleEditDocument(scope.row)"
+                >
                   <el-icon><EditPen /></el-icon>
                   <span style="font-size: 12px; font-weight: 400">编辑</span>
                 </el-button>
-                <el-button v-if="hasDmsPermi('dms:document:update')" type="success" text @click="handleOpenUpdateDocumentForm(scope.row)">
+                <el-button
+                    v-if="hasDmsPermi('dms:document:update')"
+                    type="success"
+                    text
+                    @click="handleOpenUpdateDocumentForm(scope.row)"
+                >
                   <el-icon><Edit /></el-icon>
                   <span style="font-size: 12px; font-weight: 400">重命名</span>
                 </el-button>
-                <el-button v-if="hasDmsPermi('dms:document:delete')" type="danger" text @click="handleDeleteDocument(scope.row.id)">
+                <el-button
+                    v-if="hasDmsPermi('dms:document:delete')"
+                    type="danger"
+                    text
+                    @click="handleDeleteDocument(scope.row.id)"
+                >
                   <el-icon><Delete /></el-icon>
                   <span style="font-size: 12px; font-weight: 400">删除</span>
                 </el-button>
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="size" label="大小" sortable="custom" align="center">
+          <el-table-column
+              prop="size"
+              label="大小"
+              sortable="custom"
+              align="center"
+          >
             <template #default="scope">{{ scope.row.sizeStr }}</template>
           </el-table-column>
-          <el-table-column prop="ownerName" label="所有者" width="160" align="center" />
-          <el-table-column prop="createdDt" label="上传时间" width="160" align="center"/>
+          <el-table-column
+              prop="ownerName"
+              label="所有者"
+              width="160"
+              align="center"
+          />
+          <el-table-column
+              prop="createdDt"
+              label="上传时间"
+              width="160"
+              align="center"
+          />
         </el-table>
         <!-- 分页 -->
         <div>
@@ -144,31 +236,78 @@
           :rules="documentFormRules"
           ref="documentFormRef"
       >
-        <el-form-item label="名称" prop="name">
-          <el-input v-model="documentForm.name" placeholder="请输入名称">
-            <template v-if="documentForm.ext" #append>.{{ documentForm.ext }}</template>
+        <el-form-item
+            label="名称"
+            prop="name"
+        >
+          <el-input
+              v-model="documentForm.name"
+              placeholder="请输入名称"
+          >
+            <template
+                v-if="documentForm.ext"
+                #append
+            >.{{ documentForm.ext }}</template>
           </el-input>
         </el-form-item>
-        <el-form-item label="大小" prop="sizeStr">
-          <el-input v-model="documentForm.sizeStr" placeholder="请输入大小" readonly />
+        <el-form-item
+            label="大小"
+            prop="sizeStr"
+        >
+          <el-input
+              v-model="documentForm.sizeStr"
+              placeholder="请输入大小"
+              readonly
+          />
         </el-form-item>
-        <el-form-item label="所有者" prop="ownerName">
-          <el-input v-model="documentForm.ownerName" placeholder="请输入所有者" readonly />
+        <el-form-item
+            label="所有者"
+            prop="ownerName"
+        >
+          <el-input
+              v-model="documentForm.ownerName"
+              placeholder="请输入所有者"
+              readonly
+          />
         </el-form-item>
-        <el-form-item label="上传时间" prop="createdDt">
-          <el-input v-model="documentForm.createdDt" placeholder="上传时间" readonly />
+        <el-form-item
+            label="上传时间"
+            prop="createdDt"
+        >
+          <el-input
+              v-model="documentForm.createdDt"
+              placeholder="上传时间"
+              readonly
+          />
         </el-form-item>
-        <el-form-item label="修改人" prop="updatedByName">
-          <el-input v-model="documentForm.updatedByName" placeholder="修改人" readonly />
+        <el-form-item
+            label="修改人"
+            prop="updatedByName"
+        >
+          <el-input
+              v-model="documentForm.updatedByName"
+              placeholder="修改人"
+              readonly
+          />
         </el-form-item>
-        <el-form-item label="修改时间" prop="updatedDt">
-          <el-input v-model="documentForm.updatedDt" placeholder="修改时间" readonly />
+        <el-form-item
+            label="修改时间"
+            prop="updatedDt"
+        >
+          <el-input
+              v-model="documentForm.updatedDt"
+              placeholder="修改时间"
+              readonly
+          />
         </el-form-item>
       </el-form>
       <form-tip :warn-tips="['重命名不会影响文件本身，但会影响检索关键词匹配，请谨慎操作。']"/>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="handleSubmitDocumentForm">保存</el-button>
+          <el-button
+              type="primary"
+              @click="handleSubmitDocumentForm"
+          >保存</el-button>
           <el-button @click="handleCloseDocumentForm">取消</el-button>
         </div>
       </template>
@@ -193,10 +332,17 @@
     />
 
     <!-- 文件事件详情 -->
-    <document-event v-model="documentEventVisible" :doc-id="documentEventDocId" />
+    <document-event
+        v-model="documentEventVisible"
+        :doc-id="documentEventDocId"
+    />
 
     <!-- 文档版本管理 -->
-    <document-version v-model="documentVersionVisible" :doc-id="documentVersionDocId" @success="handleGetDocumentList" />
+    <document-version
+        v-model="documentVersionVisible"
+        :doc-id="documentVersionDocId"
+        @success="handleGetDocumentList"
+    />
 
     <!-- 元数据表单列表 -->
     <el-drawer
@@ -247,7 +393,10 @@
       />
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="handleSubmitMetadataForm">保存</el-button>
+          <el-button
+              type="primary"
+              @click="handleSubmitMetadataForm"
+          >保存</el-button>
           <el-button @click="handleCloseMetadataForm">取消</el-button>
         </div>
       </template>

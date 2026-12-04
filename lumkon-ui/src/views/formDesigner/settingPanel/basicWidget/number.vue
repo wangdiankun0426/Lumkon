@@ -1,7 +1,10 @@
 <template>
   <el-form label-width="auto">
     <el-form-item label="字段名">
-      <el-input v-model="props.config.code" readonly/>
+      <el-input
+          v-model="props.config.code"
+          readonly
+      />
     </el-form-item>
     <el-form-item label="标题">
       <el-input
@@ -19,13 +22,23 @@
       />
     </el-form-item>
     <el-form-item label="最小值">
-      <el-input-number v-model="props.config.min" style="width:100%" />
+      <el-input-number
+          v-model="props.config.min"
+          style="width:100%"
+      />
     </el-form-item>
     <el-form-item label="最大值">
-      <el-input-number v-model="props.config.max" style="width:100%" />
+      <el-input-number
+          v-model="props.config.max"
+          style="width:100%"
+      />
     </el-form-item>
     <el-form-item label="步长">
-      <el-input-number v-model="props.config.step" :min="1" style="width:100%" />
+      <el-input-number
+          v-model="props.config.step"
+          :min="1"
+          style="width:100%"
+      />
     </el-form-item>
     <el-form-item label="是否必填">
       <el-switch v-model="props.config.required" />

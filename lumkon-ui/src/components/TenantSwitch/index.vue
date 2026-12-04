@@ -7,9 +7,18 @@
       :close-on-click-modal="true"
       @open="loadTenantList"
   >
-    <div v-loading="loading" class="tenant-switch-list">
-      <div v-if="tenantList.length === 0" class="tenant-switch-empty">
-        <el-empty description="您尚未加入可用的租户，请联系管理员开通" :image-size="60"/>
+    <div
+        v-loading="loading"
+        class="tenant-switch-list"
+    >
+      <div
+          v-if="tenantList.length === 0"
+          class="tenant-switch-empty"
+      >
+        <el-empty
+            description="您尚未加入可用的租户，请联系管理员开通"
+            :image-size="60"
+        />
       </div>
       <div
           v-for="item in tenantList"

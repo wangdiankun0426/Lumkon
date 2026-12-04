@@ -1,17 +1,28 @@
 <template>
-  <view v-if="instances && instances.length" class="workflow-instance-list">
+  <view
+      v-if="instances && instances.length"
+      class="workflow-instance-list"
+  >
     <view
         v-for="item in instances"
         :key="item.objId"
         class="workflow-instance-item"
         @click="openDetail(item)"
     >
-      <up-icon name="file-text-fill" size="18" :color="iconColor"></up-icon>
+      <up-icon
+          name="file-text-fill"
+          size="18"
+          :color="iconColor"
+      ></up-icon>
       <view class="workflow-instance-content">
         <text class="workflow-instance-name">{{ item.objName || '工作流实例' }}</text>
         <text class="workflow-instance-desc">查看运行状态与节点详情</text>
       </view>
-      <up-icon name="arrow-right" size="14" :color="arrowColor"></up-icon>
+      <up-icon
+          name="arrow-right"
+          size="14"
+          :color="arrowColor"
+      ></up-icon>
     </view>
   </view>
 </template>

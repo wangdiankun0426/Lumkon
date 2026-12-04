@@ -6,7 +6,11 @@
           <h1 class="doc-name">{{ doc.title }}</h1>
           <div class="doc-desc">更新日期：{{ doc.updateDate }}　版本：{{ doc.version }}</div>
         </div>
-        <div v-for="(section, index) in doc.sections" :key="index" class="doc-section">
+        <div
+            v-for="(section, index) in doc.sections"
+            :key="index"
+            class="doc-section"
+        >
           <h2 class="section-heading">{{ section.heading }}</h2>
           <p
               v-for="(paragraph, pIndex) in section.paragraphs"
@@ -16,9 +20,17 @@
         </div>
         <div class="doc-footer">本文件更新日期：{{ doc.updateDate }}，自发布之日起生效。</div>
       </template>
-      <div v-else class="doc-state">
+      <div
+          v-else
+          class="doc-state"
+      >
         <p class="state-text">{{ loadFailed ? '协议加载失败' : '协议加载中…' }}</p>
-        <el-button v-if="loadFailed" type="primary" link @click="retryLoad">点击重试</el-button>
+        <el-button
+            v-if="loadFailed"
+            type="primary"
+            link
+            @click="retryLoad"
+        >点击重试</el-button>
       </div>
     </div>
   </div>

@@ -8,7 +8,12 @@
       <h2 class="auth-title">欢迎回来</h2>
       <p class="auth-subtitle">登录后开启您的AI辅助工作之旅</p>
 
-      <el-form ref="loginRef" :model="loginForm" :rules="loginFormRules" class="auth-form">
+      <el-form
+          ref="loginRef"
+          :model="loginForm"
+          :rules="loginFormRules"
+          class="auth-form"
+      >
         <div class="auth-fields">
           <template v-if="loginForm.loginType === 1">
             <el-form-item prop="username">
@@ -49,7 +54,13 @@
                 </template>
               </el-input>
               <div class="auth-code">
-                <img :src="validateImg" class="auth-code-img" @click="getValidateImg" title="点击刷新验证码" alt=""/>
+                <img
+                    :src="validateImg"
+                    class="auth-code-img"
+                    @click="getValidateImg"
+                    title="点击刷新验证码"
+                    alt=""
+                />
               </div>
             </el-form-item>
           </template>
@@ -80,7 +91,12 @@
                 </template>
               </el-input>
               <div class="auth-code">
-                <el-button type="primary" @click="getSmsCode" :disabled="count !== 0" class="code-send-btn">
+                <el-button
+                    type="primary"
+                    @click="getSmsCode"
+                    :disabled="count !== 0"
+                    class="code-send-btn"
+                >
                   <span v-if="count === 0">获取验证码</span>
                   <span v-else>等待({{ count }}秒)</span>
                 </el-button>
@@ -114,7 +130,12 @@
                 </template>
               </el-input>
               <div class="auth-code">
-                <el-button type="primary" @click="getEmailCode" :disabled="count !== 0" class="code-send-btn">
+                <el-button
+                    type="primary"
+                    @click="getEmailCode"
+                    :disabled="count !== 0"
+                    class="code-send-btn"
+                >
                   <span v-if="count === 0">获取验证码</span>
                   <span v-else>等待({{ count }}秒)</span>
                 </el-button>
@@ -135,16 +156,34 @@
       </el-form>
 
       <div class="auth-agreement">
-        <el-checkbox v-model="agreed" @change="onAgreeChange">我已阅读并同意</el-checkbox>
-        <el-button type="primary" link @click="openAgreement('service')">用户服务协议</el-button>
+        <el-checkbox
+            v-model="agreed"
+            @change="onAgreeChange"
+        >我已阅读并同意</el-checkbox>
+        <el-button
+            type="primary"
+            link
+            @click="openAgreement('service')"
+        >用户服务协议</el-button>
         <span class="agreement-and">和</span>
-        <el-button type="primary" link @click="openAgreement('privacy')">隐私政策</el-button>
+        <el-button
+            type="primary"
+            link
+            @click="openAgreement('privacy')"
+        >隐私政策</el-button>
       </div>
-      <div v-if="agreementError" class="auth-agreement-error">请先阅读并同意用户服务协议和隐私政策</div>
+      <div
+          v-if="agreementError"
+          class="auth-agreement-error"
+      >请先阅读并同意用户服务协议和隐私政策</div>
 
       <div class="auth-entry">
         <span class="auth-entry-tip">还没有账号？</span>
-        <el-button type="primary" link @click="goRegister">立即注册</el-button>
+        <el-button
+            type="primary"
+            link
+            @click="goRegister"
+        >立即注册</el-button>
       </div>
 
       <el-divider class="auth-divider">
@@ -152,18 +191,42 @@
       </el-divider>
 
       <div class="auth-type-row">
-        <el-tooltip content="密码登录" placement="top" v-if="loginForm.loginType !== 1">
-          <el-button circle class="auth-type-btn" @click="switchLoginType(1)">
+        <el-tooltip
+            content="密码登录"
+            placement="top"
+            v-if="loginForm.loginType !== 1"
+        >
+          <el-button
+              circle
+              class="auth-type-btn"
+              @click="switchLoginType(1)"
+          >
             <el-icon><Lock /></el-icon>
           </el-button>
         </el-tooltip>
-        <el-tooltip content="手机号登录" placement="top" v-if="loginForm.loginType !== 2">
-          <el-button circle class="auth-type-btn" @click="switchLoginType(2)">
+        <el-tooltip
+            content="手机号登录"
+            placement="top"
+            v-if="loginForm.loginType !== 2"
+        >
+          <el-button
+              circle
+              class="auth-type-btn"
+              @click="switchLoginType(2)"
+          >
             <el-icon><Iphone /></el-icon>
           </el-button>
         </el-tooltip>
-        <el-tooltip content="邮箱登录" placement="top" v-if="loginForm.loginType !== 3">
-          <el-button circle class="auth-type-btn" @click="switchLoginType(3)">
+        <el-tooltip
+            content="邮箱登录"
+            placement="top"
+            v-if="loginForm.loginType !== 3"
+        >
+          <el-button
+              circle
+              class="auth-type-btn"
+              @click="switchLoginType(3)"
+          >
             <el-icon><Message /></el-icon>
           </el-button>
         </el-tooltip>

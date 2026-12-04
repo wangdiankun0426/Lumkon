@@ -21,7 +21,11 @@
         <el-button @click="handleOpenJson">
           <el-icon><Tickets /></el-icon>JSON数据
         </el-button>
-        <el-button v-hasPermi="['flow:templateVersion:create']" type="primary" @click="saveProcess">
+        <el-button
+            v-hasPermi="['flow:templateVersion:create']"
+            type="primary"
+            @click="saveProcess"
+        >
           <el-icon><Folder /></el-icon>保存流程
         </el-button>
       </div>
@@ -29,9 +33,15 @@
 
     <!--主体：左侧基础信息 + 画布（属性面板为画布上的浮层）-->
     <div class="designer-body">
-      <basic-info-panel :info="basicInfo" :form-options="formOptions" />
+      <basic-info-panel
+          :info="basicInfo"
+          :form-options="formOptions"
+      />
 
-      <div class="canvas-wrap" ref="canvasWrapRef">
+      <div
+          class="canvas-wrap"
+          ref="canvasWrapRef"
+      >
         <canvas-index
             ref="canvasRef"
             :nodes="nodes"
@@ -55,12 +65,27 @@
         />
 
         <!--左下角缩放条：与 workflow 设计器一致-->
-        <div class="canvas-zoombar" @mousedown.stop>
-          <span class="zoom-btn" title="缩小" @click="canvasRef?.zoomOut()">
+        <div
+            class="canvas-zoombar"
+            @mousedown.stop
+        >
+          <span
+              class="zoom-btn"
+              title="缩小"
+              @click="canvasRef?.zoomOut()"
+          >
             <el-icon :size="12"><Minus /></el-icon>
           </span>
-          <span class="zoom-value" title="恢复 100%" @click="canvasRef?.resetZoom()">{{ zoomPercent }}%</span>
-          <span class="zoom-btn" title="放大" @click="canvasRef?.zoomIn()">
+          <span
+              class="zoom-value"
+              title="恢复 100%"
+              @click="canvasRef?.resetZoom()"
+          >{{ zoomPercent }}%</span>
+          <span
+              class="zoom-btn"
+              title="放大"
+              @click="canvasRef?.zoomIn()"
+          >
             <el-icon :size="12"><Plus /></el-icon>
           </span>
         </div>
@@ -86,11 +111,21 @@
       <i class="status-divider"></i>
       <span>连线 {{ sequences.length }}</span>
       <i class="status-divider"></i>
-      <el-tooltip :disabled="!dagCheck.issues.length" placement="top">
+      <el-tooltip
+          :disabled="!dagCheck.issues.length"
+          placement="top"
+      >
         <template #content>
-          <div v-for="(item, index) in dagCheck.issues" :key="index" class="dag-check-tip-line">· {{ item }}</div>
+          <div
+              v-for="(item, index) in dagCheck.issues"
+              :key="index"
+              class="dag-check-tip-line"
+          >· {{ item }}</div>
         </template>
-        <span class="status-check" :class="`status-${dagCheck.level}`">{{ dagCheck.text }}</span>
+        <span
+            class="status-check"
+            :class="`status-${dagCheck.level}`"
+        >{{ dagCheck.text }}</span>
       </el-tooltip>
       <span class="status-right">版本 {{ revNum ? 'v' + revNum : '新流程模板' }}</span>
     </div>
@@ -131,12 +166,18 @@
       <p>确定要清空整个流程图吗？清空后只保留固定的开始与结束节点。</p>
       <template #footer>
         <el-button @click="showClearConfirm = false">取消</el-button>
-        <el-button type="primary" @click="confirmClear">确定</el-button>
+        <el-button
+            type="primary"
+            @click="confirmClear"
+        >确定</el-button>
       </template>
     </el-dialog>
 
     <!--流程通知-->
-    <NoticeConfig ref="notificationConfigRef" :config="noticeConfig" />
+    <NoticeConfig
+        ref="notificationConfigRef"
+        :config="noticeConfig"
+    />
 
     <!--流程JSON：可复制给他人，也可粘贴其他流程的JSON后应用到当前画布-->
     <el-drawer
@@ -155,8 +196,14 @@
         />
       </div>
       <template #footer>
-        <el-button plain @click="handleCopyJson"><el-icon><CopyDocument /></el-icon>复制当前</el-button>
-        <el-button type="primary" @click="handleApplyJson"><el-icon><Check /></el-icon>应用</el-button>
+        <el-button
+            plain
+            @click="handleCopyJson"
+        ><el-icon><CopyDocument /></el-icon>复制当前</el-button>
+        <el-button
+            type="primary"
+            @click="handleApplyJson"
+        ><el-icon><Check /></el-icon>应用</el-button>
       </template>
     </el-drawer>
 

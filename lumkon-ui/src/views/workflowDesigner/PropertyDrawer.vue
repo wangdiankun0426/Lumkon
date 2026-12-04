@@ -1,5 +1,8 @@
 <template>
-  <div class="property-drawer" @mousedown.stop>
+  <div
+      class="property-drawer"
+      @mousedown.stop
+  >
     <!--分支条件配置-->
     <template v-if="edge">
       <div class="drawer-header">
@@ -10,7 +13,10 @@
           <span class="drawer-title">分支配置</span>
         </span>
         <span class="drawer-actions">
-          <span class="header-btn" @click="$emit('close')"><el-icon><Close /></el-icon></span>
+          <span
+              class="header-btn"
+              @click="$emit('close')"
+          ><el-icon><Close /></el-icon></span>
         </span>
       </div>
       <div class="drawer-body">
@@ -18,25 +24,54 @@
           <div class="sec-title">分支信息</div>
           <el-form label-position="top">
             <div class="info-row">
-              <el-form-item label="所属分支" class="info-col">
-                <div class="readonly-field" :title="getNodeName(edge.source)">{{ getNodeName(edge.source) }}</div>
+              <el-form-item
+                  label="所属分支"
+                  class="info-col"
+              >
+                <div
+                    class="readonly-field"
+                    :title="getNodeName(edge.source)"
+                >{{ getNodeName(edge.source) }}</div>
               </el-form-item>
-              <el-form-item label="汇合到" class="info-col">
-                <div class="readonly-field" :title="joinName">{{ joinName }}</div>
+              <el-form-item
+                  label="汇合到"
+                  class="info-col"
+              >
+                <div
+                    class="readonly-field"
+                    :title="joinName"
+                >{{ joinName }}</div>
               </el-form-item>
             </div>
             <el-form-item label="分支名称">
-              <el-input v-model="edge.name" placeholder="选填，用于在画布上标注该分支" maxlength="20" />
+              <el-input
+                  v-model="edge.name"
+                  placeholder="选填，用于在画布上标注该分支"
+                  maxlength="20"
+              />
             </el-form-item>
-            <el-form-item v-if="canFailBranch" label="失败分支">
-              <el-switch :model-value="isFailEdge" @change="handleFailSwitch" />
+            <el-form-item
+                v-if="canFailBranch"
+                label="失败分支"
+            >
+              <el-switch
+                  :model-value="isFailEdge"
+                  @change="handleFailSwitch"
+              />
             </el-form-item>
           </el-form>
         </div>
-        <div v-if="!isFailEdge" class="sec-card">
+        <div
+            v-if="!isFailEdge"
+            class="sec-card"
+        >
           <div class="sec-title">分支条件</div>
           <div class="condition-builder">
-            <div v-for="(cond, idx) in conditions" :key="idx" class="condition-row">
+            <div
+                v-for="(cond, idx) in conditions"
+                :key="idx"
+                class="condition-row"
+            >
               <div class="condition-row-header">
                 <el-select
                     size="small"
@@ -45,10 +80,19 @@
                     class="logic-select"
                     @change="syncCondition"
                 >
-                  <el-option label="且" value="&&" />
-                  <el-option label="或" value="||" />
+                  <el-option
+                      label="且"
+                      value="&&"
+                  />
+                  <el-option
+                      label="或"
+                      value="||"
+                  />
                 </el-select>
-                <span v-else class="logic-label">当</span>
+                <span
+                    v-else
+                    class="logic-label"
+                >当</span>
                 <el-button
                     v-if="conditions.length > 1"
                     link
@@ -60,8 +104,14 @@
                   v-model="cond.source"
                   placeholder="选择来源"
                   @change="syncCondition">
-                <el-option label="表单值" value="form" />
-                <el-option label="节点数据" value="node" />
+                <el-option
+                    label="表单值"
+                    value="form"
+                />
+                <el-option
+                    label="节点数据"
+                    value="node"
+                />
               </el-select>
               <el-select
                   v-if="cond.source !== 'node'"
@@ -100,26 +150,60 @@
                   placeholder="选择关系"
                   @change="syncCondition"
               >
-                <el-option label="等于" value="==" />
-                <el-option label="不等于" value="!=" />
-                <el-option label="包含" value="contains" />
-                <el-option label="大于" value=">" />
-                <el-option label="大于等于" value=">=" />
-                <el-option label="小于" value="<" />
-                <el-option label="小于等于" value="<=" />
+                <el-option
+                    label="等于"
+                    value="=="
+                />
+                <el-option
+                    label="不等于"
+                    value="!="
+                />
+                <el-option
+                    label="包含"
+                    value="contains"
+                />
+                <el-option
+                    label="大于"
+                    value=">"
+                />
+                <el-option
+                    label="大于等于"
+                    value=">="
+                />
+                <el-option
+                    label="小于"
+                    value="<"
+                />
+                <el-option
+                    label="小于等于"
+                    value="<="
+                />
               </el-select>
-              <el-input v-model="cond.value" placeholder="条件值" @input="syncCondition" />
+              <el-input
+                  v-model="cond.value"
+                  placeholder="条件值"
+                  @input="syncCondition"
+              />
             </div>
             <el-button
                 type="primary"
                 @click="addCondition">
               <el-icon><Plus /></el-icon>添加条件
             </el-button>
-            <div v-if="parseFailed" class="condition-warning">
+            <div
+                v-if="parseFailed"
+                class="condition-warning"
+            >
               当前表达式为高级写法，无法可视化解析；修改条件后将覆盖原表达式
             </div>
-            <div v-if="edge.conditionExpression" class="condition-preview">{{ edge.conditionExpression }}</div>
-            <div v-if="!edge.conditionExpression" class="condition-tip">
+            <div
+                v-if="edge.conditionExpression"
+                class="condition-preview"
+            >{{ edge.conditionExpression }}</div>
+            <div
+                v-if="!edge.conditionExpression"
+                class="condition-tip"
+            >
               未设置条件时该分支按默认路径流转；多条件用「且 / 或」组合。
             </div>
           </div>
@@ -140,13 +224,19 @@
     <template v-else-if="node">
       <div class="drawer-header">
         <span class="drawer-head">
-          <span class="drawer-ico" :style="{ background: nodeMeta.bgColor, color: nodeMeta.color }">
+          <span
+              class="drawer-ico"
+              :style="{ background: nodeMeta.bgColor, color: nodeMeta.color }"
+          >
             <el-icon :size="14"><component :is="nodeMeta.icon" /></el-icon>
           </span>
           <span class="drawer-title">{{ nodeMeta.name || '节点配置' }}</span>
         </span>
         <span class="drawer-actions">
-          <span class="header-btn" @click="$emit('close')"><el-icon><Close /></el-icon></span>
+          <span
+              class="header-btn"
+              @click="$emit('close')"
+          ><el-icon><Close /></el-icon></span>
         </span>
       </div>
       <div class="drawer-body">
@@ -154,15 +244,24 @@
           <div class="sec-title">基础信息</div>
           <el-form label-position="top">
             <el-form-item label="节点名称">
-              <el-input v-model="form.name" @input="handleNameInput" />
+              <el-input
+                  v-model="form.name"
+                  @input="handleNameInput"
+              />
             </el-form-item>
             <el-form-item label="节点 ID">
-              <div class="readonly-field readonly-field--code" :title="node.id">{{ node.id }}</div>
+              <div
+                  class="readonly-field readonly-field--code"
+                  :title="node.id"
+              >{{ node.id }}</div>
             </el-form-item>
           </el-form>
         </div>
 
-        <div v-if="needConfig(node.type)" class="sec-card">
+        <div
+            v-if="needConfig(node.type)"
+            class="sec-card"
+        >
           <div class="sec-title">节点配置</div>
           <el-form label-position="top">
             <doc-parse-config
@@ -229,7 +328,10 @@
           </el-form>
         </div>
 
-        <div v-if="needRetryTimeout(node.type)" class="sec-card">
+        <div
+            v-if="needRetryTimeout(node.type)"
+            class="sec-card"
+        >
           <div class="sec-title">执行策略</div>
           <el-form label-position="top">
             <el-form-item label="超时时间">
@@ -289,26 +391,54 @@
           </el-form>
         </div>
 
-        <div v-if="needRetryTimeout(node.type)" class="sec-card">
+        <div
+            v-if="needRetryTimeout(node.type)"
+            class="sec-card"
+        >
           <div class="sec-title">异常处理</div>
           <el-form label-position="top">
             <el-form-item label="失败时">
-              <el-radio-group v-model="form.config.errorStrategy" @change="handleStrategyChange">
+              <el-radio-group
+                  v-model="form.config.errorStrategy"
+                  @change="handleStrategyChange"
+              >
                 <el-radio value="none">终止</el-radio>
                 <el-radio value="defaultValue">默认值</el-radio>
                 <el-radio value="failBranch">失败分支</el-radio>
               </el-radio-group>
             </el-form-item>
-            <el-form-item v-if="form.config.errorStrategy === 'defaultValue'" label="默认输出">
+            <el-form-item
+                v-if="form.config.errorStrategy === 'defaultValue'"
+                label="默认输出"
+            >
               <div class="default-outputs">
-                <div v-for="(row, idx) in form.config.defaultOutputs" :key="idx" class="default-output-row">
-                  <el-input v-model="row.key" placeholder="键名" @input="emitUpdate" />
-                  <el-input v-model="row.value" placeholder="默认值" @input="emitUpdate" />
-                  <el-button link type="danger" @click="removeDefaultOutput(idx)">
+                <div
+                    v-for="(row, idx) in form.config.defaultOutputs"
+                    :key="idx"
+                    class="default-output-row"
+                >
+                  <el-input
+                      v-model="row.key"
+                      placeholder="键名"
+                      @input="emitUpdate"
+                  />
+                  <el-input
+                      v-model="row.value"
+                      placeholder="默认值"
+                      @input="emitUpdate"
+                  />
+                  <el-button
+                      link
+                      type="danger"
+                      @click="removeDefaultOutput(idx)"
+                  >
                     <el-icon><Delete /></el-icon>
                   </el-button>
                 </div>
-                <el-button type="primary" @click="addDefaultOutput">
+                <el-button
+                    type="primary"
+                    @click="addDefaultOutput"
+                >
                   <el-icon><Plus /></el-icon>添加输出
                 </el-button>
               </div>
@@ -319,7 +449,10 @@
         <form-tip :tips="configTips"/>
       </div>
       <!-- 开始/结束节点不可删除，连入口都不显示 -->
-      <div class="drawer-footer" v-if="!isEndpoint">
+      <div
+          class="drawer-footer"
+          v-if="!isEndpoint"
+      >
         <el-button
             type="danger"
             size="small"
