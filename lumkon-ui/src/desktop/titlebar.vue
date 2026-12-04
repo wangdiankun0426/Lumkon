@@ -8,6 +8,8 @@
       class="dsk-titlebar"
       data-tauri-drag-region
   >
+    <!--工具按钮常驻，登录页与独立预览页也能直接截图-->
+    <tool-entry/>
     <settings-entry/>
     <span class="dsk-titlebar__divider"></span>
     <window-controls/>
@@ -19,6 +21,7 @@ import {computed} from 'vue';
 import {useRoute} from 'vue-router';
 import {useDesktopWindow} from './useDesktopWindow';
 import SettingsEntry from './components/settingsEntry.vue';
+import ToolEntry from './components/toolEntry.vue';
 import WindowControls from './components/windowControls.vue';
 
 const route = useRoute();

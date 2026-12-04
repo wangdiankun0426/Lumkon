@@ -24,7 +24,15 @@ const router = createRouter({
 });
 
 // 免登录白名单
-const whiteList = ['/login', '/oauthLogin', '/register', '/agreement'];
+const whiteList = [
+    '/login',
+    '/oauthLogin',
+    '/register',
+    '/agreement',
+    // 截图与贴图窗口是纯本地能力，不依赖会话，避免覆盖层出现前等待动态路由生成
+    '/tools/screenshot',
+    '/tools/pin'
+];
 
 // 清除上一身份残留的动态路由，避免切换租户或重登后旧授权路由仍可直达
 function clearDynamicRoutes(): void {

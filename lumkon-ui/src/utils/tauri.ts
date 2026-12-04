@@ -13,7 +13,17 @@ export type TauriCmd =
   | 'hot_update_install'
   | 'hot_update_reload'
   | 'open_app_window'
-  | 'open_external_url';
+  | 'open_external_url'
+  | 'screenshot_start'
+  | 'screenshot_overlay_ready'
+  | 'screenshot_fetch'
+  | 'screenshot_show'
+  | 'screenshot_cancel'
+  | 'screenshot_copy'
+  | 'screenshot_pin'
+  | 'pin_fetch'
+  | 'pin_resize'
+  | 'pin_close';
 
 /**
  * 是否运行在 Tauri 壳内

@@ -105,6 +105,9 @@
 
       <span class="dsk-topbar__divider"></span>
 
+      <!--工具入口紧挨帮助按钮左侧，与浮层控制条共用同一组件-->
+      <tool-entry/>
+
       <settings-entry/>
 
       <span class="dsk-topbar__divider"></span>
@@ -141,6 +144,7 @@ import MessageCenter from '@/components/MessageCenter/index.vue';
 import brandLogoLight from '@/assets/images/logo-light.png';
 import brandLogoDark from '@/assets/images/logo.png';
 import SettingsEntry from '../components/settingsEntry.vue';
+import ToolEntry from '../components/toolEntry.vue';
 import WindowControls from '../components/windowControls.vue';
 
 const router = useRouter();

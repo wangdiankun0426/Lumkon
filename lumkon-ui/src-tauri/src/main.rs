@@ -3,6 +3,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod hot_update;
+mod screenshot;
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -11,6 +12,7 @@ use tauri::{
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     Manager, WebviewUrl, WebviewWindowBuilder,
 };
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tauri_plugin_opener::OpenerExt;
 
 /// 新窗口自增序号，用于生成唯一窗口 label
@@ -18,7 +20,7 @@ static WINDOW_SEQ: AtomicU32 = AtomicU32::new(0);
 
 /// 应用窗口加载地址，走 app 协议以便热更目录覆盖内置资源
 /// 开发模式由 Vite 开发服务器承载，不使用该协议
-fn app_webview_url(route: &str) -> tauri::Url {
+pub(crate) fn app_webview_url(route: &str) -> tauri::Url {
     let raw = if cfg!(windows) {
         format!("http://app.localhost/index.html{}", route)
     } else {
@@ -76,12 +78,35 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        // 全局截图快捷键在插件回调中触发，窗口操作统一交给 screenshot 模块
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, shortcut, event| {
+                    if *shortcut == screenshot::capture_shortcut()
+                        && event.state() == ShortcutState::Pressed
+                    {
+                        screenshot::start_capture(app);
+                    }
+                })
+                .build(),
+        )
+        .manage(screenshot::CaptureState::default())
         .invoke_handler(tauri::generate_handler![
             open_app_window,
             open_external_url,
             hot_update::hot_update_check,
             hot_update::hot_update_install,
-            hot_update::hot_update_reload
+            hot_update::hot_update_reload,
+            screenshot::screenshot_start,
+            screenshot::screenshot_overlay_ready,
+            screenshot::screenshot_fetch,
+            screenshot::screenshot_show,
+            screenshot::screenshot_cancel,
+            screenshot::screenshot_copy,
+            screenshot::screenshot_pin,
+            screenshot::pin_fetch,
+            screenshot::pin_resize,
+            screenshot::pin_close
         ])
         // 主窗口收到关闭请求时隐藏到托盘而不是退出进程，退出统一走托盘菜单
         // 子窗口不拦截，保持系统标题栏的正常关闭行为
@@ -92,6 +117,8 @@ fn main() {
                     api.prevent_close();
                 }
             }
+            // 截图覆盖层与贴图窗口的清理逻辑集中在 screenshot 模块
+            screenshot::on_window_event(window.app_handle(), window.label(), event);
         })
         // 自定义协议 app://：正式包的前端资源入口，热更目录优先、安装包内置资源兜底
         .register_uri_scheme_protocol("app", |ctx, request| {
@@ -142,6 +169,15 @@ fn main() {
                     }
                 })
                 .build(app)?;
+
+            // 覆盖层窗口启动即预创建并隐藏，快捷键触发时只需截图与显示，压低首帧延迟
+            if let Err(error) = screenshot::ensure_overlay(app.handle()) {
+                eprintln!("failed to pre-create screenshot overlay: {}", error);
+            }
+            // 快捷键被其他应用占用时只提示，不阻断启动，顶栏工具入口仍可用
+            if let Err(error) = app.global_shortcut().register(screenshot::capture_shortcut()) {
+                screenshot::report_shortcut_error(app.handle(), &error.to_string());
+            }
 
             Ok(())
         })

@@ -113,6 +113,22 @@ const routes: RouteRecordRaw[] = [
         }
     },
     {
+        path: '/tools/screenshot',
+        name: 'screenshotOverlay',
+        component: () => import('@desktop/tools/screenshotOverlay.vue'),
+        meta: {
+            title: '截图'
+        }
+    },
+    {
+        path: '/tools/pin',
+        name: 'pinImage',
+        component: () => import('@desktop/tools/pinImage.vue'),
+        meta: {
+            title: '贴图'
+        }
+    },
+    {
         path: '/noPermission',
         name: 'noPermission',
         component: () => import('@/pages/base/error/noPermission.vue'),

@@ -28,6 +28,23 @@ reqwest = { version = "0.13", default-features = false, features = ["native-tls"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 # 热更包下载后做 sha256 完整性校验
 sha2 = "0.10"
+# 截图走 Windows 原生 GDI 与剪贴板，不引入第三方截屏库
+windows = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+] }
+# 贴图与剪贴板只解码 PNG，关闭默认特性避免带入无关编解码器
+image = { version = "0.25", default-features = false, features = ["png"] }
+base64 = "0.22"
+# 关闭 WebView2 浏览器加速键，保证 Ctrl+T / Ctrl+W 能到达截图页面
+webview2-com = "0.39"
+windows-core = "0.62"
+# 全局截图快捷键
+tauri-plugin-global-shortcut = "2"
 
 # 释放包体积优化
 [profile.release]
