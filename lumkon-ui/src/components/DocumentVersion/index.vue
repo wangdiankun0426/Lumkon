@@ -7,10 +7,11 @@
     :before-close="handleClose"
     :close-on-click-modal="false"
   >
+    <div class="drawer-fill">
     <!-- 版本列表 -->
     <el-table
         :data="versionList"
-        height="calc(100vh - 145px)"
+        height="100%"
     >
       <el-table-column
           label="版本"
@@ -88,7 +89,6 @@
         </template>
       </el-table-column>
     </el-table>
-    <!-- 分页 -->
     <el-pagination
       :current-page="versionQuery.pageNo"
       :page-size="versionQuery.pageSize"
@@ -97,6 +97,7 @@
       :total="total"
       @current-change="handlePageChangeNo"
     />
+    </div>
   </el-drawer>
 </template>
 
@@ -135,7 +136,6 @@ const drawerVisible = computed<boolean>({
   set: (val: boolean) => emit('update:modelValue', val)
 })
 
-// 版本列表查询
 const versionQuery = ref({ pageNo: 1, pageSize: 15 })
 const versionList = ref<DocumentVersionResult[]>([])
 const total = ref<number>(0)
@@ -188,7 +188,7 @@ function handlePreview(row: DocumentVersionResult): void {
  * @param row 版本行
  */
 function handleDownload(row: DocumentVersionResult): void {
-  // id 继承自响应基类可空字段，版本行后端必返，断言对齐接口必填参数
+  // 基类声明可空但版本行必返，断言对齐必填参数
   const request = row.currentFlag
       ? downloadDocumentAPI({ id: Number(props.docId), ext: row.ext ?? '' })
       : downloadDocumentVersionAPI({ id: row.id as number, ext: row.ext ?? '' })
@@ -213,7 +213,7 @@ function handleRollback(row: DocumentVersionResult): void {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
-    // id 继承自响应基类可空字段，版本行后端必返，断言对齐接口必填参数
+    // 基类声明可空但版本行必返，断言对齐必填参数
     rollbackDocumentVersionAPI({ id: row.id as number }).then(res => {
       if (!isOk(res)) return
       ElMessage.success('回滚成功')
@@ -233,7 +233,7 @@ function handleDelete(row: DocumentVersionResult): void {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
-    // id 继承自响应基类可空字段，版本行后端必返，断言对齐接口必填参数
+    // 基类声明可空但版本行必返，断言对齐必填参数
     deleteDocumentVersionAPI({ id: row.id as number }).then(res => {
       if (!isOk(res)) return
       ElMessage.success('删除版本成功')

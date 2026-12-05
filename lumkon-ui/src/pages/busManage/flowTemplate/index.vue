@@ -1,6 +1,5 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部头部 -->
+  <div class="app-container is-fill">
     <div class="flow-header">
       <div class="flow-header-left">
         <div class="flow-header-title">
@@ -28,7 +27,7 @@
 
     <!-- 流程模板卡片网格 -->
     <div
-        class="flow-grid info-card-grid"
+        class="flow-grid info-card-grid fill-body"
         v-if="templateList.length"
     >
       <info-card
@@ -42,25 +41,25 @@
           :actions="cardActions(item)"
       />
     </div>
-    <!-- 空状态 -->
     <el-empty
-        class="empty-grid"
+        class="empty-grid fill-body"
         v-else
         :description="keyword ? '未找到匹配的流程模板' : '暂无流程模板'"
         :image-size="120"
     />
 
-    <!-- 分页 -->
-    <el-pagination
-        :current-page="query.pageNo"
-        :page-size="query.pageSize"
-        :page-sizes="pageSizes"
-        :background="true"
-        layout="total, sizes, prev, pager, next, jumper"
-        :total="total"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
-    />
+    <div class="card-pagination">
+      <el-pagination
+          :current-page="query.pageNo"
+          :page-size="query.pageSize"
+          :page-sizes="pageSizes"
+          :background="true"
+          layout="total, sizes, prev, pager, next, jumper"
+          :total="total"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+      />
+    </div>
 
     <!-- 新增 / 修改 流程模板表单抽屉 -->
     <el-drawer
@@ -171,9 +170,10 @@
         size="30%"
         :close-on-click-modal="false"
     >
+      <div class="drawer-fill">
       <el-table
           :data="versionList"
-          height="calc(100vh - 130px)"
+          height="100%"
       >
         <el-table-column
             prop="id"
@@ -224,6 +224,7 @@
           @size-change="handleVersionPageSize"
           @current-change="handleVersionPageNo"
       />
+      </div>
     </el-drawer>
 
     </div>
@@ -262,13 +263,11 @@ const templateList = ref<FlowTemplateResult[]>([]);
 const total = ref<number>(0);
 const pageSizes = [10, 30, 50];
 const keyword = ref<string>('');
-// 分页查询条件
 const query = ref({
   pageNo: 1,
   pageSize: 10,
 });
 
-// 新增/修改模板表单
 const templateFormVisible = ref<boolean>(false);
 const templateFormTitle = ref<string>('');
 const templateFormRef = ref<FormInstance | null>(null);
@@ -598,7 +597,7 @@ function handleDelete(item: FlowTemplateResult): void {
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;
@@ -631,7 +630,7 @@ function handleDelete(item: FlowTemplateResult): void {
 }
 
 .flow-grid {
-  height: calc(100vh - #{$nav-height} - 175px);
+  min-height: 0;
   overflow-y: auto;
   padding-top: 6px;
   display: grid;
@@ -641,7 +640,7 @@ function handleDelete(item: FlowTemplateResult): void {
 }
 
 .empty-grid {
-  height: calc(100vh - #{$nav-height} - 175px);
+  min-height: 0;
 }
 
 .drawer-footer {

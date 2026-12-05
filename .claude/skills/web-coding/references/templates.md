@@ -209,7 +209,7 @@ function deleteRow(id: number): void {
       </div>
     </div>
     <!--数据列表-->
-    <el-table :data="list" height="calc(100vh - 315px)">
+    <el-table class="fill-body" :data="list" height="100%">
       <!-- 省略列定义 -->
     </el-table>
   </div>
@@ -237,7 +237,7 @@ function deleteRow(id: number): void {
 - 栅格固定 `:gutter="16"` + `:xs="24" :sm="12" :md="8"`（字段数可整行分配，如 6 列用 `:md="4"`）
 - 主操作（新建/批量操作）放 `query-actions` 左侧，重置/查询包在 `query-actions-right`
 - 条件控件统一 `clearable` + 中文占位（输入框「请输入…」、下拉「全部…」），一律不绑 `@change` / `@input` / `@keyup.enter` / `@clear` 查询事件，只能由「查询」按钮触发；本地过滤页维护「已应用条件」，点「查询」后再赋给过滤计算，重置同步清空
-- 新增查询卡片与操作行后，表格 `calc(100vh - Npx)` 需同步扣减（经验增量约 100~125px，以页面实际布局为准）
+- 页面根容器写 `app-container is-fill`、表格写 `class="fill-body" height="100%"`：查询卡、操作行、分页保持内容高度，表格吃掉剩余高度；禁止手写 `calc(100vh - Npx)`，页头或间距再调整也不会留白/溢出
 
 ### 1.3 表头内嵌检索模板（llmMange/busManage/home 及抽屉弹窗）
 
@@ -245,9 +245,9 @@ function deleteRow(id: number): void {
 
 ```vue
 <template>
-  <div class="app-container">
+  <div class="app-container is-fill">
     <!--数据列表-->
-    <el-table :data="list" height="calc(100vh - 235px)">
+    <el-table class="fill-body" :data="list" height="100%">
       <el-table-column prop="name" label="流程标题" align="center">
         <template #header>
           <div class="header-filter">
@@ -401,7 +401,7 @@ function handleStatusBlur(): void {
 - 下拉多选必须加 `collapse-tags`，防止选中多项撑爆表头
 - 触发时机输入用 `enter`/`clear`/`blur`，下拉用 `change`/`blur`；弹层式的 `@input` 实时查询不再使用
 - 无顶部检索区时禁止放重置/查询按钮，顶部只保留主操作按钮（新建/批量操作等）；检索全部走表头，页面头部卡只保留标题/副标题与主操作，禁止再放常驻关键词输入框（先例 `components/FlowListHeader/index.vue` 已移除搜索框，关键词并入 `components/FlowTable/index.vue` 的「流程标题」列表头）
-- 表格高度按页面头部、分页与是否有主操作行同步调整，无顶部检索区且仅页面头部+分页时参考 `calc(100vh - 235px)`
+- 表格高度交给 `fill-body` 弹性填充（`height="100%"`），不再按页头/分页手算 `calc(100vh - Npx)`；抽屉内表格用全局 `.drawer-fill` 包裹层（`height: 100%` + 表格 `flex: 1 1 0`），抽屉尺寸是视口百分比，写死 calc 必然溢出或留白
 
 ### 1.4 卡片列表页模板（InfoCard）
 
@@ -415,7 +415,7 @@ function handleStatusBlur(): void {
   - 流程模板：`修改 → 删除 → 实例 → 设计`
   - 知识图谱：`修改 → 删除 → 文档 → 实体 → 关系 → 图谱 → ...`
 - 没有修改/删除权限的卡片页（如用户端发起页）按原业务顺序排列，不强行补位
-- 页面改为 flex 列布局时，分页容器用 `align-self: flex-end` 右对齐（全局 `.el-pagination` 的 `float: right` 对 flex 子项无效）
+- 卡片页版面统一（参考 `busManage/taskTemplate` 与 `busManage/flowTemplate`）：根容器 `app-container is-fill`，卡片网格与 `el-empty` 加 `fill-body` 吃掉剩余高度，分页统一包进 `class="card-pagination"`（全局样式：`flex: none` + `align-self: flex-end` + `margin-top: $spacing-md`）落在右下角；禁止给网格写死 `calc(100vh - Npx)`，否则页头/间距一变分页位置就上下漂移
 
 ### 1.5 报表筛选栏模板（成本/模型用量/链路追踪）
 

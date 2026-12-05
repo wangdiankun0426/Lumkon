@@ -1,6 +1,5 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部头部 -->
+  <div class="app-container is-fill">
     <div class="market-header">
       <div class="market-header-left">
         <div class="market-header-title">
@@ -24,7 +23,7 @@
 
     <!-- 主体：左厂商 + 右模型 -->
     <div
-        class="market-body"
+        class="market-body fill-body"
         v-loading="loading"
     >
       <!-- 左侧厂商列表 -->
@@ -199,17 +198,18 @@
             :image-size="120"
         />
 
-        <!-- 分页 -->
-        <el-pagination
-            :current-page="query.pageNo"
-            :page-size="query.pageSize"
-            :page-sizes="pageSizes"
-            :background="true"
-            layout="total, sizes, prev, pager, next, jumper"
-            :total="total"
-            @size-change="handleSizeChange"
-            @current-change="handleCurrentChange"
-        />
+        <div class="card-pagination">
+          <el-pagination
+              :current-page="query.pageNo"
+              :page-size="query.pageSize"
+              :page-sizes="pageSizes"
+              :background="true"
+              layout="total, sizes, prev, pager, next, jumper"
+              :total="total"
+              @size-change="handleSizeChange"
+              @current-change="handleCurrentChange"
+          />
+        </div>
       </div>
     </div>
 
@@ -819,13 +819,12 @@ interface ModelForm {
 const loading = ref<boolean>(false)
 const keyword = ref<string>('')
 const modelTypeFilter = ref<number>(0)
-// 选项行 id 由后端列表接口必返，收窄为必填以对齐 el-option value 约束
+// id 后端必返，收窄为必填以对齐 el-option
 type WithId<T> = T & { id: number }
 const providerList = ref<WithId<ProviderRow>[]>([])
 const modelList = ref<ModelRow[]>([])
 const total = ref<number>(0)
 const pageSizes = [12, 24, 48]
-// 分页查询条件
 const query = ref<ModelQuery>({
   pageNo: 1,
   pageSize: 12,
@@ -912,7 +911,7 @@ const emptyText = computed<string>(() => {
 function loadProviders(): void {
   pageProviderListAPI({ page: false }).then(res => {
     if (!isOk(res)) return
-    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
+    // 主键后端必返，DTO 基类声明可空，断言 WithId 收窄
     providerList.value = (res.data.rows || []) as WithId<ProviderRow>[]
   })
 }
@@ -1192,7 +1191,7 @@ function createEmptyModelForm(): ModelForm {
  */
 function handleOpenCreateModel(): void {
   modelForm.value = createEmptyModelForm()
-  // 左侧已选中具体厂商时自动带入供应商，全部厂商视图下留空由用户自行选择
+  // 已选具体厂商时自动带入供应商，全部厂商时留空
   if (activeProviderId.value !== null) {
     modelForm.value.providerId = activeProviderId.value
   }
@@ -1224,7 +1223,7 @@ function loadFallbackCandidates(): void {
     if (modelForm.value.type !== type) return
     const rootId = modelForm.value.id
     const rows = (isOk(res) && res.data.rows) || []
-    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
+    // 主键后端必返，DTO 基类声明可空，断言 WithId 收窄
     fallbackCandidateList.value = rows.filter(item => item.id !== rootId) as WithId<ModelRow>[]
   }).finally(() => {
     if (modelForm.value.type === type) {
@@ -1288,7 +1287,7 @@ function handleCloseModelForm(): void {
 function handleSubmitModelForm(): void {
   modelFormRef.value?.validate(valid => {
     if (!valid) return
-    // 后端契约为逗号分隔字符串，降级链在提交处统一 join(',')
+    // 后端契约为逗号分隔，降级链在提交处统一 join
     const data: ModelSaveParams = {
       id: modelForm.value.id,
       providerId: modelForm.value.providerId,
@@ -1399,7 +1398,7 @@ function handleProviderCommand(command: string, provider: ProviderRow): void {
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;
@@ -1435,12 +1434,16 @@ function handleProviderCommand(command: string, provider: ProviderRow): void {
 .market-body {
   display: flex;
   gap: $spacing-lg;
-  align-items: flex-start;
+  align-items: stretch;
+  min-height: 0;
 }
 
 .provider-pane {
   width: 240px;
   flex-shrink: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   background-color: $bg-card;
   border-radius: $border-radius-md;
   box-shadow: $shadow-card;
@@ -1504,10 +1507,11 @@ function handleProviderCommand(command: string, provider: ProviderRow): void {
 }
 
 .provider-list {
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: $spacing-xs;
-  height: calc(100vh - 260px);
   overflow-y: auto;
 }
 
@@ -1595,6 +1599,20 @@ function handleProviderCommand(command: string, provider: ProviderRow): void {
 .model-pane {
   flex: 1;
   min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  > * {
+    flex: none;
+  }
+
+  > .model-grid {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    align-content: start;
+  }
 }
 
 .model-pane-toolbar {
@@ -1628,7 +1646,6 @@ function handleProviderCommand(command: string, provider: ProviderRow): void {
 }
 
 .model-grid {
-  height: calc(100vh - #{$nav-height} - 275px);
   overflow-y: auto;
   padding-top: 6px;
   display: grid;
@@ -1637,7 +1654,11 @@ function handleProviderCommand(command: string, provider: ProviderRow): void {
   align-content: start;
 }
 .empty-grid {
-  height: calc(100vh - #{$nav-height} - 275px);
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .model-toolbar-actions {

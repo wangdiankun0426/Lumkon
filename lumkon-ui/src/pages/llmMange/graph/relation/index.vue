@@ -1,6 +1,5 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部头部 -->
+  <div class="app-container is-fill">
     <div class="page-header">
       <div class="page-header-left">
         <el-button
@@ -29,9 +28,9 @@
       </div>
     </div>
     <!--关系列表-->
-    <div>
+    <div class="fill-body">
       <el-table
-          height="calc(100vh - 235px)"
+          height="100%"
           :data="relationList"
           highlight-current-row
           @sort-change="handleSortChange"
@@ -181,7 +180,6 @@
         </el-table-column>
       </el-table>
     </div>
-    <!--分页组件-->
     <div>
       <el-pagination
           :current-page="query.pageNo"
@@ -381,7 +379,6 @@ interface HeaderCellData {
 const route = useRoute();
 const router = useRouter();
 
-// 查询条件
 const query = ref<RelationQuery>({
   pageNo: 1,
   pageSize: 30,
@@ -400,7 +397,6 @@ const lastSearched = ref<{ relationType: string | undefined | null; status: numb
   status: null
 });
 
-// 表单
 const formVisible = ref<boolean>(false);
 const formTitle = ref<string>('');
 const formRef = ref<FormInstance | null>(null);
@@ -434,10 +430,10 @@ const formRules: FormRules<RelationForm> = {
 };
 
 // 实体选项（基于当前 graphId 加载）
-// 选项行 id 由后端列表接口必返，收窄为必填以对齐 el-option value 约束
+// id 后端必返，收窄为必填以对齐 el-option
 type WithId<T> = T & { id: number };
 const entityOptions = ref<WithId<KgEntityRow>[]>([]);
-// 关系类型选项（基于当前 graphId 从图谱详情中加载）
+// 关系类型选项，按当前 graphId 从图谱详情加载
 const relationTypeOptions = ref<string[]>([]);
 // 当前图谱名称（头部标题展示）
 const graphName = ref<string>('');
@@ -450,7 +446,7 @@ const graphName = ref<string>('');
 function parseSchema(schemaStr: string | undefined): string[] {
   if (!schemaStr) return [];
   const parsed = tryParseAs<unknown>(schemaStr);
-  // tryParseAs 返回 unknown，确认数组后按 schema 约定结构断言为类型名数组
+  // tryParseAs 返回 unknown，确认数组后按约定结构断言
   return Array.isArray(parsed) ? parsed as string[] : [];
 }
 
@@ -480,7 +476,7 @@ function loadEntityOptions(): void {
   }
   pageEntityListAPI({ page: false, graphId: query.value.graphId }).then(res => {
     if (!isOk(res) || !res.data) return
-    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
+    // 主键后端必返，DTO 基类声明可空，断言 WithId 收窄
     entityOptions.value = (res.data.rows || []) as WithId<KgEntityRow>[];
   });
 }
@@ -718,7 +714,7 @@ function handleDelete(id: number): void {
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;

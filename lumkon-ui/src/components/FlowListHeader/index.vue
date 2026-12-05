@@ -34,7 +34,7 @@ const props = withDefaults(defineProps<Props>(), {
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;

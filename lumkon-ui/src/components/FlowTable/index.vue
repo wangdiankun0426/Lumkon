@@ -211,7 +211,6 @@
           align="center"
       />
     </el-table>
-    <!--分页组件-->
     <div>
       <el-pagination
           :current-page="query.pageNo"
@@ -340,7 +339,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   statusMultiple: false,
   tailColumns: () => [],
-  tableHeight: 'calc(100vh - 235px)'
+  tableHeight: '100%'
 })
 
 const emit = defineEmits<{
@@ -559,6 +558,19 @@ defineExpose({
 </script>
 
 <style scoped lang="scss">
+// 表格吃满剩余高度，分页保持内容高度
+.flow-table {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+
+  :deep(.el-table) {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+}
+
 :deep(.el-table__row) {
   cursor: pointer;
 }

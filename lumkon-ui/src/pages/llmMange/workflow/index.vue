@@ -1,6 +1,5 @@
 <template>
-  <div class="app-container">
-    <!--顶部头部-->
+  <div class="app-container is-fill">
     <div class="wf-header">
       <div class="wf-header-left">
         <div class="wf-header-title">
@@ -41,7 +40,7 @@
 
     <!--卡片网格-->
     <div
-        class="wf-grid info-card-grid"
+        class="wf-grid info-card-grid fill-body"
         v-if="workflowList.length"
     >
       <info-card
@@ -55,21 +54,23 @@
       />
     </div>
     <el-empty
-        class="empty-grid"
+        class="empty-grid fill-body"
         v-else
         :description="keyword ? '未找到匹配的工作流' : '暂无工作流'"
         :image-size="120"
     />
-    <el-pagination
-        :current-page="query.pageNo"
-        :page-size="query.pageSize"
-        :page-sizes="pageSizes"
-        :background="true"
-        layout="total, sizes, prev, pager, next, jumper"
-        :total="total"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
-    />
+    <div class="card-pagination">
+      <el-pagination
+          :current-page="query.pageNo"
+          :page-size="query.pageSize"
+          :page-sizes="pageSizes"
+          :background="true"
+          layout="total, sizes, prev, pager, next, jumper"
+          :total="total"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+      />
+    </div>
 
     <!--新增 / 修改工作流基本信息抽屉-->
     <el-drawer
@@ -218,13 +219,11 @@ const keyword = ref<string>('');
 const workflowList = ref<WfTemplateResult[]>([]);
 const total = ref<number>(0);
 const pageSizes = [15, 30, 50];
-// 分页查询条件
 const query = ref<WfTemplateQuery>({
   pageNo: 1,
   pageSize: 15,
 });
 
-// 新增/修改表单
 const formVisible = ref<boolean>(false);
 const formTitle = ref<string>('');
 const formRef = ref<FormInstance | null>(null);
@@ -233,7 +232,7 @@ const formRules: FormRules<WfTemplateSaveParams> = {
   name: [{ required: true, trigger: 'blur', message: '请输入工作流名称' }]
 };
 
-// 选项行 id 由后端列表接口必返，收窄为必填以对齐 el-option value 约束
+// id 后端必返，收窄为必填以对齐 el-option
 type WithId<T> = T & { id: number };
 const formOptions = ref<WithId<FormResult>[]>([]);
 const importInputRef = ref<HTMLInputElement | null>(null);
@@ -276,7 +275,7 @@ function createEmptyForm(): WfTemplateSaveParams {
 function loadFormOptions(): void {
   queryFormListAPI({ type: 4, page: false }).then(res => {
     if (!isOk(res) || !res.data) return;
-    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
+    // 主键后端必返，DTO 基类声明可空，断言 WithId 收窄
     formOptions.value = res.data as WithId<FormResult>[];
   });
 }
@@ -496,7 +495,7 @@ function handleDelete(item: WfTemplateResult): void {
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;
@@ -530,7 +529,7 @@ function handleDelete(item: WfTemplateResult): void {
 }
 
 .wf-grid {
-  height: calc(100vh - #{$nav-height} - 175px);
+  min-height: 0;
   overflow-y: auto;
   padding-top: 6px;
   display: grid;
@@ -540,7 +539,7 @@ function handleDelete(item: WfTemplateResult): void {
 }
 
 .empty-grid {
-  height: calc(100vh - #{$nav-height} - 175px);
+  min-height: 0;
 }
 
 .drawer-footer {

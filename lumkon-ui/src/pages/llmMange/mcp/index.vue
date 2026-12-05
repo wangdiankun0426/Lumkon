@@ -1,6 +1,5 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部头部 -->
+  <div class="app-container is-fill">
     <div class="mcp-header">
       <div class="mcp-header-left">
         <div class="mcp-header-title">
@@ -28,7 +27,7 @@
 
     <!-- MCP 卡片网格 -->
     <div
-        class="mcp-grid info-card-grid"
+        class="mcp-grid info-card-grid fill-body"
         v-if="mcpList.length"
     >
       <info-card
@@ -42,24 +41,24 @@
           :actions="cardActions(item)"
       />
     </div>
-    <!-- 空状态 -->
     <el-empty
-        class="empty-grid"
+        class="empty-grid fill-body"
         v-else
         :description="keyword ? '未找到匹配的服务' : '暂无 MCP 服务'"
         :image-size="120"
     />
-    <!-- 分页 -->
-    <el-pagination
-        :current-page="query.pageNo"
-        :page-size="query.pageSize"
-        :page-sizes="pageSizes"
-        :background="true"
-        layout="total, sizes, prev, pager, next, jumper"
-        :total="total"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
-    />
+    <div class="card-pagination">
+      <el-pagination
+          :current-page="query.pageNo"
+          :page-size="query.pageSize"
+          :page-sizes="pageSizes"
+          :background="true"
+          layout="total, sizes, prev, pager, next, jumper"
+          :total="total"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+      />
+    </div>
 
     <!-- 新增 / 修改 MCP 服务表单抽屉 -->
     <el-drawer
@@ -336,13 +335,11 @@ const mcpList = ref<McpRow[]>([])
 const total = ref<number>(0)
 const pageSizes = [15, 30, 50]
 const keyword = ref<string>('')
-// 分页查询条件
 const query = ref<McpQuery>({
   pageNo: 1,
   pageSize: 15,
 })
 
-// 表单
 const formVisible = ref<boolean>(false)
 const formTitle = ref<string>('')
 const formRef = ref<FormInstance | null>(null)
@@ -609,7 +606,7 @@ function handleSubmit(): void {
     const data = buildSubmitData()
     const api = data.id ? updateMcpAPI : createMcpAPI
     api(data).then(res => {
-      // 需区分 2202 名称重复码，保留内联判断不用 isOk
+      // 需区分 2202 名称重复码，保留内联判断
       if (res && res.code === 200) {
         ElMessage.success(data.id ? '修改成功' : '创建成功')
         handleCloseForm()
@@ -651,7 +648,7 @@ function buildSubmitData(): McpSaveParams {
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;
@@ -685,7 +682,7 @@ function buildSubmitData(): McpSaveParams {
 }
 
 .mcp-grid {
-  height: calc(100vh - #{$nav-height} - 175px);
+  min-height: 0;
   overflow-y: auto;
   padding-top: 6px;
   display: grid;
@@ -695,7 +692,7 @@ function buildSubmitData(): McpSaveParams {
 }
 
 .empty-grid {
-  height: calc(100vh - #{$nav-height} - 175px);
+  min-height: 0;
 }
 
 .drawer-footer {

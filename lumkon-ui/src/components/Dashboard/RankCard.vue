@@ -86,7 +86,7 @@ function typeText(type: string | undefined): string {
 .rank-card {
   display: flex;
   flex-direction: column;
-  height: 320px;
+  height: $dash-panel-height;
   overflow: hidden;
   padding: $spacing-md;
   background-color: $bg-card;

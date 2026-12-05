@@ -40,11 +40,14 @@ $transition-normal: all 0.25s ease;
 
 $spacing-xs:   4px;
 $spacing-sm:   8px;
-$spacing-md:   16px;
-$spacing-lg:   24px;
-$spacing-xl:   32px;
+$spacing-md:   12px;
+$spacing-lg:   18px;
+$spacing-xl:   24px;
 
 $nav-height:   58px;
+
+// 并排图表面板统一高度，避免卡片高度不齐
+$dash-panel-height: 300px;
 
 // 左侧菜单栏宽度，与 railUtil.js 的 railWidth / railWidthMini 保持同值
 $sidebar-width: 82px;

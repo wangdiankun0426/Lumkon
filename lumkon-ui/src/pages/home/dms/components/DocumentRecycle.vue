@@ -4,7 +4,7 @@
       <el-table
           :data="recycleDocuments"
           size="small"
-          height="calc(100vh - 280px)"
+          height="100%"
       >
         <el-table-column
             label="名称"
@@ -197,6 +197,8 @@ function handlePurge(row: DocumentRecycleRow): void {
 <style scoped lang="scss">
 .kd-related-body {
   display: flex;
+  height: 100%;
+  min-height: 0;
 }
 
 .kd-related-card {
@@ -204,6 +206,7 @@ function handlePurge(row: DocumentRecycleRow): void {
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   padding: $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
@@ -211,7 +214,13 @@ function handlePurge(row: DocumentRecycleRow): void {
   box-shadow: $shadow-card;
 }
 
+.kd-related-card > :deep(.el-table) {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
 .kd-related-pagination {
+  flex: none;
   justify-content: flex-end;
   margin-top: $spacing-sm;
 }

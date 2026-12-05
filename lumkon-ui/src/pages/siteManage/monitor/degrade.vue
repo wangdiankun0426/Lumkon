@@ -31,7 +31,7 @@
       <el-col :span="24">
         <el-card
             shadow="never"
-            class="monitor-card"
+            class="monitor-card is-fill"
         >
           <template #header><div class="monitor-card__title"><el-icon><TrendCharts /></el-icon>降级次数 / 触发率</div></template>
           <div
@@ -45,7 +45,7 @@
     <div class="monitor-stack degrade-stack">
       <el-card
           shadow="never"
-          class="monitor-card"
+          class="monitor-card is-fill"
       >
         <template #header>
           <div class="monitor-card__header">
@@ -56,7 +56,7 @@
           <el-table
               :data="pagedPointStats"
               size="small"
-              height="calc(100vh - 800px)"
+              height="100%"
           >
             <el-table-column
                 prop="pointName"
@@ -151,7 +151,7 @@ const { elRef: trendElRef, setOption: setTrendOption } = useChart()
 
 let timer: ReturnType<typeof setInterval> | undefined
 
-// 主题切换后重建 option，图表色取自构建期 CSS 变量计算值
+// 主题切换后重建 option，图表色取自计算后的 CSS 变量
 function handleThemeChange(): void {
   renderTrendChart()
 }
@@ -161,7 +161,7 @@ onMounted(async () => {
   if (isOk(nodeRes)) nodeList.value = nodeRes.data || []
   const defaultNode = nodeList.value.find(node => node.online)
   if (defaultNode && !nodeKey.value) {
-    // 默认选中第一个在线节点，nodeKey watcher 会触发首次加载
+    // 默认选中首个在线节点，watcher 触发首次加载
     nodeKey.value = defaultNode.nodeKey ?? ''
   } else {
     loadData()
@@ -263,7 +263,7 @@ function renderTrendChart(): void {
 }
 
 .degrade-stack {
-  flex: none;
+  flex: 1 0 auto;
 }
 
 .degrade-pagination {

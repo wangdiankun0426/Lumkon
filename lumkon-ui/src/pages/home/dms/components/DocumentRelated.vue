@@ -12,7 +12,7 @@
           <el-table
               :data="relatedFollowDocuments"
               size="small"
-              height="calc(100vh - 320px)"
+              height="100%"
           >
             <el-table-column
                 label="名称"
@@ -102,7 +102,7 @@
           <el-table
               :data="[]"
               size="small"
-              height="calc(100vh - 320px)"
+              height="100%"
           >
             <el-table-column
                 prop="name"
@@ -139,7 +139,7 @@
           <el-table
               :data="[]"
               size="small"
-              height="calc(100vh - 320px)"
+              height="100%"
           >
             <el-table-column
                 prop="name"
@@ -258,6 +258,8 @@ function handleUnfollow(row: DocumentFollowRow): void {
 <style scoped lang="scss">
 .kd-related-body {
   display: flex;
+  height: 100%;
+  min-height: 0;
 }
 
 .kd-related-card {
@@ -265,6 +267,7 @@ function handleUnfollow(row: DocumentFollowRow): void {
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   padding: $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
@@ -282,9 +285,22 @@ function handleUnfollow(row: DocumentFollowRow): void {
     flex: 1;
     min-height: 0;
   }
+
+  :deep(.el-tab-pane) {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  :deep(.el-tab-pane) > .el-table {
+    flex: 1 1 0;
+    min-height: 0;
+  }
 }
 
 .kd-related-pagination {
+  flex: none;
   justify-content: flex-end;
   margin-top: $spacing-sm;
 }

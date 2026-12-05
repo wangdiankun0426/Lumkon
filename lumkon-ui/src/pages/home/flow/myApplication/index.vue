@@ -1,12 +1,12 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部概览 -->
+  <div class="app-container is-fill">
     <flow-list-header
         title="我的申请"
         subtitle="查看我发起的流程，跟踪审批进度"
     />
     <!--流程实例列表-->
     <flow-table
+        class="fill-body"
         ref="flowTableRef"
         :fetch-list="fetchList"
         :tail-columns="tailColumns"
@@ -216,7 +216,7 @@ function handleCloseFlowDetail(): void {
   flowDetailVisible.value = false;
   instanceId.value = undefined;
   nodeId.value = undefined;
-  // 位运算展示条件用 0 表示无权限，与 undefined 语义一致
+  // 展示条件用 0 表示无权限，与 undefined 语义一致
   nodePermission.value = 0;
   instanceStatus.value = undefined;
   instanceCreatedBy.value = undefined;
@@ -263,7 +263,6 @@ function handleOpenInstance(id?: number): void {
       flowDetailVisible.value = true;
       return ;
     }
-    // 给模板中的字段赋值
     const codes = values.map(item => item.code);
     formJson.value.widgetList.forEach(widget => {
       const index = codes.indexOf(widget.config.code);

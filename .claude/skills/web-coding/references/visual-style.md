@@ -20,8 +20,8 @@
 ### 1.2 布局与留白
 
 - **贴边铺满**：面板顶到底、左右贴屏、内侧贴主内容区；内容页统一用 `.app-container`（现状 `padding: 10px`，卡片之间保留一层灰底缝隙），全屏外壳与设计器画布除外。
-- **间距小**：内边距用 `$spacing-sm`(8px)，慎用 `$spacing-md`(16px)。
-- **间距对称**：框内上下等距，内容既不贴头也不贴底。`el-row` 是 flex 容器、子项外边距**不折叠**，`el-form-item` 自带的 `margin-bottom: 14px` 会留在框内撑出多余留白，需要时 `:deep(.el-col .el-form-item) { margin-bottom: 0; }` 归零并改用 `padding`。
+- **间距刻度**：`$spacing-sm`(8px) / `$spacing-md`(12px) / `$spacing-lg`(18px) / `$spacing-xl`(24px)，已全局收紧一档；内边距优先 `$spacing-sm`(8px)，区块/卡片内边距用 `$spacing-md`(12px)，页面头卡统一 `padding: $spacing-sm $spacing-md`(8px 12px)，禁止再回退到 16/24/32px。
+- **间距对称**：框内上下等距，内容既不贴头也不贴底。`el-row` 是 flex 容器、子项外边距**不折叠**，`el-form-item` 自带的 `margin-bottom: 12px` 会留在框内撑出多余留白，需要时 `:deep(.el-col .el-form-item) { margin-bottom: 0; }` 归零并改用 `padding`。
 - **宽度两头钳制**：`min-width` + `max-width` 一起写，避免大屏出现大面积空白；面板宽度用百分比 + 钳制，例 `width: 11%; min-width: 136px; max-width: 152px`。
 - **按钮宁窄不松**：设宽度上限并居中（`grid-template-columns: minmax(0, 120px); justify-content: center`），不撑满容器。
 - **注意全局兄弟外边距**：`element.scss` 有 `.el-button+.el-button { margin-left: 8px }`，在 grid/flex 布局中会让非首项整体偏移，需显式归零。

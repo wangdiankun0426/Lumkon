@@ -1,6 +1,5 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部头部 -->
+  <div class="app-container is-fill">
     <div class="agent-header">
       <div class="agent-header-left">
         <div class="agent-header-title">
@@ -27,7 +26,7 @@
 
     <!-- Agent卡片网格 -->
     <div
-        class="agent-grid info-card-grid"
+        class="agent-grid info-card-grid fill-body"
         v-if="agents.length"
     >
       <info-card
@@ -40,24 +39,24 @@
           :actions="cardActions(agent)"
       />
     </div>
-    <!-- 空状态 -->
     <el-empty
-        class="empty-grid"
+        class="empty-grid fill-body"
         v-else
         :description="keyword ? '未找到匹配的 Agent' : '暂无 Agent'"
         :image-size="120"
     />
-    <!-- 分页 -->
-    <el-pagination
-        :current-page="query.pageNo"
-        :page-size="query.pageSize"
-        :page-sizes="pageSizes"
-        :background="true"
-        layout="total, sizes, prev, pager, next, jumper"
-        :total="total"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
-    />
+    <div class="card-pagination">
+      <el-pagination
+          :current-page="query.pageNo"
+          :page-size="query.pageSize"
+          :page-sizes="pageSizes"
+          :background="true"
+          layout="total, sizes, prev, pager, next, jumper"
+          :total="total"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+      />
+    </div>
 
     <!-- 新增 / 修改 Agent 表单抽屉 -->
     <el-drawer
@@ -453,13 +452,11 @@ const agents = ref<AgentRow[]>([])
 const total = ref<number>(0)
 const pageSizes = [15, 30, 50]
 const keyword = ref<string>('')
-// 分页查询条件
 const query = ref<AgentQuery>({
   pageNo: 1,
   pageSize: 15,
 })
 
-// 新增 / 修改 表单
 const formVisible = ref<boolean>(false)
 const formTitle = ref<string>('')
 const formRef = ref<FormInstance | null>(null)
@@ -472,17 +469,16 @@ const formRules: FormRules<AgentForm> = {
   maxToolCalls: [{ required: true, trigger: 'blur', message: '请输入工具调用上限' }],
 }
 
-// 工具选项
 const toolOptions: ToolOption[] = [
   { label: '检索知识库', value: 'search_kb' },
   { label: '检索知识图谱', value: 'search_kg' },
   { label: '检索社区报告', value: 'search_community' },
 ]
 
-// 选项行 id 由后端列表接口必返，收窄为必填以对齐 el-option value 约束
+// id 后端必返，收窄为必填以对齐 el-option
 type WithId<T> = T & { id: number }
 
-// 语言模型 / 知识库 / 知识图谱 / MCP / 技能 / 工作流 选项
+// 模型/知识库/图谱/MCP/技能/工作流选项
 const modelOptions = ref<WithId<ModelRow>[]>([])
 const kbOptions = ref<WithId<KnowledgeRow>[]>([])
 const graphOptions = ref<WithId<KgGraphRow>[]>([])
@@ -624,7 +620,7 @@ function cardActions(agent: AgentRow): CardAction[] {
 function loadModelOptions(): void {
   pageModelListAPI({ page: false, type: 1 }).then(res => {
     if (!isOk(res) || !res.data) return
-    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
+    // 主键后端必返，DTO 基类声明可空，断言 WithId 收窄
     modelOptions.value = (res.data.rows || []) as WithId<ModelRow>[]
   })
 }
@@ -635,7 +631,7 @@ function loadModelOptions(): void {
 function loadKbOptions(): void {
   pageKnowledgeListAPI({ page: false }).then(res => {
     if (!isOk(res) || !res.data) return
-    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
+    // 主键后端必返，DTO 基类声明可空，断言 WithId 收窄
     kbOptions.value = (res.data.rows || []) as WithId<KnowledgeRow>[]
   })
 }
@@ -646,7 +642,7 @@ function loadKbOptions(): void {
 function loadGraphOptions(): void {
   pageGraphListAPI({ page: false }).then(res => {
     if (!isOk(res) || !res.data) return
-    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
+    // 主键后端必返，DTO 基类声明可空，断言 WithId 收窄
     graphOptions.value = (res.data.rows || []) as WithId<KgGraphRow>[]
   })
 }
@@ -657,7 +653,7 @@ function loadGraphOptions(): void {
 function loadMcpOptions(): void {
   pageMcpListAPI({ page: false }).then(res => {
     if (!isOk(res) || !res.data) return
-    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
+    // 主键后端必返，DTO 基类声明可空，断言 WithId 收窄
     mcpOptions.value = (res.data.rows || []) as WithId<McpRow>[]
   })
 }
@@ -668,7 +664,7 @@ function loadMcpOptions(): void {
 function loadSkillOptions(): void {
   pageSkillListAPI({ page: false, status: 1 }).then(res => {
     if (!isOk(res) || !res.data) return
-    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
+    // 主键后端必返，DTO 基类声明可空，断言 WithId 收窄
     skillOptions.value = (res.data.rows || []) as WithId<SkillRow>[]
   })
 }
@@ -677,12 +673,12 @@ function loadSkillOptions(): void {
  * 加载工作流选项列表，仅已发布且启用的工作流可作为工具
  */
 function loadWorkflowOptions(): void {
-  // page 为 BaseQuery 分页开关，api 层查询类型未声明，交叉类型补充入参
+  // page 为 BaseQuery 分页开关，查询类型未声明，用交叉类型补充入参
   const params: WfTemplateQuery & { page?: boolean } = { page: false }
   pageWorkflowListAPI(params).then(res => {
     if (!isOk(res) || !res.data) return
     const rows = res.data.rows || []
-    // 列表行后端必返主键，筛出已发布行后主键仍在，断言 WithId 保证取值非空
+    // 主键后端必返，筛出已发布行后仍在，断言 WithId 收窄
     workflowOptions.value = rows.filter(w => w.status === 1 && w.revId) as WithId<WfTemplateResult>[]
   })
 }
@@ -744,7 +740,7 @@ function handleCloseForm(): void {
 function handleSubmitForm(): void {
   formRef.value?.validate(valid => {
     if (!valid) return
-    // 后端契约为逗号分隔字符串，与 tools/skills 一致统一在提交处 join(',')
+    // 后端契约为逗号分隔字符串，提交处统一 join
     const data: AgentSaveParams = {
       id: form.value.id,
       name: form.value.name,
@@ -808,7 +804,7 @@ function handleDelete(agent: AgentRow): void {
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;
@@ -842,7 +838,7 @@ function handleDelete(agent: AgentRow): void {
 }
 
 .agent-grid {
-  height: calc(100vh - #{$nav-height} - 175px);
+  min-height: 0;
   overflow-y: auto;
   padding-top: 6px;
   display: grid;
@@ -851,7 +847,7 @@ function handleDelete(agent: AgentRow): void {
   align-content: start;
 }
 .empty-grid {
-  height: calc(100vh - #{$nav-height} - 175px);
+  min-height: 0;
 }
 
 .drawer-footer {

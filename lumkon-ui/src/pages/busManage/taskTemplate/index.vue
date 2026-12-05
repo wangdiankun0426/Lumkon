@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app-container is-fill">
     <div class="template-container">
       <!--左侧任务模板列表-->
       <div class="template-left">
@@ -27,7 +27,7 @@
           </div>
         </div>
         <div
-            class="template-grid info-card-grid"
+            class="template-grid info-card-grid fill-body"
             v-if="templateList.length"
         >
           <div
@@ -49,7 +49,7 @@
             :description="templateQuery.name ? '未找到匹配的任务模板' : '暂无任务模板'"
             :image-size="100"
         />
-        <div class="template-pagination">
+        <div class="card-pagination">
           <el-pagination
               :current-page="templateQuery.pageNo"
               :page-size="templateQuery.pageSize"
@@ -73,6 +73,7 @@
         :close-on-click-modal="false"
         @closed="handleCloseParamDrawer"
     >
+      <div class="drawer-fill">
       <div class="panel-header">
         <el-button
             v-hasPermi="['task:templateParam:create']"
@@ -83,7 +84,7 @@
         </el-button>
       </div>
       <el-table
-          height="calc(100vh - 160px)"
+          height="100%"
           :data="paramList"
           v-loading="paramLoading"
       >
@@ -130,6 +131,7 @@
           </template>
         </el-table-column>
       </el-table>
+      </div>
     </el-drawer>
 
     <!--任务模板表单抽屉-->
@@ -663,7 +665,7 @@ function handleCloseParamDrawer(): void {
   align-items: center;
   gap: $spacing-md;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;
@@ -710,11 +712,5 @@ function handleCloseParamDrawer(): void {
 
 .template-empty {
   flex: 1;
-}
-
-.template-pagination {
-  flex-shrink: 0;
-  align-self: flex-end;
-  margin-top: $spacing-md;
 }
 </style>

@@ -53,7 +53,8 @@
           ref="tenantTableRef"
           v-loading="loading"
           highlight-current-row
-          height="calc(100vh - 285px)"
+          class="tenant-table"
+          height="100%"
           @current-change="selectTenantRow"
       >
         <el-table-column
@@ -133,6 +134,7 @@
       </el-table>
 
       <el-pagination
+          class="panel-pagination"
           v-model:current-page="query.pageNo"
           v-model:page-size="query.pageSize"
           :total="total"
@@ -168,7 +170,8 @@
       <el-table
           :data="tenantUserList"
           v-loading="userLoading"
-          height="calc(100vh - 160px)"
+          class="tenant-user-table"
+          height="100%"
       >
         <el-table-column
             label=""
@@ -242,6 +245,7 @@
       </el-table>
 
       <el-pagination
+          class="panel-pagination"
           v-model:current-page="tenantUserQuery.pageNo"
           v-model:page-size="tenantUserQuery.pageSize"
           :total="tenantUserTotal"
@@ -500,19 +504,16 @@ const tenantTableRef = ref<TableInstance | null>(null);
 const total = ref<number>(0);
 const loading = ref<boolean>(false);
 const query = ref<TenantQuery>({ pageNo: 1, pageSize: 10, name: undefined });
-// 当前选中的租户
 const currentTenantId = ref<number | null>(null);
 const currentTenantName = ref<string>('');
 // 已选待加入用户 ID 数组
 const selectedUserIds = ref<number[]>([]);
 // 用户下拉组件引用，用于新建用户后刷新可选项
 const selectUserRef = ref<SelectUserExpose | null>(null);
-// 性别选项
 const sexOptions = [
   { value: 1, label: '男' },
   { value: 2, label: '女' }
 ];
-// 右侧租户用户数据
 const tenantUserList = ref<TenantUserRow[]>([]);
 const tenantUserTotal = ref<number>(0);
 const userLoading = ref<boolean>(false);
@@ -525,7 +526,6 @@ const formRules: FormRules<TenantForm> = {
   name: [{ required: true, trigger: 'blur', message: '请输入租户名称' }],
   accountCount: [{ required: true, trigger: 'blur', message: '请输入账号数量' }],
 };
-// 新建用户表单
 const userFormVisible = ref<boolean>(false);
 const userFormRef = ref<FormInstance | null>(null);
 const userForm = ref<UserForm>({ name: undefined, loginName: undefined, phone: undefined, email: undefined, sex: 1, status: 1 });
@@ -533,7 +533,6 @@ const userFormRules: FormRules<UserForm> = {
   name: [{ required: true, trigger: 'blur', message: '请输入用户名' }],
   loginName: [{ required: true, trigger: 'blur', message: '请输入登录名' }],
 };
-// 租户菜单配置
 const tenantMenuFormVisible = ref<boolean>(false);
 const tenantMenuFormTitle = ref<string>('');
 const tenantMenuForm = ref<TenantMenuFormState>({ tenantId: undefined, tenantName: '' });
@@ -634,7 +633,7 @@ function getTenantUserList(): void {
  * @param userIds 选中的用户id集合
  */
 function submitAddUser(userIds?: number | string | (number | string)[] | null): void {
-  // 多选场景为 id 数组，标量按单元素收口，与组件值域对齐
+  // 多选为 id 数组，标量按单元素收口
   const list = Array.isArray(userIds) ? userIds : (userIds === null || userIds === undefined ? [] : [userIds]);
   if (currentTenantId.value == null || list.length === 0) {
     return;
@@ -783,7 +782,7 @@ function checkAllTenantMenu(checked: boolean): void {
     tenantMenuTreeRef.value.setCheckedKeys([]);
     return;
   }
-  // 联动模式只设叶子节点，父节点由 el-tree 自动推导，避免半选父被全选
+  // 联动只设叶子节点，父节点由 el-tree 推导，避免半选父被全选
   tenantMenuTreeRef.value.setCheckedKeys(tenantMenuLeafIds.value);
 }
 
@@ -795,7 +794,7 @@ function applyTenantMenuChecked(menuIds: number[]): void {
   if (!tenantMenuTreeRef.value) {
     return;
   }
-  // 联动模式只回填叶子节点，父节点由 el-tree 自动推导
+  // 只回填叶子节点，父节点由 el-tree 推导
   const leafIdSet = new Set(tenantMenuLeafIds.value);
   const leafChecked = menuIds.filter(id => leafIdSet.has(id));
   tenantMenuTreeRef.value.setCheckedKeys(leafChecked);
@@ -809,7 +808,7 @@ function collectCheckedTenantMenuIds(): number[] {
   if (!tenantMenuTreeRef.value) {
     return [];
   }
-  // el-tree 键类型为 string|number，本树节点 id 均为数值
+  // el-tree 键类型为 string|number，本树 id 均为数值
   const checkedKeys = tenantMenuTreeRef.value.getCheckedKeys() as number[];
   const halfCheckedKeys = tenantMenuTreeRef.value.getHalfCheckedKeys() as number[];
   return [...checkedKeys, ...halfCheckedKeys];
@@ -856,7 +855,7 @@ function submitTenantMenuForm(): void {
     return;
   }
   const menuIds = collectCheckedTenantMenuIds();
-  // 菜单 id 以逗号串传递，后端绑定为 List<Long>
+  // 菜单 id 以逗号串传递，后端绑定 List<Long>
   const data: TenantMenuSaveForm = {
     id: tenantMenuForm.value.tenantId,
     menuIds: menuIds.join(','),
@@ -1023,20 +1022,40 @@ function openConfig(row: Partial<TenantRow>): void {
 <style scoped lang="scss">
 .app-container {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: $spacing-md;
   height: calc(100vh - $nav-height);
   overflow: hidden;
 }
+// 两栏为 flex 列，分页靠右由 .panel-pagination 提供
+.tenant-box,
+.tenant-user-box {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  > * {
+    flex: none;
+  }
+}
 .tenant-box {
   flex: 0 0 55%;
   width: 55%;
-  min-width: 0;
+
+  > :deep(.tenant-table) {
+    flex: 1 1 0;
+    min-height: 0;
+  }
 }
 .tenant-user-box {
   flex: 1 1 45%;
   width: 45%;
-  min-width: 0;
+
+  > :deep(.tenant-user-table) {
+    flex: 1 1 0;
+    min-height: 0;
+  }
 }
 .query-filter {
   margin-bottom: $spacing-sm;

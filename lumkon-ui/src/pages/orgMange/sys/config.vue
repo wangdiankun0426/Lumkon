@@ -1,9 +1,10 @@
 <template>
-  <div class="app-container">
+  <div class="app-container is-fill">
     <el-table
         :data="list"
         v-loading="loading"
-        height="calc(100vh - 135px)"
+        class="fill-body"
+        height="100%"
     >
       <el-table-column
           prop="name"

@@ -1,6 +1,5 @@
 <template>
-  <div class="app-container">
-    <!--查询条件-->
+  <div class="app-container is-fill">
     <el-card class="query-filter">
       <el-form
           :model="messageQuery"
@@ -43,7 +42,6 @@
         </el-row>
       </el-form>
     </el-card>
-    <!--操作按钮-->
     <div class="query-actions">
       <el-button
           type="primary"
@@ -71,7 +69,8 @@
     <el-table
         :data="messageList"
         highlight-current-row
-        height="calc(100vh - 240px)">
+        class="fill-body"
+        height="100%">
       <el-table-column
           prop="id"
           label="编号"
@@ -160,7 +159,6 @@
         </template>
       </el-table-column>
     </el-table>
-    <!--分页组件-->
     <div>
       <el-pagination
           :current-page="messageQuery.pageNo"

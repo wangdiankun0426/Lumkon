@@ -1,12 +1,12 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部概览 -->
+  <div class="app-container is-fill">
     <flow-list-header
         title="我的待办"
         subtitle="集中处理待我审批的流程事务"
     />
     <!--流程实例列表-->
     <flow-table
+        class="fill-body"
         ref="flowTableRef"
         :fetch-list="fetchList"
         :tail-columns="tailColumns"
@@ -181,7 +181,7 @@ const handleApprovalFlowInstance = (status: number): void => {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     inputType: 'textarea',
-    // inputProps 在 Element Plus 运行时无效（消息框内部不读取），删除以对齐类型
+    // inputProps 在 EP 运行时无效，删除以对齐类型
     inputPattern: /\S/,
     inputErrorMessage: '审批原因不能为空'
   }).then(({ value }) => {
@@ -202,7 +202,6 @@ const handleApprovalFlowInstance = (status: number): void => {
       }
     })
   }).catch(() => {
-    // 用户取消操作
   });
 }
 
@@ -292,7 +291,7 @@ function handleCloseFlowDetail(): void {
   bpmJson.value = {};
   nodes.value = [];
   nodeId.value = undefined;
-  // 位运算展示条件用 0 表示无权限，与 undefined 语义一致
+  // 展示条件用 0 表示无权限，与 undefined 语义一致
   nodePermission.value = 0;
   instanceId.value = undefined;
   flowDetailVisible.value = false;
@@ -335,7 +334,6 @@ function handleOpenInstance(id?: number): void {
       flowDetailVisible.value = true;
       return ;
     }
-    // 给模板中的字段赋值
     const codes = values.map(item => item.code);
     formJson.value.widgetList.forEach(widget => {
       const index = codes.indexOf(widget.config.code);

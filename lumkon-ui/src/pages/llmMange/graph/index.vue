@@ -1,6 +1,5 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部头部 -->
+  <div class="app-container is-fill">
     <div class="graph-header">
       <div class="graph-header-left">
         <div class="graph-header-title">
@@ -28,7 +27,7 @@
 
     <!-- 知识图谱卡片网格 -->
     <div
-        class="graph-grid info-card-grid"
+        class="graph-grid info-card-grid fill-body"
         v-if="graphList.length">
       <info-card
           v-for="item in graphList"
@@ -40,25 +39,25 @@
           :actions="cardActions(item)"
       />
     </div>
-    <!-- 空状态 -->
     <el-empty
-        class="empty-grid"
+        class="empty-grid fill-body"
         v-else
         :description="keyword ? '未找到匹配的知识图谱' : '暂无知识图谱'"
         :image-size="120"
     />
 
-    <!-- 分页 -->
-    <el-pagination
-        :current-page="query.pageNo"
-        :page-size="query.pageSize"
-        :page-sizes="pageSizes"
-        :background="true"
-        layout="total, sizes, prev, pager, next, jumper"
-        :total="total"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
-    />
+    <div class="card-pagination">
+      <el-pagination
+          :current-page="query.pageNo"
+          :page-size="query.pageSize"
+          :page-sizes="pageSizes"
+          :background="true"
+          layout="total, sizes, prev, pager, next, jumper"
+          :total="total"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+      />
+    </div>
     <!-- 新增 / 修改 知识图谱表单抽屉 -->
     <el-drawer
         v-model="formVisible"
@@ -564,7 +563,6 @@ const graphList = ref<GraphCardRow[]>([])
 const total = ref<number>(0)
 const pageSizes = [15, 30, 50]
 const keyword = ref<string>('')
-// 分页查询条件
 const query = ref<KgGraphPageQuery>({
   pageNo: 1,
   pageSize: 15,
@@ -572,7 +570,6 @@ const query = ref<KgGraphPageQuery>({
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null
 
-// 新增 / 修改 表单
 const formVisible = ref<boolean>(false)
 const formTitle = ref<string>('')
 const formRef = ref<FormInstance | null>(null)
@@ -618,10 +615,9 @@ const formRules: FormRules<GraphForm> = {
   ],
 };
 
-// 选项行 id 由后端列表接口必返，收窄为必填以对齐 el-option value 约束
+// id 后端必返，收窄为必填以对齐 el-option
 type WithId<T> = T & { id: number };
 
-// 抽取模型选项
 const extractModelOptions = ref<WithId<ModelRow>[]>([]);
 
 // 重抽与消解按图谱 id 记录进行中状态
@@ -663,7 +659,7 @@ watch(keyword, () => {
 function loadExtractModelOptions(): void {
   pageModelListAPI({ page: false, type: 1 }).then(res => {
     if (!isOk(res) || !res.data) return;
-    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
+    // 主键后端必返，DTO 基类声明可空，断言 WithId 收窄
     extractModelOptions.value = (res.data.rows || []) as WithId<ModelRow>[];
   });
 }
@@ -766,7 +762,7 @@ function handleOpenRelation(item: GraphCardRow): void {
 function parseEntityTypeSchema(schemaStr: string | undefined): EntityTypeRow[] {
   if (!schemaStr) return []
   const parsed = tryParseAs<unknown>(schemaStr)
-  // tryParseAs 返回 unknown，确认数组后按 schema 约定结构断言为实体类型数组
+  // tryParseAs 返回 unknown，确认数组后按约定结构断言
   return Array.isArray(parsed) ? parsed as EntityTypeRow[] : []
 }
 
@@ -778,7 +774,7 @@ function parseEntityTypeSchema(schemaStr: string | undefined): EntityTypeRow[] {
 function parseRelationTypeSchema(schemaStr: string | undefined): RelationTypeRow[] {
   if (!schemaStr) return []
   const parsed = tryParseAs<unknown>(schemaStr)
-  // tryParseAs 返回 unknown，确认数组后按 schema 约定结构断言为关系类型数组
+  // tryParseAs 返回 unknown，确认数组后按约定结构断言
   return Array.isArray(parsed) ? parsed as RelationTypeRow[] : []
 }
 
@@ -879,7 +875,7 @@ function handleSubmitForm(): void {
       });
     } else {
       updateGraphAPI(data).then(res => {
-        // 成功分支还要读 message 里的重抽建议，保留内联判断不用 isOk
+        // 成功分支需读 message 的重抽建议，保留内联判断
         if (!res || res.code !== 200) return;
         ElMessage.success('修改成功');
         handleCloseForm();
@@ -970,7 +966,7 @@ function handleResolve(item: GraphCardRow): void {
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;
@@ -1004,7 +1000,7 @@ function handleResolve(item: GraphCardRow): void {
 }
 
 .graph-grid {
-  height: calc(100vh - #{$nav-height} - 175px);
+  min-height: 0;
   overflow-y: auto;
   padding-top: 6px;
   display: grid;
@@ -1013,7 +1009,7 @@ function handleResolve(item: GraphCardRow): void {
   align-content: start;
 }
 .empty-grid {
-  height: calc(100vh - #{$nav-height} - 175px);
+  min-height: 0;
 }
 
 .drawer-footer {

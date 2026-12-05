@@ -84,6 +84,56 @@ body {
     box-sizing: border-box;
 }
 
+// 纵向填满：中间表格吃剩余高度，分页保持内容高度，避免写死 calc 后留白
+.app-container.is-fill {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    > * {
+        flex: none;
+    }
+
+    > .fill-body {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+
+    > .el-pagination {
+        align-self: flex-end;
+    }
+}
+
+// 卡片网格页分页：固定内容高度并靠右下
+.card-pagination {
+    flex: none;
+    align-self: flex-end;
+    margin-top: $spacing-md;
+}
+
+// 分栏/面板内分页：flex 子项下 float 失效，显式靠右
+.panel-pagination {
+    flex: none;
+    align-self: flex-end;
+}
+
+// 抽屉/弹窗内容装满：包裹层撑满，表格吃剩余高度，工具栏与分页保持内容高度
+.drawer-fill {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+
+    > * {
+        flex: none;
+    }
+
+    > .el-table {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+}
+
 html.dark {
   .v-md-editor {
     background-color: $app-bg-card;

@@ -7,6 +7,7 @@
       :before-close="handleCloseDrawer"
       :close-on-click-modal="false"
   >
+    <div class="drawer-fill">
     <div class="key-toolbar">
       <el-button
           v-hasPermi="['llm:providerKey:create']"
@@ -25,7 +26,7 @@
     <el-table
         :data="keyList"
         v-loading="loading"
-        height="calc(100vh - 240px)"
+        height="100%"
     >
       <el-table-column
           prop="keyMask"
@@ -103,6 +104,7 @@
         @size-change="handleSizeChange"
         @current-change="handleCurrentChange"
     />
+    </div>
 
     <el-drawer
         v-model="formVisible"

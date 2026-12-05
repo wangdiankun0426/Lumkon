@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app-container is-fill">
     <el-card class="query-filter">
       <el-form
           :model="filters"
@@ -143,7 +143,6 @@
         </el-row>
       </el-form>
     </el-card>
-    <!--操作按钮-->
     <div class="query-actions">
       <el-button
           v-if="isAuth"
@@ -170,7 +169,8 @@
         :data="records"
         row-key="eventId"
         highlight-current-row
-        height="calc(100vh - 294px)"
+        class="fill-body"
+        height="100%"
     >
       <el-table-column
           label="发生时间"

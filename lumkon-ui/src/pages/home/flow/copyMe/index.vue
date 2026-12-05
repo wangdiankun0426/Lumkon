@@ -1,12 +1,12 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部概览 -->
+  <div class="app-container is-fill">
     <flow-list-header
         title="抄送给我"
         subtitle="查看他人抄送给我的流程信息"
     />
     <!--抄送列表-->
     <flow-table
+        class="fill-body"
         ref="flowTableRef"
         :fetch-list="fetchList"
         :status-multiple="true"
@@ -79,7 +79,7 @@ async function fetchList(q: FlowTableQuery): Promise<FlowTablePageData> {
  * @param row 行数据
  */
 function handleRowClick(row: FlowInstanceResult | FlowInstanceCopyResult): void {
-  // 抄送行以 instanceId 指向流程实例，普通实例行直接用 id
+  // 抄送行用 instanceId，普通实例行用 id
   const instanceId = 'instanceId' in row ? row.instanceId : row.id;
   handleOpenInstance(instanceId);
 }
@@ -137,7 +137,6 @@ function handleOpenInstance(id?: number): void {
       flowDetailVisible.value = true;
       return;
     }
-    // 给模板中的字段赋值
     const codes = values.map(item => item.code);
     formJson.value.widgetList.forEach(widget => {
       const index = codes.indexOf(widget.config.code);

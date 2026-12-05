@@ -100,13 +100,13 @@ withDefaults(defineProps<Props>(), {
 
   &__icon {
     flex: none;
-    width: 46px;
-    height: 46px;
+    width: 42px;
+    height: 42px;
     border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 24px;
+    font-size: 22px;
     background-color: $app-primary-light;
     color: $color-primary;
 

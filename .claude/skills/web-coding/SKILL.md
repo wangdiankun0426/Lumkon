@@ -78,6 +78,7 @@ description: Lumkon 项目前端 Web（lumkon-ui，Vue3 PC 端）编码规范。
 27. 表头内嵌检索页放重置/查询按钮 —— 没有顶部检索区时这两个按钮无意义，顶部只保留主操作按钮；重置/查询按钮只在顶部查询卡片形态下出现
 28. 表头检索 `enter`/`clear`/`change` 与 `blur` 直接绑同一个加载函数 —— 回车/选择后失焦会重复请求，且加载函数被分页回调复用无法重置页码；每列维护 `lastSearched`（初始 `null`）统一走 `commitXxxSearch()` 去重，另设 `handleSearch()` 设 `pageNo = 1` 后调加载函数，分页回调保持原函数
 29. 把「暂不提供导出/导入」扩大成全局收敛 —— 该口径只针对**统计与监控报表**（成本/模型用量导出 CSV、评估报告导出），删除时前后端一并移除；**业务流程对象与文档的导入导出属于产品能力，不得连带删除**，先例 `api/workflow/template.ts` 的 `exportWorkflowAPI`/`importWorkflowAPI`（后端 `workflow/export`、`workflow/import`）与文档压缩包导入 `views/dms/document/ZipImportDrawer.vue`
+30. 表格/列表高度写死 `calc(100vh - Npx)` —— 页头、查询卡、间距任何一处变化都会让分页下方留白或内容被裁；菜单页根容器用 `app-container is-fill`、表格 `class="fill-body" height="100%"`，抽屉内用全局 `.drawer-fill` 包裹（`height: 100%`，表格 `flex: 1 1 0`），左右分栏页给两栏各自 flex 列、表格 `flex: 1 1 0`，靠弹性布局吃剩余高度
 
 ## 5. 必须项
 

@@ -1,6 +1,5 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部头部 -->
+  <div class="app-container is-fill">
     <div class="config-header">
       <div class="config-header-left">
         <el-button
@@ -23,7 +22,8 @@
     <el-table
         :data="list"
         v-loading="loading"
-        height="calc(100vh - 200px)"
+        class="fill-body"
+        height="100%"
     >
       <el-table-column
           prop="name"

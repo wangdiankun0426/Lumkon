@@ -1,6 +1,5 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部头部 -->
+  <div class="app-container is-fill">
     <div class="page-header">
       <div class="page-header-left">
         <div class="page-header-title">待审核</div>
@@ -8,12 +7,12 @@
       </div>
     </div>
     <!--待审核实例列表-->
-    <div>
+    <div class="fill-body">
       <el-table
           v-loading="loading"
           :data="list"
           highlight-current-row
-          height="calc(100vh - 235px)"
+          height="100%"
           empty-text="暂无待审核实例"
           @row-click="handleRowOpen"
       >
@@ -76,7 +75,6 @@
         />
       </el-table>
     </div>
-    <!--分页组件-->
     <div>
       <el-pagination
           :current-page="query.pageNo"
@@ -217,7 +215,7 @@ function handleRowOpen(row: WfInstanceReviewResult): void {
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;

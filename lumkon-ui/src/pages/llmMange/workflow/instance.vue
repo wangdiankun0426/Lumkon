@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app-container is-fill">
     <div class="page-header">
       <div class="page-header-left">
         <el-button
@@ -18,7 +18,8 @@
     <el-table
         :data="list"
         highlight-current-row
-        height="calc(100vh - 235px)"
+        class="fill-body"
+        height="100%"
         @row-click="handleOpenDetail"
     >
       <el-table-column
@@ -160,7 +161,6 @@ const list = ref<WfInstanceResult[]>([]);
 const total = ref<number>(0);
 // 当前工作流模板名称，头部标题展示
 const templateName = ref<string>('');
-// 状态选项
 const statusOptions = [
   { label: '运行中', value: 1 },
   { label: '成功', value: 2 },
@@ -305,7 +305,7 @@ function handleOpenDetail(row: WfInstanceResult): void {
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;

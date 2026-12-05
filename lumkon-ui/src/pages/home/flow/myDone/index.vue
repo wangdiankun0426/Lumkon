@@ -1,12 +1,12 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部概览 -->
+  <div class="app-container is-fill">
     <flow-list-header
         title="我的已办"
         subtitle="查看我已审批完成的历史流程"
     />
     <!--流程实例列表-->
     <flow-table
+        class="fill-body"
         ref="flowTableRef"
         :fetch-list="fetchList"
         :tail-columns="tailColumns"
@@ -144,7 +144,6 @@ function handleOpenInstance(id?: number): void {
       flowDetailVisible.value = true;
       return ;
     }
-    // 给模板中的字段赋值
     const codes = values.map(item => item.code);
     formJson.value.widgetList.forEach(widget => {
       const index = codes.indexOf(widget.config.code);

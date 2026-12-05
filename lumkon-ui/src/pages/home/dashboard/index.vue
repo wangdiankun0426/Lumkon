@@ -213,7 +213,6 @@
         </div>
       </div>
 
-      <!-- 底部三块 -->
       <div class="dash-row dash-row--bottom">
         <div class="panel">
           <div class="panel__head">
@@ -407,7 +406,7 @@ const router = useRouter()
 const loading = ref<boolean>(false)
 // 用量趋势独立时间范围，默认近一周
 const trendDays = ref<number>(7)
-// 用量趋势展示维度，both 双线，call 仅调用次数，token 仅 Token 消耗
+// 用量趋势维度：both 双线、call 次数、token 消耗
 const trendMetric = ref<'both' | 'call' | 'token'>('both')
 // 文档上传趋势独立时间范围，默认近一周
 const docTrendDays = ref<number>(7)
@@ -437,7 +436,7 @@ const docTrend = ref<DocumentUploadTrendResult[]>([])
 const followDocuments = ref<FollowDocumentResult[]>([])
 const todoList = ref<FlowInstanceResult[]>([])
 const flowCount = ref<FlowCountResult>({ todoCount: 0, doneCount: 0, applicationCount: 0, copyCount: 0 })
-// 待办数取流程四项统计的 todoCount，全页单一数据源
+// 待办数取流程统计的 todoCount，全页单一数据源
 const todoCount = computed<number>(() => flowCount.value.todoCount || 0)
 // 与我相关选中类型，空表示展示全部
 const selectedFlow = ref<string | null>(null)
@@ -451,7 +450,7 @@ const { elRef: trendChartRef, setOption: setTrendOption } = useChart()
 const { elRef: todoChartRef, setOption: setTodoOption } = useChart()
 const { elRef: docTrendChartRef, setOption: setDocTrendOption } = useChart()
 
-// 趋势图色板，canvas 不识别 CSS 变量故集中管理
+// canvas 不识别 CSS 变量，色板集中管理
 const chartPalette = {
   blue: '#2f7bff',
   cyan: '#22c8d8',
@@ -595,7 +594,7 @@ function toggleTrendMetric(metric: 'call' | 'token'): void {
 }
 
 function renderTrend(): void {
-  // 无数据时仍按日期区间渲染坐标轴与零值曲线，避免图表区域空白
+  // 无数据时仍渲染坐标轴与零值曲线，避免图表空白
   const { labels, fullLabels } = buildDateLabels(trendDays.value)
   const map: Record<string, TrendPoint> = {}
   fullLabels.forEach(full => {
@@ -689,7 +688,7 @@ function renderTrend(): void {
 }
 
 function renderDocTrend(): void {
-  // 无数据时仍按日期区间渲染坐标轴与零值曲线，避免图表区域空白
+  // 无数据时仍渲染坐标轴与零值曲线，避免图表空白
   const { labels, fullLabels } = buildDateLabels(docTrendDays.value)
   const map: Record<string, number> = {}
   fullLabels.forEach(full => {
@@ -897,7 +896,7 @@ function goDms(): void {
   router.push('/home/dms')
 }
 
-// option 颜色是构建期读取的计算值，主题切换后需重建
+// option 颜色是计算值，主题切换后需重建
 function handleThemeChange(): void {
   nextTick(() => {
     renderTrend()
@@ -934,8 +933,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 20px;
-  padding: 22px 24px 24px;
+  gap: 16px;
+  padding: 18px 20px 18px;
   overflow: hidden;
   background: $app-hero-glow, $app-hero-grad;
 
@@ -987,7 +986,7 @@ html.dark .dash-hero__date {
 }
 
 .dash-hero__title {
-  margin-top: 10px;
+  margin-top: 8px;
   font-size: 24px;
   font-weight: 800;
   color: $el-text-color-primary;
@@ -1002,7 +1001,7 @@ html.dark .dash-hero__date {
 }
 
 .dash-hero__sub {
-  margin-top: 6px;
+  margin-top: 4px;
   font-size: 13px;
   color: $el-text-color-regular;
 
@@ -1041,15 +1040,14 @@ html.dark .dash-hero__date {
   }
 }
 
-// 主体
 .dash-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: $spacing-md;
-  padding: $spacing-md 16px 16px;
+  gap: $spacing-sm;
+  padding: $spacing-md 14px 14px;
 }
 
 .dash-kpi {
@@ -1086,12 +1084,11 @@ html.dark .dash-hero__date {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-// 面板
 .panel {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  height: 320px;
+  height: $dash-panel-height;
   overflow: hidden;
   padding: $spacing-md;
   background-color: $bg-card;
@@ -1222,7 +1219,7 @@ html.dark .dash-hero__date {
   width: 150px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 
   &__row {
     display: flex;
@@ -1267,7 +1264,6 @@ html.dark .dash-hero__date {
   }
 }
 
-// 收藏的流程
 .favorite-grid {
   flex: 1;
   min-height: 0;
@@ -1275,7 +1271,7 @@ html.dark .dash-hero__date {
   padding-top: $spacing-sm;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
   align-content: start;
 }
 
@@ -1358,7 +1354,6 @@ html.dark .dash-hero__date {
   }
 }
 
-// 我的待办
 .todo-list {
   flex: 1;
   min-height: 0;
@@ -1373,7 +1368,7 @@ html.dark .dash-hero__date {
   align-items: center;
   gap: 10px;
   min-width: 0;
-  height: 44px;
+  height: 40px;
   padding: 0 $spacing-sm;
   border-radius: $border-radius-sm;
   cursor: pointer;
@@ -1420,7 +1415,6 @@ html.dark .dash-hero__date {
   }
 }
 
-// 我关注的文档
 .follow-doc-list {
   display: flex;
   flex: 1;

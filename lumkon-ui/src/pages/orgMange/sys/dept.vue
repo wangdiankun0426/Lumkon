@@ -1,18 +1,20 @@
 <template>
-  <div class="app-container">
-    <el-button
-        type="primary"
-        v-hasPermi="['sys:dept:create']"
-        @click="openCreateDeptForm(0)"
-    >
-      <el-icon><Plus /></el-icon>新建部门
-    </el-button>
-    <el-button
-        type="success"
-        @click="toggleExpandAll"
-    >
-      <el-icon><Sort /></el-icon>{{ isAllExpanded ? '折叠' : '展开' }}
-    </el-button>
+  <div class="app-container is-fill">
+    <div class="dept-actions">
+      <el-button
+          type="primary"
+          v-hasPermi="['sys:dept:create']"
+          @click="openCreateDeptForm(0)"
+      >
+        <el-icon><Plus /></el-icon>新建部门
+      </el-button>
+      <el-button
+          type="success"
+          @click="toggleExpandAll"
+      >
+        <el-icon><Sort /></el-icon>{{ isAllExpanded ? '折叠' : '展开' }}
+      </el-button>
+    </div>
 
     <el-table
         ref="deptTableRef"
@@ -20,7 +22,8 @@
         row-key="id"
         :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
         highlight-current-row
-        height="calc(100vh - 120px)"
+        class="fill-body"
+        height="100%"
     >
       <el-table-column
           prop="name"
@@ -405,3 +408,11 @@ function deleteDept(id?: number): void {
   })
 }
 </script>
+<style scoped lang="scss">
+.dept-actions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  margin-bottom: $spacing-sm;
+}
+</style>

@@ -177,7 +177,6 @@
           align="center"
       />
     </el-table>
-    <!-- 分页 -->
     <div>
       <el-pagination
           :current-page="documentQuery.pageNo"
@@ -440,7 +439,6 @@ const prtId = computed<string | undefined>(() => {
   return props.baseId == null ? undefined : String(props.baseId)
 })
 
-// 文档列表查询
 const documentQuery = ref<DocumentQuery>({
   pageNo: 1,
   pageSize: 30,
@@ -451,7 +449,7 @@ const documentQuery = ref<DocumentQuery>({
 // 表头名称检索：点击图标展开输入框
 const nameSearchVisible = ref<boolean>(false)
 const nameSearchInputRef = ref<InputInstance | null>(null)
-// 最近一次已执行检索的名称，null 表示尚未检索，用于失焦时去重
+// 最近一次检索名，null 表示未检索，用于失焦去重
 const lastSearchedName = ref<string | undefined | null>(null)
 
 /**
@@ -488,20 +486,16 @@ const documentList = ref<DocumentResult[]>([])
 const total = ref<number>(0)
 const pageSizes = [30, 50, 100]
 
-// 上传相关
 const uploadDocumentFormVisible = ref<boolean>(false)
 const uploadDocId = ref<number | undefined>(undefined)
 const uploadDocExt = ref<string | undefined>(undefined)
 
-// 事件详情
 const documentEventVisible = ref<boolean>(false)
 const documentEventDocId = ref<number | undefined>(undefined)
 
-// 版本管理
 const documentVersionVisible = ref<boolean>(false)
 const documentVersionDocId = ref<number | undefined>(undefined)
 
-// 元数据相关
 const metadataQuery = ref<FormQuery>({ pageNo: 1, pageSize: 30, type: 3 })
 const metadataList = ref<FormResult[]>([])
 const pageMetadataSizes = [15, 30, 50]
@@ -795,7 +789,7 @@ function handleDocumentVersion(docId: number): void {
 function handleDocumentMetadata(docId: number): void {
   handleCloseMetadataForm()
   detailFormValueAPI({ objId: docId }).then(res => {
-    // data 缺省表示无绑定记录，需要读 undefined 分支，保留内联判断不用 isOk
+    // data 缺省表示无绑定记录，需读 undefined 分支
     if (!res || res.code !== 200) return
     currentDocId.value = docId
     const detail: FormObjResult | undefined = res.data || undefined
@@ -864,7 +858,7 @@ function handleSubmitMetadataForm(): void {
     objId,
     formId,
     formRevId: currentFormRevId.value,
-    // collectFormValues 返回 unknown 值，按接口入参契约统一字符串化，标量绑定结果与原行为一致
+    // 表单值类型为 unknown，按接口契约统一转字符串
     values: collectFormValues(formJson.value).map(field => ({
       type: field.type,
       code: field.code,
@@ -1082,6 +1076,19 @@ defineExpose({
 </script>
 
 <style scoped lang="scss">
+// 表格吃满剩余高度，分页保持内容高度
+.document-table {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+
+  > :deep(.el-table) {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+}
+
 // 名称表头：标题 + 检索切换图标 + 展开式输入框
 .name-header {
   display: flex;
@@ -1129,7 +1136,7 @@ defineExpose({
   margin-left: $spacing-xs;
 }
 
-// 行内重命名：保留文档类型 icon，仅名称部分变输入框，对号/叉号固定在右侧
+// 行内重命名：仅名称变输入框，图标与操作按钮位置固定
 .document-name-edit {
   display: flex;
   align-items: center;
@@ -1215,13 +1222,13 @@ defineExpose({
   }
 }
 
-// 元数据表单列表
 .metadata-list {
   display: flex;
   flex-direction: column;
   gap: $spacing-xs;
   padding: $spacing-sm;
-  height: calc(100vh - 120px);
+  height: 100%;
+  min-height: 0;
   overflow-y: auto;
 
   .metadata-item {

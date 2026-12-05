@@ -5,6 +5,7 @@
       direction="ltr"
       size="72%"
   >
+    <div class="drawer-fill">
     <div class="trace-id-row">
       <span class="trace-id-label">链路追踪id</span>
       <span class="trace-id-value">{{ traceId }}</span>
@@ -13,7 +14,7 @@
         :data="spanList"
         v-loading="loading"
         size="small"
-        height="calc(100vh - 220px)"
+        height="100%"
     >
       <el-table-column
           prop="startDt"
@@ -127,6 +128,7 @@
         />
       </template>
     </el-table>
+    </div>
   </el-drawer>
 </template>
 

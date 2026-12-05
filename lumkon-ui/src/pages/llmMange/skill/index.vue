@@ -1,6 +1,5 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部头部 -->
+  <div class="app-container is-fill">
     <div class="skill-header">
       <div class="skill-header-left">
         <div class="skill-header-title">
@@ -27,7 +26,7 @@
 
     <!-- 技能卡片网格 -->
     <div
-        class="skill-grid info-card-grid"
+        class="skill-grid info-card-grid fill-body"
         v-if="skills.length"
     >
       <info-card
@@ -40,24 +39,24 @@
           :actions="cardActions(skill)"
       />
     </div>
-    <!-- 空状态 -->
     <el-empty
-        class="empty-grid"
+        class="empty-grid fill-body"
         v-else
         :description="keyword ? '未找到匹配的技能' : '暂无技能'"
         :image-size="120"
     />
-    <!-- 分页 -->
-    <el-pagination
-        :current-page="query.pageNo"
-        :page-size="query.pageSize"
-        :page-sizes="pageSizes"
-        :background="true"
-        layout="total, sizes, prev, pager, next, jumper"
-        :total="total"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
-    />
+    <div class="card-pagination">
+      <el-pagination
+          :current-page="query.pageNo"
+          :page-size="query.pageSize"
+          :page-sizes="pageSizes"
+          :background="true"
+          layout="total, sizes, prev, pager, next, jumper"
+          :total="total"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+      />
+    </div>
 
     <!-- 新增 / 修改 技能表单抽屉 -->
     <el-drawer
@@ -344,13 +343,11 @@ const skills = ref<SkillRow[]>([])
 const total = ref<number>(0)
 const pageSizes = [15, 30, 50]
 const keyword = ref<string>('')
-// 分页查询条件
 const query = ref<SkillQuery>({
   pageNo: 1,
   pageSize: 15,
 })
 
-// 新增 / 修改 表单
 const formVisible = ref<boolean>(false)
 const formTitle = ref<string>('')
 const formRef = ref<FormInstance | null>(null)
@@ -371,7 +368,7 @@ const formRules: FormRules<SkillForm> = {
 // 主文件在文件列表面板中的固定标识
 const MAIN_FILE = 'SKILL.md'
 const activeFile = ref<string>(MAIN_FILE)
-// 编辑器内容需随当前选中文件读写，v-model 无法直接绑到动态目标
+// 内容随选中文件切换，v-model 无法绑动态目标
 const editorContent = computed<string>({
   get() {
     if (activeFile.value === MAIN_FILE) {
@@ -659,7 +656,7 @@ function handleDelete(skill: SkillRow): void {
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;
@@ -693,7 +690,7 @@ function handleDelete(skill: SkillRow): void {
 }
 
 .skill-grid {
-  height: calc(100vh - #{$nav-height} - 175px);
+  min-height: 0;
   overflow-y: auto;
   padding-top: 6px;
   display: grid;
@@ -703,7 +700,7 @@ function handleDelete(skill: SkillRow): void {
 }
 
 .empty-grid {
-  height: calc(100vh - #{$nav-height} - 175px);
+  min-height: 0;
 }
 
 .drawer-footer {

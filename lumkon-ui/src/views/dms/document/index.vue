@@ -1,6 +1,5 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部头部 -->
+  <div class="app-container is-fill">
     <div class="kd-header">
       <div class="kd-header-left">
         <el-button
@@ -44,7 +43,7 @@
       </div>
     </div>
     <!-- 主体：左分类树 + 右文档列表 -->
-    <div class="kd-body">
+    <div class="kd-body fill-body">
       <!-- 左侧文档分类树 -->
       <document-category-tree
           ref="categoryTreeRef"
@@ -61,7 +60,7 @@
         <document-table
             ref="docTableRef"
             :base-id="numericPrtId"
-            table-height="calc(100vh - 240px)"
+            table-height="100%"
             :has-permi="hasDmsPermi"
             :show-graph-action="isGraph"
             :show-name-search="false"
@@ -108,7 +107,7 @@ const prtId = computed<string | undefined>(() => {
 })
 // 接口消费用数值 prtId
 const numericPrtId = computed<number | null>(() => parseRouteId(prtId.value))
-// 按 prtId 末两位判断知识库(14)/知识图谱(16)
+// prtId 末两位区分知识库 14 / 图谱 16
 const isGraph = computed<boolean>(() => String(prtId.value ?? '').endsWith('16'))
 
 // 头部标题图标与文本
@@ -136,7 +135,7 @@ function hasDmsPermi(perm: string): boolean {
   return checkPermi(perm)
 }
 
-// 归属参数变化时重新加载标题，列表与分类过滤由表格组件自刷新
+// 归属参数变化时重载标题，列表由表格组件自刷新
 watch(() => numericPrtId.value, () => {
   searchName.value = ''
   loadParentDetail()
@@ -216,7 +215,7 @@ function handleCategoryChanged(): void {
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;
@@ -258,11 +257,20 @@ function handleCategoryChanged(): void {
 .kd-body {
   display: flex;
   gap: $spacing-lg;
-  align-items: flex-start;
+  align-items: stretch;
+  min-height: 0;
 }
 
 .kd-main {
   flex: 1;
   min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  > :deep(.document-table) {
+    flex: 1 1 0;
+    min-height: 0;
+  }
 }
 </style>

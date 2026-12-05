@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app-container is-fill">
     <el-card class="query-filter">
       <el-form
           :model="query"
@@ -79,7 +79,8 @@
         row-key="id"
         :tree-props="{ children: 'children' }"
         default-expand-all
-        height="calc(100vh - 245px)"
+        class="fill-body"
+        height="100%"
     >
       <el-table-column
           prop="name"
@@ -395,7 +396,7 @@ const platformOptions = [
   {value: 2, label: '公共菜单'},
   {value: 3, label: '组织菜单'},
 ];
-// 上级菜单树字段映射，value 键透传给后端无关字段，EP 类型未收录故收口到脚本常量
+// EP 未收录 value 键类型，字段映射收口到脚本常量
 const menuParentTreeProps: Record<string, string> = {label: 'name', value: 'code', children: 'children'};
 const menuTree = ref<MenuTreeRow[]>([]);
 const menuTableRef = ref<TableInstance | null>(null);
@@ -412,7 +413,7 @@ const form = ref<MenuForm>({
   perms: undefined, path: undefined, component: undefined, icon: undefined,
   orderNum: 99, visible: 1, status: 1, platform: 0,
 });
-// 校验规则随菜单类型动态变化，菜单需路由组件、按钮需权限串
+// 校验规则随菜单类型变化：菜单需路由组件、按钮需权限串
 const formRules = computed<FormRules<MenuForm>>(() => {
   const rules: FormRules<MenuForm> = {
     name: [{required: true, trigger: 'blur', message: '请输入菜单名称'}],
@@ -457,7 +458,7 @@ const parentOptions = computed<MenuTreeRow[]>(() => {
 const moduleOptions = computed(() => menuTree.value.flatMap(node =>
     node.code ? [{code: node.code, name: node.name}] : []
 ));
-// 模块筛选与关键字检索叠加，命中节点保留完整子树，未命中祖先仅保留命中路径
+// 模块筛选与关键字叠加：命中节点保留子树，未命中祖先只留路径
 const displayTree = computed<MenuTreeRow[]>(() => {
   let nodes = menuTree.value;
   if (appliedQuery.value.moduleCode) {

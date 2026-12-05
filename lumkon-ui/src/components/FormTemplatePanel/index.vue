@@ -1,6 +1,5 @@
 <template>
   <div class="form-template-panel">
-    <!--顶部头部-->
     <div class="form-template-header">
       <div class="form-template-header-left">
         <div class="form-template-header-title">{{ headerTitle }}</div>
@@ -39,14 +38,12 @@
           :actions="cardActions(item)"
       />
     </div>
-    <!--空状态-->
     <el-empty
         class="form-template-empty"
         v-else
         :description="formQuery.name ? '未找到匹配的表单模板' : '暂无表单模板'"
         :image-size="120"
     />
-    <!--分页组件-->
     <el-pagination
         class="form-template-pagination"
         :current-page="formQuery.pageNo"
@@ -132,9 +129,10 @@
         size="20%"
         :close-on-click-modal="false"
     >
-      <div>
+      <div class="drawer-fill">
+      <div class="version-table-wrap">
         <el-table
-            height="calc(100vh - 130px)"
+            height="100%"
             ref="tableFormVersionRef"
             :data="formVersionList"
         >
@@ -184,6 +182,7 @@
             @size-change="handleVersionPageChangeSize"
             @current-change="handleVersionPageChangeNo"
         />
+      </div>
       </div>
     </el-drawer>
   </div>
@@ -615,6 +614,11 @@ function cardActions(item: FormResult): CardAction[] {
 </script>
 
 <style scoped lang="scss">
+.version-table-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
 .form-template-panel {
   height: 100%;
   display: flex;
@@ -628,7 +632,7 @@ function cardActions(item: FormResult): CardAction[] {
   align-items: center;
   gap: $spacing-md;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;

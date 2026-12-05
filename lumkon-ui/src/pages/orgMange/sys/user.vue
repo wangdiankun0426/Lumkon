@@ -19,7 +19,7 @@
             </el-button>
           </div>
         </template>
-        <div style="height: calc(100vh - 126px); overflow-x: auto; overflow-y: auto">
+        <div class="dept-tree-scroll">
           <el-tree
               :data="deptTree"
               @node-click="handleClickDeptNode"
@@ -35,7 +35,6 @@
     <!--右侧用户列表-->
     <div class="user-list-box">
       <el-card class="query-filter">
-        <!--查询条件-->
         <el-form
             :model="userQuery"
             label-width="auto"
@@ -137,7 +136,6 @@
           </el-row>
         </el-form>
       </el-card>
-      <!--操作按钮-->
       <div class="query-actions">
         <el-button
             type="primary"
@@ -172,7 +170,8 @@
       <el-table
           :data="userList"
           highlight-current-row
-          height="calc(100vh - 294px)"
+          class="user-table"
+          height="100%"
       >
         <el-table-column
             label=""
@@ -276,7 +275,6 @@
           </template>
         </el-table-column>
       </el-table>
-      <!--分页组件-->
       <div>
         <el-pagination
             :current-page="userQuery.pageNo"
@@ -487,7 +485,7 @@ interface UserFormState {
 }
 
 const userFormRef = ref<FormInstance | null>(null);
-// 部门树字段映射，value 键 EP 类型未收录，收口到脚本常量
+// EP 未收录 value 键类型，字段映射收口到脚本常量
 const deptTreeProps: Record<string, string> = {children: 'children', label: 'name', value: 'id'};
 const sexOptions = [
   {value: 1, label: '男'},
@@ -789,12 +787,39 @@ function pageChangeNo(pageNo: number): void {
 </script>
 
 <style scoped lang="scss">
+// 两栏等高，右侧表格吃剩余高度
+.app-container {
+  display: flex;
+  gap: $spacing-sm;
+  min-height: 0;
+}
+
 .dept-tree-box {
   border: 0;
-  float: left;
-  width: 19%;
-  padding-right: 5px;
+  flex: 0 0 19%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+
+  :deep(.el-card) {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  :deep(.el-card__body) {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+  }
 }
+
+.dept-tree-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+}
+
 .card-header {
   display: flex;
   justify-content: space-between;
@@ -807,8 +832,20 @@ function pageChangeNo(pageNo: number): void {
 }
 .user-list-box {
   border: 0;
-  float: right;
-  width: 80%;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  > * {
+    flex: none;
+  }
+}
+
+:deep(.user-table) {
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 .query-filter {

@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app-container is-fill">
     <!-- 顶部资料库模块切换 -->
     <div class="kd-header">
       <div class="kd-header-row">
@@ -73,14 +73,21 @@
     <!-- 共享库与个人库文档列表 -->
     <document-library
         v-if="isDocumentLibrary"
+        class="fill-body"
         :key="libraryMode"
         :base-id="libraryBaseId"
         :base-type="libraryBaseType"
     />
     <!-- 与我相关 -->
-    <document-related v-else-if="libraryMode === 'related'" />
+    <document-related
+        v-else-if="libraryMode === 'related'"
+        class="fill-body"
+    />
     <!-- 回收站 -->
-    <document-recycle v-else />
+    <document-recycle
+        v-else
+        class="fill-body"
+    />
   </div>
 </template>
 
@@ -122,7 +129,7 @@ const route = useRoute()
 const libraryMode = ref<string>(route.query.module === 'related' ? 'related' : 'shared')
 // 是否共享库或个人库文档列表
 const isDocumentLibrary = computed<boolean>(() => libraryMode.value === 'shared' || libraryMode.value === 'personal')
-// 资料库归属对象id：共享库取租户id，个人库取用户id，与我相关与回收站不查文档
+// 归属对象 id：共享库取租户、个人库取用户，相关/回收站不查文档
 const libraryBaseId = computed<number | null>(() => {
   if (!isDocumentLibrary.value) {
     return null
@@ -140,7 +147,7 @@ const libraryBaseType = computed<number>(() => libraryMode.value === 'shared' ? 
   flex-direction: column;
   gap: $spacing-md;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;

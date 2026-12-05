@@ -160,7 +160,7 @@
             <el-table
                 :data="slowSqlPage"
                 size="small"
-                height="240"
+                height="320"
             >
               <el-table-column
                   prop="nodeKey"
@@ -297,7 +297,7 @@ const { elRef: codeElRef, setOption: setCodeOption } = useChart()
 
 let timer: ReturnType<typeof setInterval> | undefined
 
-// 主题切换后重建 option，图表色取自构建期 CSS 变量计算值
+// 主题切换后重建 option，图表色取自计算后的 CSS 变量
 function handleThemeChange(): void {
   renderTrendChart()
   renderCodeChart()
@@ -308,7 +308,7 @@ onMounted(async () => {
   if (isOk(nodeRes)) nodeList.value = nodeRes.data || []
   const defaultNode = nodeList.value.find(node => node.online)
   if (defaultNode && !nodeKey.value) {
-    // 默认选中第一个在线节点，nodeKey watcher 会触发首次加载
+    // 默认选中首个在线节点，watcher 触发首次加载
     nodeKey.value = defaultNode.nodeKey ?? ''
   } else {
     loadData()
@@ -484,14 +484,28 @@ function shortDataSourceName(url?: string): string {
 <style scoped lang="scss">
 @use "@/pages/siteManage/monitor/monitor.scss";
 
+// 接口表占满剩余高度，慢 SQL 表固定 320，堆叠区保底 920
+.monitor-stack {
+  min-height: 920px;
+}
+
+// 卡片高度由内容撑开，正文若继续 flex 伸缩会塌成 0 高并裁掉表格
 .api-slow-card {
   flex: none;
   height: auto;
+
+  :deep(.el-card__body) {
+    flex: none;
+    overflow: visible;
+  }
 }
 
+// 同上，容器高度不定时按内容排布，不参与伸缩
 .slow-table-fill {
+  flex: none;
   display: flex;
   flex-direction: column;
+  overflow: visible;
 }
 
 .slow-table-wrap {

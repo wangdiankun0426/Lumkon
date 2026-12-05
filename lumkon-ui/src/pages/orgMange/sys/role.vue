@@ -1,9 +1,6 @@
 <template>
   <div class="app-container">
-    <div
-        class="role-box"
-        style="float: left; width: 66%"
-    >
+    <div class="role-box">
       <el-button
           type="primary"
           v-hasPermi="['sys:role:create']"
@@ -15,7 +12,8 @@
           :data="roleList"
           @current-change="selectRoleRow"
           highlight-current-row
-          height="calc(100vh - 165px)">
+          class="role-table"
+          height="100%">
         <el-table-column
             prop="name"
             label="角色名称"
@@ -88,7 +86,6 @@
           </template>
         </el-table-column>
       </el-table>
-      <!--分页组件-->
       <div>
         <el-pagination
             :current-page="roleQuery.pageNo"
@@ -103,10 +100,7 @@
       </div>
     </div>
     <!--右边用户列表-->
-    <div
-        class="role-user-box"
-        style="float: right;width: 33%;"
-    >
+    <div class="role-user-box">
       <select-user
           v-model="selectedUserIds"
           multiple
@@ -118,7 +112,8 @@
       />
       <el-table
           :data="roleUserList"
-          height="calc(100vh - 165px)"
+          class="role-user-table"
+          height="100%"
       >
         <el-table-column
             label=""
@@ -163,7 +158,6 @@
           </template>
         </el-table-column>
       </el-table>
-      <!--分页组件-->
       <div>
         <el-pagination
             :current-page="roleUserQuery.pageNo"
@@ -387,7 +381,6 @@ const roleForm = ref<RoleFormState>({
 const roleFormVisible = ref<boolean>(false);
 const roleFormTitle = ref<string | undefined>('');
 const roleFormRef = ref<FormInstance | null>(null);
-// 角色表单校验规则
 const roleFormRules: FormRules<RoleFormState> = {
   name: [{ required: true, message: '请输入角色名称', trigger: 'blur' }],
 };
@@ -410,7 +403,7 @@ const selectedUserIds = ref<number[]>([]);
 // 角色授权菜单树，仅租户业务平台菜单
 const menuTree = ref<MenuTreeRow[]>([]);
 const menuTreeRef = ref<TreeInstance | null>(null);
-// 菜单树全部节点 id 与叶子节点 id，用于全选与联动加载
+// 菜单树全部与叶子节点 id，用于全选与联动
 const menuAllIds = ref<number[]>([]);
 const menuLeafIds = ref<number[]>([]);
 // el-tree 节点字段映射
@@ -423,7 +416,7 @@ getMenuList();
  * 提交添加用户
  */
 function submitAddUser(userIds?: number | string | (number | string)[] | null): void {
-  // 多选场景为 id 数组，标量按单元素收口，与组件值域对齐
+  // 多选为 id 数组，标量按单元素收口
   const list = Array.isArray(userIds) ? userIds : (userIds === null || userIds === undefined ? [] : [userIds]);
   const data = {
     roleId : currentRoleId.value ?? undefined,
@@ -500,7 +493,7 @@ function checkAllMenu(checked: boolean): void {
     menuTreeRef.value.setCheckedKeys([]);
     return;
   }
-  // 联动模式只设叶子节点，父节点由 el-tree 自动推导，避免半选父被全选
+  // 联动只设叶子节点，父节点由 el-tree 推导，避免半选父被全选
   if (roleForm.value.menuCheckStrictly === 1) {
     menuTreeRef.value.setCheckedKeys(menuLeafIds.value);
   } else {
@@ -533,7 +526,7 @@ function collectCheckedMenuIds(): number[] {
   if (!menuTreeRef.value) {
     return [];
   }
-  // el-tree 键类型为 string|number，本树节点 id 均为数值
+  // el-tree 键类型为 string|number，本树 id 均为数值
   const checkedKeys = menuTreeRef.value.getCheckedKeys() as number[];
   if (roleForm.value.menuCheckStrictly === 1) {
     const halfCheckedKeys = menuTreeRef.value.getHalfCheckedKeys() as number[];
@@ -608,7 +601,7 @@ async function submitRoleForm(): Promise<void> {
   }
   const menuIds = collectCheckedMenuIds();
   const deptIds = roleForm.value.dataScope === 5 ? (roleForm.value.deptIds || []) : [];
-  // 菜单与部门 id 以逗号串传递，后端绑定为 List<Long>
+  // 菜单与部门 id 以逗号串传递，后端绑定 List<Long>
   const data: RoleForm = {
     id: roleForm.value.id,
     name: roleForm.value.name,
@@ -749,6 +742,44 @@ function roleUserPageChangeNo(pageNo: number): void {
 </script>
 
 <style scoped lang="scss">
+// 两栏等高，表格吃剩余高度
+.app-container {
+  display: flex;
+  gap: $spacing-sm;
+  min-height: 0;
+}
+
+.role-box,
+.role-user-box {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  > * {
+    flex: none;
+  }
+}
+
+.role-box {
+  flex: 0 0 66%;
+}
+
+.role-user-box {
+  flex: 1 1 34%;
+}
+
+.role-box > :deep(.role-table),
+.role-user-box > :deep(.role-user-table) {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.role-box > .el-button {
+  align-self: flex-start;
+  margin-bottom: $spacing-sm;
+}
+
 .role-user-box .el-card {
   border: 0;
 }

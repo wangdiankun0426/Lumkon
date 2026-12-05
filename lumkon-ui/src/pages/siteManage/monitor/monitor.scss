@@ -31,9 +31,10 @@
   height: 280px;
 }
 
+// 表格可视区保底，视口不足时整页滚动，不压扁表格
 .monitor-row-fill {
   flex: 1 0 auto;
-  min-height: 280px;
+  min-height: 560px;
   margin-bottom: 0;
 
   :deep(.el-col) {
@@ -43,7 +44,7 @@
 
 .monitor-stack {
   flex: 1 0 auto;
-  min-height: 280px;
+  min-height: 600px;
   display: flex;
   flex-direction: column;
   gap: $spacing-md;
@@ -105,8 +106,9 @@
 }
 
 .table-fill {
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
+  overflow: hidden;
 }
 
 .monitor-empty {

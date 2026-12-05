@@ -1,6 +1,5 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部头部 -->
+  <div class="app-container is-fill">
     <div class="page-header">
       <div class="page-header-left">
         <el-button
@@ -29,9 +28,9 @@
       </div>
     </div>
     <!--实体列表-->
-    <div>
+    <div class="fill-body">
       <el-table
-          height="calc(100vh - 235px)"
+          height="100%"
           :data="entityList"
           highlight-current-row
           @sort-change="handleSortChange"
@@ -186,7 +185,6 @@
         </el-table-column>
       </el-table>
     </div>
-    <!--分页组件-->
     <div>
       <el-pagination
           :current-page="query.pageNo"
@@ -354,7 +352,6 @@ interface HeaderCellData {
 const route = useRoute();
 const router = useRouter();
 
-// 查询条件
 const query = ref<EntityQuery>({
   pageNo: 1,
   pageSize: 30,
@@ -376,7 +373,6 @@ const lastSearched = ref<{ name: string | undefined | null; type: string | undef
   status: null
 });
 
-// 表单
 const formVisible = ref<boolean>(false);
 const formTitle = ref<string>('');
 const formRef = ref<FormInstance | null>(null);
@@ -409,7 +405,7 @@ const formRules: FormRules<EntityForm> = {
   ],
 };
 
-// 实体类型选项（基于当前 graphId 从图谱详情中加载）
+// 实体类型选项，按当前 graphId 从图谱详情加载
 const entityTypeOptions = ref<string[]>([]);
 // 当前图谱名称（头部标题展示）
 const graphName = ref<string>('');
@@ -422,7 +418,7 @@ const graphName = ref<string>('');
 function parseSchema(schemaStr: string | undefined): string[] {
   if (!schemaStr) return [];
   const parsed = tryParseAs<unknown>(schemaStr);
-  // tryParseAs 返回 unknown，确认数组后按 schema 约定结构断言为类型名数组
+  // tryParseAs 返回 unknown，确认数组后按约定结构断言
   return Array.isArray(parsed) ? parsed as string[] : [];
 }
 
@@ -697,7 +693,7 @@ function handleDelete(id: number): void {
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;

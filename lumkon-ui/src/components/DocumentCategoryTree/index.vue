@@ -200,7 +200,6 @@ const editingName = ref<string>('')
 const inlineInputRef = ref<InputInstance | null>(null)
 const inlineSubmitting = ref<boolean>(false)
 
-// 分类操作入口开关
 const hasCategoryOps = computed<boolean>(() => props.canCreate || props.canUpdate || props.canDelete)
 
 watch(() => props.baseId, () => {
@@ -481,6 +480,9 @@ defineExpose({ reload })
 .kd-category-pane {
   width: 240px;
   flex-shrink: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-lg;
@@ -503,10 +505,11 @@ defineExpose({ reload })
 }
 
 .kd-category-tree-box {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  height: calc(100vh - 270px);
   overflow-y: auto;
 }
 

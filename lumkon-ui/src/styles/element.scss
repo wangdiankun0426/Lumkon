@@ -243,13 +243,13 @@ html.theme-light {
   }
 
   .el-dialog__body {
-    padding-top: 14px !important;
-    padding-bottom: 14px !important;
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
     color: $app-text-secondary;
   }
 
   .el-dialog__footer {
-    padding: 10px 16px 14px !important;
+    padding: 8px 16px 12px !important;
   }
 }
 
@@ -327,7 +327,7 @@ html.theme-light {
   }
 
   .el-drawer__body {
-    padding: 14px 16px !important;
+    padding: 12px 14px !important;
   }
 }
 
@@ -818,7 +818,7 @@ html.theme-light {
 }
 
 .el-form-item {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .el-form-item__label {
@@ -954,7 +954,7 @@ html.theme-light {
 }
 
 .el-pagination {
-  padding-top: 16px;
+  padding-top: 10px;
   padding-right: 4px;
   padding-bottom: 6px;
   float: right;

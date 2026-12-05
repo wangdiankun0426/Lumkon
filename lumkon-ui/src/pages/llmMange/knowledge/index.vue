@@ -1,6 +1,5 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部头部 -->
+  <div class="app-container is-fill">
     <div class="knowledge-header">
       <div class="knowledge-header-left">
         <div class="knowledge-header-title">
@@ -27,7 +26,7 @@
     </div>
     <!-- 知识库卡片网格 -->
     <div
-        class="knowledge-grid info-card-grid"
+        class="knowledge-grid info-card-grid fill-body"
         v-if="knowledgeList.length"
     >
       <info-card
@@ -40,15 +39,13 @@
           :actions="cardActions(item)"
       />
     </div>
-    <!-- 空状态 -->
     <el-empty
-        class="empty-grid"
+        class="empty-grid fill-body"
         v-else
         :description="keyword ? '未找到匹配的知识库' : '暂无知识库'"
         :image-size="120"
     />
-    <!-- 分页 -->
-    <div>
+    <div class="card-pagination">
       <el-pagination
           :current-page="query.pageNo"
           :page-size="query.pageSize"
@@ -375,7 +372,6 @@ const knowledgeList = ref<KnowledgeRow[]>([])
 const total = ref<number>(0)
 const pageSizes = [15, 30, 50]
 const keyword = ref<string>('')
-// 分页查询条件
 const query = ref<KnowledgeQuery>({
   pageNo: 1,
   pageSize: 15,
@@ -383,7 +379,6 @@ const query = ref<KnowledgeQuery>({
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null
 
-// 新增 / 修改 表单
 const formVisible = ref<boolean>(false)
 const formTitle = ref<string>('')
 const formRef = ref<FormInstance | null>(null)
@@ -427,12 +422,10 @@ const formRules: FormRules<KnowledgeSaveParams> = {
   ],
 };
 
-// 选项行 id 由后端列表接口必返，收窄为必填以对齐 el-option value 约束
+// id 后端必返，收窄为必填以对齐 el-option
 type WithId<T> = T & { id: number };
 
-// 向量模型选项
 const vectorModelOptions = ref<WithId<ModelRow>[]>([]);
-// 排序模型选项
 const rerankModelOptions = ref<WithId<ModelRow>[]>([]);
 
 /**
@@ -441,7 +434,7 @@ const rerankModelOptions = ref<WithId<ModelRow>[]>([]);
 function loadVectorModelOptions(): void {
   pageModelListAPI({ page: false, type: 2 }).then(res => {
     if (!isOk(res) || !res.data) return;
-    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
+    // 主键后端必返，DTO 基类声明可空，断言 WithId 收窄
     vectorModelOptions.value = (res.data.rows || []) as WithId<ModelRow>[];
   });
 }
@@ -452,7 +445,7 @@ function loadVectorModelOptions(): void {
 function loadRerankModelOptions(): void {
   pageModelListAPI({ page: false, type: 3 }).then(res => {
     if (!isOk(res) || !res.data) return;
-    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
+    // 主键后端必返，DTO 基类声明可空，断言 WithId 收窄
     rerankModelOptions.value = (res.data.rows || []) as WithId<ModelRow>[];
   });
 }
@@ -621,7 +614,7 @@ function handleDelete(item: KnowledgeRow): void {
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;
@@ -655,7 +648,7 @@ function handleDelete(item: KnowledgeRow): void {
 }
 
 .knowledge-grid {
-  height: calc(100vh - #{$nav-height} - 175px);
+  min-height: 0;
   overflow-y: auto;
   padding-top: 6px;
   display: grid;
@@ -665,7 +658,7 @@ function handleDelete(item: KnowledgeRow): void {
 }
 
 .empty-grid {
-  height: calc(100vh - #{$nav-height} - 175px);
+  min-height: 0;
 }
 
 .drawer-footer {

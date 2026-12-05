@@ -1,6 +1,5 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部头部 -->
+  <div class="app-container is-fill">
     <div class="eval-header">
       <div class="eval-header-left">
         <div class="eval-header-title">检索评估</div>
@@ -25,7 +24,7 @@
     </div>
     <!-- 评测集卡片网格 -->
     <div
-        class="eval-grid info-card-grid"
+        class="eval-grid info-card-grid fill-body"
         v-if="evalSetList.length"
     >
       <info-card
@@ -38,15 +37,13 @@
           :actions="cardActions(item)"
       />
     </div>
-    <!-- 空状态 -->
     <el-empty
-        class="empty-grid"
+        class="empty-grid fill-body"
         v-else
         :description="keyword ? '未找到匹配的评测集' : '暂无评测集'"
         :image-size="120"
     />
-    <!-- 分页 -->
-    <div>
+    <div class="card-pagination">
       <el-pagination
           :current-page="query.pageNo"
           :page-size="query.pageSize"
@@ -245,7 +242,6 @@ let searchTimer: ReturnType<typeof setTimeout> | null = null
 const itemsDrawerRef = ref<InstanceType<typeof EvalItemsDrawer> | null>(null)
 const runsDrawerRef = ref<InstanceType<typeof EvalRunsDrawer> | null>(null)
 
-// 新增 / 修改 表单
 const formVisible = ref<boolean>(false)
 const formTitle = ref<string>('')
 const formRef = ref<FormInstance | null>(null)
@@ -273,10 +269,9 @@ const formRules: FormRules<EvalSetForm> = {
   ],
 }
 
-// 选项行 id 由后端列表接口必返，收窄为必填以对齐 el-option value 约束
+// id 后端必返，收窄为必填以对齐 el-option
 type WithId<T> = T & { id: number }
 
-// 知识库选项
 const kbOptions = ref<WithId<KnowledgeRow>[]>([])
 
 /**
@@ -285,7 +280,7 @@ const kbOptions = ref<WithId<KnowledgeRow>[]>([])
 function loadKbOptions(): void {
   pageKnowledgeListAPI({ page: false }).then(res => {
     if (!isOk(res)) return
-    // 列表行后端必返主键，DTO 基类声明可空，断言 WithId 保证取值非空
+    // 主键后端必返，DTO 基类声明可空，断言 WithId 收窄
     kbOptions.value = (res.data.rows || []) as WithId<KnowledgeRow>[]
   })
 }
@@ -492,7 +487,7 @@ function handleOpenRuns(item: KbEvalSetRow): void {
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;
@@ -526,7 +521,7 @@ function handleOpenRuns(item: KbEvalSetRow): void {
 }
 
 .eval-grid {
-  height: calc(100vh - #{$nav-height} - 175px);
+  min-height: 0;
   overflow-y: auto;
   padding-top: 6px;
   display: grid;
@@ -536,7 +531,7 @@ function handleOpenRuns(item: KbEvalSetRow): void {
 }
 
 .empty-grid {
-  height: calc(100vh - #{$nav-height} - 175px);
+  min-height: 0;
 }
 
 .drawer-footer {

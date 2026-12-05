@@ -5,10 +5,11 @@
       title="在线会话"
       size="40%"
   >
+    <div class="drawer-fill">
     <el-table
         v-loading="loading"
         :data="records"
-        height="calc(100vh - 150px)"
+        height="100%"
     >
       <el-table-column
           label="用户"
@@ -59,6 +60,7 @@
       @current-change="loadSessions"
       @size-change="changeSize"
     />
+    </div>
   </el-drawer>
 </template>
 

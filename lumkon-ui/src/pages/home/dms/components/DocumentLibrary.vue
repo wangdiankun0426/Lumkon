@@ -55,7 +55,7 @@
                 ref="docTableRef"
                 :base-id="baseId"
                 :base-type="baseType"
-                table-height="calc(100vh - 310px)"
+                table-height="100%"
                 :has-permi="hasDmsPermi"
                 sortable
                 show-follow
@@ -203,15 +203,27 @@ function handleCategoryChanged(): void {
   gap: $spacing-sm;
 }
 
+.kd-library-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
 .kd-body {
+  flex: 1 1 0;
   display: flex;
   gap: $spacing-lg;
-  align-items: flex-start;
+  align-items: stretch;
+  min-height: 0;
 }
 
 .kd-main {
   flex: 1;
   min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   padding: $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
@@ -220,14 +232,24 @@ function handleCategoryChanged(): void {
 }
 
 .kd-main-body {
+  flex: 1 1 0;
   display: flex;
   gap: $spacing-md;
   align-items: stretch;
+  min-height: 0;
 }
 
 .kd-table-wrap {
   flex: 1;
   min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  > :deep(.document-table) {
+    flex: 1 1 0;
+    min-height: 0;
+  }
 }
 
 // 行预览区域，可收起

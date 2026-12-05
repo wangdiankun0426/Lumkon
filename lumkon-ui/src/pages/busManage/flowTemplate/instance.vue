@@ -1,6 +1,5 @@
 <template>
-  <div class="app-container">
-    <!-- 顶部头部 -->
+  <div class="app-container is-fill">
     <div class="page-header">
       <div class="page-header-left">
         <el-button
@@ -18,7 +17,8 @@
     </div>
     <!--流程实例列表-->
     <el-table
-        height="calc(100vh - 235px)"
+        class="fill-body"
+        height="100%"
         :data="tableList"
         highlight-current-row
         @sort-change="handleSortChange"
@@ -195,7 +195,6 @@
         </template>
       </el-table-column>
     </el-table>
-    <!--分页-->
     <el-pagination
         :current-page="query.pageNo"
         :page-size="query.pageSize"
@@ -230,10 +229,11 @@
         size="40%"
         :close-on-click-modal="false"
     >
+      <div class="drawer-fill">
       <el-table
           :data="taskList"
           highlight-current-row
-          height="calc(100vh - 160px)"
+          height="100%"
       >
         <el-table-column
             prop="id"
@@ -316,6 +316,7 @@
           @size-change="(s: number) => { taskQuery.pageSize = s; handleGetTaskList(); }"
           @current-change="(p: number) => { taskQuery.pageNo = p; handleGetTaskList(); }"
       />
+      </div>
     </el-drawer>
     <!--任务实例详情弹窗-->
     <task-instance-detail
@@ -590,7 +591,7 @@ async function handleGetList(): Promise<void> {
   }
 }
 
-// 表头样式回调，借用其调用时机还原排序箭头，返回空样式无视觉影响
+// 借表头样式回调时机还原排序箭头，返回空样式
 const handleHeaderCellClass: CellStyle<FlowInstanceResult> = (data) => {
   if (data.column.property) {
     const order = query.value.sorts[data.column.property];
@@ -617,7 +618,7 @@ function handleSortChange({ prop, order }: { prop: string | null; order: 'ascend
   } else if (order === 'descending') {
     query.value.sorts[prop] = 'desc';
   } else {
-    // axios 会跳过 null 值，删除键位与原置 null 等效
+    // axios 跳过 null 值，删键与置 null 等效
     delete query.value.sorts[prop];
   }
   handleGetList();
@@ -659,7 +660,6 @@ function handleOpenDetail(row: FlowInstanceResult): void {
       detailVisible.value = true;
       return;
     }
-    // 给模板中的字段赋值
     const codes = values.map(value => value.code);
     formJson.value.widgetList.forEach(widget => {
       const index = codes.indexOf(widget.config.code);
@@ -690,7 +690,7 @@ function handleCloseDetail(): void {
 const taskListVisible = ref<boolean>(false);
 const taskListTitle = ref<string>('');
 const taskList = ref<TaskInstanceResult[]>([]);
-// 裸 undefined 会被推断为 undefined 类型，断言让 objId 后续可赋数值过滤条件
+// 裸 undefined 会被收窄为 undefined 类型，断言后便于后续赋值
 const taskQuery = ref({ pageNo: 1, pageSize: 10, objId: undefined as number | undefined });
 const taskTotal = ref<number>(0);
 const taskPageSizes = [10, 30, 50];
@@ -751,7 +751,7 @@ function handleAdminApproval(row: FlowInstanceResult, status: number): void {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     inputType: 'textarea',
-    // inputProps 在 Element Plus 运行时无效（消息框内部不读取），删除以对齐类型
+    // inputProps 在 EP 运行时无效，删除以对齐类型
   }).then(({ value }) => {
     adminApprovalFlowInstanceAPI({
       id: instanceId,
@@ -764,7 +764,6 @@ function handleAdminApproval(row: FlowInstanceResult, status: number): void {
       }
     }).catch(() => {});
   }).catch(() => {
-    // 用户取消操作
   });
 }
 
@@ -868,7 +867,7 @@ function handleBack(): void {
   justify-content: space-between;
   align-items: center;
   margin-bottom: $spacing-md;
-  padding: $spacing-md $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   background-color: $bg-card;
   border: 1px solid $border-color-light;
   border-radius: $border-radius-md;
