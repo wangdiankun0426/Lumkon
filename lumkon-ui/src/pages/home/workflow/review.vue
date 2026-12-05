@@ -6,16 +6,6 @@
         <div class="page-header-title">待审核</div>
         <div class="page-header-subtitle">审核工作流中需要人工确认的运行实例</div>
       </div>
-      <div class="page-header-right">
-        <el-input
-            v-model="query.name"
-            placeholder="搜索工作流名称"
-            clearable
-            :prefix-icon="Search"
-            style="width: 220px"
-            @input="handleNameInput"
-        />
-      </div>
     </div>
     <!--待审核实例列表-->
     <div>
@@ -30,9 +20,36 @@
         <el-table-column
             prop="templateName"
             label="工作流"
+            min-width="260"
             align="center"
             show-overflow-tooltip
-        />
+        >
+          <template #header>
+            <div class="header-filter">
+              <span>工作流</span>
+              <el-input
+                  v-if="searchVisible.name"
+                  ref="nameInputRef"
+                  v-model="query.name"
+                  class="header-search"
+                  size="small"
+                  clearable
+                  placeholder="检索"
+                  @clear="commitNameSearch"
+                  @keyup.enter="commitNameSearch"
+                  @blur="handleNameBlur"
+                  @keyup.esc="searchVisible.name = false"
+              />
+              <el-button
+                  v-else
+                  link
+                  :icon="Search"
+                  title="工作流检索"
+                  @click.stop="toggleNameSearch"
+              />
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column
             prop="prompt"
             label="审核提示"
@@ -82,8 +99,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { nextTick, ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import type { InputInstance } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 import { pageMyReviewListAPI, type WfInstanceReviewResult } from '@/api/workflow/instance'
 import { isOk } from '@/types/api'
@@ -96,8 +114,9 @@ const query = ref({
   pageSize: 30,
   name: undefined as string | undefined
 })
-// 名称检索防抖
-let searchTimer: ReturnType<typeof setTimeout> | undefined
+const searchVisible = ref({ name: false })
+const nameInputRef = ref<InputInstance | null>(null)
+const lastSearchedName = ref<string | undefined | null>(null)
 const pageSizes = [30, 50, 100]
 const list = ref<WfInstanceReviewResult[]>([])
 const total = ref<number>(0)
@@ -136,23 +155,39 @@ async function loadList(): Promise<void> {
 }
 
 /**
- * 名称检索防抖，300ms 后回到第一页查询
+ * 按当前条件回到第一页查询
  */
-function handleNameInput(): void {
-  if (searchTimer) {
-    clearTimeout(searchTimer)
-  }
-  searchTimer = setTimeout(() => {
-    query.value.pageNo = 1
-    loadList()
-  }, 300)
+function handleGetList(): void {
+  query.value.pageNo = 1
+  loadList()
 }
 
-onBeforeUnmount(() => {
-  if (searchTimer) {
-    clearTimeout(searchTimer)
+/**
+ * 展开名称检索并聚焦
+ */
+function toggleNameSearch(): void {
+  searchVisible.value.name = true
+  nextTick(() => nameInputRef.value?.focus())
+}
+
+/**
+ * 提交名称检索：值未变化时跳过，避免回车与失焦重复请求
+ */
+function commitNameSearch(): void {
+  if (query.value.name === lastSearchedName.value) return
+  lastSearchedName.value = query.value.name
+  handleGetList()
+}
+
+/**
+ * 名称检索失焦：无值收起控件，有值保留展开
+ */
+function handleNameBlur(): void {
+  if (!query.value.name) {
+    searchVisible.value.name = false
   }
-})
+  commitNameSearch()
+}
 
 function handleSizeChange(size: number): void {
   query.value.pageSize = size
@@ -206,9 +241,14 @@ function handleRowOpen(row: WfInstanceReviewResult): void {
   color: $color-text-secondary;
 }
 
-.page-header-right {
+.header-filter {
   display: flex;
   align-items: center;
-  gap: $spacing-md;
+  justify-content: center;
+  gap: $spacing-xs;
+
+  .header-search {
+    width: 200px;
+  }
 }
 </style>

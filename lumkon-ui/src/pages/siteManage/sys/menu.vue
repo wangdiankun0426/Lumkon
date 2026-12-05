@@ -1,29 +1,49 @@
 <template>
   <div class="app-container">
-    <div class="menu-toolbar">
-      <el-select
-          v-model="moduleCode"
-          placeholder="全部模块"
-          clearable
-          class="menu-module-select"
+    <el-card class="query-filter">
+      <el-form
+          :model="query"
+          label-width="auto"
+          @submit.prevent
       >
-        <el-option
-            v-for="item in moduleOptions"
-            :key="item.code"
-            :label="item.name"
-            :value="item.code"
-        />
-      </el-select>
-      <el-input
-          v-model="searchKeyword"
-          placeholder="搜索菜单名称 / 标识码 / 权限串"
-          clearable
-          class="menu-search-input"
-      >
-        <template #prefix>
-          <el-icon><Search /></el-icon>
-        </template>
-      </el-input>
+        <el-row :gutter="16">
+          <el-col
+              :xs="24"
+              :sm="12"
+              :md="8"
+          >
+            <el-form-item label="所属模块">
+              <el-select
+                  v-model="query.moduleCode"
+                  clearable
+                  placeholder="全部模块"
+              >
+                <el-option
+                    v-for="item in moduleOptions"
+                    :key="item.code"
+                    :label="item.name"
+                    :value="item.code"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col
+              :xs="24"
+              :sm="12"
+              :md="8"
+          >
+            <el-form-item label="关键字">
+              <el-input
+                  v-model="query.keyword"
+                  clearable
+                  placeholder="请输入菜单名称 / 标识码 / 权限串"
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    </el-card>
+    <div class="query-actions">
       <el-button
           type="success"
           @click="toggleExpandAll"
@@ -32,11 +52,24 @@
       </el-button>
       <el-button
           type="primary"
-          class="menu-create-btn"
           @click="openCreateForm()"
       >
         <el-icon><Plus /></el-icon>新建模块
       </el-button>
+      <div class="query-actions-right">
+        <el-button
+            type="warning"
+            @click="handleResetQuery"
+        >
+          <el-icon><Refresh /></el-icon>重置
+        </el-button>
+        <el-button
+            type="info"
+            @click="handleGetMenuTree"
+        >
+          <el-icon><Search /></el-icon>查询
+        </el-button>
+      </div>
     </div>
 
     <el-table
@@ -46,7 +79,7 @@
         row-key="id"
         :tree-props="{ children: 'children' }"
         default-expand-all
-        height="calc(100vh - 120px)"
+        height="calc(100vh - 245px)"
     >
       <el-table-column
           prop="name"
@@ -366,8 +399,8 @@ const platformOptions = [
 const menuParentTreeProps: Record<string, string> = {label: 'name', value: 'code', children: 'children'};
 const menuTree = ref<MenuTreeRow[]>([]);
 const menuTableRef = ref<TableInstance | null>(null);
-const searchKeyword = ref<string>('');
-const moduleCode = ref<string>('');
+const query = ref({ moduleCode: '', keyword: '' });
+const appliedQuery = ref({ moduleCode: '', keyword: '' });
 const isAllExpanded = ref<boolean>(true);
 const loading = ref<boolean>(false);
 const formVisible = ref<boolean>(false);
@@ -427,10 +460,10 @@ const moduleOptions = computed(() => menuTree.value.flatMap(node =>
 // 模块筛选与关键字检索叠加，命中节点保留完整子树，未命中祖先仅保留命中路径
 const displayTree = computed<MenuTreeRow[]>(() => {
   let nodes = menuTree.value;
-  if (moduleCode.value) {
-    nodes = nodes.filter(node => node.code === moduleCode.value);
+  if (appliedQuery.value.moduleCode) {
+    nodes = nodes.filter(node => node.code === appliedQuery.value.moduleCode);
   }
-  const keyword = searchKeyword.value.trim().toLowerCase();
+  const keyword = appliedQuery.value.keyword.trim().toLowerCase();
   if (!keyword) {
     return nodes;
   }
@@ -454,6 +487,21 @@ function getMenuTree(): void {
     }
     loading.value = false;
   })
+}
+
+/**
+ * 按顶部查询条件过滤菜单树
+ */
+function handleGetMenuTree(): void {
+  appliedQuery.value = { ...query.value };
+}
+
+/**
+ * 重置顶部查询条件并重新应用过滤
+ */
+function handleResetQuery(): void {
+  query.value = { moduleCode: '', keyword: '' };
+  appliedQuery.value = { ...query.value };
 }
 
 /**
@@ -645,21 +693,18 @@ function platformName(platform?: number): string {
 </script>
 
 <style scoped lang="scss">
-.menu-toolbar {
+.query-filter {
+  margin-bottom: $spacing-sm;
+}
+
+.query-actions {
   display: flex;
   align-items: center;
   margin-bottom: $spacing-sm;
-  .menu-search-input {
-    width: 280px;
-    margin-right: $spacing-sm;
-  }
-  .menu-module-select {
-    width: 160px;
-    margin-right: $spacing-sm;
-  }
-  .menu-create-btn {
-    margin-left: auto;
-  }
+}
+
+.query-actions-right {
+  margin-left: auto;
 }
 .menu-name-icon {
   margin-right: $spacing-xs;

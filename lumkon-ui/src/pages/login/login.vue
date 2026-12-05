@@ -173,8 +173,8 @@
         >隐私政策</el-button>
       </div>
       <div
-          v-if="agreementError"
           class="auth-agreement-error"
+          :class="{ 'is-visible': agreementError }"
       >请先阅读并同意用户服务协议和隐私政策</div>
 
       <div class="auth-entry">

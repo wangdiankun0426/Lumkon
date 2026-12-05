@@ -166,16 +166,8 @@
               :span="3"
           >{{ detailRun.errorMsg }}</el-descriptions-item>
         </el-descriptions>
-        <div class="detail-toolbar">
-          <el-button
-              type="primary"
-              size="small"
-              @click="handleExportCsv"
-          >
-            <el-icon><Download /></el-icon>导出报告
-          </el-button>
-        </div>
         <el-table
+            class="detail-table"
             :data="detailRun.items || []"
             size="small"
             max-height="420"
@@ -320,7 +312,7 @@
 import { ref, computed, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { TableInstance } from 'element-plus'
-import { VideoPlay, Switch, Download } from '@element-plus/icons-vue'
+import { VideoPlay, Switch } from '@element-plus/icons-vue'
 import {
   pageEvalRunListAPI,
   queryEvalRunDetailAPI,
@@ -666,61 +658,6 @@ function buildItemRow(question: string, baseItem: KbEvalRunItemRow | null, curIt
 }
 
 /**
- * 导出运行报告 CSV
- */
-function handleExportCsv(): void {
-  const run = detailRun.value
-  const lines: (string | number | undefined | null)[][] = []
-  lines.push(['评测集', setName.value])
-  lines.push(['运行id', run.id])
-  lines.push(['状态', run.statusName])
-  lines.push(['命中率', formatPercent(run.hitRate)])
-  lines.push(['MRR', formatMrr(run.mrr)])
-  lines.push(['命中题数', `${run.hitCount}/${run.totalCount}`])
-  lines.push(['TopK', run.topK])
-  lines.push(['最小相似度', run.minSimilarity])
-  lines.push(['向量模型', run.vectorModelName || '-'])
-  lines.push(['排序模型', run.rerankModelName || '-'])
-  lines.push([])
-  lines.push(['问题', '期望文档', '召回文档排名', '首命中排名', '命中', 'RR', '错误信息'])
-  const items = run.items || []
-  items.forEach(item => {
-    lines.push([
-      item.question,
-      joinNames(item.expectDocNames),
-      joinNames(item.retrievedDocNames),
-      item.firstHitRank ?? '-',
-      item.hit === 1 ? '命中' : '未中',
-      formatMrr(item.rr),
-      item.errorMsg || '',
-    ])
-  })
-  const csvRows = lines.map(line => line.map(field => escapeCsvField(field)).join(','))
-  // BOM 头保证 Excel 打开中文不乱码
-  const content = String.fromCharCode(0xFEFF) + csvRows.join('\r\n')
-  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `检索评估报告_${run.id}.csv`
-  link.click()
-  URL.revokeObjectURL(url)
-}
-
-/**
- * CSV 字段转义，含逗号引号换行时双引号包裹
- * @param field 字段值
- * @returns 转义文本
- */
-function escapeCsvField(field: string | number | undefined | null): string {
-  const text = field == null ? '' : String(field)
-  if (text.includes(',') || text.includes('"') || text.includes('\n')) {
-    return '"' + text.replace(/"/g, '""') + '"'
-  }
-  return text
-}
-
-/**
  * 命中率百分比展示
  * @param value 命中率
  * @returns 百分比文本
@@ -853,10 +790,8 @@ defineExpose({ open })
   flex-shrink: 0;
 }
 
-.detail-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  margin: $spacing-md 0;
+.detail-table {
+  margin-top: $spacing-md;
 }
 
 .compare-subtitle {

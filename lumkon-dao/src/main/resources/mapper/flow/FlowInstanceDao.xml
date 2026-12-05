@@ -60,6 +60,9 @@
         <if test="name != null and name != ''">
             and name like concat('%', #{name}, '%')
         </if>
+        <if test="instanceNo != null and instanceNo != ''">
+            and instance_no like concat('%', #{instanceNo}, '%')
+        </if>
         <if test="keyword != null and keyword != ''">
             and (name like concat('%', #{keyword}, '%') or instance_no like concat('%', #{keyword}, '%'))
         </if>

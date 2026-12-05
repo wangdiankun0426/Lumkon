@@ -847,6 +847,7 @@ html.theme-light {
   --el-table-text-color: #{$app-text-secondary};
 
   .el-table__header th.el-table__cell {
+    height: 50px;
     background-color: $ds-surface-2;
     color: $app-text-secondary !important;
     font-weight: 650;
@@ -857,6 +858,40 @@ html.theme-light {
   .el-table__header th.el-table__cell .cell {
     font-size: 12px !important;
     letter-spacing: 0.2px;
+  }
+
+  // 表头内嵌检索控件统一 30px 高度，不继承表头加粗
+  .header-search,
+  .header-select {
+    .el-input__wrapper {
+      height: 30px;
+      padding: 0 8px;
+      font-weight: 400;
+    }
+
+    .el-input__inner {
+      height: 28px;
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 28px;
+    }
+
+    .el-input__prefix,
+    .el-input__suffix {
+      font-size: 12px;
+    }
+
+    .el-select__wrapper {
+      min-height: 30px;
+      padding: 0 8px;
+      font-size: 12px;
+      font-weight: 400;
+    }
+
+    .el-select__placeholder,
+    .el-select__selected-item {
+      font-weight: 400;
+    }
   }
 
   .el-table__row:hover td.el-table__cell {

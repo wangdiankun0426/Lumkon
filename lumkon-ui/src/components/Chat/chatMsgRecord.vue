@@ -18,7 +18,7 @@
           start-placeholder="开始日期"
           end-placeholder="结束日期"
           clearable
-          style="width: 460px"
+          style="width: 400px"
           @change="handleSearch"
       />
     </div>
@@ -230,7 +230,7 @@ onBeforeUnmount(() => disposeImageUrls())
 .record-body {
   flex: 1;
   min-height: 0;
-  height: calc(100vh - 160px);
+  height: calc(100vh - 170px);
   margin: $spacing-md;
   border: 1px solid $border-color;
   border-radius: $border-radius-md;

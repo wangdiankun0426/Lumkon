@@ -1,6 +1,6 @@
 # 守护式编程规范（强制详则）
 
-配套规范：`.claude/skills/backend-coding/SKILL.md`（核心原则第 9 条）。
+配套规范：`.claude/skills/backend-coding/SKILL.md`（核心原则第 10 条）。
 
 所有 Service/Controller/工具方法在**方法体第一行起**对入参做防御性校验，非法参数快速失败（guard clause），禁止依赖 try-catch 拦截非法参数。
 

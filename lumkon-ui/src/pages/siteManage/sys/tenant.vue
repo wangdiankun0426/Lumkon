@@ -2,26 +2,50 @@
   <div class="app-container">
     <!-- 左侧租户列表 -->
     <div class="tenant-box">
-      <div class="tenant-toolbar">
-        <el-input
-            v-model="query.name"
-            placeholder="请输入租户名称"
-            clearable
-            class="tenant-search-input"
-            @keyup.enter="handleSearch"
-            @clear="handleSearch"
-        />
+      <el-card class="query-filter">
+        <el-form
+            :model="query"
+            label-width="auto"
+            @submit.prevent
+        >
+          <el-row :gutter="16">
+            <el-col
+                :xs="24"
+                :sm="12"
+                :md="8"
+            >
+              <el-form-item label="租户名称">
+                <el-input
+                    v-model="query.name"
+                    clearable
+                    placeholder="请输入租户名称"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </el-form>
+      </el-card>
+      <div class="query-actions">
         <el-button
             type="primary"
-            @click="handleSearch"
-        >查询</el-button>
-        <el-button
-            type="primary"
-            class="tenant-create-btn"
             @click="openCreateForm"
         >
           <el-icon><Plus /></el-icon>新建租户
         </el-button>
+        <div class="query-actions-right">
+          <el-button
+              type="warning"
+              @click="handleResetQuery"
+          >
+            <el-icon><Refresh /></el-icon>重置
+          </el-button>
+          <el-button
+              type="info"
+              @click="handleSearch"
+          >
+            <el-icon><Search /></el-icon>查询
+          </el-button>
+        </div>
       </div>
 
       <el-table
@@ -29,7 +53,7 @@
           ref="tenantTableRef"
           v-loading="loading"
           highlight-current-row
-          height="calc(100vh - 160px)"
+          height="calc(100vh - 285px)"
           @current-change="selectTenantRow"
       >
         <el-table-column
@@ -566,6 +590,14 @@ function handleSearch(): void {
 }
 
 /**
+ * 重置租户查询条件并重新查询
+ */
+function handleResetQuery(): void {
+  query.value.name = undefined;
+  handleSearch();
+}
+
+/**
  * 选中租户
  * @param row 租户行数据
  */
@@ -1006,17 +1038,18 @@ function openConfig(row: Partial<TenantRow>): void {
   width: 45%;
   min-width: 0;
 }
-.tenant-toolbar {
+.query-filter {
+  margin-bottom: $spacing-sm;
+}
+
+.query-actions {
   display: flex;
   align-items: center;
   margin-bottom: $spacing-sm;
-  .tenant-search-input {
-    width: 200px;
-    margin-right: $spacing-sm;
-  }
-  .tenant-create-btn {
-    margin-left: auto;
-  }
+}
+
+.query-actions-right {
+  margin-left: auto;
 }
 .user-toolbar {
   display: flex;

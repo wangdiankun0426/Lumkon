@@ -132,11 +132,13 @@
       </el-table>
     </el-drawer>
 
-    <!--任务模板表单-->
-    <el-dialog
+    <!--任务模板表单抽屉-->
+    <el-drawer
         v-model="templateFormVisible"
         :title="templateFormTitle"
-        width="480px"
+        direction="ltr"
+        size="40%"
+        :before-close="handleCloseTemplateForm"
         :close-on-click-modal="false"
     >
       <el-form
@@ -183,6 +185,14 @@
           />
         </el-form-item>
       </el-form>
+      <form-tip
+          :tips="[
+            '任务名称为必填项，用于在任务模板列表中标识；',
+            '任务类型决定执行方式：流程催办任务按流程实例催办，知识库文档归档任务按文档归档；',
+            '保存后可在卡片「参数」中维护模板参数，供任务执行时引用。'
+          ]"
+          :warn-tips="['删除任务模板会同时删除其下全部参数，请谨慎操作。']"
+      />
       <template #footer>
         <el-button
             type="primary"
@@ -190,7 +200,7 @@
         >保存</el-button>
         <el-button @click="handleCloseTemplateForm">取消</el-button>
       </template>
-    </el-dialog>
+    </el-drawer>
 
     <!--任务模板参数表单-->
     <el-dialog
@@ -275,6 +285,7 @@ import {
 } from '@/api/task/template';
 import { isOk } from '@/types/api';
 import InfoCard from '@/components/InfoCard/index.vue';
+import FormTip from '@/components/FormTip/index.vue';
 
 /**
  * 卡片工具栏动作

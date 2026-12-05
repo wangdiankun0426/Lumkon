@@ -163,9 +163,9 @@ function deleteRow(id: number): void {
 - 设计器浮层属性面板同样适用：解释面板放内容区底部，文案按节点类型用 computed 聚合成字符串数组传 `:tips`（先例 `views/workflowDesigner/PropertyDrawer.vue` 与 `views/flowDesigner/PropertyDrawer.vue` 的 `configTips`，末条标点归一在 computed 里做）
 - 动态状态反馈（如条件表达式解析失败警告、校验问题清单）不属于字段解释，保留原有警示样式
 
-### 1.2 管理端列表页检索模板（顶部查询卡片）
+### 1.2 顶部查询卡片模板（siteManage/orgMange）
 
-适用于后台管理 CRUD 列表页：有完整查询条件区、增删改操作。参考 `pages/orgMange/sys/user.vue`、`pages/orgMange/sys/message.vue`、`pages/busManage/flowTemplate/instance.vue`、`pages/llmMange/graph/entity/index.vue`。
+适用于 `pages/siteManage/**`、`pages/orgMange/**` 菜单下的 CRUD 列表页：有完整查询条件区、增删改操作。参考 `pages/orgMange/sys/user.vue`、`pages/orgMange/sys/message.vue`、`pages/orgMange/log/components/AuditEventPage.vue`、`pages/siteManage/sys/menu.vue`、`pages/siteManage/sys/tenant.vue`。
 
 ```vue
 <template>
@@ -236,81 +236,76 @@ function deleteRow(id: number): void {
 - 查询条件一律放顶部 `el-card.query-filter`，禁止塞进标题栏 `*-header-right` 或工具栏
 - 栅格固定 `:gutter="16"` + `:xs="24" :sm="12" :md="8"`（字段数可整行分配，如 6 列用 `:md="4"`）
 - 主操作（新建/批量操作）放 `query-actions` 左侧，重置/查询包在 `query-actions-right`
-- 条件控件统一 `clearable` + 中文占位（输入框「请输入…」、下拉「全部…」）
+- 条件控件统一 `clearable` + 中文占位（输入框「请输入…」、下拉「全部…」），一律不绑 `@change` / `@input` / `@keyup.enter` / `@clear` 查询事件，只能由「查询」按钮触发；本地过滤页维护「已应用条件」，点「查询」后再赋给过滤计算，重置同步清空
 - 新增查询卡片与操作行后，表格 `calc(100vh - Npx)` 需同步扣减（经验增量约 100~125px，以页面实际布局为准）
 
-### 1.3 用户端列表页检索模板（表头弹窗检索）
+### 1.3 表头内嵌检索模板（llmMange/busManage/home 及抽屉弹窗）
 
-适用于个人工作台列表、抽屉/面板内的局部列表等空间受限场景。参考 `pages/home/flow/{myTodo,myDone,myApplication,copyMe}/index.vue`、`components/TaskTemplateDrawer/index.vue`、`components/FormTemplateDrawer/index.vue`。
+适用于 `pages/llmMange/**`、`pages/busManage/**`、`pages/home/**` 菜单下的列表页，以及所有抽屉/弹窗内的表格；抽屉/弹窗表格本身没有检索条件时不加表头控件，也不补重置/查询按钮。检索控件统一内嵌在表头标题之后，禁止使用 `el-popover` 弹层。参考 `components/FlowTable/index.vue`、`components/DocumentTable/index.vue`、`pages/home/flow/{myTodo,myDone,myApplication,copyMe}/index.vue`、`pages/llmMange/workflow/instance.vue`、`pages/llmMange/graph/entity/index.vue`。
 
 ```vue
 <template>
   <div class="app-container">
-    <!--操作按钮-->
-    <div class="query-actions">
-      <div class="query-actions-right">
-        <el-button type="warning" @click="handleResetQuery">
-          <el-icon><Refresh /></el-icon>重置
-        </el-button>
-        <el-button type="info" @click="handleGetList">
-          <el-icon><Search /></el-icon>查询
-        </el-button>
-      </div>
-    </div>
     <!--数据列表-->
-    <el-table :data="list" height="calc(100vh - 168px)">
+    <el-table :data="list" height="calc(100vh - 235px)">
       <el-table-column prop="name" label="流程标题" align="center">
         <template #header>
-          流程标题
-          <el-popover :visible="searchFlag.name" placement="bottom" :width="200" trigger="click">
-            <template #reference>
-              <el-button
-                  :type="searchFlag.name ? 'primary':'info'"
-                  link
-                  :icon="Search"
-                  @click.stop="searchFlag.name = !searchFlag.name"
-              />
-            </template>
-            <div>
-              <el-input
-                  v-model="query.name"
-                  placeholder="请输入流程标题"
-                  clearable
-                  @input="handleGetList"
-              />
-            </div>
-          </el-popover>
+          <div class="header-filter">
+            <span>流程标题</span>
+            <el-input
+                v-if="searchVisible.name"
+                ref="nameInputRef"
+                v-model="query.name"
+                class="header-search"
+                size="small"
+                clearable
+                placeholder="检索"
+                @clear="commitNameSearch"
+                @keyup.enter="commitNameSearch"
+                @blur="handleNameBlur"
+                @keyup.esc="searchVisible.name = false"
+            />
+            <el-button
+                v-else
+                link
+                :icon="Search"
+                title="名称检索"
+                @click.stop="toggleNameSearch"
+            />
+          </div>
         </template>
       </el-table-column>
       <el-table-column prop="statusName" label="状态" align="center">
         <template #header>
-          状态
-          <el-popover :visible="searchFlag.status" placement="bottom" :width="200" trigger="click">
-            <template #reference>
-              <el-button
-                  :type="searchFlag.status ? 'primary':'info'"
-                  link
-                  :icon="Search"
-                  @click.stop="searchFlag.status = !searchFlag.status"
+          <div class="header-filter">
+            <span>状态</span>
+            <el-select
+                v-if="searchVisible.status"
+                v-model="query.statusList"
+                class="header-select"
+                clearable
+                multiple
+                collapse-tags
+                placeholder="选择"
+                @change="commitStatusSearch"
+                @blur="handleStatusBlur"
+                @keyup.esc="searchVisible.status = false"
+            >
+              <el-option
+                  v-for="item in statusOptions"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
               />
-            </template>
-            <div>
-              <el-select
-                  v-model="query.statusList"
-                  clearable
-                  multiple
-                  placeholder="请选择状态"
-                  @change="handleGetList"
-              >
-                <el-option
-                    v-for="item in statusOptions"
-                    :key="item.value"
-                    :label="item.label"
-                    :value="item.value"
-                />
-              </el-select>
-            </div>
-          </el-popover>
+            </el-select>
+            <el-button
+                v-else
+                link
+                :icon="Search"
+                title="状态检索"
+                @click.stop="searchVisible.status = true"
+            />
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -319,37 +314,94 @@ function deleteRow(id: number): void {
 ```
 
 ```ts
+import { nextTick, ref } from 'vue';
+import type { InputInstance } from 'element-plus';
+
 const query = ref<XxxQuery>({
   pageNo: 1,
   pageSize: 30,
   name: undefined,
   statusList: undefined
 });
-const searchFlag = ref({ name: false, status: false });
+const searchVisible = ref({ name: false, status: false });
+const nameInputRef = ref<InputInstance | null>(null);
+// null 表示尚未检索，确保首次失焦无值也触发一次查询
+const lastSearched = ref<{ name: string | undefined | null; status: string | undefined | null }>({
+  name: null,
+  status: null
+});
 
 /**
- * 重置查询条件
+ * 展开名称检索并聚焦
  */
-function handleResetQuery(): void {
+function toggleNameSearch(): void {
+  searchVisible.value.name = !searchVisible.value.name;
+  if (searchVisible.value.name) {
+    nextTick(() => nameInputRef.value?.focus());
+  }
+}
+
+/**
+ * 表头检索回到第一页查询，分页回调保持原页码加载
+ */
+function handleSearch(): void {
   query.value.pageNo = 1;
-  query.value.pageSize = 30;
-  query.value.name = undefined;
-  query.value.statusList = undefined;
-  searchFlag.value.name = false;
-  searchFlag.value.status = false;
   handleGetList();
+}
+
+/**
+ * 提交名称检索：值未变化时跳过，避免回车与失焦重复请求
+ */
+function commitNameSearch(): void {
+  if (query.value.name === lastSearched.value.name) return;
+  lastSearched.value.name = query.value.name;
+  handleSearch();
+}
+
+/**
+ * 提交状态检索：值未变化时跳过，避免选择与失焦重复请求
+ */
+function commitStatusSearch(): void {
+  const statusKey = (query.value.statusList || []).join(',') || undefined;
+  if (statusKey === lastSearched.value.status) return;
+  lastSearched.value.status = statusKey;
+  handleSearch();
+}
+
+/**
+ * 名称检索失焦：无值收起控件，有值保留展开
+ */
+function handleNameBlur(): void {
+  if (!query.value.name) {
+    searchVisible.value.name = false;
+  }
+  commitNameSearch();
+}
+
+/**
+ * 状态检索失焦：无选中收起控件，有选中保留展开
+ */
+function handleStatusBlur(): void {
+  if (!query.value.statusList?.length) {
+    searchVisible.value.status = false;
+  }
+  commitStatusSearch();
 }
 ```
 
 **关键规则**：
-- 检索入口收进表头，一个可检索列对应一个 `searchFlag` 字段；顶部不再放常驻输入框/下拉
-- 弹层固定 `placement="bottom" :width="200" trigger="click"`，按钮 `link` + `:type="flag ? 'primary':'info'"` + `@click.stop`
-- 输入框用 `@input`、下拉用 `@change` 触发查询，弹层内不再放查询按钮
-- 重置时同步把所有 `searchFlag` 置 `false`，关闭全部弹层
-- 抽屉/面板变体：顶部只保留主操作按钮，检索全部走表头（参考两个 Drawer 组件），不保留常驻搜索框与查询/重置按钮
-- 表格高度按顶部操作行高度同步调整（仅一行按钮时用户端模板为 `calc(100vh - 168px)`）
-
-**选型**：后台管理、带新增/批量操作与多条件查询 → 1.2 管理端模板；个人工作台、抽屉内局部列表 → 1.3 用户端模板。同一列表不得混用两套。
+- 检索入口一律内嵌表头，禁止 `el-popover` / 下拉弹层；一个可检索列对应一个 `searchVisible` 布尔字段
+- 名称与编号是同一实体的两个字段时各占一列、各自独立检索（`name` / `instanceNo` 分别绑定并各自去重），禁止合并成一个「标题或编号」的 `keyword` 输入框挂在名称列下；先例 `components/FlowTable/index.vue`
+- 图标与控件 `v-if`/`v-else` 互斥：收起时只显示 `link` + `:icon="Search"` 图标，展开后只显示控件本身，右侧不再保留图标
+- 输入控件统一挂全局类名 `header-search`，下拉统一挂 `header-select`；高度（30px）、字号、不加粗由 `styles/element.scss` 全局接管，组件内只写各自宽度（如名称 200px、状态 100px），不得在组件内重复写高度/字号
+- 全局表头单元格高度 50px（`.el-table__header th.el-table__cell`），内嵌控件在其中垂直居中
+- 失焦行为统一：无值 → 收起控件；有值 → 保留展开态；两种情况都走去重提交
+- 去重强制：每个检索列对应一个 `lastSearched` 值（初始 `null` 表示尚未检索），`enter`/`clear`/`change` 与 `blur` 统一调 `commitXxxSearch()`，值未变化直接 return，确保一次检索操作只发一次请求；禁止把 `handleGetList` 直接绑到多个事件
+- 检索提交必须回第一页：新增 `handleSearch()` 内设 `pageNo = 1` 后调用列表加载函数，分页回调继续调原加载函数，禁止在加载函数内重置页码
+- 下拉多选必须加 `collapse-tags`，防止选中多项撑爆表头
+- 触发时机输入用 `enter`/`clear`/`blur`，下拉用 `change`/`blur`；弹层式的 `@input` 实时查询不再使用
+- 无顶部检索区时禁止放重置/查询按钮，顶部只保留主操作按钮（新建/批量操作等）；检索全部走表头，页面头部卡只保留标题/副标题与主操作，禁止再放常驻关键词输入框（先例 `components/FlowListHeader/index.vue` 已移除搜索框，关键词并入 `components/FlowTable/index.vue` 的「流程标题」列表头）
+- 表格高度按页面头部、分页与是否有主操作行同步调整，无顶部检索区且仅页面头部+分页时参考 `calc(100vh - 235px)`
 
 ### 1.4 卡片列表页模板（InfoCard）
 
@@ -364,6 +416,31 @@ function handleResetQuery(): void {
   - 知识图谱：`修改 → 删除 → 文档 → 实体 → 关系 → 图谱 → ...`
 - 没有修改/删除权限的卡片页（如用户端发起页）按原业务顺序排列，不强行补位
 - 页面改为 flex 列布局时，分页容器用 `align-self: flex-end` 右对齐（全局 `.el-pagination` 的 `float: right` 对 flex 子项无效）
+
+### 1.5 报表筛选栏模板（成本/模型用量/链路追踪）
+
+适用于统计与可观测类报表页：`pages/llmMange/cost/index.vue`、`pages/llmMange/modelUsage/index.vue`、`pages/llmMange/trace/index.vue`、`pages/siteManage/monitor/**`。这类页面的筛选是**报表参数**，同时驱动趋势图、汇总卡与明细表，日期区间/月份控件宽度远超表头单元格，不能收进表头。
+
+```vue
+<el-date-picker v-model="month" type="month" placeholder="统计月份" value-format="YYYY-MM" :clearable="false" />
+<el-select v-model="sceneFilter" placeholder="调用场景" clearable filterable style="width: 220px" />
+```
+
+```ts
+watch([month, tenantFilter, sceneFilter], () => {
+  query.pageNo = 1;
+  loadStats();
+});
+```
+
+**关键规则**：
+- 筛选行常驻页面顶部工具栏（`xxx-toolbar`），不进表头、不套 `el-card.query-filter`，也不放重置/查询按钮
+- 筛选变更由 `watch` 统一驱动、重查强制回 `pageNo = 1`；日期区间/月份这类必填参数不设 `clearable`，下拉统一 `clearable` + `filterable`
+- 明细表放白底卡片内，`height="100%"` 由 `xxx-table-fill` 弹性填充，不写 `calc(100vh - Npx)`
+- **不得为了套用 1.3 把筛选拆成「表头一部分、顶部一部分」**——报表参数必须与图表、汇总卡共用同一份状态，拆分会导致图表与明细口径不一致
+
+**选型硬规则**：`pages/siteManage/**`、`pages/orgMange/**` 菜单页 → 1.2 顶部查询卡片，仅查询按钮触发；`pages/llmMange/**`、`pages/busManage/**`、`pages/home/**` 菜单页及所有抽屉/弹窗内表格 → 1.3 表头内嵌检索，没有顶部检索区时禁止放重置/查询按钮；统计/可观测报表页（筛选驱动图表与汇总）→ 1.5 报表筛选栏；卡片/磁贴列表页 → 1.4。按目录与页面性质判定，不按「管理端/用户端」主观判断；同一列表不得混用两套。
+
 
 ## 2. API 模板（参考 `api/manage/sys/user.ts`）
 

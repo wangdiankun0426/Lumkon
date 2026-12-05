@@ -46,97 +46,103 @@
         <el-table-column
             prop="name"
             label="名称"
-            min-width="180"
+            min-width="260"
             align="left"
         >
           <template #header>
-            名称
-            <el-popover
-                :visible="searchFlag.name"
-                placement="bottom"
-                :width="220"
-                trigger="click"
-            >
-              <template #reference>
-                <el-button :type="searchFlag.name ? 'primary' : 'info'" link :icon="Search"
-                    @click.stop="searchFlag.name = !searchFlag.name" />
-              </template>
-              <div>
-                <el-input
-                    v-model="query.name"
-                    clearable
-                    placeholder="请输入名称"
-                    @change="handleFilterChange"
-                />
-              </div>
-            </el-popover>
+            <div class="header-filter">
+              <span>名称</span>
+              <el-input
+                  v-if="searchVisible.name"
+                  ref="nameInputRef"
+                  v-model="query.name"
+                  class="header-search"
+                  size="small"
+                  clearable
+                  placeholder="检索"
+                  @clear="commitNameSearch"
+                  @keyup.enter="commitNameSearch"
+                  @blur="handleNameBlur"
+                  @keyup.esc="searchVisible.name = false"
+              />
+              <el-button
+                  v-else
+                  link
+                  :icon="Search"
+                  title="名称检索"
+                  @click.stop="toggleNameSearch"
+              />
+            </div>
           </template>
         </el-table-column>
         <el-table-column
             prop="type"
             label="实体类型"
-            min-width="140"
+            min-width="260"
             align="center"
         >
           <template #header>
-            实体类型
-            <el-popover
-                :visible="searchFlag.type"
-                placement="bottom"
-                :width="220"
-                trigger="click"
-            >
-              <template #reference>
-                <el-button :type="searchFlag.type ? 'primary' : 'info'" link :icon="Search"
-                    @click.stop="searchFlag.type = !searchFlag.type" />
-              </template>
-              <div>
-                <el-input
-                    v-model="query.type"
-                    clearable
-                    placeholder="请输入实体类型"
-                    @change="handleFilterChange"
-                />
-              </div>
-            </el-popover>
+            <div class="header-filter">
+              <span>实体类型</span>
+              <el-input
+                  v-if="searchVisible.type"
+                  ref="typeInputRef"
+                  v-model="query.type"
+                  class="header-search"
+                  size="small"
+                  clearable
+                  placeholder="检索"
+                  @clear="commitTypeSearch"
+                  @keyup.enter="commitTypeSearch"
+                  @blur="handleTypeBlur"
+                  @keyup.esc="searchVisible.type = false"
+              />
+              <el-button
+                  v-else
+                  link
+                  :icon="Search"
+                  title="实体类型检索"
+                  @click.stop="toggleTypeSearch"
+              />
+            </div>
           </template>
         </el-table-column>
         <el-table-column
             prop="statusName"
             label="状态"
-            width="100"
+            width="160"
             align="center"
         >
           <template #header>
-            状态
-            <el-popover
-                :visible="searchFlag.status"
-                placement="bottom"
-                :width="200"
-                trigger="click"
-            >
-              <template #reference>
-                <el-button :type="searchFlag.status ? 'primary' : 'info'" link :icon="Search"
-                    @click.stop="searchFlag.status = !searchFlag.status" />
-              </template>
-              <div>
-                <el-select
-                    v-model="query.status"
-                    clearable
-                    placeholder="全部状态"
-                    @change="handleFilterChange"
-                >
-                  <el-option
-                      label="有效"
-                      :value="1"
-                  />
-                  <el-option
-                      label="无效"
-                      :value="0"
-                  />
-                </el-select>
-              </div>
-            </el-popover>
+            <div class="header-filter">
+              <span>状态</span>
+              <el-select
+                  v-if="searchVisible.status"
+                  v-model="query.status"
+                  class="header-select"
+                  size="small"
+                  clearable
+                  placeholder="选择"
+                  @change="commitStatusSearch"
+                  @blur="handleStatusBlur"
+              >
+                <el-option
+                    label="有效"
+                    :value="1"
+                />
+                <el-option
+                    label="无效"
+                    :value="0"
+                />
+              </el-select>
+              <el-button
+                  v-else
+                  link
+                  :icon="Search"
+                  title="状态检索"
+                  @click.stop="searchVisible.status = true"
+              />
+            </div>
           </template>
         </el-table-column>
         <el-table-column
@@ -279,12 +285,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import type { CSSProperties } from 'vue';
 import { useRoute, onBeforeRouteUpdate, useRouter } from 'vue-router';
 import type { RouteLocationNormalized } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import type { FormInstance, FormRules } from 'element-plus';
+import type { FormInstance, FormRules, InputInstance } from 'element-plus';
 import { Search, ArrowLeft } from '@element-plus/icons-vue';
 import {
   pageEntityListAPI,
@@ -361,8 +367,14 @@ const query = ref<EntityQuery>({
 const total = ref<number>(0);
 const pageSizes = [30, 50, 100];
 const entityList = ref<KgEntityRow[]>([]);
-// 表头检索气泡开关
-const searchFlag = ref({ name: false, type: false, status: false });
+const searchVisible = ref({ name: false, type: false, status: false });
+const nameInputRef = ref<InputInstance | null>(null);
+const typeInputRef = ref<InputInstance | null>(null);
+const lastSearched = ref<{ name: string | undefined | null; type: string | undefined | null; status: number | undefined | null }>({
+  name: null,
+  type: null,
+  status: null
+});
 
 // 表单
 const formVisible = ref<boolean>(false);
@@ -464,11 +476,84 @@ function handleGetEntityList(): void {
 }
 
 /**
- * 表头检索条件变化，回到第一页重新查询
+ * 展开名称检索并聚焦
  */
-function handleFilterChange(): void {
+function toggleNameSearch(): void {
+  searchVisible.value.name = true;
+  nextTick(() => nameInputRef.value?.focus());
+}
+
+/**
+ * 展开实体类型检索并聚焦
+ */
+function toggleTypeSearch(): void {
+  searchVisible.value.type = true;
+  nextTick(() => typeInputRef.value?.focus());
+}
+
+/**
+ * 表头检索回到第一页查询，分页回调保持原页码加载
+ */
+function handleSearch(): void {
   query.value.pageNo = 1;
   handleGetEntityList();
+}
+
+/**
+ * 提交名称检索：值未变化时跳过，避免回车与失焦重复请求
+ */
+function commitNameSearch(): void {
+  if (query.value.name === lastSearched.value.name) return;
+  lastSearched.value.name = query.value.name;
+  handleSearch();
+}
+
+/**
+ * 提交实体类型检索：值未变化时跳过，避免回车与失焦重复请求
+ */
+function commitTypeSearch(): void {
+  if (query.value.type === lastSearched.value.type) return;
+  lastSearched.value.type = query.value.type;
+  handleSearch();
+}
+
+/**
+ * 提交状态检索：值未变化时跳过，避免选择与失焦重复请求
+ */
+function commitStatusSearch(): void {
+  if (query.value.status === lastSearched.value.status) return;
+  lastSearched.value.status = query.value.status;
+  handleSearch();
+}
+
+/**
+ * 名称检索失焦：无值收起控件，有值保留展开
+ */
+function handleNameBlur(): void {
+  if (!query.value.name) {
+    searchVisible.value.name = false;
+  }
+  commitNameSearch();
+}
+
+/**
+ * 实体类型检索失焦：无值收起控件，有值保留展开
+ */
+function handleTypeBlur(): void {
+  if (!query.value.type) {
+    searchVisible.value.type = false;
+  }
+  commitTypeSearch();
+}
+
+/**
+ * 状态检索失焦：无选中收起控件，有选中保留展开
+ */
+function handleStatusBlur(): void {
+  if (!query.value.status) {
+    searchVisible.value.status = false;
+  }
+  commitStatusSearch();
 }
 
 /**
@@ -656,4 +741,18 @@ function handleDelete(id: number): void {
   gap: $spacing-md;
 }
 
+.header-filter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-xs;
+
+  .header-search {
+    width: 180px;
+  }
+
+  .header-select {
+    width: 100px;
+  }
+}
 </style>

@@ -415,7 +415,7 @@ async function loadEvents(): Promise<void> {
 }
 
 /**
- * 构造列表与导出共用的查询条件
+ * 构造列表查询条件
  * @returns 查询条件
  */
 function buildEventQuery(): AuditEventQuery {

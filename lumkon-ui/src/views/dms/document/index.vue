@@ -19,7 +19,7 @@
       </div>
       <div class="kd-header-right">
         <el-input
-            v-model="documentQuery.name"
+            v-model="searchName"
             placeholder="搜索文档名称"
             clearable
             :prefix-icon="Search"
@@ -29,7 +29,7 @@
         <el-button
             v-if="hasDmsPermi('dms:upload:create')"
             type="primary"
-            @click="handleUploadDocument"
+            @click="docTableRef?.openUpload()"
         >
           <el-icon style="margin-right: 4px"><DocumentAdd /></el-icon>上传文档
         </el-button>
@@ -37,7 +37,7 @@
             v-if="hasDmsPermi('dms:upload:importZip')"
             type="primary"
             plain
-            @click="handleOpenZipImport"
+            @click="docTableRef?.openZipImport()"
         >
           <el-icon style="margin-right: 4px"><FolderAdd /></el-icon>压缩包导入
         </el-button>
@@ -56,437 +56,33 @@
           @select-category="handleSelectCategory"
           @change="handleCategoryListChange"
       />
-      <!-- 右侧文档列表 -->
+      <!-- 右侧文档表格与分页 -->
       <div class="kd-main">
-      <el-table
-          height="calc(100vh - 240px)"
-          :data="documentList"
-      >
-        <el-table-column
-            prop="name"
-            label="名称"
-            min-width="300px"
-            align="left"
-        >
-          <template #default="scope">
-            <div class="document-name-cell">
-              <DocumentIcon :ext="scope.row.ext" />
-              <el-link
-                  class="document-name-link"
-                  underline="never"
-                  :title="scope.row.name"
-                  @click="handlePreviewDocument(scope.row)"
-              >
-                {{ scope.row.name }}
-              </el-link>
-              <el-tag
-                  class="document-version-tag"
-                  size="small"
-                  type="info"
-              >V{{ scope.row.versionNo }}</el-tag>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column
-            label=""
-            :width="isGraph ? 620 : 560"
-            align="center"
-        >
-          <template #default="scope">
-            <div class="row-actions">
-              <el-button
-                  v-if="isGraph"
-                  type="primary"
-                  text
-                  @click="handleOpenGraphDetail(scope.row.id)"
-              >
-                <el-icon><Connection /></el-icon>
-                <span style="font-size: 12px; font-weight: 400">图谱</span>
-              </el-button>
-              <el-button
-                  v-if="hasDmsPermi('dms:event:detail')"
-                  type="success"
-                  text
-                  @click="handleDocumentEvent(scope.row.id)"
-              >
-                <el-icon><HelpFilled /></el-icon>
-                <span style="font-size: 12px; font-weight: 400">事件</span>
-              </el-button>
-              <el-button
-                  v-if="hasDmsPermi('dms:version:query')"
-                  type="warning"
-                  text
-                  @click="handleDocumentVersion(scope.row.id)"
-              >
-                <el-icon><Files /></el-icon>
-                <span style="font-size: 12px; font-weight: 400">版本</span>
-              </el-button>
-              <el-button
-                  v-if="hasDmsPermi('dms:chunk:query')"
-                  type="primary"
-                  text
-                  @click="handleOpenChunkPage(scope.row.id)"
-              >
-                <el-icon><Grid /></el-icon>
-                <span style="font-size: 12px; font-weight: 400">分块</span>
-              </el-button>
-              <el-button
-                  v-if="checkPermi('form:form:query')"
-                  type="info"
-                  text
-                  @click="handleDocumentMetadata(scope.row.id)"
-              >
-                <el-icon><Tickets /></el-icon>
-                <span style="font-size: 12px; font-weight: 400">元数据</span>
-              </el-button>
-              <el-button
-                  v-if="hasDmsPermi('dms:upload:create')"
-                  type="primary"
-                  text
-                  @click="handleUploadNewVersion(scope.row)"
-              >
-                <el-icon><Upload /></el-icon>
-                <span style="font-size: 12px; font-weight: 400">签入</span>
-              </el-button>
-              <el-button
-                  v-if="isEditableDocument(scope.row) && hasDmsPermi('dms:document:update')"
-                  type="warning"
-                  text
-                  @click="handleEditDocument(scope.row)"
-              >
-                <el-icon><EditPen /></el-icon>
-                <span style="font-size: 12px; font-weight: 400">编辑</span>
-              </el-button>
-              <el-button
-                  v-if="hasDmsPermi('dms:document:update')"
-                  type="success"
-                  text
-                  @click="handleOpenUpdateDocumentForm(scope.row)"
-              >
-                <el-icon><Edit /></el-icon>
-                <span style="font-size: 12px; font-weight: 400">重命名</span>
-              </el-button>
-              <el-button
-                  v-if="hasDmsPermi('dms:document:delete')"
-                  type="danger"
-                  text
-                  @click="handleDeleteDocument(scope.row.id)"
-              >
-                <el-icon><Delete /></el-icon>
-                <span style="font-size: 12px; font-weight: 400">删除</span>
-              </el-button>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column
-            prop="sizeStr"
-            label="大小"
-            align="center"
+        <document-table
+            ref="docTableRef"
+            :base-id="numericPrtId"
+            table-height="calc(100vh - 240px)"
+            :has-permi="hasDmsPermi"
+            :show-graph-action="isGraph"
+            :show-name-search="false"
+            @changed="handleCategoryChanged"
         />
-        <el-table-column
-            prop="ownerName"
-            label="所有者"
-            width="160"
-            align="center"
-        />
-        <el-table-column
-            prop="createdDt"
-            label="上传时间"
-            width="160"
-            align="center"
-        />
-      </el-table>
-        <!-- 分页 -->
-        <div>
-          <el-pagination
-              :current-page="documentQuery.pageNo"
-              :page-size="documentQuery.pageSize"
-              :page-sizes="pageSizes"
-              :background="true"
-              layout="total, sizes, prev, pager, next, jumper"
-              :total="total"
-              @size-change="handlePageChangeSize"
-              @current-change="handlePageChangeNo"
-          />
-        </div>
       </div>
     </div>
-
-    <!-- 文档重命名表单 -->
-    <el-drawer
-        v-model="documentFormVisible"
-        :title="documentFormTitle"
-        direction="ltr"
-        size="30%"
-        :before-close="handleCloseDocumentForm"
-        :close-on-click-modal="false"
-    >
-      <el-form
-          :model="documentForm"
-          label-width="auto"
-          :rules="documentFormRules"
-          ref="documentFormRef"
-      >
-        <el-form-item
-            label="名称"
-            prop="name"
-        >
-          <el-input
-              v-model="documentForm.name"
-              placeholder="请输入名称"
-          >
-            <template
-                v-if="documentForm.ext"
-                #append
-            >.{{ documentForm.ext }}</template>
-          </el-input>
-        </el-form-item>
-        <el-form-item
-            label="大小"
-            prop="sizeStr"
-        >
-          <el-input
-              v-model="documentForm.sizeStr"
-              placeholder="请输入大小"
-              readonly
-          />
-        </el-form-item>
-        <el-form-item
-            label="所有者"
-            prop="ownerName"
-        >
-          <el-input
-              v-model="documentForm.ownerName"
-              placeholder="请输入所有者"
-              readonly
-          />
-        </el-form-item>
-        <el-form-item
-            :label="isGraph ? '所属知识图谱' : '所属知识库'"
-            prop="kbName"
-        >
-          <el-input
-              v-model="documentForm.kbName"
-              :placeholder="isGraph ? '所属知识图谱' : '所属知识库'"
-              readonly
-          />
-        </el-form-item>
-        <el-form-item
-            label="上传时间"
-            prop="createdDt"
-        >
-          <el-input
-              v-model="documentForm.createdDt"
-              placeholder="上传时间"
-              readonly
-          />
-        </el-form-item>
-        <el-form-item
-            label="修改人"
-            prop="updatedByName"
-        >
-          <el-input
-              v-model="documentForm.updatedByName"
-              placeholder="修改人"
-              readonly
-          />
-        </el-form-item>
-        <el-form-item
-            label="修改时间"
-            prop="updatedDt"
-        >
-          <el-input
-              v-model="documentForm.updatedDt"
-              placeholder="修改时间"
-              readonly
-          />
-        </el-form-item>
-      </el-form>
-      <form-tip :warn-tips="['重命名不会影响文件本身，但会影响检索关键词匹配，请谨慎操作。']"/>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button
-              type="primary"
-              @click="handleSubmitDocumentForm"
-          >保存</el-button>
-          <el-button @click="handleCloseDocumentForm">取消</el-button>
-        </div>
-      </template>
-    </el-drawer>
-
-    <!-- 文件上传 -->
-    <document-upload
-        v-model="uploadDocumentFormVisible"
-        :prt-id="prtId"
-        :doc-id="uploadDocId"
-        :ext="uploadDocExt"
-        :category-id="uploadCategoryId"
-        :category-name="uploadCategoryName"
-        @success="handleCategoryChanged"
-    />
-
-    <!-- 压缩包导入 -->
-    <zip-import-drawer
-        v-model="zipImportVisible"
-        :prt-id="numericPrtId ?? 0"
-        @success="handleCategoryChanged"
-    />
-
-    <!-- 文件事件详情 -->
-    <document-event
-        v-model="documentEventVisible"
-        :doc-id="documentEventDocId"
-    />
-
-    <!-- 文档版本管理 -->
-    <document-version
-        v-model="documentVersionVisible"
-        :doc-id="documentVersionDocId"
-        @success="handleGetDocumentList"
-    />
-
-    <!-- 元数据表单列表 -->
-    <el-drawer
-        v-model="metadataVisible"
-        title="元数据表单列表"
-        direction="ltr"
-        size="24%"
-        :close-on-click-modal="false"
-    >
-      <div class="metadata-list">
-        <div
-            v-for="item in metadataList"
-            :key="item.id"
-            class="metadata-item"
-            @click="handleOpenMetadataForm(item)"
-        >
-          <el-icon class="metadata-item-icon"><Tickets /></el-icon>
-          <span class="metadata-item-name">{{ item.name }}</span>
-        </div>
-      </div>
-      <div>
-        <el-pagination
-            size="small"
-            :current-page="metadataQuery.pageNo"
-            :page-size="metadataQuery.pageSize"
-            :page-sizes="pageMetadataSizes"
-            :background="true"
-            layout="total, sizes, prev, pager, next"
-            :total="metadataTotal"
-            @size-change="handleMetadataPageChangeSize"
-            @current-change="handleMetadataPageChangeNo"
-        />
-      </div>
-    </el-drawer>
-
-    <!-- 元数据表单 -->
-    <el-drawer
-        v-model="metadataFormVisible"
-        title="元数据表单"
-        direction="ltr"
-        size="40%"
-        :close-on-click-modal="false"
-        @close="handleCloseMetadataForm"
-    >
-      <form-view
-          :form="formJson"
-          v-if="metadataFormVisible"
-      />
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button
-              type="primary"
-              @click="handleSubmitMetadataForm"
-          >保存</el-button>
-          <el-button @click="handleCloseMetadataForm">取消</el-button>
-        </div>
-      </template>
-    </el-drawer>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import type { FormInstance, FormRules } from 'element-plus'
-import {
-  pageDocumentListAPI, updateDocumentAPI, queryDocumentDetailAPI, deleteDocumentAPI,
-  type DocumentQuery, type DocumentResult, type DocumentSaveParams
-} from '@/api/dms/document'
-import type { DocumentCategoryTreeNode } from '@/api/dms/documentCategory'
 import { checkPermi } from '@/utils/permissionUtil'
-import ZipImportDrawer from './ZipImportDrawer.vue'
 import DocumentCategoryTree from '@/components/DocumentCategoryTree/index.vue'
+import DocumentTable from '@/components/DocumentTable/index.vue'
+import type { DocumentCategoryTreeNode } from '@/api/dms/documentCategory'
 import { queryKnowledgeDetailAPI } from '@/api/kb/knowledge'
 import { queryGraphDetailAPI } from '@/api/kg/graph'
-import FormView from '@/components/FormView/index.vue'
-import { collectFormValues, validateFormValues, type FormSchema } from '@/views/formDesigner/formSchema'
-import DocumentIcon from '@/components/DocumentIcon/index.vue'
-import DocumentEvent from '@/components/DocumentEvent/index.vue'
-import DocumentUpload from '@/components/DocumentUpload/index.vue'
-import DocumentVersion from '@/components/DocumentVersion/index.vue'
-import FormTip from '@/components/FormTip/index.vue'
-import { pageFormListAPI, queryFormJsonAPI, type FormQuery, type FormResult } from '@/api/form/form'
-import { detailFormValueAPI, saveFormValueAPI, type FormObjResult } from '@/api/form/formValue'
 import { isOk } from '@/types/api'
-import { parseAs } from '@/utils/json'
-import {
-  ArrowLeft, Connection, Search, DocumentAdd,
-  HelpFilled, Grid, Edit, Delete, Tickets, Files, Upload, EditPen,
-  FolderAdd
-} from '@element-plus/icons-vue'
-import { getFileType, isOfficeEditable, FILE_TYPE } from '@/utils/documentUtil'
-
-/**
- * 文档重命名表单本地类型，sizeStr/kbName 等为只读展示字段
- */
-interface DocumentForm {
-  /**
-   * 文档id
-   */
-  id?: number;
-
-  /**
-   * 主名称，不含后缀
-   */
-  name?: string;
-
-  /**
-   * 后缀，只读展示
-   */
-  ext?: string;
-
-  /**
-   * 大小文本
-   */
-  sizeStr?: string;
-
-  /**
-   * 所有者名称
-   */
-  ownerName?: string;
-
-  /**
-   * 所属知识库/图谱名称，后端行未返回该字段时为空
-   */
-  kbName?: string;
-
-  /**
-   * 上传时间
-   */
-  createdDt?: string;
-
-  /**
-   * 修改人名称
-   */
-  updatedByName?: string;
-
-  /**
-   * 修改时间
-   */
-  updatedDt?: string;
-}
+import { Search, ArrowLeft, DocumentAdd, FolderAdd } from '@element-plus/icons-vue'
 
 /**
  * 解析路由查询参数中的数值id，非法值返回 null
@@ -524,70 +120,12 @@ const headerSubtitle = computed<string>(() => {
   return isGraph.value ? '浏览与管理知识图谱文档' : '浏览与管理知识库文档'
 })
 
-// 文档列表查询
-const documentQuery = ref<DocumentQuery>({
-  pageNo: 1,
-  pageSize: 30,
-  name: undefined,
-  baseId: undefined
-})
-const documentList = ref<DocumentResult[]>([])
-const total = ref<number>(0)
-const pageSizes = [30, 50, 100]
+// 顶部名称搜索关键字
+const searchName = ref<string>('')
 
-// 文档重命名表单
-const documentFormVisible = ref<boolean>(false)
-const documentFormTitle = ref<string>('')
-const documentFormRef = ref<FormInstance | null>(null)
-const documentForm = ref<DocumentForm>({
-  id: undefined,
-  name: undefined,
-  ext: undefined,
-  sizeStr: undefined,
-  ownerName: undefined,
-  kbName: undefined,
-  createdDt: undefined,
-  updatedByName: undefined,
-  updatedDt: undefined
-})
-const documentFormRules: FormRules<DocumentForm> = {
-  name: [{ required: true, trigger: 'blur', message: '请输入名称' }],
-  sizeStr: [{ required: true, trigger: 'blur', message: '请输入大小' }],
-  ownerName: [{ required: true, trigger: 'blur', message: '请输入所有者' }]
-}
-
-// 上传相关
-const uploadDocumentFormVisible = ref<boolean>(false)
-const uploadDocId = ref<number | undefined>(undefined)
-const uploadDocExt = ref<string | undefined>(undefined)
-
-// 事件详情
-const documentEventVisible = ref<boolean>(false)
-const documentEventDocId = ref<number | undefined>(undefined)
-
-// 版本管理
-const documentVersionVisible = ref<boolean>(false)
-const documentVersionDocId = ref<number | undefined>(undefined)
-
-// 元数据相关
-const metadataQuery = ref<FormQuery>({ pageNo: 1, pageSize: 30, type: 3 })
-const metadataList = ref<FormResult[]>([])
-const pageMetadataSizes = [15, 30, 50]
-const metadataTotal = ref<number>(0)
-const metadataVisible = ref<boolean>(false)
-const metadataFormVisible = ref<boolean>(false)
-const currentDocId = ref<number | undefined>(undefined)
-const currentFormId = ref<number | undefined>(undefined)
-const currentFormRevId = ref<number | undefined>(undefined)
-const formJson = ref<FormSchema | undefined>(undefined)
-
-// 批量操作相关
-
-// 文档分类树组件与当前选中分类
+// 文档表格组件与分类树组件
+const docTableRef = ref<InstanceType<typeof DocumentTable> | null>(null)
 const categoryTreeRef = ref<InstanceType<typeof DocumentCategoryTree> | null>(null)
-const currentCategoryId = ref<number | null>(null)
-const currentCategoryName = ref<string>('')
-const zipImportVisible = ref<boolean>(false)
 
 /**
  * 知识库 / 图谱文档权限判断
@@ -598,17 +136,10 @@ function hasDmsPermi(perm: string): boolean {
   return checkPermi(perm)
 }
 
-// 上传默认归档分类：仅树选中具体分类时携带
-const uploadCategoryId = computed<number | undefined>(() => currentCategoryId.value ?? undefined)
-const uploadCategoryName = computed<string | undefined>(() => currentCategoryName.value || undefined)
-
-// 归属参数变化时重新加载
+// 归属参数变化时重新加载标题，列表与分类过滤由表格组件自刷新
 watch(() => numericPrtId.value, () => {
-  documentQuery.value.pageNo = 1
-  documentQuery.value.baseId = numericPrtId.value ?? undefined
-  resetCategoryFilter()
+  searchName.value = ''
   loadParentDetail()
-  handleGetDocumentList()
 }, { immediate: true })
 
 /**
@@ -643,358 +174,17 @@ function handleBack(): void {
 }
 
 /**
- * 查询文档列表（按当前知识库 / 知识图谱过滤）
- */
-function handleGetDocumentList(): void {
-  if (numericPrtId.value === null) {
-    documentList.value = []
-    total.value = 0
-    return
-  }
-  documentQuery.value.baseId = numericPrtId.value ?? undefined
-  pageDocumentListAPI(documentQuery.value).then(res => {
-    if (!isOk(res)) return
-    documentList.value = res.data.rows || []
-    total.value = res.data.total
-  })
-}
-
-/**
- * 名称检索变化，回到第一页查询
+ * 顶部名称搜索
  */
 function handleSearchDocument(): void {
-  documentQuery.value.pageNo = 1
-  handleGetDocumentList()
-}
-
-/**
- * 分页变更
- * @param pageSize 每页数量
- */
-function handlePageChangeSize(pageSize: number): void {
-  documentQuery.value.pageSize = pageSize
-  handleGetDocumentList()
-}
-
-/**
- * 分页页码变更
- * @param pageNo 页码
- */
-function handlePageChangeNo(pageNo: number): void {
-  documentQuery.value.pageNo = pageNo
-  handleGetDocumentList()
-}
-
-/**
- * 上传文档
- */
-function handleUploadDocument(): void {
-  uploadDocId.value = undefined
-  uploadDocExt.value = undefined
-  uploadDocumentFormVisible.value = true
-}
-
-/**
- * 上传新版本
- * @param row 文档行数据
- */
-function handleUploadNewVersion(row: DocumentResult): void {
-  uploadDocId.value = row.id
-  uploadDocExt.value = row.ext
-  uploadDocumentFormVisible.value = true
-}
-
-/**
- * 提交文档重命名表单
- */
-function handleSubmitDocumentForm(): void {
-  documentFormRef.value?.validate(valid => {
-    if (!valid) return
-    if (!documentForm.value.id) {
-      ElMessage.warning('文档id不存在')
-      return
-    }
-    // 拼接后缀，后缀不允许修改
-    const fullName = documentForm.value.ext
-        ? `${documentForm.value.name ?? ''}.${documentForm.value.ext}`
-        : documentForm.value.name ?? ''
-    const data: DocumentSaveParams = { id: documentForm.value.id, name: fullName }
-    updateDocumentAPI(data).then(res => {
-      if (!isOk(res)) return
-      ElMessage.success('重命名成功')
-      handleCloseDocumentForm()
-      handleGetDocumentList()
-    })
-  })
-}
-
-/**
- * 关闭文档表单
- */
-function handleCloseDocumentForm(): void {
-  documentForm.value.id = undefined
-  documentForm.value.name = undefined
-  documentForm.value.ext = undefined
-  documentForm.value.sizeStr = undefined
-  documentForm.value.ownerName = undefined
-  documentForm.value.kbName = undefined
-  documentForm.value.createdDt = undefined
-  documentForm.value.updatedByName = undefined
-  documentForm.value.updatedDt = undefined
-  documentFormTitle.value = ''
-  documentFormVisible.value = false
-}
-
-/**
- * 删除文档
- * @param id 文档id
- */
-function handleDeleteDocument(id: number): void {
-  ElMessageBox.confirm('是否确定删除此条文档?', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    deleteDocumentAPI({ id }).then(res => {
-      if (!isOk(res)) return
-      handleGetDocumentList()
-      ElMessage.success('删除文档成功')
-    })
-  }).catch(() => {})
-}
-
-/**
- * 打开文档重命名表单
- * @param row 文档行数据
- */
-function handleOpenUpdateDocumentForm(row: DocumentResult): void {
-  queryDocumentDetailAPI({ id: row.id }).then(res => {
-    if (!isOk(res) || !res.data) return
-    const ext = res.data.ext
-    // 拆分主名与后缀，后缀在输入框 append 区只读展示，禁止修改
-    const fullName = res.data.name || ''
-    const mainName = ext && fullName.endsWith('.' + ext)
-        ? fullName.slice(0, -(ext.length + 1))
-        : fullName
-    documentForm.value.id = res.data.id
-    documentForm.value.name = mainName
-    documentForm.value.ext = ext
-    documentForm.value.sizeStr = res.data.sizeStr
-    documentForm.value.ownerName = res.data.ownerName
-    // 后端 DocumentResult 无 kbName 字段（父名称为 prtName），与原页面行为一致读空值
-    documentForm.value.kbName = (res.data as DocumentResult & { kbName?: string }).kbName
-    documentForm.value.createdDt = res.data.createdDt
-    documentForm.value.updatedByName = res.data.updatedByName
-    documentForm.value.updatedDt = res.data.updatedDt
-    documentFormTitle.value = '重命名文档'
-    documentFormVisible.value = true
-  })
-}
-
-/**
- * 展示文档事件
- * @param docId 文档id
- */
-function handleDocumentEvent(docId: number): void {
-  documentEventDocId.value = docId
-  documentEventVisible.value = true
-}
-
-/**
- * 展示文档版本
- * @param docId 文档id
- */
-function handleDocumentVersion(docId: number): void {
-  documentVersionDocId.value = docId
-  documentVersionVisible.value = true
-}
-
-/**
- * 展示文档元数据列表
- * @param docId 文档id
- */
-function handleDocumentMetadata(docId: number): void {
-  handleCloseMetadataForm()
-  detailFormValueAPI({ objId: docId }).then(res => {
-    // data 缺省表示无绑定记录，需要读 undefined 分支，保留内联判断不用 isOk
-    if (!res || res.code !== 200) return
-    currentDocId.value = docId
-    const detail: FormObjResult | undefined = res.data || undefined
-    if (detail === undefined) {
-      handleGetMetadataList()
-    } else {
-      const values = detail.values || []
-      const formJsonResult = parseAs<FormSchema>(detail.formJson || '')
-      const widgetList = formJsonResult.widgetList
-      const codes = values.map(value => value.code)
-      widgetList.forEach(widget => {
-        const index = codes.indexOf(widget.config.code)
-        if (index === -1) return
-        const valueRow = values[index]
-        if (!valueRow) return
-        widget.config.value = valueRow.value
-        widget.config.showValue = valueRow.showValue
-      })
-      formJson.value = formJsonResult
-      currentFormId.value = detail.formId
-      currentFormRevId.value = detail.formRevId
-      metadataFormVisible.value = true
-    }
-  })
-}
-
-/**
- * 查询元数据列表
- */
-function handleGetMetadataList(): void {
-  pageFormListAPI(metadataQuery.value).then(res => {
-    if (!isOk(res)) return
-    metadataList.value = res.data.rows || []
-    metadataTotal.value = res.data.total
-    metadataVisible.value = true
-  })
-}
-
-/**
- * 打开元数据表单
- * @param item 表单项数据
- */
-function handleOpenMetadataForm(item: FormResult): void {
-  queryFormJsonAPI({ id: item.id, revId: item.revId }).then(res => {
-    if (!isOk(res) || !res.data) return
-    formJson.value = parseAs<FormSchema>(res.data)
-    currentFormId.value = item.id
-    currentFormRevId.value = item.revId
-    metadataFormVisible.value = true
-  })
-}
-
-/**
- * 提交元数据表单
- */
-function handleSubmitMetadataForm(): void {
-  const objId = currentDocId.value
-  const formId = currentFormId.value
-  if (objId == null || formId == null) return
-  const validation = validateFormValues(formJson.value, '保存')
-  if (!validation.valid) {
-    ElMessage.warning(validation.message)
-    return
-  }
-  saveFormValueAPI({
-    objId,
-    formId,
-    formRevId: currentFormRevId.value,
-    // collectFormValues 返回 unknown 值，按接口入参契约统一字符串化，标量绑定结果与原行为一致
-    values: collectFormValues(formJson.value).map(field => ({
-      type: field.type,
-      code: field.code,
-      value: field.value == null ? undefined : String(field.value),
-      showValue: field.showValue == null ? undefined : String(field.showValue)
-    }))
-  }).then(res => {
-    if (!isOk(res)) return
-    ElMessage.success('元数据提交成功')
-    handleCloseMetadataForm()
-    metadataVisible.value = false
-  })
-}
-
-/**
- * 关闭元数据表单，避免版本上下文带入下一份文档
- */
-function handleCloseMetadataForm(): void {
-  formJson.value = undefined
-  currentFormId.value = undefined
-  currentFormRevId.value = undefined
-  metadataFormVisible.value = false
-}
-
-/**
- * 元数据分页数量变更
- * @param pageSize 每页数量
- */
-function handleMetadataPageChangeSize(pageSize: number): void {
-  metadataQuery.value.pageSize = pageSize
-  metadataQuery.value.pageNo = 1
-  handleGetMetadataList()
-}
-
-/**
- * 元数据分页页码变更
- * @param pageNo 页码
- */
-function handleMetadataPageChangeNo(pageNo: number): void {
-  metadataQuery.value.pageNo = pageNo
-  handleGetMetadataList()
-}
-
-/**
- * 打开文档分块页（新开标签页）
- * @param docId 文档id
- */
-function handleOpenChunkPage(docId: number | undefined): void {
-  if (docId == null) return
-  const { href } = router.resolve({ path: '/document/chunk', query: { id: docId } })
-  window.open(href, '_blank')
-}
-
-/**
- * 打开文档预览（新开标签页）
- * @param row 文档行数据
- */
-function handlePreviewDocument(row: DocumentResult): void {
-  if (row.id == null) return
-  const { href } = router.resolve({ path: '/document/preview', query: { id: row.id } })
-  window.open(href, '_blank')
-}
-
-/**
- * 是否支持在线编辑的文档
- * @param row 文档行数据
- */
-function isEditableDocument(row: DocumentResult): boolean {
-  const category = getFileType(row.ext)
-  return category === FILE_TYPE.MARKDOWN || category === FILE_TYPE.TXT || isOfficeEditable(row.ext)
-}
-
-/**
- * 打开文档在线编辑（新开标签页）
- * @param row 文档行数据
- */
-function handleEditDocument(row: DocumentResult): void {
-  if (row.id == null) return
-  const { href } = router.resolve({ path: '/document/editor', query: { id: row.id } })
-  window.open(href, '_blank')
-}
-
-/**
- * 打开文档对应的知识图谱详情页（新开标签页，仅图谱文档场景）
- * @param docId 文档 ID
- */
-function handleOpenGraphDetail(docId: number | undefined): void {
-  if (docId == null) return
-  const { href } = router.resolve({ path: '/graph/detail', query: { docId } })
-  window.open(href, '_blank')
-}
-
-/**
- * 清空分类过滤，回到全部文档
- */
-function resetCategoryFilter(): void {
-  currentCategoryId.value = null
-  currentCategoryName.value = ''
-  documentQuery.value.categoryCode = undefined
-  documentQuery.value.onlyUncategorized = undefined
+  docTableRef.value?.searchByName(searchName.value)
 }
 
 /**
  * 选中全部文档，清除分类过滤
  */
 function handleSelectAllDocuments(): void {
-  resetCategoryFilter()
-  documentQuery.value.pageNo = 1
-  handleGetDocumentList()
+  docTableRef.value?.setCategoryFilter()
 }
 
 /**
@@ -1002,36 +192,22 @@ function handleSelectAllDocuments(): void {
  * @param data 分类节点
  */
 function handleSelectCategory(data: DocumentCategoryTreeNode): void {
-  currentCategoryId.value = data.id
-  currentCategoryName.value = data.name ?? ''
-  documentQuery.value.onlyUncategorized = undefined
-  documentQuery.value.categoryCode = data.code
-  documentQuery.value.pageNo = 1
-  handleGetDocumentList()
+  docTableRef.value?.setCategoryFilter({ id: data.id, name: data.name, code: data.code })
 }
 
 /**
  * 分类树增删改后刷新文档列表
  */
 function handleCategoryListChange(): void {
-  handleGetDocumentList()
+  docTableRef.value?.reload()
 }
 
 /**
- * 文档上传/导入成功后刷新分类树与列表
+ * 文档上传或导入成功后刷新分类树，列表已由表格组件刷新
  */
 function handleCategoryChanged(): void {
   categoryTreeRef.value?.reload()
-  handleGetDocumentList()
 }
-
-/**
- * 打开压缩包导入抽屉
- */
-function handleOpenZipImport(): void {
-  zipImportVisible.value = true
-}
-
 </script>
 
 <style scoped lang="scss">
@@ -1073,46 +249,10 @@ function handleOpenZipImport(): void {
   color: $color-text-secondary;
 }
 
-.kd-header-icon {
-  font-size: 22px;
-  color: $color-primary;
-}
-
 .kd-header-right {
   display: flex;
   align-items: center;
   gap: $spacing-sm;
-}
-
-.document-name-cell {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.document-name-link {
-  min-width: 0;
-  overflow: hidden;
-  color: $color-text-primary;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: color $transition-fast;
-
-  :deep(.el-link__inner) {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &:hover {
-    color: $color-primary;
-  }
-}
-
-.document-version-tag {
-  flex-shrink: 0;
-  margin-left: $spacing-xs;
 }
 
 .kd-body {
@@ -1124,109 +264,5 @@ function handleOpenZipImport(): void {
 .kd-main {
   flex: 1;
   min-width: 0;
-}
-
-// 行内快捷操作：hover 该行时才显示
-.row-actions {
-  display: flex;
-  justify-content: center;
-  gap: 2px;
-  opacity: 0;
-  transition: opacity $transition-fast;
-
-  :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
-}
-
-:deep(.el-table__row:hover) .row-actions {
-  opacity: 1;
-}
-
-.document-uploader :deep(.el-upload) {
-  border: 2px dashed $el-border-color;
-  border-radius: 8px;
-  cursor: pointer;
-  position: relative;
-  overflow: hidden;
-  transition: $el-transition-duration-fast;
-  width: 100%;
-  padding: 40px 20px;
-}
-.document-uploader :deep(.el-upload:hover) {
-  border-color: $el-color-primary;
-  background-color: $el-color-primary-light-9;
-}
-.document-uploader :deep(.el-upload.is-dragover) {
-  border-color: $el-color-primary;
-  background-color: $el-color-primary-light-8;
-}
-.el-icon--upload {
-  font-size: 48px;
-  color: $el-color-primary;
-  margin-bottom: 16px;
-}
-.el-upload__text {
-  color: $el-text-color-regular;
-  font-size: 14px;
-}
-.el-upload__text em {
-  color: $el-color-primary;
-  font-style: normal;
-  font-weight: 400;
-}
-.upload-progress-container {
-  width: 100%;
-  padding: 10px 0;
-}
-.progress-info {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 8px;
-  font-size: 12px;
-  color: $el-text-color-secondary;
-}
-
-// 元数据表单列表
-.metadata-list {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-xs;
-  padding: $spacing-sm;
-  height: calc(100vh - 120px);
-  overflow-y: auto;
-
-  .metadata-item {
-    display: flex;
-    align-items: center;
-    gap: $spacing-sm;
-    padding: $spacing-sm $spacing-md;
-    font-size: 14px;
-    color: $color-text-primary;
-    border-radius: $border-radius-sm;
-    cursor: pointer;
-    transition: $transition-fast;
-
-    .metadata-item-icon {
-      flex-shrink: 0;
-      font-size: 16px;
-    }
-
-    .metadata-item-name {
-      flex: 1;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    &:hover {
-      color: $color-primary;
-      background-color: $color-primary-light;
-
-      .metadata-item-icon {
-        color: $color-primary;
-      }
-    }
-  }
 }
 </style>

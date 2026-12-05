@@ -33,6 +33,11 @@ public class FlowInstanceCopyQuery extends BaseQuery {
     private String name;
 
     /**
+     * 流程编号，模糊匹配所属流程实例
+     */
+    private String instanceNo;
+
+    /**
      * 流程状态集合，过滤所属流程实例的状态
      */
     private List<Integer> statusList;

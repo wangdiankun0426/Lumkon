@@ -15,16 +15,6 @@
           <div class="page-header-subtitle">查看当前流程模板的运行实例与审批进度</div>
         </div>
       </div>
-      <div class="page-header-right">
-        <el-input
-            v-model="query.name"
-            placeholder="搜索流程标题"
-            clearable
-            :prefix-icon="Search"
-            style="width: 220px"
-            @input="handleNameInput"
-        />
-      </div>
     </div>
     <!--流程实例列表-->
     <el-table
@@ -37,9 +27,35 @@
       <el-table-column
           prop="name"
           label="流程标题"
-          min-width="160"
+          min-width="260"
           align="center"
-      />
+      >
+        <template #header>
+          <div class="header-filter">
+            <span>流程标题</span>
+            <el-input
+                v-if="searchVisible.name"
+                ref="nameInputRef"
+                v-model="query.name"
+                class="header-search"
+                size="small"
+                clearable
+                placeholder="检索"
+                @clear="commitNameSearch"
+                @keyup.enter="commitNameSearch"
+                @blur="handleNameBlur"
+                @keyup.esc="searchVisible.name = false"
+            />
+            <el-button
+                v-else
+                link
+                :icon="Search"
+                title="流程标题检索"
+                @click.stop="toggleNameSearch"
+            />
+          </div>
+        </template>
+      </el-table-column>
       <el-table-column
           prop="instanceNo"
           label="流程编号"
@@ -61,37 +77,37 @@
       <el-table-column
           prop="statusName"
           label="状态"
-          width="120"
+          width="160"
           align="center"
       >
         <template #header>
-          状态
-          <el-popover
-              :visible="searchFlag.status"
-              placement="bottom"
-              :width="200"
-              trigger="click"
-          >
-            <template #reference>
-              <el-button :type="searchFlag.status ? 'primary' : 'info'" link :icon="Search"
-                  @click.stop="searchFlag.status = !searchFlag.status" />
-            </template>
-            <div>
-              <el-select
-                  v-model="query.status"
-                  clearable
-                  placeholder="全部状态"
-                  @change="handleFilterChange"
-              >
-                <el-option
-                    v-for="item in statusOptions"
-                    :key="item.value"
-                    :label="item.label"
-                    :value="item.value"
-                />
-              </el-select>
-            </div>
-          </el-popover>
+          <div class="header-filter">
+            <span>状态</span>
+            <el-select
+                v-if="searchVisible.status"
+                v-model="query.status"
+                class="header-select"
+                size="small"
+                clearable
+                placeholder="选择"
+                @change="commitStatusSearch"
+                @blur="handleStatusBlur"
+            >
+              <el-option
+                  v-for="item in statusOptions"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+              />
+            </el-select>
+            <el-button
+                v-else
+                link
+                :icon="Search"
+                title="状态检索"
+                @click.stop="searchVisible.status = true"
+            />
+          </div>
         </template>
       </el-table-column>
       <el-table-column
@@ -381,10 +397,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onBeforeUnmount } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 import {useRoute, useRouter} from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import type { CellStyle } from 'element-plus';
+import type { CellStyle, InputInstance } from 'element-plus';
 import {
   pageInstanceListAPI, showInstanceDetailAPI, adminApprovalFlowInstanceAPI, queryInstanceAssigneeListAPI, replaceFlowInstanceAssigneeAPI,
   type FlowInstanceResult,
@@ -469,10 +485,6 @@ const pageSizes = [30, 50, 100];
 const tableList = ref<FlowInstanceResult[]>([]);
 // 当前流程模板名称，头部标题展示
 const templateName = ref<string>('');
-// 表头检索气泡开关
-const searchFlag = ref({ status: false });
-// 流程标题检索防抖
-let searchTimer: ReturnType<typeof setTimeout> | undefined;
 const statusOptions = [
   { label: '待处理', value: 1 },
   { label: '审批中', value: 2 },
@@ -480,6 +492,12 @@ const statusOptions = [
   { label: '审批驳回', value: 4 },
   { label: '自动通过', value: 5 },
 ];
+const searchVisible = ref({ name: false, status: false });
+const nameInputRef = ref<InputInstance | null>(null);
+const lastSearched = ref<{ name: string | undefined | null; status: number | undefined | null }>({
+  name: null,
+  status: null
+});
 
 loadTemplateName();
 handleGetList();
@@ -507,31 +525,58 @@ function loadTemplateName(): void {
 }
 
 /**
- * 表头检索条件变化，回到第一页重新查询
+ * 展开流程标题检索并聚焦
  */
-function handleFilterChange(): void {
+function toggleNameSearch(): void {
+  searchVisible.value.name = true;
+  nextTick(() => nameInputRef.value?.focus());
+}
+
+/**
+ * 表头检索回到第一页查询，分页回调保持原页码加载
+ */
+function handleSearch(): void {
   query.value.pageNo = 1;
   handleGetList();
 }
 
 /**
- * 流程标题检索防抖，300ms 后回到第一页查询
+ * 提交流程标题检索：值未变化时跳过，避免回车与失焦重复请求
  */
-function handleNameInput(): void {
-  if (searchTimer) {
-    clearTimeout(searchTimer);
-  }
-  searchTimer = setTimeout(() => {
-    query.value.pageNo = 1;
-    handleGetList();
-  }, 300);
+function commitNameSearch(): void {
+  if (query.value.name === lastSearched.value.name) return;
+  lastSearched.value.name = query.value.name;
+  handleSearch();
 }
 
-onBeforeUnmount(() => {
-  if (searchTimer) {
-    clearTimeout(searchTimer);
+/**
+ * 提交状态检索：值未变化时跳过，避免选择与失焦重复请求
+ */
+function commitStatusSearch(): void {
+  if (query.value.status === lastSearched.value.status) return;
+  lastSearched.value.status = query.value.status;
+  handleSearch();
+}
+
+/**
+ * 流程标题检索失焦：无值收起控件，有值保留展开
+ */
+function handleNameBlur(): void {
+  if (!query.value.name) {
+    searchVisible.value.name = false;
   }
-});
+  commitNameSearch();
+}
+
+/**
+ * 状态检索失焦：无选中收起控件，有选中保留展开
+ */
+function handleStatusBlur(): void {
+  if (!query.value.status) {
+    searchVisible.value.status = false;
+  }
+  commitStatusSearch();
+}
 
 /**
  * 查询流程实例列表
@@ -853,11 +898,18 @@ function handleBack(): void {
   color: $color-text-secondary;
 }
 
-.page-header-right {
+.header-filter {
   display: flex;
   align-items: center;
-  gap: $spacing-md;
+  justify-content: center;
+  gap: $spacing-xs;
+
+  .header-search {
+    width: 200px;
+  }
+
+  .header-select {
+    width: 100px;
+  }
 }
-
-
 </style>

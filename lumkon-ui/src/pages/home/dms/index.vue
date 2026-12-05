@@ -71,16 +71,16 @@
     </div>
 
     <!-- 共享库与个人库文档列表 -->
-    <document-library-panel
+    <document-library
         v-if="isDocumentLibrary"
         :key="libraryMode"
         :base-id="libraryBaseId"
         :base-type="libraryBaseType"
     />
     <!-- 与我相关 -->
-    <related-panel v-else-if="libraryMode === 'related'" />
+    <document-related v-else-if="libraryMode === 'related'" />
     <!-- 回收站 -->
-    <recycle-panel v-else />
+    <document-recycle v-else />
   </div>
 </template>
 
@@ -88,9 +88,9 @@
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useGetter } from '@/store/typed'
-import DocumentLibraryPanel from './components/DocumentLibraryPanel.vue'
-import RelatedPanel from './components/RelatedPanel.vue'
-import RecyclePanel from './components/RecyclePanel.vue'
+import DocumentLibrary from './components/DocumentLibrary.vue'
+import DocumentRelated from './components/DocumentRelated.vue'
+import DocumentRecycle from './components/DocumentRecycle.vue'
 import PersonalLibrary from '@/assets/icons/personalLibrary.vue'
 import SharedLibrary from '@/assets/icons/sharedLibrary.vue'
 import Related from '@/assets/icons/related.vue'

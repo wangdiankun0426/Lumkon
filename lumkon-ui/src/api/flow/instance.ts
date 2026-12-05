@@ -528,6 +528,11 @@ export interface FlowInstanceQuery {
     name?: string;
 
     /**
+     * 流程编号，模糊查询
+     */
+    instanceNo?: string;
+
+    /**
      * 关键字，模糊匹配流程标题或流程编号
      */
     keyword?: string;
@@ -776,6 +781,11 @@ export interface FlowInstanceCopyQuery {
      * 流程名称，模糊匹配所属流程实例
      */
     name?: string;
+
+    /**
+     * 流程编号，模糊匹配所属流程实例
+     */
+    instanceNo?: string;
 
     /**
      * 流程状态集合

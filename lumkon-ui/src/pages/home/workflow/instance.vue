@@ -15,16 +15,6 @@
           <div class="page-header-subtitle">查看工作流的运行记录与执行结果</div>
         </div>
       </div>
-      <div class="page-header-right">
-        <el-input
-            v-model="query.name"
-            placeholder="搜索工作流名称"
-            clearable
-            :prefix-icon="Search"
-            style="width: 220px"
-            @input="handleNameInput"
-        />
-      </div>
     </div>
     <!-- 实例列表 -->
     <el-table
@@ -38,10 +28,36 @@
         <el-table-column
             prop="templateName"
             label="工作流"
-            min-width="180"
+            min-width="260"
             align="center"
             show-overflow-tooltip
-        />
+        >
+          <template #header>
+            <div class="header-filter">
+              <span>工作流</span>
+              <el-input
+                  v-if="searchVisible.name"
+                  ref="nameInputRef"
+                  v-model="query.name"
+                  class="header-search"
+                  size="small"
+                  clearable
+                  placeholder="检索"
+                  @clear="commitNameSearch"
+                  @keyup.enter="commitNameSearch"
+                  @blur="handleNameBlur"
+                  @keyup.esc="searchVisible.name = false"
+              />
+              <el-button
+                  v-else
+                  link
+                  :icon="Search"
+                  title="工作流检索"
+                  @click.stop="toggleNameSearch"
+              />
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column
             label="版本"
             width="90"
@@ -52,59 +68,37 @@
         <el-table-column
             prop="statusName"
             label="状态"
-            width="100"
+            width="160"
             align="center"
         >
           <template #header>
-            状态
-            <el-popover
-                :visible="searchFlag.status"
-                placement="bottom"
-                :width="200"
-                trigger="click"
-            >
-              <template #reference>
-                <el-button :type="searchFlag.status ? 'primary' : 'info'" link :icon="Search"
-                    @click.stop="searchFlag.status = !searchFlag.status" />
-              </template>
-              <div>
-                <el-select
-                    v-model="query.status"
-                    clearable
-                    placeholder="全部状态"
-                    @change="handleSearch"
-                >
-                  <el-option
-                      label="运行中"
-                      :value="1"
-                  />
-                  <el-option
-                      label="成功"
-                      :value="2"
-                  />
-                  <el-option
-                      label="失败"
-                      :value="3"
-                  />
-                  <el-option
-                      label="超时"
-                      :value="4"
-                  />
-                  <el-option
-                      label="已取消"
-                      :value="5"
-                  />
-                  <el-option
-                      label="已暂停"
-                      :value="6"
-                  />
-                  <el-option
-                      label="已驳回"
-                      :value="7"
-                  />
-                </el-select>
-              </div>
-            </el-popover>
+            <div class="header-filter">
+              <span>状态</span>
+              <el-select
+                  v-if="searchVisible.status"
+                  v-model="query.status"
+                  class="header-select"
+                  size="small"
+                  clearable
+                  placeholder="选择"
+                  @change="commitStatusSearch"
+                  @blur="handleStatusBlur"
+              >
+                <el-option
+                    v-for="item in statusOptions"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                />
+              </el-select>
+              <el-button
+                  v-else
+                  link
+                  :icon="Search"
+                  title="状态检索"
+                  @click.stop="searchVisible.status = true"
+              />
+            </div>
           </template>
         </el-table-column>
         <el-table-column
@@ -148,8 +142,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { nextTick, ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import type { InputInstance } from 'element-plus'
 import { ArrowLeft, Search } from '@element-plus/icons-vue'
 import { pageInstanceHistoryAPI, type WfInstanceResult } from '@/api/workflow/instance'
 import { queryWorkflowDetailAPI } from '@/api/workflow/template'
@@ -205,23 +200,29 @@ const total = ref<number>(0)
 const loading = ref<boolean>(false)
 // 当前工作流模板名称，头部标题展示
 const templateName = ref<string>('')
-// 表头状态检索气泡开关
-const searchFlag = ref({ status: false })
+// 状态选项
+const statusOptions = [
+  { label: '运行中', value: 1 },
+  { label: '成功', value: 2 },
+  { label: '失败', value: 3 },
+  { label: '超时', value: 4 },
+  { label: '已取消', value: 5 },
+  { label: '已暂停', value: 6 },
+  { label: '已驳回', value: 7 }
+] as const
 
 const detailVisible = ref<boolean>(false)
 const detailInstanceId = ref<number | undefined>(undefined)
-// 名称检索防抖
-let searchTimer: ReturnType<typeof setTimeout> | undefined
+const searchVisible = ref({ name: false, status: false })
+const nameInputRef = ref<InputInstance | null>(null)
+const lastSearched = ref<{ name: string | undefined | null; status: number | undefined | null }>({
+  name: null,
+  status: null
+})
 
 onMounted(() => {
   loadTemplateName()
   loadList()
-})
-
-onBeforeUnmount(() => {
-  if (searchTimer) {
-    clearTimeout(searchTimer)
-  }
 })
 
 // 路由模板变化时同步刷新标题与列表
@@ -269,22 +270,58 @@ async function loadList(): Promise<void> {
   }
 }
 
-function handleSearch(): void {
+/**
+ * 按当前查询条件回到第一页查询
+ */
+function handleGetList(): void {
   query.value.pageNo = 1
   loadList()
 }
 
 /**
- * 名称检索防抖，300ms 后回到第一页查询
+ * 展开工作流名称检索并聚焦
  */
-function handleNameInput(): void {
-  if (searchTimer) {
-    clearTimeout(searchTimer)
+function toggleNameSearch(): void {
+  searchVisible.value.name = true
+  nextTick(() => nameInputRef.value?.focus())
+}
+
+/**
+ * 提交名称检索：值未变化时跳过，避免回车与失焦重复请求
+ */
+function commitNameSearch(): void {
+  if (query.value.name === lastSearched.value.name) return
+  lastSearched.value.name = query.value.name
+  handleGetList()
+}
+
+/**
+ * 提交状态检索：值未变化时跳过，避免选择与失焦重复请求
+ */
+function commitStatusSearch(): void {
+  if (query.value.status === lastSearched.value.status) return
+  lastSearched.value.status = query.value.status
+  handleGetList()
+}
+
+/**
+ * 名称检索失焦：无值收起控件，有值保留展开
+ */
+function handleNameBlur(): void {
+  if (!query.value.name) {
+    searchVisible.value.name = false
   }
-  searchTimer = setTimeout(() => {
-    query.value.pageNo = 1
-    loadList()
-  }, 300)
+  commitNameSearch()
+}
+
+/**
+ * 状态检索失焦：无选中收起控件，有选中保留展开
+ */
+function handleStatusBlur(): void {
+  if (!query.value.status) {
+    searchVisible.value.status = false
+  }
+  commitStatusSearch()
 }
 
 function handleSizeChange(size: number): void {
@@ -352,10 +389,18 @@ function handleBack(): void {
   color: $color-text-secondary;
 }
 
-.page-header-right {
+.header-filter {
   display: flex;
   align-items: center;
-  gap: $spacing-md;
-}
+  justify-content: center;
+  gap: $spacing-xs;
 
+  .header-search {
+    width: 200px;
+  }
+
+  .header-select {
+    width: 100px;
+  }
+}
 </style>

@@ -41,7 +41,7 @@ description: Lumkon 项目前端 Web（lumkon-ui，Vue3 PC 端）编码规范。
 | 样式 | `src/styles/<name>.scss` | camelCase.scss |
 | 桌面端代码 | `src/desktop/<分层>/<name>` | camelCase，别名 `@desktop` |
 
-业务模块：`home` / `chat` / `kb` / `kg` / `llm` / `flow` / `manage`（`manage` 下含 `system` / `log` / `form` / `kb` / `kg` / `llm` / `workflow` / `chat` 等后台管理子页）。
+业务模块：`home` / `chat` / `kb` / `kg` / `llm` / `flow` / `llmMange` / `busManage` / `siteManage` / `orgMange`（`orgMange` 下含 `system` / `log` / `form` / `kb` / `kg` / `llm` / `workflow` / `chat` 等后台管理子页）。
 
 桌面端分层：`src/desktop/` 根放环境引导与 Tauri 能力桥接（env / useDesktopWindow / download / hotUpdate）及浮层控制条 titlebar.vue，`components/` 放两套形态共享小部件，`shell/` 放客户端独立外壳（index / topbar / sidebar），`pages/` 放路由适配容器。桌面代码与 Web 同树同 bundle，样式一律走 `--dsk-*` 语义令牌的 `$dsk-*` 映射，类名前缀统一 `dsk-` 且类名根对齐文件名；`src-tauri/` 只放 Rust 与打包脚本，禁止再放前端代码。
 
@@ -70,10 +70,14 @@ description: Lumkon 项目前端 Web（lumkon-ui，Vue3 PC 端）编码规范。
 19. 变量/函数/参数等标识符使用 `snake_case` 或首字母大写 —— 统一首字母小写驼峰（组件名 PascalCase 除外）
 20. 使用 `// ===== 标题 =====`、`// ==== 标题 ====` 等装饰性分隔线注释 —— 分组标题直接写普通 `// 标题`
 21. 在表单控件旁写内联说明文案（`el-text` 小注、灰色 tips div、淡彩提示块等），或手写 `el-alert` + `.form-tip` 解释面板 —— 字段解释统一收口到抽屉/面板底部的公共组件 `@/components/FormTip/index.vue`，用法见 `references/templates.md` 的「表单解释面板」
-23. 出现 `any`、`@ts-ignore`、`@ts-expect-error` 字样 —— 全量 strict 红线；必要 `as` 单点收口且上方中文注释；`isOk` 谓词的 false 分支会把可空信封收窄为 undefined 丢失业务字段，需要读 message 的失败分支用 `res && res.code === 200` 内联判断（先例 `utils/chunkUploadUtil.ts`）
-24. 运行时对象 `defineProps({...})`、数组 `defineEmits([...])`、无泛型裸 `ref([])`、`proxy.$refs` —— 一律类型式：`withDefaults(defineProps<Props>(), {...})`、`defineEmits<{ 事件: [参数: 类型] }>()`、模板 ref `ref<InstanceType<typeof Comp> | null>(null)`、EP 组件用 `FormInstance` 等官方类型
-25. 使用 `enum`、`namespace`、构造函数参数属性 —— tsconfig 开了 `erasableSyntaxOnly`，常量组用 `as const` 对象 + 联合类型
-26. 人员检索条件用用户名输入框直填 —— 名称 LIKE 查询增加数据库压力，一律用 `@/components/SelectUser/index.vue` 选择用户后按 id 精确过滤，后端查询条件同步用 `actorId`/`userId` 等 id 等值条件，禁止保留名称模糊查询入口
+22. 出现 `any`、`@ts-ignore`、`@ts-expect-error` 字样 —— 全量 strict 红线；必要 `as` 单点收口且上方中文注释；`isOk` 谓词的 false 分支会把可空信封收窄为 undefined 丢失业务字段，需要读 message 的失败分支用 `res && res.code === 200` 内联判断（先例 `utils/chunkUploadUtil.ts`）
+23. 运行时对象 `defineProps({...})`、数组 `defineEmits([...])`、无泛型裸 `ref([])`、`proxy.$refs` —— 一律类型式：`withDefaults(defineProps<Props>(), {...})`、`defineEmits<{ 事件: [参数: 类型] }>()`、模板 ref `ref<InstanceType<typeof Comp> | null>(null)`、EP 组件用 `FormInstance` 等官方类型
+24. 使用 `enum`、`namespace`、构造函数参数属性 —— tsconfig 开了 `erasableSyntaxOnly`，常量组用 `as const` 对象 + 联合类型
+25. 人员检索条件用用户名输入框直填 —— 名称 LIKE 查询增加数据库压力，一律用 `@/components/SelectUser/index.vue` 选择用户后按 id 精确过滤，后端查询条件同步用 `actorId`/`userId` 等 id 等值条件，禁止保留名称模糊查询入口
+26. 顶部查询卡片控件绑 `change`/`input`/`keyup.enter`/`clear` 自动查询 —— 顶部表单检索只由「查询」按钮触发；表头内嵌检索的 `change`/`blur`/`enter` 与报表筛选栏的 `watch` 自动查询不受此限制
+27. 表头内嵌检索页放重置/查询按钮 —— 没有顶部检索区时这两个按钮无意义，顶部只保留主操作按钮；重置/查询按钮只在顶部查询卡片形态下出现
+28. 表头检索 `enter`/`clear`/`change` 与 `blur` 直接绑同一个加载函数 —— 回车/选择后失焦会重复请求，且加载函数被分页回调复用无法重置页码；每列维护 `lastSearched`（初始 `null`）统一走 `commitXxxSearch()` 去重，另设 `handleSearch()` 设 `pageNo = 1` 后调加载函数，分页回调保持原函数
+29. 把「暂不提供导出/导入」扩大成全局收敛 —— 该口径只针对**统计与监控报表**（成本/模型用量导出 CSV、评估报告导出），删除时前后端一并移除；**业务流程对象与文档的导入导出属于产品能力，不得连带删除**，先例 `api/workflow/template.ts` 的 `exportWorkflowAPI`/`importWorkflowAPI`（后端 `workflow/export`、`workflow/import`）与文档压缩包导入 `views/dms/document/ZipImportDrawer.vue`
 
 ## 5. 必须项
 
@@ -92,7 +96,7 @@ description: Lumkon 项目前端 Web（lumkon-ui，Vue3 PC 端）编码规范。
 13. 生成的 Vue/HTML 模板标签必须完整闭合（开始/结束一一对应，自闭合用 `/>`），避免漏 `>`、`</xxx>` 或嵌套错误
 14. 代码标识符统一首字母小写驼峰（lowerCamelCase）：变量、函数、props、emits、事件处理函数、请求参数名等；组件名用 PascalCase；禁止 `snake_case`。日志/报错消息首词同样用驼峰，如 `console.log('receiverChange error', e)`
 15. 表单动态规则边界：`set-hidden/set-required` 的最终运行时状态由前端事件解释器计算并校验，静态规则由服务端校验。当前协议不记录事件轨迹，不得把客户端最终动态状态包装成服务端可信事实，也不得在未改协议的情况下宣称动态规则服务端闭环
-16. 列表页检索布局按场景二选一，禁止把检索条件塞进标题栏/工具栏常驻：管理端 CRUD 页用「顶部查询卡片 `el-card.query-filter` + `query-actions`（左主操作、右重置/查询）」；用户端工作台、抽屉/面板内局部列表用「表头 `el-popover` 检索（`searchFlag`），顶部只留重置/查询或主操作」。完整模板与关键规则见 `references/templates.md` 1.2 / 1.3，新增查询区后同步调整表格 `calc(100vh - Npx)` 高度
+16. 列表页检索布局按目录与页面性质三选一，禁止把检索条件随手塞进标题栏/工具栏：`pages/siteManage/**`、`pages/orgMange/**` 菜单页用「顶部查询卡片 `el-card.query-filter` + `query-actions`（左主操作、右重置/查询）」，条件控件一律不绑 `change`/`input`/`keyup.enter`/`clear` 查询事件，只能由「查询」按钮触发；`pages/llmMange/**`、`pages/busManage/**`、`pages/home/**` 菜单页及所有抽屉/弹窗内表格用「表头内嵌检索（图标 toggle 展开 `header-search`/`header-select`，失焦无值收起、有值保留，禁止 `el-popover` 弹层），无顶部检索区时禁止重置/查询按钮、顶部只保留主操作按钮」。完整模板与关键规则见 `references/templates.md` 1.2 / 1.3，新增查询区后同步调整表格 `calc(100vh - Npx)` 高度。卡片/磁贴列表页（InfoCard 及左右分栏卡片视图，`references/templates.md` 1.4）不属于表格列表，顶部 header 搜索框保持原样、不走此规则；统计与可观测报表页（成本/模型用量/链路追踪、系统监控，筛选同时驱动趋势图与汇总卡，`references/templates.md` 1.5）用常驻顶部筛选栏「`xxx-toolbar` + `watch` 自动查询」，禁止收进表头、禁止放重置/查询按钮
 
 ### 5.1 注释规范
 

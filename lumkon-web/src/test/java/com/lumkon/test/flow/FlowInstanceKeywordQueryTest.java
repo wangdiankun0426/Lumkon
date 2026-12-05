@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * @author wangdiankun
  * @since 2026-12-02 10:00:00
- * 流程实例关键字检索条件测试，校验关键字同时匹配流程标题与流程编号
+ * 流程实例检索条件测试，校验关键字同时匹配标题与编号，以及标题、编号各自独立检索
  */
 public class FlowInstanceKeywordQueryTest {
     private final static String FLOW_INSTANCE_MAPPER = "mapper/flow/FlowInstanceDao.xml";
@@ -94,6 +94,32 @@ public class FlowInstanceKeywordQueryTest {
         String sql = this.buildSql(FLOW_INSTANCE_COPY_LIST_STATEMENT, query);
         assertFalse(sql.contains(TITLE_LIKE_SQL));
         assertFalse(sql.contains(NUMBER_LIKE_SQL));
+    }
+
+    /**
+     * 流程实例列表单独传编号时只拼接编号条件，不牵连标题条件
+     */
+    @Test
+    void shouldMatchNumberOnlyForInstanceListWhenInstanceNoPresent() {
+        FlowInstanceQuery query = new FlowInstanceQuery();
+        query.setInstanceNo(KEYWORD);
+        query.setPage(false);
+        String sql = this.buildSql(FLOW_INSTANCE_LIST_STATEMENT, query);
+        assertTrue(sql.contains(NUMBER_LIKE_SQL));
+        assertFalse(sql.contains(TITLE_LIKE_SQL));
+    }
+
+    /**
+     * 抄送列表单独传编号时在所属流程实例子查询中只匹配编号
+     */
+    @Test
+    void shouldMatchNumberOnlyForCopyListWhenInstanceNoPresent() {
+        FlowInstanceCopyQuery query = new FlowInstanceCopyQuery();
+        query.setInstanceNo(KEYWORD);
+        query.setPage(false);
+        String sql = this.buildSql(FLOW_INSTANCE_COPY_LIST_STATEMENT, query);
+        assertTrue(sql.contains(NUMBER_LIKE_SQL));
+        assertFalse(sql.contains(TITLE_LIKE_SQL));
     }
 
     /**

@@ -321,12 +321,18 @@ onUnmounted(() => {
   }
 }
 
+// 常驻占位避免提示出现时把下方内容顶开，visibility 不触发重排
 .auth-main :deep(.auth-agreement-error) {
   padding-top: 6px;
   font-size: clamp(12px, 0.55vw, 13px);
   line-height: 18px;
   text-align: center;
+  visibility: hidden;
   color: $el-color-danger;
+
+  &.is-visible {
+    visibility: visible;
+  }
 }
 
 // 底部文字入口

@@ -62,14 +62,6 @@
           </stat-card>
           <stat-card
               class="cost-stat-item"
-              label="调用次数"
-              :value="formatNumber(stat.callCount)"
-              unit="次"
-          >
-            <template #icon><el-icon><TrendCharts/></el-icon></template>
-          </stat-card>
-          <stat-card
-              class="cost-stat-item"
               label="输入成本"
               :value="formatMoney(stat.inputCost)"
               unit="元"
@@ -103,15 +95,6 @@
                   :value="item.value"
               >{{ item.label }}</el-radio-button>
             </el-radio-group>
-            <el-button
-                v-hasPermi="['llm:cost:query']"
-                type="primary"
-                plain
-                :disabled="statList.length === 0"
-                @click="handleExportCsv"
-            >
-              <el-icon><Download/></el-icon>导出CSV
-            </el-button>
           </div>
         </div>
         <div class="cost-table-fill">
@@ -203,7 +186,7 @@ import StatCard from '@/components/Dashboard/StatCard.vue'
 import { useChart } from '@/utils/useChart'
 import { chartTokens } from '@/utils/chartTheme'
 import type { EChartsCoreOption } from 'echarts'
-import { Money, TrendCharts, Download, Upload, Histogram, Document } from '@element-plus/icons-vue'
+import { Money, Download, Upload, Histogram, Document } from '@element-plus/icons-vue'
 
 interface LabelOption {
   /**
@@ -301,7 +284,6 @@ const tableLoading = ref<boolean>(false)
 const statList = ref<ModelCostStatRow[]>([])
 
 const stat = reactive({
-  callCount: 0,
   inputCost: 0,
   outputCost: 0,
   totalCost: 0
@@ -398,7 +380,6 @@ function loadSummary(): void {
   queryCostSummaryAPI(buildParams()).then(res => {
     if (!isOk(res)) return
     const data: ModelCostSummaryRow = res.data || {}
-    stat.callCount = data.callCount || 0
     stat.inputCost = data.inputCost || 0
     stat.outputCost = data.outputCost || 0
     stat.totalCost = data.totalCost || 0
@@ -488,57 +469,6 @@ function loadStats(): void {
 }
 
 /**
- * 当前维度账单导出CSV，BOM头防Excel中文乱码
- */
-function handleExportCsv(): void {
-  const header = [dimensionLabel.value, '调用次数', '输入Token', '输出Token', '总Token', '缓存Token', '输入成本（元）', '输出成本（元）', '总成本（元）', '缓存节省（元）']
-  const lines = [header.map(escapeCsvField).join(',')]
-  statList.value.forEach(row => {
-    const fields: (string | number | undefined)[] = [
-      row.dimensionName || row.dimensionId,
-      row.callCount || 0,
-      row.inputTokens || 0,
-      row.outputTokens || 0,
-      row.totalTokens || 0,
-      row.cachedTokens || 0,
-      formatMoney(row.inputCost),
-      formatMoney(row.outputCost),
-      formatMoney(row.totalCost),
-      formatMoney(row.cacheSavedCost)
-    ]
-    lines.push(fields.map(escapeCsvField).join(','))
-  })
-  const content = '\uFEFF' + lines.join('\r\n')
-  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `成本统计_${month.value}_${dimensionLabel.value}.csv`
-  link.click()
-  URL.revokeObjectURL(url)
-}
-
-/**
- * CSV字段转义
- * @param value 字段值
- */
-function escapeCsvField(value: string | number | undefined): string {
-  const text = String(value ?? '')
-  if (text.includes(',') || text.includes('"') || text.includes('\n')) {
-    return `"${text.replace(/"/g, '""')}"`
-  }
-  return text
-}
-
-/**
- * 千分位数值文本
- * @param value 数值
- */
-function formatNumber(value: number | undefined): string {
-  return (value || 0).toLocaleString()
-}
-
-/**
  * 金额文本，保留4位小数
  * @param value 金额
  */
@@ -583,11 +513,12 @@ function formatMoney(value: number | undefined): string {
 
 .cost-stat-aside {
   flex: none;
-  width: 40%;
-  min-width: 440px;
-  max-width: 540px;
+  width: 18%;
+  min-width: 190px;
+  max-width: 240px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: $spacing-sm;
 }
 
@@ -595,7 +526,13 @@ function formatMoney(value: number | undefined): string {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  padding: $spacing-sm $spacing-md;
+  padding: $spacing-sm;
+
+  :deep(.stat-card__icon) {
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
 
   :deep(.stat-card__label) {
     font-size: 12px;
@@ -603,7 +540,7 @@ function formatMoney(value: number | undefined): string {
 
   :deep(.stat-card__value) {
     margin-top: $spacing-xs;
-    font-size: 22px;
+    font-size: 20px;
   }
 }
 
@@ -634,10 +571,6 @@ function formatMoney(value: number | undefined): string {
   display: flex;
   align-items: center;
   gap: $spacing-md;
-
-  .el-button {
-    margin-left: 0;
-  }
 }
 
 .cost-chart-card {
