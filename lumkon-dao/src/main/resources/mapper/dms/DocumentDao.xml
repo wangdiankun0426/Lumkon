@@ -43,17 +43,6 @@
         <if test="categoryCode != null and categoryCode != ''">
             and category_code like concat(#{categoryCode}, '%')
         </if>
-        <if test="onlyUncategorized != null and onlyUncategorized == true">
-            and category_code is null
-        </if>
-        <if test="follow != null and follow == true">
-            and id in (
-                select doc_id
-                from dms_document_follow
-                where user_id = #{followUserId}
-                  and delete_flag = 1
-            )
-        </if>
     </sql>
 
     <sql id="sortCondition">

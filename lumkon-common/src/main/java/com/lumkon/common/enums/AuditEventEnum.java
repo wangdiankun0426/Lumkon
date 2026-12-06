@@ -139,6 +139,8 @@ public enum AuditEventEnum {
     // 文档关注相关的操作记录
     DOCUMENT_FOLLOW(210, "关注文档", ObjectTypeEnum.DOCUMENT),
     DOCUMENT_UNFOLLOW(211, "取消关注文档", ObjectTypeEnum.DOCUMENT),
+    DOCUMENT_LOCAL_OFFICE_START(220, "本地 Office 编辑文档", ObjectTypeEnum.DOCUMENT),
+    DOCUMENT_LOCAL_OFFICE_SAVE(221, "本地 Office 编辑保存", ObjectTypeEnum.DOCUMENT),
     ;
 
     private Integer value;

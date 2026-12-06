@@ -86,6 +86,11 @@ public class ObjectCacheKey {
     public final static String ONLYOFFICE_EDIT_SESSION = "o_o_e_s_";
 
     /**
+     * 本地 Office 编辑凭证缓存key前缀
+     */
+    public final static String LOCAL_OFFICE_TICKET = "l_o_t_";
+
+    /**
      * MCP密钥缓存key前缀
      */
     public final static String MCP_API_KEY = "m_a_k_";

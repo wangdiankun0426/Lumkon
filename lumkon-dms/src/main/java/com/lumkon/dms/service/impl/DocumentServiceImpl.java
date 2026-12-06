@@ -340,12 +340,6 @@ public class DocumentServiceImpl extends BaseService<DocumentQuery, DocumentResu
             }
             query.setSorts(safeSorts);
         }
-        // 关注筛选用户固定取当前会话，防止请求注入他人关注
-        if (Boolean.TRUE.equals(query.getFollow())) {
-            query.setFollowUserId(SessionHolder.getCurrentUserId());
-        } else {
-            query.setFollowUserId(null);
-        }
         PageResult<DocumentResult> list = super.pageList(query);
         result.setData(list);
         result.setCode(ResultData.OK);

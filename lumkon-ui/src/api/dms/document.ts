@@ -198,16 +198,6 @@ export interface DocumentQuery {
     categoryCode?: string;
 
     /**
-     * 仅查询未分类文档
-     */
-    onlyUncategorized?: boolean;
-
-    /**
-     * 仅查询当前用户关注的文档
-     */
-    follow?: boolean;
-
-    /**
      * 排序条件，键为字段名，值为 asc 或 desc
      */
     sorts?: Record<string, string>;

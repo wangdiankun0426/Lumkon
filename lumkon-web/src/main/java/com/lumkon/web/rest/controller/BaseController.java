@@ -1,6 +1,6 @@
 package com.lumkon.web.rest.controller;
 
-import com.lumkon.web.util.IpAddressUtil;
+import com.lumkon.common.utils.IpAddressUtil;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**

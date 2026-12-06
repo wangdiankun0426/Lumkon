@@ -1,8 +1,8 @@
 package com.lumkon.web.rest.filter;
 
+import com.lumkon.common.utils.IpAddressUtil;
 import com.lumkon.common.utils.StringUtil;
 import com.lumkon.common.utils.TraceLogUtil;
-import com.lumkon.web.util.IpAddressUtil;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

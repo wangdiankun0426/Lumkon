@@ -1,6 +1,5 @@
-package com.lumkon.web.util;
+package com.lumkon.common.utils;
 
-import com.lumkon.common.utils.StringUtil;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**

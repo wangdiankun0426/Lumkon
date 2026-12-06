@@ -1,6 +1,5 @@
 package com.lumkon.common.bean.dms.query;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.lumkon.common.bean.base.BaseQuery;
 import lombok.Data;
 
@@ -65,20 +64,4 @@ public class DocumentQuery extends BaseQuery {
      * 文档分类码前缀，穿透查询选中分类及其全部子分类
      **/
     private String categoryCode;
-
-    /**
-     * 仅查询未分类文档
-     **/
-    private Boolean onlyUncategorized;
-
-    /**
-     * 仅查询当前用户关注的文档
-     **/
-    private Boolean follow;
-
-    /**
-     * 关注筛选用户id，仅服务端按会话写入，禁止请求绑定
-     **/
-    @JsonIgnore
-    private Long followUserId;
 }

@@ -1032,7 +1032,6 @@ function resetCategoryFilter(): void {
   uploadCategoryId.value = undefined
   uploadCategoryName.value = undefined
   documentQuery.value.categoryCode = undefined
-  documentQuery.value.onlyUncategorized = undefined
 }
 
 /**
@@ -1042,7 +1041,6 @@ function resetCategoryFilter(): void {
 function setCategoryFilter(category?: CategoryFilter): void {
   uploadCategoryId.value = category?.id
   uploadCategoryName.value = category?.name || undefined
-  documentQuery.value.onlyUncategorized = undefined
   documentQuery.value.categoryCode = category?.code
   documentQuery.value.pageNo = 1
   handleGetDocumentList()
