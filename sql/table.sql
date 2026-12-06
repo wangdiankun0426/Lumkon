@@ -1531,3 +1531,24 @@ CREATE TABLE `monitor_druid_snapshot` (
     PRIMARY KEY (`id`),
     KEY `idx_node_snapshot` (`node_key`, `snapshot_dt`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Druid慢SQL监控快照';
+
+DROP TABLE IF EXISTS `sys_user_token`;
+CREATE TABLE `sys_user_token` (
+    `id` bigint(12) NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `tenant_id` bigint(12) NOT NULL COMMENT '租户id',
+    `user_id` bigint(12) NOT NULL COMMENT '所属用户id',
+    `name` varchar(64) NOT NULL COMMENT '令牌名称',
+    `token_hash` char(64) NOT NULL COMMENT '令牌哈希',
+    `token_prefix` varchar(16) NOT NULL COMMENT '令牌前缀',
+    `expires_dt` timestamp NULL DEFAULT NULL COMMENT '过期时间',
+    `last_used_dt` timestamp NULL DEFAULT NULL COMMENT '最近使用时间',
+
+    `delete_flag` tinyint(3) NOT NULL DEFAULT '1' COMMENT '删除标识：1:有效，-1：无效',
+    `created_by` bigint(12) NOT NULL COMMENT '创建人id',
+    `created_dt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_by` bigint(12) DEFAULT NULL COMMENT '修改人id',
+    `updated_dt` timestamp NULL DEFAULT NULL COMMENT '修改时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_token_hash` (`token_hash`),
+    KEY `idx_user` (`user_id`, `delete_flag`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='用户访问令牌表';

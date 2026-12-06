@@ -29,6 +29,8 @@ public class InterceptorConfigurer implements WebMvcConfigurer {
     private CorsInterceptor corsInterceptor;
     @Autowired
     private ApiMetricsInterceptor apiMetricsInterceptor;
+    @Autowired
+    private AccessTokenInterceptor accessTokenInterceptor;
 
     /**
      * 添加拦截器
@@ -41,6 +43,11 @@ public class InterceptorConfigurer implements WebMvcConfigurer {
                 // 拦截的地址
                 .addPathPatterns("/**")
                 // 不拦截的地址
+                .excludePathPatterns("/error");
+        // 访问令牌鉴权：对所有接口生效，必须在登录拦截器之前，
+        // 以便无浏览器会话的请求先用令牌建立上下文；没有令牌时它放行，不改变原有未登录判定
+        registry.addInterceptor(accessTokenInterceptor)
+                .addPathPatterns("/**")
                 .excludePathPatterns("/error");
         // 配置登录验证拦截器
         ArrayList<String> excludePatterns = new ArrayList<>();
@@ -57,6 +64,7 @@ public class InterceptorConfigurer implements WebMvcConfigurer {
         excludePatterns.add("/weCom/receiveMsg");
         excludePatterns.add("/dms/onlyoffice/download");
         excludePatterns.add("/dms/onlyoffice/callback");
+        excludePatterns.add("/dms/localEdit/**");
         registry.addInterceptor(loginInterceptor)
                 // 拦截的地址
                 .addPathPatterns("/**")

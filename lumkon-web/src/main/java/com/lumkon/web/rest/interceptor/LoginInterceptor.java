@@ -76,6 +76,10 @@ public class LoginInterceptor implements HandlerInterceptor {
      * @return true 已登录，false 未登录
      */
     private boolean checkLogin(HttpServletRequest request) {
+        // 访问令牌拦截器已用令牌建立会话，跳过 Authorization 校验
+        if (SessionHolder.getCurrentUserId() != null) {
+            return true;
+        }
         String sessionId = request.getHeader("Authorization");
         if (StringUtil.isBlank(sessionId)) {
             logger.error("sessionId is null");

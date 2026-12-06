@@ -98,6 +98,11 @@ public enum ErrorCodeEnum {
     DOCUMENT_VERSION_EXT_NOT_MATCH(1612, "新版本文件格式必须与原文档一致"),
     ONLYOFFICE_TOKEN_INVALID(1614, "下载凭证无效或已过期"),
     ONLYOFFICE_EDIT_NOT_SUPPORT(1615, "该文件类型暂不支持在线编辑"),
+    LOCAL_EDIT_TICKET_ISSUE_FAIL(1616, "编辑凭证签发失败，请稍后再试"),
+    LOCAL_EDIT_TICKET_INVALID(1617, "编辑凭证已失效，请重新打开文档"),
+    LOCAL_EDIT_FORMAT_NOT_ALLOW(1618, "该文档格式不支持本地编辑"),
+    LOCAL_EDIT_UPLOAD_EXCEED_LIMIT(1619, "文件超过 200MB 上限"),
+    USER_TOKEN_INVALID(1620, "访问令牌无效或已过期"),
     // 流程相关状态码
     FLOW_TEMPLATE_NOT_EXIST(1701, "流程模板不存在"),
     FLOW_TEMPLATE_VERSION_NOT_EXIST(1702, "流程模板版本不存在"),

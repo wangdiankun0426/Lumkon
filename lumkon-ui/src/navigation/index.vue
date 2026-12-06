@@ -76,6 +76,18 @@
           <el-icon><Key/></el-icon>
         </div>
       </el-tooltip>
+      <el-tooltip
+          content="访问令牌"
+          placement="bottom"
+          :show-after="300"
+      >
+        <div
+            class="app-tool"
+            @click="userTokenVisible = true"
+        >
+          <el-icon><Lock/></el-icon>
+        </div>
+      </el-tooltip>
     </div>
 
     <span class="app-nav__divider"></span>
@@ -131,6 +143,7 @@
       :current-tenant-id="userInfo.currentTenantId"
   />
   <mcp-token v-model="mcpTokenVisible" />
+  <user-token v-model="userTokenVisible" />
   <!-- 消息中心与桌面客户端共用同一份实现，避免两端各自维护列表与跳转逻辑 -->
   <message-center
       v-model="messageVisible"
@@ -145,6 +158,7 @@ import type { Component } from 'vue';
 import {
   Bell,
   Key,
+  Lock,
   Moon,
   OfficeBuilding,
   Sunny,
@@ -163,6 +177,7 @@ import UserAvatar from '@/components/UserAvatar/index.vue';
 import UserProfile from '@/components/UserProfile/index.vue';
 import TenantSwitch from '@/components/TenantSwitch/index.vue';
 import McpToken from '@/components/McpToken/index.vue';
+import UserToken from '@/components/UserToken/index.vue';
 import MessageCenter from '@/components/MessageCenter/index.vue';
 import brandLogoLight from '@/assets/images/logo-light.png';
 import brandLogoDark from '@/assets/images/logo.png';
@@ -225,6 +240,7 @@ function toggleTheme() {
 const userInfoVisible = ref<boolean>(false);
 const tenantSwitchVisible = ref<boolean>(false);
 const mcpTokenVisible = ref<boolean>(false);
+const userTokenVisible = ref<boolean>(false);
 
 // 顶部「消息」角标：进入应用时拉一次未读总数
 const unreadTotal = ref<number>(0);

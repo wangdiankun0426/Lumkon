@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.lumkon.dao.sys.UserTokenDao" >
+    <sql id="allColumnList" >
+        id , tenant_id , user_id , name , token_hash , token_prefix , expires_dt , last_used_dt , delete_flag , created_by , created_dt , updated_by , updated_dt
+    </sql>
+
+    <sql id="condition">
+        <if test="id != null">
+            and id = #{id}
+        </if>
+        <if test="ids != null and ids.size() > 0">
+            and id in (
+            <foreach collection="ids" item="id" separator=",">
+                #{id}
+            </foreach>
+            )
+        </if>
+        <if test="userId != null">
+            and user_id = #{userId}
+        </if>
+        <if test="tokenHash != null and tokenHash != ''">
+            and token_hash = #{tokenHash}
+        </if>
+        <if test="name != null and name != ''">
+            and name like concat('%', #{name}, '%')
+        </if>
+        <if test="deleteFlag != null and id == null and ids == null">
+            and delete_flag = #{deleteFlag}
+        </if>
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into sys_user_token ( tenant_id , user_id , name , token_hash , token_prefix , expires_dt , last_used_dt , delete_flag , created_by , created_dt , updated_by , updated_dt)
+        values ( #{tenantId}, #{userId}, #{name}, #{tokenHash}, #{tokenPrefix}, #{expiresDt}, #{lastUsedDt}, 1, #{createdBy}, #{createdDt}, #{updatedBy}, #{updatedDt})
+    </insert>
+
+    <update id="updateById">
+        update sys_user_token set updated_dt = #{updatedDt}, updated_by = #{updatedBy}
+        <if test="name != null">
+            , name = #{name}
+        </if>
+        <if test="expiresDt != null">
+            , expires_dt = #{expiresDt}
+        </if>
+        where id = #{id}
+    </update>
+
+    <update id="deleteById">
+        update sys_user_token set delete_flag = -1 , updated_by = #{updatedBy} , updated_dt = #{updatedDt}
+        where id = #{id}
+    </update>
+
+    <update id="updateTokenLastUsedDt">
+        update sys_user_token set last_used_dt = #{lastUsedDt}
+        where id = #{id}
+    </update>
+
+    <select id="queryUserTokenCount" resultType="java.lang.Integer">
+        select count(1)
+        from sys_user_token
+        where 1 = 1
+        <include refid="condition" />
+    </select>
+
+    <select id="queryUserTokenList" resultType="com.lumkon.common.bean.sys.result.UserTokenResult">
+        select <include refid="allColumnList" />
+        from sys_user_token
+        where 1 = 1
+        <include refid="condition" />
+        order by id desc
+        <if test="page == true">
+            limit #{startRow}, #{pageSize}
+        </if>
+    </select>
+
+    <select id="queryUserToken" resultType="com.lumkon.common.bean.sys.result.UserTokenResult">
+        select <include refid="allColumnList" />
+        from sys_user_token
+        where 1 = 1
+        <include refid="condition" />
+        limit 1
+    </select>
+</mapper>
