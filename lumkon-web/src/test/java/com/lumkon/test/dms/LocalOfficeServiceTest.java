@@ -112,7 +112,7 @@ public class LocalOfficeServiceTest {
     }
 
     /**
-     * 非 Word 文档不允许本地 Office 编辑，且不签发凭证
+     * 非 Office 文档（pdf 等）不允许本地编辑，且不签发凭证
      */
     @Test
     void shouldRejectPrepareForUnsupportedFormat() {

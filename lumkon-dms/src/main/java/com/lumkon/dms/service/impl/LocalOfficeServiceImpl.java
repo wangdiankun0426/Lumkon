@@ -42,9 +42,12 @@ import java.util.Set;
 public class LocalOfficeServiceImpl extends BaseService<DocumentQuery, DocumentResult> implements ILocalOfficeService {
     private final static Logger logger = LoggerFactory.getLogger(LocalOfficeServiceImpl.class);
     /**
-     * 允许本地 Office 编辑的拓展名
+     * 允许本地 Office 编辑的拓展名。
+     * 必须与插件端 OfficeFileTypes 的各宿主类型集合保持一致（Word / Excel / PowerPoint 三端并集），
+     * 否则会出现「客户端可点、服务端 1618 拒绝」的割裂体验。
      */
-    private final static Set<String> EDITABLE_EXTS = Set.of("doc", "docx");
+    private final static Set<String> EDITABLE_EXTS =
+            Set.of("doc", "docx", "xls", "xlsx", "xlsm", "ppt", "pptx", "pptm");
     /**
      * 单次上传上限：200MB
      */
